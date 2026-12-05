@@ -32,6 +32,10 @@ main { padding-bottom: 80px; }
 .erreur { margin: 0 0 12px; padding: 10px 14px; border: 1px solid var(--trait); border-radius: 10px; color: var(--discret); font: 400 12px var(--mono); }
 
 .ligne-haut { margin-bottom: 4px; }
+/* Lien « Livre d'or » : à droite de l'en-tête, Soutenir / Partager restent à gauche */
+.ligne-haut .marque { flex: 1; }
+.marque .btn-livre { margin-left: auto; }
+@media (max-width: 767px) { .ligne-haut { padding-right: 0; } }
 .titre-page { margin-bottom: 2px; }
 .sous-titre-page { margin: 0 0 16px; font-variant-numeric: tabular-nums; }
 
@@ -738,6 +742,18 @@ function appliquerLienProfond() {
   return true;
 }
 })();
+</script>
+<script>
+// Livre d'or : ajouté à droite de l'en-tête commun (construit par commun.js au chargement)
+document.addEventListener('DOMContentLoaded', function () {
+  var marque = document.querySelector('.ligne-haut .marque');
+  if (!marque) return;
+  var a = document.createElement('a');
+  a.className = 'btn-partage btn-livre';
+  a.href = '../livre-dor/carte-vivante.html';
+  a.textContent = "Livre d'or";
+  marque.appendChild(a);
+});
 </script>
 </body>
 </html>
