@@ -1,4 +1,4 @@
-/* Carte vivante du livre d'or — maquette V0.4 (page de test isolée). */
+/* Carte vivante du livre d'or — maquette V0.5 (page de test isolée). */
 
 :root {
   --incl: 24deg;          /* inclinaison du plateau, réglée par le JS */
@@ -82,38 +82,63 @@ body { background: var(--ciel-haut); color: var(--texte); font: 15px/1.45 var(--
 .ping { position: absolute; width: 0; height: 0; transform-style: preserve-3d; }
 .ping.cache { display: none; }
 
-/* Au sol : un cercle de lumière, couché dans le plan de la carte. */
-.sol { position: absolute; left: -13px; top: -13px; width: 26px; height: 26px; border-radius: 50%;
-  border: 2px solid var(--ping); opacity: 0; animation: onde 2.8s ease-out infinite; }
+/* Lisibilité en toute saison : chaque ping a un contour sombre ET un cœur clair.
+   Le sombre se détache sur la neige et les plaines claires, le clair sur les forêts
+   et les terres brunes d'automne ; la couleur du thème ne sert plus que d'accent. */
+.ping { --contour: #140d07; }
+
+/* Au sol : une pastille sombre cerclée de clair, couchée dans le plan de la carte. */
+.socle { position: absolute; left: -9px; top: -9px; width: 18px; height: 18px; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(20,13,7,.75), rgba(20,13,7,.45) 70%, transparent);
+  box-shadow: 0 0 0 1.5px var(--ping-coeur), 0 0 0 3px rgba(20,13,7,.55); }
+.groupe .socle { left: -12px; top: -12px; width: 24px; height: 24px; }
+.sol { position: absolute; left: -14px; top: -14px; width: 28px; height: 28px; border-radius: 50%;
+  border: 2px solid var(--ping-coeur); box-shadow: 0 0 0 1.5px rgba(20,13,7,.6), inset 0 0 0 1.5px rgba(20,13,7,.6);
+  opacity: 0; animation: onde 2.8s ease-out infinite; }
 .sol.deux { animation-delay: 1.4s; }
-.lueur { position: absolute; left: -12px; top: -12px; width: 24px; height: 24px; border-radius: 50%;
-  background: radial-gradient(closest-side, var(--ping), transparent); opacity: .55; }
-@keyframes onde { 0% { transform: scale(.3); opacity: .9; } 100% { transform: scale(1.8); opacity: 0; } }
+.lueur { position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--ping), transparent 45%), transparent); }
+@keyframes onde { 0% { transform: scale(.4); opacity: .95; } 100% { transform: scale(2); opacity: 0; } }
 
 /* Debout : le marqueur se redresse face à nous malgré l'inclinaison. */
 .debout { position: absolute; left: 0; bottom: 0; transform-origin: 50% 100%;
   transform: translateX(-50%) rotateX(calc(-1 * var(--incl))); display: flex; flex-direction: column; align-items: center;
+  /* marge pour que le halo ne soit jamais rogné par la boîte (le navigateur la découpe en 3D) */
   pointer-events: auto; cursor: pointer; }
-.tige { width: 2px; height: 18px; background: linear-gradient(to top, transparent, var(--ping)); }
-.orbe { width: 12px; height: 12px; border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, var(--ping-coeur), var(--ping) 55%, color-mix(in srgb, var(--ping), #000 35%));
-  box-shadow: 0 0 10px 3px color-mix(in srgb, var(--ping), transparent 40%), 0 0 26px 8px color-mix(in srgb, var(--ping), transparent 75%);
-  animation: flotte 3.2s ease-in-out infinite; }
-.debout:hover .orbe, .ping.actif .orbe { transform: scale(1.35); }
+.ping .debout { padding: 34px 34px 0; pointer-events: none; }
+.ping .debout > * { pointer-events: auto; }
+.ping .debout .halo { pointer-events: none; }
+/* La tige : un trait clair bordé de sombre, qui relie le marqueur à son point exact. */
+.tige { width: 3px; height: 22px; border-radius: 2px;
+  background: linear-gradient(to top, color-mix(in srgb, var(--ping-coeur), transparent 30%), var(--ping-coeur));
+  box-shadow: 0 0 0 1px rgba(20,13,7,.85); }
+/* L'orbe : cœur blanc chaud, anneau couleur du thème, liseré sombre puis liseré clair.
+   Le halo est un dégradé (pas une ombre floue, que certains navigateurs découpent en carré). */
+.tete { position: relative; display: grid; place-items: center; animation: flotte 3.2s ease-in-out infinite; }
+.halo { position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--ping), transparent 30%), color-mix(in srgb, var(--ping), transparent 80%) 55%, transparent);
+  pointer-events: none; }
+.groupe .halo { width: 84px; height: 84px; margin: -42px 0 0 -42px; }
+.orbe { position: relative; width: 20px; height: 20px; border-radius: 50%; box-sizing: border-box;
+  background: radial-gradient(circle at 38% 35%, #fff, var(--ping-coeur) 35%, var(--ping) 80%);
+  border: 2.5px solid var(--contour);
+  box-shadow: 0 0 0 1.5px var(--ping-coeur), 0 0 0 3px rgba(20,13,7,.5); }
+.debout:hover .tete, .debout:focus-visible .tete, .ping.actif .tete { scale: 1.25; }
+.debout:focus-visible { outline: none; }
 @keyframes flotte { 0%, 100% { translate: 0 0; } 50% { translate: 0 -3px; } }
 
-/* Groupe de messages : un écusson avec le nombre. */
-.ecusson { position: relative; min-width: 34px; height: 38px; padding: 0 8px 4px; display: grid; place-items: center;
-  font: 700 15px/1 var(--titre); color: #1b1209;
-  background: linear-gradient(to bottom, var(--accent-clair), var(--groupe));
-  clip-path: polygon(0 0, 100% 0, 100% 70%, 50% 100%, 0 70%);
-  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--groupe), transparent 30%));
-  animation: flotte 3.6s ease-in-out infinite; }
-.ecusson::before { content: ''; position: absolute; inset: 2px 2px 3px; z-index: -1;
-  clip-path: inherit; border: 1px solid rgba(255,255,255,.5); }
-.ville-nom { margin-top: 3px; padding: 1px 6px; border-radius: 3px; font: 600 10px/1.3 var(--titre); letter-spacing: .06em;
-  color: var(--texte); background: rgba(0,0,0,.45); white-space: nowrap; }
-.groupe .tige { height: 14px; }
+/* Groupe de messages : un blason en trois couches (contour sombre, liseré doré, cœur sombre)
+   avec le nombre en clair : il ressort autant sur la neige que sur les terres brunes. */
+.blason, .lisere, .ecusson { clip-path: polygon(0 0, 100% 0, 100% 70%, 50% 100%, 0 70%); }
+.blason { position: relative; padding: 2px; background: var(--contour); }
+.lisere { padding: 2.5px; background: linear-gradient(to bottom, #fff6e2, var(--accent-clair) 35%, var(--groupe)); }
+.ecusson { min-width: 32px; height: 36px; padding: 0 8px 6px; box-sizing: border-box; display: grid; place-items: center;
+  font: 700 17px/1 var(--titre); color: #fff1d6;
+  background: radial-gradient(circle at 50% 30%, #3a2814, #1b1209 75%); }
+.ville-nom { margin-top: 4px; padding: 2px 7px; border-radius: 3px; font: 600 11px/1.3 var(--titre); letter-spacing: .06em;
+  color: #fff6e2; background: rgba(20,13,7,.82); border: 1px solid color-mix(in srgb, var(--groupe), transparent 40%);
+  white-space: nowrap; }
+.groupe .tige { height: 16px; }
 
 /* Arrivée d'un nouveau ping : un rayon tombe du ciel. */
 .rayon { position: absolute; left: -3px; bottom: 0; width: 6px; height: 340px; transform-origin: 50% 100%;
@@ -202,5 +227,5 @@ h1 { margin: 8px 0 4px; font: 700 clamp(26px, 4vw, 44px)/1.05 var(--titre); lett
   #bulle { left: 12px !important; right: 12px; top: auto !important; bottom: 12px; width: auto; max-height: 55vh; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .orbe, .ecusson, .sol, #rose, .bateau, .sillage { animation: none !important; }
+  .tete, .sol, #rose, .bateau, .sillage { animation: none !important; }
 }
