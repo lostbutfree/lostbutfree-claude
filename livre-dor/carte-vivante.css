@@ -1,4 +1,4 @@
-/* Carte vivante du livre d'or — maquette V0.6 (page de test isolée). */
+/* Carte vivante du livre d'or — maquette V0.7 (page de test isolée). */
 
 :root {
   --incl: 24deg;          /* inclinaison du plateau, réglée par le JS */
@@ -211,8 +211,8 @@ h1 { margin: 8px 0 4px; font: 700 clamp(26px, 4vw, 44px)/1.05 var(--titre); lett
   background: var(--panneau); border: 1px solid var(--panneau-trait); backdrop-filter: blur(6px);
   box-shadow: 0 8px 26px rgba(0,0,0,.45); font: inherit; display: flex; flex-direction: column; gap: 3px; }
 .p-msg:hover { border-color: var(--accent); }
-.p-msg.entre { animation: passe .6s ease-out; }
-@keyframes passe { from { opacity: 0; translate: 0 6px; } }
+.p-msg > span { transition: opacity .9s ease, translate .9s ease; }
+.p-msg.sort > span { opacity: 0; translate: 0 -4px; }
 .p-texte { font-style: italic; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .p-qui { font-size: 12px; color: var(--texte-doux); }
 /* Le ping du message affiché s'allume. */
@@ -231,6 +231,60 @@ h1 { margin: 8px 0 4px; font: 700 clamp(26px, 4vw, 44px)/1.05 var(--titre); lett
 #premier { font: 700 13px/1 var(--titre); letter-spacing: .08em; color: #1b1209; cursor: pointer; padding: 11px 18px; border: 0; border-radius: 4px;
   background: linear-gradient(to bottom, var(--accent-clair), var(--accent)); animation: appel 2.4s ease-in-out infinite; }
 @keyframes appel { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent), transparent 70%), 0 0 24px color-mix(in srgb, var(--accent), transparent 40%); } }
+
+/* ---------- Formulaire ---------- */
+#formulaire { position: fixed; z-index: 15; top: 16px; right: 16px; bottom: 16px; width: min(400px, calc(100vw - 32px));
+  overflow-y: auto; padding: 22px 24px 18px; border-radius: 10px; color: var(--texte);
+  background: var(--panneau); border: 1px solid var(--panneau-trait); backdrop-filter: blur(8px);
+  box-shadow: 0 18px 50px rgba(0,0,0,.55); animation: glisse .45s cubic-bezier(.2, .9, .3, 1); }
+#formulaire[hidden] { display: none; }
+@keyframes glisse { from { opacity: 0; translate: 30px 0; } }
+#formulaire h2 { margin: 0 30px 16px 0; font: 700 21px/1.2 var(--titre); letter-spacing: .03em; color: var(--accent); }
+.f-fermer { position: absolute; top: 12px; right: 12px; width: 32px; height: 32px; border: 0; border-radius: 50%;
+  background: rgba(255,255,255,.08); color: inherit; font-size: 20px; line-height: 1; cursor: pointer; }
+.f-bloc { margin-bottom: 14px; padding: 12px 14px; border-radius: 8px; background: rgba(255,255,255,.06); }
+.f-lieu { margin: 0; font-size: 15px; }
+.f-lieu strong { font: 700 16px var(--titre); letter-spacing: .03em; color: var(--accent-clair); }
+.f-lieu strong.chargement { font: italic 400 14px var(--serif); color: var(--texte-doux); }
+.f-lien { background: none; border: 0; padding: 0 0 0 4px; color: var(--texte-doux); font: italic 13px var(--serif); text-decoration: underline; cursor: pointer; }
+.f-recherche[hidden] { display: none; }
+.f-recherche { display: grid; grid-template-columns: 1fr auto; gap: 6px; margin-top: 10px; }
+.f-resultats { grid-column: 1 / -1; list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.f-resultats .info { font-size: 13px; color: var(--texte-doux); }
+.f-resultats button { width: 100%; text-align: left; padding: 7px 10px; border-radius: 6px; cursor: pointer; color: inherit; font: inherit;
+  background: rgba(255,255,255,.07); border: 1px solid transparent; }
+.f-resultats button:hover, .f-resultats button:focus-visible { border-color: var(--accent); }
+.f-resultats span { font-size: 12px; color: var(--texte-doux); }
+.f-note { margin: 6px 0 0; font-size: 12.5px; line-height: 1.4; color: var(--texte-doux); }
+.f-champ { display: block; margin: 0 0 12px; font-size: 13px; color: var(--texte-doux); position: relative; }
+.f-champ > span:first-child { display: block; margin-bottom: 5px; }
+#formulaire input[type=text], #formulaire input[type=email], #formulaire textarea {
+  width: 100%; padding: 10px 12px; border-radius: 6px; font: 15px/1.4 var(--serif); color: var(--texte);
+  background: rgba(0,0,0,.28); border: 1px solid rgba(255,255,255,.16); }
+#formulaire textarea { resize: vertical; min-height: 96px; }
+#formulaire input:focus, #formulaire textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent), transparent 75%); }
+#f-chercher { padding: 0 14px; border-radius: 6px; border: 1px solid var(--panneau-trait); background: rgba(255,255,255,.08); color: inherit; font: inherit; cursor: pointer; }
+.f-compte { position: absolute; right: 8px; bottom: 7px; font-size: 11px; opacity: .6; }
+.f-case { display: flex; gap: 8px; align-items: flex-start; margin: 10px 0 0; font-size: 13px; line-height: 1.4; color: var(--texte-doux); }
+.f-case[hidden] { display: none; }
+.f-case input { margin-top: 3px; accent-color: var(--accent); }
+.f-piege { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.f-erreur { min-height: 1.2em; margin: 12px 0 6px; font-size: 13.5px; color: #ffd0b0; }
+.f-erreur:empty { min-height: 0; margin: 6px 0 0; }
+.f-envoyer { width: 100%; margin-top: 6px; padding: 13px 18px; border: 0; border-radius: 5px; cursor: pointer;
+  font: 700 15px/1 var(--titre); letter-spacing: .08em; color: #1b1209; background: linear-gradient(to bottom, var(--accent-clair), var(--accent));
+  box-shadow: 0 4px 18px color-mix(in srgb, var(--accent), transparent 50%); }
+.f-mention { margin-top: 12px; font-size: 11.5px; }
+body.form-ouvert #rose, body.form-ouvert #passages, body.form-ouvert #invitation { opacity: 0; pointer-events: none; }
+body.form-ouvert #passages, body.form-ouvert #invitation { visibility: hidden; }
+
+/* Ping fantôme (pendant qu'on écrit) et ping en attente de lecture. */
+.ping.fantome { opacity: .8; }
+.ping.fantome .debout { pointer-events: none; animation: fantome 2.4s ease-in-out infinite; }
+.ping.fantome .ville-nom { border-style: dashed; }
+@keyframes fantome { 50% { opacity: .55; } }
+.ping.en-lecture .orbe { border-style: dashed; }
+.ping.en-lecture .tete { opacity: .85; }
 
 /* ---------- Rose des vents ---------- */
 #rose { position: fixed; right: clamp(12px, 3vw, 36px); bottom: clamp(70px, 10vh, 90px); width: clamp(64px, 8vw, 96px); z-index: 4;
@@ -289,8 +343,13 @@ h1 { margin: 8px 0 4px; font: 700 clamp(26px, 4vw, 44px)/1.05 var(--titre); lett
   #compteur { margin-bottom: 10px; }
   #rose { bottom: auto; top: 14px; right: 12px; width: 54px; }
   .sous-titre#accroche { font-size: 13.5px; padding-right: 50px; }
-  #passages { width: auto; min-width: 0; left: 12px; right: 12px; translate: none; bottom: 56px; }
+  #passages { width: auto; min-width: 0; left: 12px; right: 12px; translate: none; bottom: 12px; }
+  body:has(#reglages) #passages { bottom: 56px; }
   .p-texte { font-size: 13.5px; }
+  #formulaire { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 82vh; border-radius: 14px 14px 0 0; padding: 18px 18px 16px;
+    animation-name: monte; }
+  @keyframes monte { from { opacity: 0; translate: 0 40px; } }
+  #formulaire h2 { font-size: 18px; margin-bottom: 12px; }
   #bulle { left: 12px !important; right: 12px; top: auto !important; bottom: 12px; width: auto; max-height: 55vh; }
 }
 @media (prefers-reduced-motion: reduce) {

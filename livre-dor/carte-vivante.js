@@ -1,5 +1,5 @@
 /* =====================================================================
-   Carte vivante du livre d'or — maquette V0.6
+   Carte vivante du livre d'or — maquette V0.7
    Page de test isolée : messages fictifs, rien n'est envoyé ni lu ailleurs.
 
    - Fond : pays du monde (Natural Earth 1:50m simplifié, pays.json),
@@ -156,7 +156,7 @@
   /* ---------- État ---------- */
   var messages = [];
   var seuil = 3;
-  var theme = 'crepuscule';
+  var theme = 'emeraude'; // ambiance choisie par Tito (2026-12-05) : les visiteurs ne la changent pas
   var nbProches = 0, nbLoin = 0;
   var carteVide = /[?&]vide/.test(location.search);
   var topo, terres, pays, frontieres;
@@ -281,6 +281,7 @@
     // Cadre minimum : Belgique, France, Pays-Bas, Allemagne (d'où viendront les premiers messages).
     var pts = [[-5, 43], [15, 43], [-5, 55], [15, 55]];
     messages.forEach(function (m) { var v = VILLES[m.ville]; pts.push([v.lon, v.lat]); });
+    if (villeFantome) pts.push([VILLES[villeFantome].lon, VILLES[villeFantome].lat]);
     var multi = { type: 'MultiPoint', coordinates: pts };
     var c = d3.geoCentroid(multi);
     var p = d3.geoAzimuthalEqualArea().clipAngle(150).rotate([-c[0], -c[1]]);
@@ -669,13 +670,14 @@
         });
       }
     });
+    if (typeof Formulaire !== 'undefined') Formulaire.remettreFantome();
     majCompteur();
     placerPings();
   }
 
   function creerPing(type, ville, liste, neuf) {
     var el = document.createElement('div');
-    el.className = 'ping ' + type + (neuf ? ' neuf' : '');
+    el.className = 'ping ' + type + (neuf ? ' neuf' : '') + (type === 'seul' && liste[0].enLecture ? ' en-lecture' : '');
     var debout = type === 'groupe'
       ? '<div class="debout" role="button" tabindex="0" aria-label="' + echapper(VILLES[ville].nom + ', ' + liste.length + ' messages') + '">' +
           '<div class="tete"><div class="halo"></div><div class="blason"><div class="lisere"><div class="ecusson">' + liste.length + '</div></div></div></div><div class="tige"></div><div class="ville-nom">' + echapper(VILLES[ville].nom) + '</div></div>'
@@ -830,18 +832,25 @@
       var t = courant.texte.length > 90 ? courant.texte.slice(0, 88).replace(/\s+\S*$/, '') + '…' : courant.texte;
       bouton.innerHTML = '<span class="p-texte">« ' + echapper(t) + ' »</span><span class="p-qui">' +
         echapper(courant.qui) + ', ' + echapper(VILLES[courant.ville].nom) + ' · ' + symbole(saisonDuPing(courant), 'mini') + echapper(courant.quand) + '</span>';
-      bouton.classList.remove('entre'); void bouton.offsetWidth; bouton.classList.add('entre');
+      void bouton.offsetWidth; // le nouveau texte part de « effacé »…
+      bouton.classList.remove('sort'); // …puis apparaît en fondu
       var el = elementDe(courant);
       el && el.classList.add('eclaire');
     }
-    function tourner() { if (!pause) { i++; montrer(); } }
+    // Fondu doux : le mot s'efface, le suivant apparaît. Rien ne tourne s'il n'y a qu'un mot.
+    function tourner() {
+      if (pause || liste.length < 2) return;
+      bouton.classList.add('sort');
+      setTimeout(function () { i++; montrer(); }, 900);
+    }
     function maj() {
       eteindre();
       liste = messages.filter(function (m) { return !m.attente; })
         .sort(function (a, b) { return b.ordre - a.ordre; }).slice(0, 10);
       boite.hidden = !liste.length;
       i = 0; montrer();
-      clearInterval(minuterie); minuterie = setInterval(tourner, 6500);
+      clearInterval(minuterie);
+      if (liste.length > 1) minuterie = setInterval(tourner, 11000);
     }
     boite.addEventListener('mouseenter', function () { pause = true; });
     boite.addEventListener('mouseleave', function () { pause = false; });
@@ -866,7 +875,7 @@
      (le dernier cap atteint seulement, retenu dans le navigateur). ?jalon pour tester. */
   var Jalons = (function () {
     var PALIERS = [50, 100, 500, 1000];
-    var bandeau = document.getElementById('jalon'), minuterie;
+    var bandeau = document.getElementById('jalon'), minuterie, fetes = {};
     function palier(n) {
       var p = 0;
       PALIERS.forEach(function (x) { if (n >= x) p = x; });
@@ -904,7 +913,8 @@
         if (p && p > vu()) feter(p);
       },
       // En direct : un nouveau message fait passer un cap.
-      apres: function (avant, apres) { var p = palier(apres); if (p > palier(avant)) feter(p); },
+      // (chaque cap n'est fêté qu'une fois par visite, même si deux mots arrivent pendant un mouvement de caméra)
+      apres: function (avant, apres) { var p = palier(apres); if (p > palier(avant) && !fetes[p]) { fetes[p] = 1; feter(p); } },
       tester: function () { feter(Math.max(50, palier(messages.length))); }
     };
   })();
@@ -936,8 +946,8 @@
       : '<strong>' + echapper(VILLES[ville].nom) + '</strong><span>1 message</span>';
     var corps = liste.slice().reverse().map(function (m) {
       return '<div class="msg' + (m.id === monPing ? ' mien' : '') + '"><span class="qui">' + echapper(m.qui) + (m.id === monPing ? ' <small>(toi)</small>' : '') + '</span><span class="quand">' + symbole(saisonDuPing(m), 'mini') + echapper(m.quand) + '</span><p>' + echapper(m.texte) + '</p>' +
-        (m.id === monPing
-          ? '<span class="lu attente">En attente : Tito le lira avant de le publier (visible pour toi seul d\'ici là)</span></div>'
+        (m.enLecture
+          ? '<span class="lu attente">En attente de lecture par Tito (visible pour toi seul d\'ici là)</span></div>'
           : '<span class="lu" title="Tito a lu ce message avant de le publier">✓ lu par Tito</span></div>');
     }).join('');
     bulle.innerHTML = '<div class="b-tete">' + tete + '<button type="button" aria-label="Fermer">×</button></div><div class="b-liste">' + corps + '</div>';
@@ -959,10 +969,12 @@
   document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') fermerBulle(); });
 
   /* ---------- Ajout simulé d'un message ---------- */
-  function ajouter(def) {
+  function ajouter(def, opts) {
     fermerBulle();
     var m = { id: 'n' + Date.now() + Math.random(), ville: def[0], qui: def[1], texte: def[2], quand: 'à l\'instant', date: new Date(), ordre: 1e13 + Date.now() }; // toujours plus récent que les messages fictifs
-    var avant = messages.filter(function (x) { return !x.attente; }).length;
+    if (opts && opts.enLecture) m.enLecture = true; // pas encore lu par Tito : visible pour son auteur seulement
+    var avant = messages.filter(function (x) { return !x.attente && !x.enLecture; }).length;
+    var compte = m.enLecture ? 0 : 1;
     messages.push(m);
     var cible = cadrageCible();
     var bouge = Math.abs(cible.k - vue.k) / vue.k > 0.03 || d3.geoDistance([cible.lon, cible.lat], [vue.lon, vue.lat]) > 0.01;
@@ -971,13 +983,262 @@
       // Le message compte déjà pour le cadrage, mais reste invisible jusqu'à l'arrivée.
       m.attente = true;
       construirePings();
-      allerVers(cible, 1800, function () { m.attente = false; construirePings(m.id); Jalons.apres(avant, avant + 1); });
+      allerVers(cible, 1800, function () { m.attente = false; construirePings(m.id); Jalons.apres(avant, avant + compte); });
     } else {
       construirePings(m.id);
-      Jalons.apres(avant, avant + 1);
+      Jalons.apres(avant, avant + compte);
     }
     return m;
   }
+
+  /* ---------- Formulaire : « Laisse-moi un mot » ----------
+     Panneau à droite (en bas sur téléphone), la carte reste visible : un ping « fantôme »
+     flotte au-dessus de la ville pendant qu'on écrit.
+     Ville : GPS du navigateur puis nom de la ville via OpenStreetMap (Nominatim) ; si refus
+     ou échec, on tape sa ville. Seule la ville est gardée, jamais la position.
+     Langues : fr, en, it, es, de selon le navigateur (?lang=de pour tester).
+     Anti-spam invisible : champ piège, délai minimum, un mot par navigateur.
+     Maquette : rien n'est envoyé, le mot n'existe que dans cette page. */
+  var TEXTES = {
+    fr: {
+      titre: 'Laisse-moi un mot', depuis: 'Tu m\'écris depuis', cherche: 'je cherche ta ville…', changer: 'pas tout à fait ?',
+      ville_ph: 'Ta ville', chercher: 'Chercher', ville_note: 'Seule ta ville apparaîtra sur la carte.',
+      refus: 'Je n\'ai pas pu te localiser : tape simplement ta ville.', aucune: 'Aucune ville trouvée, essaie une autre orthographe.',
+      choisir: 'Choisis ta ville :', pseudo: 'Ton prénom ou pseudo', mot: 'Ton mot',
+      exemples: ['Un encouragement pour la route…', 'Un conseil, un coin à ne pas rater…', 'D\'où tu m\'écris, ce que tu vis là-bas…'],
+      email: 'Ton email (facultatif)', email_note: 'Privé, jamais affiché. Seulement pour que je puisse te répondre.',
+      consent: 'J\'accepte que mon email soit gardé pour me répondre. Je peux demander sa suppression à tout moment.',
+      envoyer: 'Poser mon ping',
+      mention: 'Je lis chaque mot avant qu\'il apparaisse sur la carte. Ta position sert seulement à trouver ta ville (avec OpenStreetMap) : elle n\'est jamais enregistrée.',
+      err_ville: 'Indique d\'abord ta ville.', err_pseudo: 'Il me faut un prénom ou un pseudo.', err_mot: 'Ton mot est un peu court.',
+      err_email: 'Cet email ne semble pas valide.', err_consent: 'Coche la case pour que je puisse garder ton email, ou laisse-le vide.', fermer: 'Fermer'
+    },
+    en: {
+      titre: 'Leave me a note', depuis: 'You\'re writing from', cherche: 'looking for your town…', changer: 'not quite?',
+      ville_ph: 'Your town', chercher: 'Search', ville_note: 'Only your town will appear on the map.',
+      refus: 'I couldn\'t locate you: just type your town.', aucune: 'No town found, try another spelling.',
+      choisir: 'Pick your town:', pseudo: 'Your first name or nickname', mot: 'Your note',
+      exemples: ['A word of encouragement for the road…', 'A tip, a place not to miss…', 'Where you\'re writing from, what life is like there…'],
+      email: 'Your email (optional)', email_note: 'Private, never shown. Only so I can reply to you.',
+      consent: 'I agree that my email is kept so I can be answered. I can ask for it to be deleted at any time.',
+      envoyer: 'Drop my pin',
+      mention: 'I read every note before it appears on the map. Your location is only used to find your town (with OpenStreetMap): it is never stored.',
+      err_ville: 'First tell me your town.', err_pseudo: 'I need a first name or nickname.', err_mot: 'Your note is a bit short.',
+      err_email: 'This email doesn\'t look valid.', err_consent: 'Tick the box so I can keep your email, or leave it empty.', fermer: 'Close'
+    },
+    it: {
+      titre: 'Lasciami un messaggio', depuis: 'Mi scrivi da', cherche: 'cerco la tua città…', changer: 'non proprio?',
+      ville_ph: 'La tua città', chercher: 'Cerca', ville_note: 'Sulla mappa apparirà solo la tua città.',
+      refus: 'Non sono riuscito a localizzarti: scrivi semplicemente la tua città.', aucune: 'Nessuna città trovata, prova un\'altra grafia.',
+      choisir: 'Scegli la tua città:', pseudo: 'Il tuo nome o soprannome', mot: 'Il tuo messaggio',
+      exemples: ['Un incoraggiamento per la strada…', 'Un consiglio, un posto da non perdere…', 'Da dove mi scrivi, com\'è la vita lì…'],
+      email: 'La tua email (facoltativa)', email_note: 'Privata, mai mostrata. Solo per poterti rispondere.',
+      consent: 'Accetto che la mia email venga conservata per potermi rispondere. Posso chiederne la cancellazione in qualsiasi momento.',
+      envoyer: 'Lascia il mio segno',
+      mention: 'Leggo ogni messaggio prima che appaia sulla mappa. La tua posizione serve solo a trovare la tua città (con OpenStreetMap): non viene mai salvata.',
+      err_ville: 'Prima indicami la tua città.', err_pseudo: 'Mi serve un nome o un soprannome.', err_mot: 'Il tuo messaggio è un po\' corto.',
+      err_email: 'Questa email non sembra valida.', err_consent: 'Spunta la casella perché io possa conservare la tua email, oppure lasciala vuota.', fermer: 'Chiudi'
+    },
+    es: {
+      titre: 'Déjame unas palabras', depuis: 'Me escribes desde', cherche: 'busco tu ciudad…', changer: '¿no exactamente?',
+      ville_ph: 'Tu ciudad', chercher: 'Buscar', ville_note: 'En el mapa solo aparecerá tu ciudad.',
+      refus: 'No he podido localizarte: escribe tu ciudad.', aucune: 'No se encontró ninguna ciudad, prueba otra ortografía.',
+      choisir: 'Elige tu ciudad:', pseudo: 'Tu nombre o apodo', mot: 'Tu mensaje',
+      exemples: ['Unos ánimos para el camino…', 'Un consejo, un lugar que no hay que perderse…', 'Desde dónde me escribes, cómo es la vida allí…'],
+      email: 'Tu email (opcional)', email_note: 'Privado, nunca se muestra. Solo para poder responderte.',
+      consent: 'Acepto que se guarde mi email para poder responderme. Puedo pedir que se borre en cualquier momento.',
+      envoyer: 'Dejar mi marca',
+      mention: 'Leo cada mensaje antes de que aparezca en el mapa. Tu ubicación solo sirve para encontrar tu ciudad (con OpenStreetMap): nunca se guarda.',
+      err_ville: 'Primero indícame tu ciudad.', err_pseudo: 'Necesito un nombre o un apodo.', err_mot: 'Tu mensaje es un poco corto.',
+      err_email: 'Este email no parece válido.', err_consent: 'Marca la casilla para que pueda guardar tu email, o déjalo vacío.', fermer: 'Cerrar'
+    },
+    de: {
+      titre: 'Hinterlass mir ein paar Worte', depuis: 'Du schreibst mir aus', cherche: 'ich suche deinen Ort…', changer: 'nicht ganz?',
+      ville_ph: 'Dein Ort', chercher: 'Suchen', ville_note: 'Auf der Karte erscheint nur dein Ort.',
+      refus: 'Ich konnte dich nicht orten: gib einfach deinen Ort ein.', aucune: 'Kein Ort gefunden, versuch eine andere Schreibweise.',
+      choisir: 'Wähle deinen Ort:', pseudo: 'Dein Vorname oder Spitzname', mot: 'Deine Nachricht',
+      exemples: ['Ein paar aufmunternde Worte für unterwegs…', 'Ein Tipp, ein Ort, den man nicht verpassen sollte…', 'Von wo du schreibst, wie das Leben dort ist…'],
+      email: 'Deine E-Mail (freiwillig)', email_note: 'Privat, wird nie angezeigt. Nur damit ich dir antworten kann.',
+      consent: 'Ich bin einverstanden, dass meine E-Mail gespeichert wird, damit mir geantwortet werden kann. Ich kann jederzeit ihre Löschung verlangen.',
+      envoyer: 'Meinen Pin setzen',
+      mention: 'Ich lese jede Nachricht, bevor sie auf der Karte erscheint. Dein Standort dient nur dazu, deinen Ort zu finden (mit OpenStreetMap): er wird nie gespeichert.',
+      err_ville: 'Sag mir zuerst deinen Ort.', err_pseudo: 'Ich brauche einen Vornamen oder Spitznamen.', err_mot: 'Deine Nachricht ist etwas kurz.',
+      err_email: 'Diese E-Mail scheint ungültig.', err_consent: 'Setz das Häkchen, damit ich deine E-Mail behalten darf, oder lass das Feld leer.', fermer: 'Schließen'
+    }
+  };
+  var villeFantome = null; // ville choisie dans le formulaire, encore sans message
+
+  var Formulaire = (function () {
+    var NOMINATIM = 'https://nominatim.openstreetmap.org/';
+    var panneau = document.getElementById('formulaire');
+    var $ = function (id) { return document.getElementById(id); };
+    var langue = (function () {
+      var q = new URLSearchParams(location.search).get('lang');
+      var l = (q || navigator.language || 'fr').slice(0, 2).toLowerCase();
+      return TEXTES[l] ? l : 'en';
+    })();
+    var T = TEXTES[langue];
+    var ouvertA = 0, ville = null, exemple = 0, minuterieEx = null, demande = 0;
+
+    // Textes de l'interface dans la langue du visiteur.
+    panneau.setAttribute('lang', langue);
+    [].forEach.call(panneau.querySelectorAll('[data-t]'), function (el) { el.textContent = T[el.dataset.t]; });
+    $('f-ville-saisie').placeholder = T.ville_ph;
+    $('f-fermer').setAttribute('aria-label', T.fermer);
+
+    function normal(s) { return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim(); }
+    function nomDe(r) {
+      var a = r.address || {};
+      return a.city || a.town || a.village || a.municipality || a.hamlet || a.county || r.name || (r.display_name || '').split(',')[0];
+    }
+    function majVille(texte, chargement) {
+      $('f-ville-nom').textContent = texte;
+      $('f-ville-nom').classList.toggle('chargement', !!chargement);
+    }
+    function montrerRecherche(note) {
+      $('f-recherche').hidden = false;
+      $('f-ville-note').textContent = note || T.ville_note;
+      $('f-ville-saisie').focus();
+    }
+    function choisir(v) {
+      ville = v;
+      majVille(v.nom);
+      $('f-recherche').hidden = true; $('f-resultats').innerHTML = '';
+      $('f-ville-note').textContent = T.ville_note;
+      // La même ville qu'un ping existant (même nom, à moins de 30 km) : on rejoint ce ping.
+      var cle = null;
+      Object.keys(VILLES).forEach(function (k) {
+        var w = VILLES[k];
+        if (!cle && normal(w.nom) === normal(v.nom) && d3.geoDistance([w.lon, w.lat], [v.lon, v.lat]) < 30 / 6371) cle = k;
+      });
+      if (!cle) { cle = 'v-' + normal(v.nom).replace(/[^a-z0-9]+/g, '-') + '-' + (v.pays || ''); VILLES[cle] = { nom: v.nom, lon: v.lon, lat: v.lat }; }
+      ville.cle = cle;
+      villeFantome = cle;
+      remettreFantome();
+      allerVers(cadrageCible(), 1400);
+    }
+    function chercherVille(lat, lon) {
+      var n = ++demande;
+      majVille(T.cherche, true);
+      // Position arrondie (~1 km) : assez pour trouver la ville, pas plus.
+      fetch(NOMINATIM + 'reverse?format=jsonv2&zoom=10&addressdetails=1&accept-language=' + langue +
+        '&lat=' + lat.toFixed(2) + '&lon=' + lon.toFixed(2))
+        .then(function (r) { return r.json(); })
+        .then(function (r) {
+          if (n !== demande) return;
+          var nom = r && !r.error && nomDe(r);
+          if (!nom) throw new Error('aucune ville');
+          choisir({ nom: nom, lat: +r.lat, lon: +r.lon, pays: (r.address && r.address.country_code || '').toUpperCase() });
+        })
+        .catch(function () { if (n === demande) { majVille('…'); montrerRecherche(T.refus); } });
+    }
+    function localiser() {
+      if (!navigator.geolocation) { majVille('…'); return montrerRecherche(T.refus); }
+      majVille(T.cherche, true);
+      navigator.geolocation.getCurrentPosition(
+        function (p) { chercherVille(p.coords.latitude, p.coords.longitude); },
+        function () { majVille('…'); montrerRecherche(T.refus); },
+        { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 });
+    }
+    function rechercher() {
+      var q = $('f-ville-saisie').value.trim();
+      if (q.length < 2) return;
+      var n = ++demande, liste = $('f-resultats');
+      liste.innerHTML = '<li class="info">' + echapper(T.cherche) + '</li>';
+      fetch(NOMINATIM + 'search?format=jsonv2&addressdetails=1&limit=6&featureType=settlement&accept-language=' + langue + '&q=' + encodeURIComponent(q))
+        .then(function (r) { return r.json(); })
+        .then(function (res) {
+          if (n !== demande) return;
+          var vus = {};
+          res = (res || []).filter(function (r) { var k = nomDe(r) + '|' + (r.address && r.address.country); if (vus[k]) return false; vus[k] = 1; return true; });
+          if (!res.length) { liste.innerHTML = '<li class="info">' + echapper(T.aucune) + '</li>'; return; }
+          liste.innerHTML = '<li class="info">' + echapper(T.choisir) + '</li>';
+          res.forEach(function (r) {
+            var a = r.address || {}, li = document.createElement('li'), b = document.createElement('button');
+            b.type = 'button';
+            b.innerHTML = '<strong>' + echapper(nomDe(r)) + '</strong> <span>' + echapper([a.state, a.country].filter(Boolean).join(', ')) + '</span>';
+            b.addEventListener('click', function () {
+              choisir({ nom: nomDe(r), lat: +r.lat, lon: +r.lon, pays: (a.country_code || '').toUpperCase() });
+            });
+            li.appendChild(b); liste.appendChild(li);
+          });
+        })
+        .catch(function () { if (n === demande) liste.innerHTML = '<li class="info">' + echapper(T.aucune) + '</li>'; });
+    }
+
+    // Le ping fantôme : semi-transparent, symbole de la saison du jour, nom de la ville.
+    function remettreFantome() {
+      if (elements.fantome) { elements.fantome.el.remove(); delete elements.fantome; }
+      if (!villeFantome || panneau.hidden) return;
+      var el = document.createElement('div');
+      el.className = 'ping seul fantome';
+      el.innerHTML = '<div class="socle"></div><div class="sol"></div><div class="debout"><div class="tete"><div class="halo"></div><div class="orbe">' +
+        symbole(saisonDuPing({ ville: villeFantome, date: new Date() })) + '</div></div><div class="tige"></div><div class="ville-nom">' +
+        echapper(VILLES[villeFantome].nom) + '</div></div>';
+      calquePings.appendChild(el);
+      elements.fantome = { el: el, ville: villeFantome, dx: 0, dy: 0 };
+      if (vue) placerPings();
+    }
+
+    function tournerExemples() {
+      var mot = $('f-mot');
+      mot.placeholder = T.exemples[exemple++ % T.exemples.length];
+    }
+    function compter() { $('f-compte').textContent = $('f-mot').value.length + ' / 280'; }
+
+    function ouvrir() {
+      fermerBulle();
+      panneau.hidden = false; document.body.classList.add('form-ouvert');
+      ouvertA = Date.now();
+      $('f-erreur').textContent = '';
+      tournerExemples(); clearInterval(minuterieEx); minuterieEx = setInterval(tournerExemples, 4000);
+      compter();
+      if (!ville) localiser(); else remettreFantome();
+      setTimeout(function () { (ville ? $('f-pseudo') : $('f-fermer')).focus(); }, 50);
+    }
+    function fermer() {
+      panneau.hidden = true; document.body.classList.remove('form-ouvert');
+      clearInterval(minuterieEx);
+      villeFantome = null; remettreFantome();
+      allerVers(cadrageCible(), 1200);
+    }
+    function erreur(t, champ) { $('f-erreur').textContent = t; champ && champ.focus(); return false; }
+
+    function envoyer(ev) {
+      ev.preventDefault();
+      var pseudo = $('f-pseudo').value.trim().replace(/\s+/g, ' '), mot = $('f-mot').value.trim(), email = $('f-email').value.trim();
+      if (!ville) return erreur(T.err_ville, $('f-ville-saisie'));
+      if (pseudo.length < 2) return erreur(T.err_pseudo, $('f-pseudo'));
+      if (mot.length < 3) return erreur(T.err_mot, $('f-mot'));
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return erreur(T.err_email, $('f-email'));
+      if (email && !$('f-consent').checked) return erreur(T.err_consent, $('f-consent'));
+      // Anti-spam invisible : champ piège rempli, ou formulaire envoyé en moins de 3 secondes
+      // = un robot. On fait comme si tout allait bien, et rien n'est gardé.
+      var robot = $('f-site').value !== '' || Date.now() - ouvertA < 3000;
+      var cle = ville.cle;
+      villeFantome = null;
+      panneau.hidden = true; document.body.classList.remove('form-ouvert'); clearInterval(minuterieEx);
+      remettreFantome();
+      if (robot) { allerVers(cadrageCible(), 1200); return; }
+      // Sur le site : envoi vers le classeur (Apps Script), ligne « en attente » dans l'onglet Livre d'or d'AppSheet.
+      var m = ajouter([cle, pseudo, mot], { enLecture: true });
+      monPing = m.id; majBoutonPoser();
+      try { localStorage.setItem('lbf-livre-poste', String(Date.now())); } catch (e) {}
+      setTimeout(retrouverMonPing, 2400);
+    }
+
+    $('f-fermer').addEventListener('click', fermer);
+    $('f-changer').addEventListener('click', function () { montrerRecherche(); });
+    $('f-chercher').addEventListener('click', rechercher);
+    $('f-ville-saisie').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); rechercher(); } });
+    $('f-mot').addEventListener('input', compter);
+    $('f-email').addEventListener('input', function () { $('f-consent-l').hidden = !$('f-email').value.trim(); });
+    $('f-form').addEventListener('submit', envoyer);
+    panneau.addEventListener('click', function (ev) { ev.stopPropagation(); });
+    document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && !panneau.hidden) fermer(); });
+
+    return { ouvrir: ouvrir, remettreFantome: remettreFantome, ouvert: function () { return !panneau.hidden; } };
+  })();
 
   /* ---------- Nuages ---------- */
   /* ---------- Réglages ---------- */
@@ -1046,14 +1307,16 @@
     document.getElementById('poser').addEventListener('click', function (ev) {
       ev.stopPropagation();
       if (monPing) return retrouverMonPing();
-      monPing = ajouter(['namur', 'Camille', 'Mon tout premier mot sur la carte : bonne route !']).id;
-      majBoutonPoser();
+      Formulaire.ouvrir();
     });
     document.getElementById('r-proche').addEventListener('click', function () {
       ajouter(SIMULES_PROCHES[nbProches++ % SIMULES_PROCHES.length]);
     });
     document.getElementById('r-jalon').addEventListener('click', function (ev) { ev.stopPropagation(); fermerBulle(); Jalons.tester(); });
-    if (window.innerWidth >= 900) document.getElementById('reglages').open = true;
+    // Les visiteurs ne règlent rien : le panneau n'existe que pour Tito, avec ?reglages dans l'adresse.
+    var panneau = document.getElementById('reglages');
+    if (!/[?&]reglages/.test(location.search)) panneau.remove();
+    else if (window.innerWidth >= 900) panneau.open = true;
     // Paramètre d'URL pour les captures : ?theme=parchemin
     var q = new URLSearchParams(location.search);
     if (THEMES[q.get('theme')]) { document.getElementById('r-theme').value = q.get('theme'); theme = q.get('theme'); document.body.className = 'theme-' + theme; }
