@@ -1,5 +1,5 @@
 /* =====================================================================
-   Carte vivante du livre d'or — maquette V0.5
+   Carte vivante du livre d'or — maquette V0.6
    Page de test isolée : messages fictifs, rien n'est envoyé ni lu ailleurs.
 
    - Fond : pays du monde (Natural Earth 1:50m simplifié, pays.json),
@@ -57,6 +57,27 @@
     if (j < 621) return 'printemps';
     if (j < 922) return 'ete';
     return 'automne';
+  }
+
+  // La saison d'un ping : celle du jour où il a été posé, là où vit le visiteur
+  // (inversée dans l'hémisphère sud).
+  var INVERSE = { hiver: 'ete', ete: 'hiver', printemps: 'automne', automne: 'printemps' };
+  function saisonDuPing(m) {
+    var s = saisonDuJour(m.date || new Date());
+    return VILLES[m.ville] && VILLES[m.ville].lat < 0 ? INVERSE[s] : s;
+  }
+  var MOIS_COURTS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+  function dateCourte(d) { return d.getDate() + ' ' + MOIS_COURTS[d.getMonth()]; }
+  // Symboles de saison, dessinés au trait (lisibles en tout petit).
+  var SYMBOLES = {
+    hiver: '<path d="M12 2.5v19M3.8 7.3l16.4 9.4M3.8 16.7l16.4-9.4M9.3 4.2 12 6.6l2.7-2.4M9.3 19.8 12 17.4l2.7 2.4"/>',
+    printemps: '<path d="M12 21.5V12"/><path d="M12 13.5c0-4.6 3-7.6 7.8-7.6 0 4.6-3 7.6-7.8 7.6Z"/><path d="M12 15.5c0-3.8-2.5-6.3-6.6-6.3 0 3.8 2.5 6.3 6.6 6.3Z"/>',
+    ete: '<circle cx="12" cy="12" r="4.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',
+    automne: '<path d="M4.5 19.5C4.5 10 10.5 4.5 19.5 4.5c0 9-5.5 15-15 15Z"/><path d="M4.5 19.5 14 10"/>'
+  };
+  var NOMS_SAISONS = { hiver: 'hiver', printemps: 'printemps', ete: 'été', automne: 'automne' };
+  function symbole(s, classe) {
+    return '<svg class="' + (classe || 'symbole') + ' s-' + s + '" viewBox="0 0 24 24" aria-hidden="true">' + SYMBOLES[s] + '</svg>';
   }
 
   var MERS = [
@@ -137,6 +158,7 @@
   var seuil = 3;
   var theme = 'crepuscule';
   var nbProches = 0, nbLoin = 0;
+  var carteVide = /[?&]vide/.test(location.search);
   var topo, terres, pays, frontieres;
   var projection = d3.geoAzimuthalEqualArea().clipAngle(150).precision(0.4);
   var vue = null;       // { lon, lat, k, x, y } : cadrage courant
@@ -153,8 +175,13 @@
   var motifVagues, grain;
 
   function remplirDepart() {
-    messages = MESSAGES_DEPART.map(function (m, i) {
-      return { id: 'm' + i, ville: m[0], qui: m[1], texte: m[2], quand: m[3] };
+    // Sur le site, seuls les messages validés par Tito arriveront ici : tous sont donc « lus ».
+    // Maquette : les messages fictifs sont étalés sur une année (tous les 15 jours en remontant
+    // depuis fin novembre 2027, mélangés entre les villes), pour voir les quatre saisons de pings.
+    var fin = new Date(2027, 10, 28).getTime();
+    messages = carteVide ? [] : MESSAGES_DEPART.map(function (m, i) {
+      var d = new Date(fin - ((i * 9) % MESSAGES_DEPART.length) * 15 * 86400000); // dates mélangées entre les villes
+      return { id: 'm' + i, ville: m[0], qui: m[1], texte: m[2], date: d, quand: dateCourte(d), ordre: d.getTime() };
     });
   }
 
@@ -652,8 +679,8 @@
     var debout = type === 'groupe'
       ? '<div class="debout" role="button" tabindex="0" aria-label="' + echapper(VILLES[ville].nom + ', ' + liste.length + ' messages') + '">' +
           '<div class="tete"><div class="halo"></div><div class="blason"><div class="lisere"><div class="ecusson">' + liste.length + '</div></div></div></div><div class="tige"></div><div class="ville-nom">' + echapper(VILLES[ville].nom) + '</div></div>'
-      : '<div class="debout" role="button" tabindex="0" aria-label="' + echapper('Message de ' + liste[0].qui) + '">' +
-          '<div class="tete"><div class="halo"></div><div class="orbe"></div></div><div class="tige"></div></div>';
+      : '<div class="debout" role="button" tabindex="0" aria-label="' + echapper('Message de ' + liste[0].qui + ', posé en ' + NOMS_SAISONS[saisonDuPing(liste[0])]) + '">' +
+          '<div class="tete"><div class="halo"></div><div class="orbe">' + symbole(saisonDuPing(liste[0])) + '</div></div><div class="tige"></div></div>';
     el.innerHTML = '<div class="lueur"></div><div class="socle"></div><div class="sol"></div><div class="sol deux"></div>' + debout +
       (neuf ? '<div class="choc"></div><div class="rayon"></div>' : '');
     var cible = el.querySelector('.debout');
@@ -732,8 +759,171 @@
       if (f) paysVus[f.properties.name] = 1;
     });
     var np = Object.keys(paysVus).length;
-    document.getElementById('compteur').textContent =
-      messages.filter(function (m) { return !m.attente; }).length + ' messages · ' + villes.length + ' villes · ' + np + ' pays';
+    var n = messages.filter(function (m) { return !m.attente; }).length;
+    document.getElementById('compteur').textContent = n === 0 ? 'Aucun message pour l\'instant'
+      : (n === 1 ? '1 message' : n + ' messages') + ' · ' + (villes.length === 1 ? '1 ville' : villes.length + ' villes') + ' · ' + (np === 1 ? '1 pays' : np + ' pays');
+    // Carte encore vide : une invitation à poser le tout premier ping.
+    document.getElementById('invitation').hidden = messages.length > 0;
+    Passages.maj();
+  }
+
+  /* ---------- Phrase d'accueil : elle suit la date, sans rien à régler ----------
+     Avant le départ : compte à rebours. Le jour J, puis chaque jour sur la route.
+     La date de départ et les km viennent de l'API publique du site (comme Niamh),
+     avec le 1er avril 2027 en secours. ?date=AAAA-MM-JJ pour tester. */
+  var Accroche = (function () {
+    var depart = new Date(2027, 3, 1), kmFaits = 0, forcee = null;
+    var JOUR = 86400000;
+    var MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+    function lireDate(t) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(t || ''); return m ? new Date(+m[1], m[2] - 1, +m[3]) : null; }
+    function minuit(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+    function aujourdhui() { return forcee || lireDate(new URLSearchParams(location.search).get('date')) || new Date(); }
+    function nombre(n) { return Math.round(n).toLocaleString('fr-FR'); }
+    function afficher() {
+      var reste = Math.round((minuit(depart) - minuit(aujourdhui())) / JOUR);
+      var jourMois = (depart.getDate() === 1 ? '1er' : depart.getDate()) + ' ' + MOIS[depart.getMonth()];
+      var texte, horloge;
+      if (reste > 1) {
+        texte = 'Le ' + jourMois + ', je pars à vélo, sans point de chute. Laisse-moi un mot pour la route : je les lirai le soir, au bivouac.';
+        horloge = 'Départ dans <b>' + reste + '</b> jours';
+      } else if (reste === 1) {
+        texte = 'Demain, je pars à vélo, sans point de chute. Laisse-moi un mot pour la route : je les lirai le soir, au bivouac.';
+        horloge = 'Départ <b>demain</b>';
+      } else if (reste === 0) {
+        texte = 'C\'est aujourd\'hui : je pars à vélo, sans point de chute. Laisse-moi un mot pour la route, je le lirai ce soir au bivouac.';
+        horloge = '<b>Jour 1</b> sur la route';
+      } else {
+        texte = 'Je suis quelque part sur la route, à vélo, sans point de chute. Laisse-moi un mot : je les lis le soir, au bivouac.';
+        horloge = '<b>Jour ' + (1 - reste) + '</b> sur la route' + (kmFaits > 0 ? ' · ' + nombre(kmFaits) + ' km parcourus' : '');
+      }
+      document.getElementById('accroche').textContent = texte;
+      document.getElementById('horloge').innerHTML = horloge;
+    }
+    function charger() {
+      var api = (window.B88 && window.B88.API) || 'https://script.google.com/macros/s/AKfycbyptX2-OXsxh8yXqk9Hi_ygvcxP1_4vD0AT-KzZPcTFzR9AfEKHbQnBvgi3Pvw5a-LL/exec';
+      var ctrl = window.AbortController ? new AbortController() : null;
+      if (ctrl) setTimeout(function () { ctrl.abort(); }, 6000);
+      fetch(api + '?public=1', { cache: 'no-store', signal: ctrl && ctrl.signal }).then(function (r) { return r.json(); }).then(function (d) {
+        var dd = lireDate(String(d.depart || (d.totaux && d.totaux.depart) || ''));
+        if (dd) depart = dd;
+        kmFaits = Number(d.totaux && d.totaux.km_faits) || 0;
+        afficher();
+      }).catch(function () { /* hors ligne ou API muette : on garde le 1er avril */ });
+    }
+    return { afficher: afficher, charger: charger, forcer: function (t) { forcee = lireDate(t); afficher(); } };
+  })();
+
+  /* ---------- Derniers passages : les mots se lisent sans cliquer ----------
+     Un message à la fois, du plus récent au plus ancien ; son ping s'allume sur la carte. */
+  var Passages = (function () {
+    var boite = document.getElementById('passages'), bouton = document.getElementById('p-msg');
+    var liste = [], i = 0, minuterie = null, pause = false, courant = null;
+    function elementDe(m) {
+      var e = elements['m:' + m.id] || elements['g:' + m.ville];
+      return e && e.el;
+    }
+    function eteindre() { if (courant) { var el = elementDe(courant); el && el.classList.remove('eclaire'); } }
+    function montrer() {
+      if (!liste.length) return;
+      eteindre();
+      courant = liste[i % liste.length];
+      var t = courant.texte.length > 90 ? courant.texte.slice(0, 88).replace(/\s+\S*$/, '') + '…' : courant.texte;
+      bouton.innerHTML = '<span class="p-texte">« ' + echapper(t) + ' »</span><span class="p-qui">' +
+        echapper(courant.qui) + ', ' + echapper(VILLES[courant.ville].nom) + ' · ' + symbole(saisonDuPing(courant), 'mini') + echapper(courant.quand) + '</span>';
+      bouton.classList.remove('entre'); void bouton.offsetWidth; bouton.classList.add('entre');
+      var el = elementDe(courant);
+      el && el.classList.add('eclaire');
+    }
+    function tourner() { if (!pause) { i++; montrer(); } }
+    function maj() {
+      eteindre();
+      liste = messages.filter(function (m) { return !m.attente; })
+        .sort(function (a, b) { return b.ordre - a.ordre; }).slice(0, 10);
+      boite.hidden = !liste.length;
+      i = 0; montrer();
+      clearInterval(minuterie); minuterie = setInterval(tourner, 6500);
+    }
+    boite.addEventListener('mouseenter', function () { pause = true; });
+    boite.addEventListener('mouseleave', function () { pause = false; });
+    bouton.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      if (courant) ouvrirMessage(courant);
+    });
+    return { maj: maj };
+  })();
+
+  // Ouvre la bulle qui contient ce message (son ping, ou le groupe de sa ville).
+  function ouvrirMessage(m) {
+    var g = elements['g:' + m.ville], s = elements['m:' + m.id];
+    var el = (g || s) && (g || s).el; if (!el) return;
+    var meme = messages.filter(function (x) { return x.ville === m.ville && !x.attente; });
+    ouvrirBulle(el, m.ville, g ? meme : [m], g ? 'groupe' : 'seul');
+  }
+
+  /* ---------- Jalons : 50, 100, 500, 1000 mots… ----------
+     Quand le livre d'or passe un cap, la carte se rallume ping après ping, dans l'ordre
+     où les mots sont arrivés. Annoncé en direct, ou une fois à chaque visiteur
+     (le dernier cap atteint seulement, retenu dans le navigateur). ?jalon pour tester. */
+  var Jalons = (function () {
+    var PALIERS = [50, 100, 500, 1000];
+    var bandeau = document.getElementById('jalon'), minuterie;
+    function palier(n) {
+      var p = 0;
+      PALIERS.forEach(function (x) { if (n >= x) p = x; });
+      if (n >= 2000) p = Math.floor(n / 1000) * 1000;
+      return p;
+    }
+    function vu() { try { return +localStorage.getItem('lbf-livre-jalon') || 0; } catch (e) { return 0; } }
+    function retenir(p) { try { localStorage.setItem('lbf-livre-jalon', p); } catch (e) {} }
+    function feter(p) {
+      bandeau.innerHTML = '<span class="j-orne">✦</span><strong>' + p + ' mots laissés sur la carte</strong><span class="j-orne">✦</span>' +
+        '<em>Merci, vraiment. Chacun d\'eux fait un bout de route avec moi.</em>';
+      bandeau.hidden = false; bandeau.classList.remove('sort'); void bandeau.offsetWidth;
+      clearTimeout(minuterie);
+      minuterie = setTimeout(function () { bandeau.classList.add('sort'); minuterie = setTimeout(function () { bandeau.hidden = true; }, 700); }, 6500);
+      // La vague : chaque ping s'allume à son tour, du plus ancien au plus récent.
+      var vus = [];
+      messages.filter(function (m) { return !m.attente; }).sort(function (a, b) { return a.ordre - b.ordre; }).forEach(function (m) {
+        var e = elements['m:' + m.id] || elements['g:' + m.ville];
+        if (e && vus.indexOf(e.el) < 0) vus.push(e.el);
+      });
+      var pas = Math.min(160, 2600 / Math.max(1, vus.length));
+      vus.forEach(function (el, i) {
+        setTimeout(function () {
+          el.classList.remove('fete'); void el.offsetWidth; el.classList.add('fete');
+          setTimeout(function () { el.classList.remove('fete'); }, 1200);
+        }, 600 + i * pas);
+      });
+      retenir(Math.max(p, vu()));
+    }
+    return {
+      // À l'arrivée : le dernier cap, s'il n'a pas encore été montré à ce visiteur.
+      accueil: function () {
+        var n = messages.length, p = palier(n);
+        if (/[?&]jalon/.test(location.search)) return feter(Math.max(50, p));
+        if (p && p > vu()) feter(p);
+      },
+      // En direct : un nouveau message fait passer un cap.
+      apres: function (avant, apres) { var p = palier(apres); if (p > palier(avant)) feter(p); },
+      tester: function () { feter(Math.max(50, palier(messages.length))); }
+    };
+  })();
+
+  /* ---------- Mon ping ----------
+     Après avoir posé le sien, le bouton devient « Retrouver mon ping » (rien de plus à l'écran).
+     Sur le site, l'identifiant sera retenu dans le navigateur ; ?ping=<id> ouvre la carte sur un message. */
+  var monPing = null;
+  function majBoutonPoser() {
+    document.getElementById('poser').innerHTML = monPing
+      ? '<span class="icone">✦</span> Retrouver mon ping'
+      : '<span class="icone">✦</span> Poser mon ping';
+  }
+  function retrouverMonPing() {
+    var m = messages.filter(function (x) { return x.id === monPing; })[0];
+    if (!m) { monPing = null; majBoutonPoser(); return; }
+    var e = elements['m:' + m.id] || elements['g:' + m.ville];
+    if (e) { e.el.classList.remove('fete'); void e.el.offsetWidth; e.el.classList.add('fete'); }
+    ouvrirMessage(m);
   }
 
   /* ---------- Bulle ---------- */
@@ -745,7 +935,10 @@
       ? '<strong>' + echapper(VILLES[ville].nom) + '</strong><span>' + liste.length + ' messages</span>'
       : '<strong>' + echapper(VILLES[ville].nom) + '</strong><span>1 message</span>';
     var corps = liste.slice().reverse().map(function (m) {
-      return '<div class="msg"><span class="qui">' + echapper(m.qui) + '</span><span class="quand">' + echapper(m.quand) + '</span><p>' + echapper(m.texte) + '</p></div>';
+      return '<div class="msg' + (m.id === monPing ? ' mien' : '') + '"><span class="qui">' + echapper(m.qui) + (m.id === monPing ? ' <small>(toi)</small>' : '') + '</span><span class="quand">' + symbole(saisonDuPing(m), 'mini') + echapper(m.quand) + '</span><p>' + echapper(m.texte) + '</p>' +
+        (m.id === monPing
+          ? '<span class="lu attente">En attente : Tito le lira avant de le publier (visible pour toi seul d\'ici là)</span></div>'
+          : '<span class="lu" title="Tito a lu ce message avant de le publier">✓ lu par Tito</span></div>');
     }).join('');
     bulle.innerHTML = '<div class="b-tete">' + tete + '<button type="button" aria-label="Fermer">×</button></div><div class="b-liste">' + corps + '</div>';
     bulle.hidden = false;
@@ -768,7 +961,8 @@
   /* ---------- Ajout simulé d'un message ---------- */
   function ajouter(def) {
     fermerBulle();
-    var m = { id: 'n' + Date.now() + Math.random(), ville: def[0], qui: def[1], texte: def[2], quand: 'à l\'instant' };
+    var m = { id: 'n' + Date.now() + Math.random(), ville: def[0], qui: def[1], texte: def[2], quand: 'à l\'instant', date: new Date(), ordre: 1e13 + Date.now() }; // toujours plus récent que les messages fictifs
+    var avant = messages.filter(function (x) { return !x.attente; }).length;
     messages.push(m);
     var cible = cadrageCible();
     var bouge = Math.abs(cible.k - vue.k) / vue.k > 0.03 || d3.geoDistance([cible.lon, cible.lat], [vue.lon, vue.lat]) > 0.01;
@@ -777,10 +971,12 @@
       // Le message compte déjà pour le cadrage, mais reste invisible jusqu'à l'arrivée.
       m.attente = true;
       construirePings();
-      allerVers(cible, 1800, function () { m.attente = false; construirePings(m.id); });
+      allerVers(cible, 1800, function () { m.attente = false; construirePings(m.id); Jalons.apres(avant, avant + 1); });
     } else {
       construirePings(m.id);
+      Jalons.apres(avant, avant + 1);
     }
+    return m;
   }
 
   /* ---------- Nuages ---------- */
@@ -821,6 +1017,20 @@
       seuil = +rs.value; document.getElementById('v-seuil').textContent = rs.value; fermerBulle(); construirePings();
     });
     document.getElementById('r-nuages').addEventListener('change', function (e) { Vie.nuages(e.target.checked); });
+    var rd = document.getElementById('r-date');
+    rd.value = new URLSearchParams(location.search).get('date') || '';
+    if (![].some.call(rd.options, function (o) { return o.value === rd.value; })) rd.value = '';
+    rd.addEventListener('change', function () { Accroche.forcer(rd.value); });
+    var rv = document.getElementById('r-vide');
+    rv.checked = carteVide;
+    rv.addEventListener('change', function () {
+      carteVide = rv.checked; nbLoin = nbProches = 0; monPing = null; majBoutonPoser(); remplirDepart(); fermerBulle();
+      if (topo) { construirePings(); allerVers(cadrageCible(), 1400); }
+    });
+    document.getElementById('premier').addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      document.getElementById('poser').click();
+    });
     var lumiere = document.getElementById('lumiere');
     lumiere.className = 'saison-' + saison;
     rsa.addEventListener('change', function () { lumiere.className = 'saison-' + saison; });
@@ -828,12 +1038,21 @@
       ajouter(SIMULES_LOIN[nbLoin++ % SIMULES_LOIN.length]);
     });
     document.getElementById('r-reset').addEventListener('click', function () {
-      nbLoin = nbProches = 0; remplirDepart(); fermerBulle(); construirePings(); allerVers(cadrageCible(), 1400);
+      nbLoin = nbProches = 0; carteVide = false; document.getElementById('r-vide').checked = false;
+      monPing = null; majBoutonPoser();
+      remplirDepart(); fermerBulle(); construirePings(); allerVers(cadrageCible(), 1400);
     });
+    // « Poser mon ping » simule TON message (en attendant le formulaire), puis devient « Retrouver mon ping ».
     document.getElementById('poser').addEventListener('click', function (ev) {
       ev.stopPropagation();
+      if (monPing) return retrouverMonPing();
+      monPing = ajouter(['namur', 'Camille', 'Mon tout premier mot sur la carte : bonne route !']).id;
+      majBoutonPoser();
+    });
+    document.getElementById('r-proche').addEventListener('click', function () {
       ajouter(SIMULES_PROCHES[nbProches++ % SIMULES_PROCHES.length]);
     });
+    document.getElementById('r-jalon').addEventListener('click', function (ev) { ev.stopPropagation(); fermerBulle(); Jalons.tester(); });
     if (window.innerWidth >= 900) document.getElementById('reglages').open = true;
     // Paramètre d'URL pour les captures : ?theme=parchemin
     var q = new URLSearchParams(location.search);
@@ -1053,6 +1272,8 @@
   fabriquerMotifs();
   brancherReglages();
   remplirDepart();
+  Accroche.afficher();
+  Accroche.charger();
   var json = function (u) { return fetch(u).then(function (r) { return r.json(); }); };
   Promise.all([json('pays.json'), json('details.json'), json('etiquettes.json'), chargerRasters()]).then(function (res) {
     var t = res[0];
@@ -1077,7 +1298,15 @@
     // Arrivée : on part d'un peu plus haut et plus loin, puis la caméra se pose.
     vue = { lon: cible.lon - 6, lat: cible.lat + 4, k: cible.k * 0.55, x: cible.x, y: cible.y };
     construirePings();
-    var lancer = function () { allerVers(cible, 2200); };
+    var lancer = function () {
+      allerVers(cible, 2200, function () {
+        // ?ping=m3 : la carte s'ouvre sur ce message (lien à partager).
+        var id = new URLSearchParams(location.search).get('ping');
+        var m = id && messages.filter(function (x) { return x.id === id; })[0];
+        if (m) { var e = elements['m:' + m.id] || elements['g:' + m.ville]; e && e.el.classList.add('fete'); ouvrirMessage(m); }
+        Jalons.accueil();
+      });
+    };
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(lancer); else lancer();
   });
 })();
