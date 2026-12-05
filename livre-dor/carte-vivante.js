@@ -223,10 +223,16 @@
 
   function remplirDepart() {
     if (!DEMO) {
-      messages = motsPublies.slice();
+      messages = carteVide ? [] : motsPublies.slice();
       var g = monMotGarde();
       if (g) {
-        var publie = messages.filter(function (m) { return normal(m.texte) === normal(g.texte) && normal(m.qui) === normal(g.pseudo); })[0];
+        // Son mot est publié si on retrouve le même pseudo, le même texte, la même ville,
+        // et une date de publication postérieure à son envoi (marge de 10 min d'horloge).
+        var cleG = cleVille(g.ville.nom, g.ville.lat, g.ville.lon, g.ville.pays);
+        var publie = messages.filter(function (m) {
+          return normal(m.texte) === normal(g.texte) && normal(m.qui) === normal(g.pseudo) &&
+                 m.ville === cleG && m.date.getTime() >= g.date - 10 * 60000;
+        })[0];
         if (publie) monPing = publie.id;
         else {
           var d = new Date(g.date);
