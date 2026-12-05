@@ -1,5 +1,5 @@
 /* =====================================================================
-   Carte vivante du livre d'or — maquette V0.7
+   Carte vivante du livre d'or — V0.8
    Page de test isolée : messages fictifs, rien n'est envoyé ni lu ailleurs.
 
    - Fond : pays du monde (Natural Earth 1:50m simplifié, pays.json),
@@ -174,9 +174,77 @@
   var saison = saisonDuJour();
   var motifVagues, grain;
 
+  /* ---------- Vrais mots ou démonstration ----------
+     Par défaut : les mots publiés par Tito (API Apps Script, ?livre=1), plus le mot
+     « en attente » du visiteur lui-même s'il en a laissé un (gardé dans son navigateur).
+     ?demo : les messages fictifs de la maquette, et rien n'est envoyé. */
+  var DEMO = /[?&]demo/.test(location.search);
+  var API_LIVRE = (window.B88 && window.B88.API) || 'https://script.google.com/macros/s/AKfycbyptX2-OXsxh8yXqk9Hi_ygvcxP1_4vD0AT-KzZPcTFzR9AfEKHbQnBvgi3Pvw5a-LL/exec';
+  var CLE_MON_MOT = 'lbf-livre-mon-mot';
+  var motsPublies = [];
+
+  function normal(s) { return String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(); }
+  // Une ville = une clé de VILLES. Même nom à moins de 30 km d'une ville connue : on la rejoint.
+  function cleVille(nom, lat, lon, pays) {
+    var cle = null;
+    Object.keys(VILLES).forEach(function (k) {
+      var w = VILLES[k];
+      if (!cle && normal(w.nom) === normal(nom) && d3.geoDistance([w.lon, w.lat], [lon, lat]) < 30 / 6371) cle = k;
+    });
+    if (!cle) { cle = 'v-' + normal(nom).replace(/[^a-z0-9]+/g, '-') + '-' + (pays || ''); VILLES[cle] = { nom: nom, lon: lon, lat: lat }; }
+    return cle;
+  }
+  function chargerLivre() {
+    if (DEMO) return Promise.resolve();
+    var ctrl = window.AbortController ? new AbortController() : null;
+    if (ctrl) setTimeout(function () { ctrl.abort(); }, 10000);
+    return fetch(API_LIVRE + '?livre=1', { cache: 'no-store', signal: ctrl && ctrl.signal })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        motsPublies = (d && Array.isArray(d.messages) ? d.messages : []).filter(function (m) {
+          return m && m.qui && m.texte && m.ville && isFinite(m.lat) && isFinite(m.lon);
+        }).map(function (m) {
+          var date = new Date(m.date);
+          if (isNaN(date)) date = new Date();
+          return { id: 'p-' + m.id, ville: cleVille(m.ville, +m.lat, +m.lon, m.pays), qui: String(m.qui), texte: String(m.texte),
+                   date: date, quand: dateCourte(date), ordre: date.getTime() };
+        });
+      })
+      .catch(function () { motsPublies = []; }); // API muette : carte vide plutôt que cassée
+  }
+  // Le mot laissé par CE visiteur : en attente tant que Tito ne l'a pas publié,
+  // oublié au bout de 14 jours s'il n'a jamais été publié (refusé).
+  function monMotGarde() {
+    try { var m = JSON.parse(localStorage.getItem(CLE_MON_MOT) || 'null'); } catch (e) { return null; }
+    if (!m || !m.texte || !m.ville) return null;
+    if (Date.now() - m.date > 14 * 86400000) { try { localStorage.removeItem(CLE_MON_MOT); } catch (e) {} return null; }
+    return m;
+  }
+
   function remplirDepart() {
-    // Sur le site, seuls les messages validés par Tito arriveront ici : tous sont donc « lus ».
-    // Maquette : les messages fictifs sont étalés sur une année (tous les 15 jours en remontant
+    if (!DEMO) {
+      messages = carteVide ? [] : motsPublies.slice();
+      var g = monMotGarde();
+      if (g) {
+        // Son mot est publié si on retrouve le même pseudo, le même texte, la même ville,
+        // et une date de publication postérieure à son envoi (marge de 10 min d'horloge).
+        var cleG = cleVille(g.ville.nom, g.ville.lat, g.ville.lon, g.ville.pays);
+        var publie = messages.filter(function (m) {
+          return normal(m.texte) === normal(g.texte) && normal(m.qui) === normal(g.pseudo) &&
+                 m.ville === cleG && m.date.getTime() >= g.date - 10 * 60000;
+        })[0];
+        if (publie) monPing = publie.id;
+        else {
+          var d = new Date(g.date);
+          messages.push({ id: 'moi', ville: cleVille(g.ville.nom, g.ville.lat, g.ville.lon, g.ville.pays), qui: g.pseudo, texte: g.texte,
+                          date: d, quand: dateCourte(d), ordre: 1e13 + g.date, enLecture: true });
+          monPing = 'moi';
+        }
+      }
+      if (typeof majBoutonPoser === 'function') majBoutonPoser();
+      return;
+    }
+    // Démonstration : les messages fictifs sont étalés sur une année (tous les 15 jours en remontant
     // depuis fin novembre 2027, mélangés entre les villes), pour voir les quatre saisons de pings.
     var fin = new Date(2027, 10, 28).getTime();
     messages = carteVide ? [] : MESSAGES_DEPART.map(function (m, i) {
@@ -754,14 +822,17 @@
   }
 
   function majCompteur() {
-    var g = groupes(), villes = Object.keys(g);
+    // Le compteur ne compte que les mots publiés (pas le sien, encore en attente).
+    var g = {};
+    messages.forEach(function (m) { if (!m.attente && !m.enLecture) g[m.ville] = 1; });
+    var villes = Object.keys(g);
     var paysVus = {};
     villes.forEach(function (v) {
       var f = pays && pays.features.find(function (p) { return d3.geoContains(p, [VILLES[v].lon, VILLES[v].lat]); });
       if (f) paysVus[f.properties.name] = 1;
     });
     var np = Object.keys(paysVus).length;
-    var n = messages.filter(function (m) { return !m.attente; }).length;
+    var n = messages.filter(function (m) { return !m.attente && !m.enLecture; }).length;
     document.getElementById('compteur').textContent = n === 0 ? 'Aucun message pour l\'instant'
       : (n === 1 ? '1 message' : n + ' messages') + ' · ' + (villes.length === 1 ? '1 ville' : villes.length + ' villes') + ' · ' + (np === 1 ? '1 pays' : np + ' pays');
     // Carte encore vide : une invitation à poser le tout premier ping.
@@ -1011,7 +1082,7 @@
       envoyer: 'Poser mon ping',
       mention: 'Je lis chaque mot avant qu\'il apparaisse sur la carte. Ta position sert seulement à trouver ta ville (avec OpenStreetMap) : elle n\'est jamais enregistrée.',
       err_ville: 'Indique d\'abord ta ville.', err_pseudo: 'Il me faut un prénom ou un pseudo.', err_mot: 'Ton mot est un peu court.',
-      err_email: 'Cet email ne semble pas valide.', err_consent: 'Coche la case pour que je puisse garder ton email, ou laisse-le vide.', fermer: 'Fermer'
+      err_email: 'Cet email ne semble pas valide.', err_consent: 'Coche la case pour que je puisse garder ton email, ou laisse-le vide.', err_envoi: 'L\'envoi n\'a pas marché. Vérifie ta connexion et réessaie.', vie: 'Vie privée', vie_texte: 'Sur la carte : ton pseudo, ton mot, ta ville et la date. Jamais ton email ni ta position exacte. Ton email (si tu le donnes) reste dans mon classeur privé, seulement pour te répondre, jamais partagé. Pour faire effacer ton mot ou ton email, laisse-moi un nouveau mot qui le demande : je le lirai sans le publier.', fermer: 'Fermer'
     },
     en: {
       titre: 'Leave me a note', depuis: 'You\'re writing from', cherche: 'looking for your town…', changer: 'not quite?',
@@ -1024,7 +1095,7 @@
       envoyer: 'Drop my pin',
       mention: 'I read every note before it appears on the map. Your location is only used to find your town (with OpenStreetMap): it is never stored.',
       err_ville: 'First tell me your town.', err_pseudo: 'I need a first name or nickname.', err_mot: 'Your note is a bit short.',
-      err_email: 'This email doesn\'t look valid.', err_consent: 'Tick the box so I can keep your email, or leave it empty.', fermer: 'Close'
+      err_email: 'This email doesn\'t look valid.', err_consent: 'Tick the box so I can keep your email, or leave it empty.', err_envoi: 'Sending didn\'t work. Check your connection and try again.', vie: 'Privacy', vie_texte: 'On the map: your nickname, your note, your town and the date. Never your email or your exact location. Your email (if you give it) stays in my private spreadsheet, only to reply to you, never shared. To have your note or email deleted, leave me a new note asking for it: I\'ll read it without publishing it.', fermer: 'Close'
     },
     it: {
       titre: 'Lasciami un messaggio', depuis: 'Mi scrivi da', cherche: 'cerco la tua città…', changer: 'non proprio?',
@@ -1037,7 +1108,7 @@
       envoyer: 'Lascia il mio segno',
       mention: 'Leggo ogni messaggio prima che appaia sulla mappa. La tua posizione serve solo a trovare la tua città (con OpenStreetMap): non viene mai salvata.',
       err_ville: 'Prima indicami la tua città.', err_pseudo: 'Mi serve un nome o un soprannome.', err_mot: 'Il tuo messaggio è un po\' corto.',
-      err_email: 'Questa email non sembra valida.', err_consent: 'Spunta la casella perché io possa conservare la tua email, oppure lasciala vuota.', fermer: 'Chiudi'
+      err_email: 'Questa email non sembra valida.', err_consent: 'Spunta la casella perché io possa conservare la tua email, oppure lasciala vuota.', err_envoi: 'L\'invio non è riuscito. Controlla la connessione e riprova.', vie: 'Privacy', vie_texte: 'Sulla mappa: il tuo soprannome, il tuo messaggio, la tua città e la data. Mai la tua email né la tua posizione esatta. La tua email (se la lasci) resta nel mio foglio privato, solo per risponderti, mai condivisa. Per far cancellare il tuo messaggio o la tua email, lasciami un nuovo messaggio che lo chiede: lo leggerò senza pubblicarlo.', fermer: 'Chiudi'
     },
     es: {
       titre: 'Déjame unas palabras', depuis: 'Me escribes desde', cherche: 'busco tu ciudad…', changer: '¿no exactamente?',
@@ -1050,7 +1121,7 @@
       envoyer: 'Dejar mi marca',
       mention: 'Leo cada mensaje antes de que aparezca en el mapa. Tu ubicación solo sirve para encontrar tu ciudad (con OpenStreetMap): nunca se guarda.',
       err_ville: 'Primero indícame tu ciudad.', err_pseudo: 'Necesito un nombre o un apodo.', err_mot: 'Tu mensaje es un poco corto.',
-      err_email: 'Este email no parece válido.', err_consent: 'Marca la casilla para que pueda guardar tu email, o déjalo vacío.', fermer: 'Cerrar'
+      err_email: 'Este email no parece válido.', err_consent: 'Marca la casilla para que pueda guardar tu email, o déjalo vacío.', err_envoi: 'El envío no ha funcionado. Revisa tu conexión e inténtalo de nuevo.', vie: 'Privacidad', vie_texte: 'En el mapa: tu apodo, tu mensaje, tu ciudad y la fecha. Nunca tu email ni tu ubicación exacta. Tu email (si lo dejas) se queda en mi hoja privada, solo para responderte, nunca se comparte. Para borrar tu mensaje o tu email, déjame un nuevo mensaje pidiéndolo: lo leeré sin publicarlo.', fermer: 'Cerrar'
     },
     de: {
       titre: 'Hinterlass mir ein paar Worte', depuis: 'Du schreibst mir aus', cherche: 'ich suche deinen Ort…', changer: 'nicht ganz?',
@@ -1063,7 +1134,7 @@
       envoyer: 'Meinen Pin setzen',
       mention: 'Ich lese jede Nachricht, bevor sie auf der Karte erscheint. Dein Standort dient nur dazu, deinen Ort zu finden (mit OpenStreetMap): er wird nie gespeichert.',
       err_ville: 'Sag mir zuerst deinen Ort.', err_pseudo: 'Ich brauche einen Vornamen oder Spitznamen.', err_mot: 'Deine Nachricht ist etwas kurz.',
-      err_email: 'Diese E-Mail scheint ungültig.', err_consent: 'Setz das Häkchen, damit ich deine E-Mail behalten darf, oder lass das Feld leer.', fermer: 'Schließen'
+      err_email: 'Diese E-Mail scheint ungültig.', err_consent: 'Setz das Häkchen, damit ich deine E-Mail behalten darf, oder lass das Feld leer.', err_envoi: 'Das Senden hat nicht geklappt. Prüf deine Verbindung und versuch es noch einmal.', vie: 'Datenschutz', vie_texte: 'Auf der Karte: dein Spitzname, deine Nachricht, dein Ort und das Datum. Nie deine E-Mail oder dein genauer Standort. Deine E-Mail (falls du sie angibst) bleibt in meiner privaten Tabelle, nur um dir zu antworten, und wird nie weitergegeben. Um deine Nachricht oder E-Mail löschen zu lassen, hinterlass mir eine neue Nachricht mit dieser Bitte: Ich lese sie, ohne sie zu veröffentlichen.', fermer: 'Schließen'
     }
   };
   var villeFantome = null; // ville choisie dans le formulaire, encore sans message
@@ -1106,12 +1177,7 @@
       $('f-recherche').hidden = true; $('f-resultats').innerHTML = '';
       $('f-ville-note').textContent = T.ville_note;
       // La même ville qu'un ping existant (même nom, à moins de 30 km) : on rejoint ce ping.
-      var cle = null;
-      Object.keys(VILLES).forEach(function (k) {
-        var w = VILLES[k];
-        if (!cle && normal(w.nom) === normal(v.nom) && d3.geoDistance([w.lon, w.lat], [v.lon, v.lat]) < 30 / 6371) cle = k;
-      });
-      if (!cle) { cle = 'v-' + normal(v.nom).replace(/[^a-z0-9]+/g, '-') + '-' + (v.pays || ''); VILLES[cle] = { nom: v.nom, lon: v.lon, lat: v.lat }; }
+      var cle = cleVille(v.nom, v.lat, v.lon, v.pays);
       ville.cle = cle;
       villeFantome = cle;
       remettreFantome();
@@ -1214,17 +1280,49 @@
       if (email && !$('f-consent').checked) return erreur(T.err_consent, $('f-consent'));
       // Anti-spam invisible : champ piège rempli, ou formulaire envoyé en moins de 3 secondes
       // = un robot. On fait comme si tout allait bien, et rien n'est gardé.
-      var robot = $('f-site').value !== '' || Date.now() - ouvertA < 3000;
-      var cle = ville.cle;
-      villeFantome = null;
-      panneau.hidden = true; document.body.classList.remove('form-ouvert'); clearInterval(minuterieEx);
-      remettreFantome();
-      if (robot) { allerVers(cadrageCible(), 1200); return; }
-      // Sur le site : envoi vers le classeur (Apps Script), ligne « en attente » dans l'onglet Livre d'or d'AppSheet.
-      var m = ajouter([cle, pseudo, mot], { enLecture: true });
-      monPing = m.id; majBoutonPoser();
-      try { localStorage.setItem('lbf-livre-poste', String(Date.now())); } catch (e) {}
-      setTimeout(retrouverMonPing, 2400);
+      var duree = Date.now() - ouvertA;
+      var robot = $('f-site').value !== '' || duree < 3000;
+      var cle = ville.cle, choisie = ville;
+      function poser() {
+        villeFantome = null;
+        panneau.hidden = true; document.body.classList.remove('form-ouvert'); clearInterval(minuterieEx);
+        remettreFantome();
+        if (robot) { allerVers(cadrageCible(), 1200); return; }
+        var m = ajouter([cle, pseudo, mot], { enLecture: true });
+        monPing = m.id; majBoutonPoser();
+        try {
+          localStorage.setItem(CLE_MON_MOT, JSON.stringify({ pseudo: pseudo, texte: mot, date: Date.now(),
+            ville: { nom: choisie.nom, lat: choisie.lat, lon: choisie.lon, pays: choisie.pays } }));
+        } catch (e) {}
+        setTimeout(retrouverMonPing, 2400);
+      }
+      // Un robot (piège rempli, envoi éclair) croit avoir réussi : rien ne part.
+      if (DEMO || robot) return poser();
+      // Envoi vers le classeur (Apps Script) : ligne « En attente » dans l'onglet Livre d'or d'AppSheet.
+      var bouton = $('f-envoyer');
+      bouton.disabled = true; bouton.classList.add('envoi');
+      fetch(API_LIVRE, { method: 'POST', body: JSON.stringify({
+        action: 'livre', pseudo: pseudo, texte: mot, email: email, accord: !!(email && $('f-consent').checked), langue: langue,
+        ville: { nom: choisie.nom, lat: choisie.lat, lon: choisie.lon, pays: choisie.pays },
+        website: $('f-site').value, duree: duree, visitorId: idVisiteur()
+      }) })
+        .then(function (r) { return r.json(); })
+        .then(function (d) { if (!d || !d.ok) throw new Error((d && d.erreur) || 'refus'); poser(); })
+        .catch(function () { erreur(T.err_envoi); })
+        .finally(function () { bouton.disabled = false; bouton.classList.remove('envoi'); });
+    }
+    // Même identifiant de navigateur que les commentaires des étapes (un seul par visiteur).
+    function idVisiteur() {
+      function nouvel() {
+        return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+          var r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16);
+        });
+      }
+      try {
+        var id = localStorage.getItem('b88-comment-visitor');
+        if (!id) { id = nouvel(); localStorage.setItem('b88-comment-visitor', id); }
+        return id;
+      } catch (e) { return nouvel(); }
     }
 
     $('f-fermer').addEventListener('click', fermer);
@@ -1534,11 +1632,11 @@
   /* ---------- Démarrage ---------- */
   fabriquerMotifs();
   brancherReglages();
-  remplirDepart();
   Accroche.afficher();
   Accroche.charger();
   var json = function (u) { return fetch(u).then(function (r) { return r.json(); }); };
-  Promise.all([json('pays.json'), json('details.json'), json('etiquettes.json'), chargerRasters()]).then(function (res) {
+  Promise.all([json('pays.json'), json('details.json'), json('etiquettes.json'), chargerRasters(), chargerLivre()]).then(function (res) {
+    remplirDepart();
     var t = res[0];
     details = res[1]; etiquettes = res[2];
     fleuves = topojson.feature(details, details.objects.fleuves);
