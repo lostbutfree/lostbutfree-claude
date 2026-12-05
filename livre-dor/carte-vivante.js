@@ -1,5 +1,5 @@
 /* =====================================================================
-   Carte vivante du livre d'or — maquette V0.4
+   Carte vivante du livre d'or — maquette V0.5
    Page de test isolée : messages fictifs, rien n'est envoyé ni lu ailleurs.
 
    - Fond : pays du monde (Natural Earth 1:50m simplifié, pays.json),
@@ -651,10 +651,10 @@
     el.className = 'ping ' + type + (neuf ? ' neuf' : '');
     var debout = type === 'groupe'
       ? '<div class="debout" role="button" tabindex="0" aria-label="' + echapper(VILLES[ville].nom + ', ' + liste.length + ' messages') + '">' +
-          '<div class="ecusson">' + liste.length + '</div><div class="tige"></div><div class="ville-nom">' + echapper(VILLES[ville].nom) + '</div></div>'
+          '<div class="tete"><div class="halo"></div><div class="blason"><div class="lisere"><div class="ecusson">' + liste.length + '</div></div></div></div><div class="tige"></div><div class="ville-nom">' + echapper(VILLES[ville].nom) + '</div></div>'
       : '<div class="debout" role="button" tabindex="0" aria-label="' + echapper('Message de ' + liste[0].qui) + '">' +
-          '<div class="orbe"></div><div class="tige"></div></div>';
-    el.innerHTML = '<div class="lueur"></div><div class="sol"></div><div class="sol deux"></div>' + debout +
+          '<div class="tete"><div class="halo"></div><div class="orbe"></div></div><div class="tige"></div></div>';
+    el.innerHTML = '<div class="lueur"></div><div class="socle"></div><div class="sol"></div><div class="sol deux"></div>' + debout +
       (neuf ? '<div class="choc"></div><div class="rayon"></div>' : '');
     var cible = el.querySelector('.debout');
     function ouvrir(ev) { ev.stopPropagation(); ouvrirBulle(el, ville, liste, type); }
@@ -751,7 +751,7 @@
     bulle.hidden = false;
     bulle.querySelector('button').addEventListener('click', fermerBulle);
     // Position : à côté du marqueur, dans l'écran
-    var r = el.querySelector('.debout').getBoundingClientRect();
+    var r = el.querySelector('.tete').getBoundingClientRect();
     var bw = bulle.offsetWidth, bh = bulle.offsetHeight;
     var x = r.right + 14, y = r.top + r.height / 2 - bh / 2;
     if (x + bw > window.innerWidth - 12) x = r.left - bw - 14;
@@ -850,10 +850,8 @@
      Un canvas plein écran au-dessus de la carte (coordonnées écran). */
   var Vie = (function () {
     var c2 = vie.getContext('2d'), W = 0, H = 0, r = 1;
-    var oiseaux = [], vents = [], reflets = [], grains = [], nuages = [], serpent = null;
+    var oiseaux = [], vents = [], reflets = [], grains = [], nuages = [];
     var nuagesActifs = true, tAurore = 0;
-    // ?serpent pour le voir arriver tout de suite
-    var prochainSerpent = /[?&]serpent/.test(location.search) ? 2 : 14 + Math.random() * 10;
     var calme = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     var dernier = 0, prochainVol = 2, prochainVent = 1;
 
@@ -935,48 +933,6 @@
       }
       c2.restore();
     }
-    // Serpent de mer : de temps en temps, quelques anneaux sortent de l'eau au large puis replongent.
-    function nouveauSerpent() {
-      for (var essai = 0; essai < 80; essai++) {
-        var x = W * (0.08 + Math.random() * 0.84), y = H * (0.3 + Math.random() * 0.62);
-        if (mer(x, y) && mer(x - 110, y) && mer(x + 110, y) && mer(x, y - 30) && mer(x, y + 30)) {
-          serpent = { x: x, y: y, t: 0, duree: 8, sens: Math.random() < 0.5 ? -1 : 1 }; vie.dataset.serpent = Math.round(x) + ',' + Math.round(y); return true;
-        }
-      }
-      return false;
-    }
-    function dessinerSerpent(dt) {
-      if (!serpent) return;
-      var s = serpent; s.t += dt; var k = s.t / s.duree;
-      if (k >= 1) { serpent = null; return; }
-      var sortie = Math.sin(Math.PI * Math.min(1, k * 1.15)), avance = k * 70 * s.sens, E = 1.8;
-      c2.save(); c2.lineCap = 'round';
-      for (var i = 0; i < 3; i++) {
-        var cx = s.x + avance + (i - 1) * 40 * s.sens, h = (9 - i * 1.5) * E * sortie, w = (9 - i) * E;
-        // remous
-        c2.strokeStyle = 'rgba(200,225,230,' + 0.4 * sortie + ')'; c2.lineWidth = 1.2;
-        c2.beginPath(); c2.ellipse(cx, s.y + 1, w + 8, 4, 0, 0, Math.PI * 2); c2.stroke();
-        if (h < 1) continue;
-        // anneau : dos sombre écaillé, avec un reflet
-        c2.strokeStyle = 'rgba(12,34,38,0.97)'; c2.lineWidth = (4.2 - i * 0.6) * E;
-        c2.beginPath(); c2.ellipse(cx, s.y, w, h, 0, Math.PI, 0); c2.stroke();
-        if (h > 3) {
-          c2.strokeStyle = 'rgba(110,190,170,0.75)'; c2.lineWidth = 1.3;
-          c2.beginPath(); c2.ellipse(cx, s.y - 1.5, w - 2.5, h - 2, 0, Math.PI * 1.15, Math.PI * 1.6); c2.stroke();
-        }
-      }
-      // tête avec un œil qui luit
-      var tx = s.x + avance - 62 * s.sens, th = 13 * E * sortie;
-      if (th > 2) {
-        c2.strokeStyle = 'rgba(12,34,38,0.97)'; c2.lineWidth = 4 * E;
-        c2.beginPath(); c2.moveTo(tx, s.y); c2.quadraticCurveTo(tx - 6 * s.sens, s.y - th, tx - 18 * s.sens, s.y - th * 0.9); c2.stroke();
-        c2.fillStyle = 'rgba(255,190,90,' + sortie + ')';
-        c2.shadowColor = 'rgba(255,170,60,0.9)'; c2.shadowBlur = 6;
-        c2.beginPath(); c2.arc(tx - 16 * s.sens, s.y - th * 0.97, 1.8, 0, Math.PI * 2); c2.fill();
-      }
-      c2.restore();
-    }
-
     function pas(now) {
       var dt = Math.min(0.05, (now - (dernier || now)) / 1000); dernier = now;
       if (vie.width !== Math.round(W * r)) taille();
@@ -984,11 +940,6 @@
       c2.clearRect(0, 0, W, H);
       avancerBateaux(calme ? 0 : dt);
       dessinerAurore(calme ? 0 : dt);
-      if (!calme && topo) {
-        prochainSerpent -= dt;
-        if (prochainSerpent <= 0) prochainSerpent = nouveauSerpent() ? 35 + Math.random() * 30 : 4; // pas assez de mer : on réessaie plus tard
-      }
-      dessinerSerpent(dt);
       // Ombres des nuages sur la carte, puis les nuages eux-mêmes (plus haut, plus clairs)
       if (nuagesActifs) {
         var voulus = saison === 'hiver' ? 7 : saison === 'ete' ? 3 : 5;
@@ -1094,7 +1045,6 @@
       demarrer: function () { taille(); requestAnimationFrame(pas); },
       saison: function () { grains = []; nuages = []; },
       nuages: function (oui) { nuagesActifs = oui; if (!oui) nuages = []; },
-      serpent: function () { nouveauSerpent(); },
       volMaintenant: function () { nouveauVol(); }
     };
   })();
