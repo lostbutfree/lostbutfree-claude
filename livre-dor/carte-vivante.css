@@ -1,4 +1,4 @@
-/* Carte vivante du livre d'or — maquette V0.5 (page de test isolée). */
+/* Carte vivante du livre d'or — maquette V0.6 (page de test isolée). */
 
 :root {
   --incl: 24deg;          /* inclinaison du plateau, réglée par le JS */
@@ -105,7 +105,8 @@ body { background: var(--ciel-haut); color: var(--texte); font: 15px/1.45 var(--
   transform: translateX(-50%) rotateX(calc(-1 * var(--incl))); display: flex; flex-direction: column; align-items: center;
   /* marge pour que le halo ne soit jamais rogné par la boîte (le navigateur la découpe en 3D) */
   pointer-events: auto; cursor: pointer; }
-.ping .debout { padding: 34px 34px 0; pointer-events: none; }
+.ping .debout { padding: 72px 72px 0; pointer-events: none; } /* le halo grossit à l'allumage et aux jalons */
+.ping.groupe .debout { padding: 96px 96px 0; }
 .ping .debout > * { pointer-events: auto; }
 .ping .debout .halo { pointer-events: none; }
 /* La tige : un trait clair bordé de sombre, qui relie le marqueur à son point exact. */
@@ -117,13 +118,38 @@ body { background: var(--ciel-haut); color: var(--texte); font: 15px/1.45 var(--
 .tete { position: relative; display: grid; place-items: center; animation: flotte 3.2s ease-in-out infinite; }
 .halo { position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%;
   background: radial-gradient(closest-side, color-mix(in srgb, var(--ping), transparent 30%), color-mix(in srgb, var(--ping), transparent 80%) 55%, transparent);
-  pointer-events: none; }
+  opacity: .75; transition: opacity .4s, scale .4s; pointer-events: none; }
 .groupe .halo { width: 84px; height: 84px; margin: -42px 0 0 -42px; }
-.orbe { position: relative; width: 20px; height: 20px; border-radius: 50%; box-sizing: border-box;
+.orbe { position: relative; width: 23px; height: 23px; border-radius: 50%; box-sizing: border-box;
   background: radial-gradient(circle at 38% 35%, #fff, var(--ping-coeur) 35%, var(--ping) 80%);
   border: 2.5px solid var(--contour);
   box-shadow: 0 0 0 1.5px var(--ping-coeur), 0 0 0 3px rgba(20,13,7,.5); }
 .debout:hover .tete, .debout:focus-visible .tete, .ping.actif .tete { scale: 1.25; }
+/* Symbole de la saison où le message a été posé, au cœur de l'orbe. */
+.orbe { display: grid; place-items: center; }
+.orbe .symbole { width: 13px; height: 13px; fill: none; stroke: #2a1a0b; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.mini { width: 11px; height: 11px; margin-right: 3px; vertical-align: -1px; fill: none; stroke: currentColor; stroke-width: 2.4;
+  stroke-linecap: round; stroke-linejoin: round; }
+.msg .quand .mini, .p-qui .mini { color: var(--accent-clair); }
+.msg.mien { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent), transparent 40%); }
+.msg .qui small { font-weight: 400; opacity: .75; }
+
+/* Jalon : chaque ping s'allume à son tour. */
+.ping.fete .tete { animation: fete 1.1s ease-out; }
+.ping.fete .halo { animation: fete-halo 1.1s ease-out; }
+@keyframes fete { 0% { scale: 1; } 30% { scale: 1.45; } 100% { scale: 1; } }
+@keyframes fete-halo { 30% { scale: 1.3; opacity: 1; } }
+#jalon { position: fixed; z-index: 7; left: 50%; top: clamp(18px, 6vh, 56px); translate: -50% 0; padding: 14px 26px 12px; text-align: center;
+  display: grid; grid-template-columns: auto auto auto; gap: 4px 12px; align-items: center; border-radius: 6px; color: var(--texte);
+  background: var(--panneau); border: 1px solid var(--accent); backdrop-filter: blur(6px);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent), transparent 85%), 0 14px 40px rgba(0,0,0,.5); animation: jalon-entre .8s cubic-bezier(.3, 1.4, .5, 1); }
+#jalon[hidden] { display: none; }
+#jalon.sort { animation: jalon-sort .7s ease-in forwards; }
+#jalon strong { font: 700 clamp(16px, 2vw, 22px)/1.2 var(--titre); letter-spacing: .05em; color: var(--accent-clair); }
+#jalon em { grid-column: 1 / -1; font-size: 14px; color: var(--texte-doux); }
+.j-orne { color: var(--accent); font-size: 14px; }
+@keyframes jalon-entre { from { opacity: 0; translate: -50% -16px; scale: .9; } }
+@keyframes jalon-sort { to { opacity: 0; translate: -50% -12px; } }
 .debout:focus-visible { outline: none; }
 @keyframes flotte { 0%, 100% { translate: 0 0; } 50% { translate: 0 -3px; } }
 
@@ -163,7 +189,10 @@ body { background: var(--ciel-haut); color: var(--texte); font: 15px/1.45 var(--
 .sur-titre { margin: 0; font: 500 11px/1 var(--titre); letter-spacing: .3em; text-transform: uppercase; color: var(--accent); }
 h1 { margin: 8px 0 4px; font: 700 clamp(26px, 4vw, 44px)/1.05 var(--titre); letter-spacing: .02em; }
 .sous-titre { margin: 0; font-style: italic; color: var(--texte-doux); }
-#compteur { margin: 8px 0 14px; font-size: 13px; color: var(--texte-doux); }
+.sous-titre#accroche { max-width: 440px; margin-top: 6px; font-size: 15px; line-height: 1.45; color: var(--texte); }
+#horloge { margin: 10px 0 0; font: 600 13px/1.2 var(--titre); letter-spacing: .1em; text-transform: uppercase; color: var(--accent-clair); }
+#horloge b { font-size: 20px; letter-spacing: .02em; color: var(--accent); }
+#compteur { margin: 6px 0 14px; font-size: 13px; color: var(--texte-doux); }
 #poser { font: 700 14px/1 var(--titre); letter-spacing: .08em; color: #1b1209; cursor: pointer;
   padding: 12px 20px; border: 0; border-radius: 4px;
   background: linear-gradient(to bottom, var(--accent-clair), var(--accent));
@@ -171,6 +200,37 @@ h1 { margin: 8px 0 4px; font: 700 clamp(26px, 4vw, 44px)/1.05 var(--titre); lett
   transition: transform .15s, box-shadow .15s; }
 #poser:hover { transform: translateY(-1px); box-shadow: 0 0 0 1px rgba(255,255,255,.35) inset, 0 6px 26px color-mix(in srgb, var(--accent), transparent 30%); }
 #poser .icone { display: inline-block; margin-right: 4px; }
+
+/* ---------- Derniers passages ---------- */
+#passages { position: fixed; z-index: 6; left: 50%; bottom: clamp(14px, 3vh, 26px); translate: -50% 0;
+  width: min(620px, calc(100vw - 680px)); min-width: 360px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+#passages[hidden] { display: none; }
+.p-titre { padding: 4px 10px 3px 13px; border-radius: 3px; font: 600 10px/1 var(--titre); letter-spacing: .3em; text-transform: uppercase;
+  color: var(--accent); background: var(--panneau); border: 1px solid var(--panneau-trait); }
+.p-msg { width: 100%; padding: 9px 16px 10px; border-radius: 6px; cursor: pointer; text-align: center; color: var(--texte);
+  background: var(--panneau); border: 1px solid var(--panneau-trait); backdrop-filter: blur(6px);
+  box-shadow: 0 8px 26px rgba(0,0,0,.45); font: inherit; display: flex; flex-direction: column; gap: 3px; }
+.p-msg:hover { border-color: var(--accent); }
+.p-msg.entre { animation: passe .6s ease-out; }
+@keyframes passe { from { opacity: 0; translate: 0 6px; } }
+.p-texte { font-style: italic; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.p-qui { font-size: 12px; color: var(--texte-doux); }
+/* Le ping du message affiché s'allume. */
+.ping.eclaire .tete { scale: 1.3; transition: scale .4s; }
+.ping.eclaire .halo { opacity: 1; scale: 1.4; }
+.ping.eclaire .sol { animation-duration: 1.4s; }
+
+/* ---------- Carte vide : invitation ---------- */
+#invitation { position: fixed; z-index: 6; left: 50%; top: 52%; translate: -50% -50%; width: min(380px, calc(100vw - 32px));
+  padding: 22px 24px 20px; text-align: center; border-radius: 8px; color: var(--texte);
+  background: var(--panneau); border: 1px solid var(--panneau-trait); backdrop-filter: blur(6px);
+  box-shadow: 0 14px 44px rgba(0,0,0,.55); animation: ouvre .5s ease-out; }
+#invitation[hidden] { display: none; }
+#invitation p { margin: 0 0 14px; font-size: 14px; line-height: 1.45; color: var(--texte-doux); }
+#invitation .i-titre { font: 700 17px/1.25 var(--titre); letter-spacing: .04em; color: var(--texte); margin-bottom: 8px; }
+#premier { font: 700 13px/1 var(--titre); letter-spacing: .08em; color: #1b1209; cursor: pointer; padding: 11px 18px; border: 0; border-radius: 4px;
+  background: linear-gradient(to bottom, var(--accent-clair), var(--accent)); animation: appel 2.4s ease-in-out infinite; }
+@keyframes appel { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent), transparent 70%), 0 0 24px color-mix(in srgb, var(--accent), transparent 40%); } }
 
 /* ---------- Rose des vents ---------- */
 #rose { position: fixed; right: clamp(12px, 3vw, 36px); bottom: clamp(70px, 10vh, 90px); width: clamp(64px, 8vw, 96px); z-index: 4;
@@ -202,6 +262,10 @@ h1 { margin: 8px 0 4px; font: 700 clamp(26px, 4vw, 44px)/1.05 var(--titre); lett
 .theme-parchemin .msg .qui { color: #9b3a20; }
 .msg .quand { font-size: 11px; opacity: .6; margin-left: 6px; }
 .msg p { margin: 3px 0 0; font-size: 14px; }
+.msg .lu { display: block; margin-top: 4px; font-size: 10.5px; letter-spacing: .04em; color: var(--accent-clair); opacity: .8; }
+.theme-parchemin .msg .lu { color: #7a5a2a; }
+.msg:nth-child(even) .lu { text-align: right; }
+.msg .lu.attente { color: var(--texte-doux); font-style: italic; }
 
 /* ---------- Panneau de réglages (maquette seulement) ---------- */
 #reglages { position: fixed; left: 12px; bottom: 12px; z-index: 10; width: min(300px, calc(100vw - 24px));
@@ -224,8 +288,11 @@ h1 { margin: 8px 0 4px; font: 700 clamp(26px, 4vw, 44px)/1.05 var(--titre); lett
   #titre { right: 16px; }
   #compteur { margin-bottom: 10px; }
   #rose { bottom: auto; top: 14px; right: 12px; width: 54px; }
+  .sous-titre#accroche { font-size: 13.5px; padding-right: 50px; }
+  #passages { width: auto; min-width: 0; left: 12px; right: 12px; translate: none; bottom: 56px; }
+  .p-texte { font-size: 13.5px; }
   #bulle { left: 12px !important; right: 12px; top: auto !important; bottom: 12px; width: auto; max-height: 55vh; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .tete, .sol, #rose, .bateau, .sillage { animation: none !important; }
+  .tete, .halo, .sol, #rose, .bateau, .sillage, #premier, .p-msg, #jalon { animation: none !important; }
 }
