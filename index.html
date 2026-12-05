@@ -293,6 +293,9 @@
 
     .hub-suivre-lien svg { width: 18px; height: 18px; }
 
+    /* Livre d'or : juste sous le bloc Instagram, sans second trait de séparation */
+    .hub-suivre + .hub-livre { border-top: 0; padding-top: 0; }
+
     /* Petit téléphone : « Partager » cède la place, le natif reste via le menu */
     @media (max-width: 400px) {
       .hub-nav-partage { display: none; }
@@ -1150,6 +1153,11 @@
       <section class="hub-suivre" data-niamh="instagram" aria-label="Suivre Lost but Free">
         <p>La route se raconte aussi au jour le jour.</p>
         <a class="hub-suivre-lien" href="https://www.instagram.com/lostbutfree420" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none"/></svg><span>@lostbutfree420</span></a>
+      </section>
+
+      <section class="hub-suivre hub-livre" aria-label="Livre d'or">
+        <p>De passage par ici ? Laisse ton mot sur la carte.</p>
+        <a class="hub-suivre-lien" href="livre-dor/carte-vivante.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg><span>Livre d'or</span></a>
       </section>
     </main>
   </div>
