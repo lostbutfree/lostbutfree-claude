@@ -54,3 +54,4 @@ def faire(nom,z,xs,ys,lon0,lon1,lat0,lat1,res,exag,q):
     print(nom, im.size)
 faire('relief-europe',6,(27,40),(12,27),-26,46,27,72,0.04,16,85)
 faire('relief-monde',3,(0,7),(0,7),-180,180,-60,84,0.25,18,85)
+faire('relief-coeur',7,(61,70),(39,47),-7,18,41,57,0.02,14,85)

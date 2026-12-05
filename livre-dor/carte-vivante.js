@@ -1,5 +1,5 @@
 /* =====================================================================
-   Carte vivante du livre d'or — maquette V0.3
+   Carte vivante du livre d'or — maquette V0.4
    Page de test isolée : messages fictifs, rien n'est envoyé ni lu ailleurs.
 
    - Fond : pays du monde (Natural Earth 1:50m simplifié, pays.json),
@@ -116,11 +116,10 @@
     ['luxembourg', 'Sarah', 'Petit pays, grand soutien. 💛', '30 nov.'],
     ['amsterdam', 'Joris', 'Welkom in Nederland, fietsen is leven!', '28 nov.'],
     ['cologne', 'Lena', 'Gute Reise! Je suis le projet depuis le début.', '27 nov.'],
-    ['barcelone', 'Pau', 'Si arribes a Barcelona, avisa\'m! Bon camí.', '26 nov.'],
-    ['lisbonne', 'Rita', 'Boa viagem! Le bout de l\'Europe t\'attend.', '25 nov.'],
     ['berlin', 'Felix', 'Respekt. Ton appli de voyage est géniale.', '24 nov.']
   ];
   var SIMULES_PROCHES = [
+    ['barcelone', 'Pau', 'Si arribes a Barcelona, avisa\'m! Bon camí.'],
     ['dinant', 'Chloé', 'Coucou de Dinant ! Super idée cette carte.'],
     ['gand', 'Pieter', 'Goede reis! Je viens de poser mon ping.'],
     ['marseille', 'Yanis', 'Le soleil t\'attend au sud, bonne route !'],
@@ -252,7 +251,8 @@
 
   // Cadrage cible : l'Europe de l'Ouest au minimum + tous les messages.
   function cadrageCible() {
-    var pts = [[-10, 36], [20, 36], [-10, 58], [20, 58]];
+    // Cadre minimum : Belgique, France, Pays-Bas, Allemagne (d'où viendront les premiers messages).
+    var pts = [[-5, 43], [15, 43], [-5, 55], [15, 55]];
     messages.forEach(function (m) { var v = VILLES[m.ville]; pts.push([v.lon, v.lat]); });
     var multi = { type: 'MultiPoint', coordinates: pts };
     var c = d3.geoCentroid(multi);
@@ -382,6 +382,7 @@
      R = ombrage (lumière du nord-ouest), G = altitude codée (128-255 terre, 0-127 profondeur).
      relief-europe : 0,04° de -26 à 46° E et de 27 à 72° N ; relief-monde : 0,25°, de -60 à 84° N. */
   var RASTERS = {
+    coeur: { url: 'relief-coeur.webp', lon0: -7, lon1: 18, lat0: 41, lat1: 57, pas: 0.02 },
     europe: { url: 'relief-europe.webp', lon0: -26, lon1: 46, lat0: 27, lat1: 72, pas: 0.04 },
     monde: { url: 'relief-monde.webp', lon0: -180, lon1: 180, lat0: -60, lat1: 84, pas: 0.25 }
   };
@@ -419,6 +420,40 @@
     return base + DECALAGE_SAISON[s] * Math.max(0, Math.min(1, (a - 20) / 25));
   }
 
+  /* Végétation par grandes zones de climat (sombre, pour l'ambiance Crépuscule) et par saison.
+     Désert : toujours sable. Méditerranée : verte l'hiver, sèche et dorée l'été.
+     Tempéré : vert tendre au printemps, profond l'été, roux l'automne, terne l'hiver.
+     Boréal : conifères sombres toute l'année. Toundra : brun-gris. */
+  var TEINTES = {
+    printemps: { desert: [104, 84, 52], med: [72, 92, 46], temp: [70, 104, 46], boreal: [38, 58, 40], toundra: [78, 72, 58] },
+    ete:       { desert: [112, 88, 54], med: [116, 94, 54], temp: [80, 84, 42], boreal: [34, 54, 36], toundra: [72, 76, 52] },
+    automne:   { desert: [108, 86, 52], med: [92, 80, 48], temp: [100, 72, 42], boreal: [40, 54, 36], toundra: [96, 72, 46] },
+    hiver:     { desert: [100, 82, 52], med: [64, 76, 46], temp: [66, 62, 54], boreal: [34, 46, 40], toundra: [70, 68, 64] }
+  };
+  function melangeRvb(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+  function lisse(a, b, x) { var t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
+  function vegetation(lon, lat) {
+    var T = TEINTES[lat < 0 ? INVERSE[saison] : saison], a = Math.abs(lat);
+    // Grands déserts : Sahara, Arabie, Moyen-Orient (bande 15-32° N entre -18 et 60° E)
+    var desert = lon > -18 && lon < 60 && lat > 12 ? lisse(35, 31, lat) * lisse(12, 17, lat) : 0;
+    var c = melangeRvb(T.med, T.temp, lisse(40, 45, a));
+    c = melangeRvb(c, T.boreal, lisse(57, 62, a));
+    c = melangeRvb(c, T.toundra, lisse(67, 71, a));
+    return melangeRvb(c, T.desert, desert);
+  }
+  // Glace de mer en hiver (et un peu au printemps) : golfes de Botnie et de Finlande, Arctique.
+  function glaceDeMer(lon, lat) {
+    var s = lat < 0 ? INVERSE[saison] : saison, g = 0;
+    if (s === 'hiver') {
+      if (lon > 16 && lon < 31) g = Math.max(lisse(62.2, 64, lat), lon > 21 ? lisse(59.4, 60.4, lat) : 0);
+      g = Math.max(g, lisse(74, 78, lat));
+    } else if (s === 'printemps') {
+      if (lon > 19 && lon < 27) g = lisse(64.6, 65.4, lat);
+      g = Math.max(g, lisse(78, 81, lat));
+    } else g = lisse(81, 84, lat);
+    return g * 0.85;
+  }
+
   function rampe(r, v) {
     for (var i = 1; i < r.length; i++) if (v <= r[i][0]) {
       var a = r[i - 1], b = r[i], t = (v - a[0]) / (b[0] - a[0]);
@@ -429,7 +464,7 @@
 
   var cacheRelief = { cle: null };
   function calculerRelief(f) {
-    var E = RASTERS.europe, M = RASTERS.monde;
+    var C = RASTERS.coeur, E = RASTERS.europe, M = RASTERS.monde;
     if (!E.data && !M.data) return null;
     var w = Math.max(2, Math.round(largeur * f)), h = Math.max(2, Math.round(hauteur * f));
     var cle = [w, h, vue.lon.toFixed(4), vue.lat.toFixed(4), vue.k.toFixed(2), vue.x.toFixed(1), vue.y.toFixed(1), saison].join('|');
@@ -440,7 +475,7 @@
     }
     var gm = cacheRelief.mer.getContext('2d'), gt = cacheRelief.terre.getContext('2d');
     var im = gm.createImageData(w, h), it = gt.createImageData(w, h), dm = im.data, dt = it.data;
-    var S = SAISONS[saison], teinte = hexVersRvb(S.teinte);
+    var teintes = TEINTES[saison];
     var inv = 1 / f, P = [0, 0];
     for (var y = 0; y < h; y++) {
       for (var x = 0; x < w; x++) {
@@ -448,21 +483,30 @@
         var ll = projection.invert(P);
         if (!ll || ll[0] !== ll[0]) continue;
         var lon = ll[0], lat = ll[1], R = null, u, v;
-        if (E.data && lon >= E.lon0 && lon < E.lon1 && lat >= E.lat0 && lat < E.lat1) R = E;
+        if (C.data && lon >= C.lon0 && lon < C.lon1 && lat >= C.lat0 && lat < C.lat1) R = C;
+        else if (E.data && lon >= E.lon0 && lon < E.lon1 && lat >= E.lat0 && lat < E.lat1) R = E;
         else if (M.data && lat >= M.lat0 && lat < M.lat1) R = M;
         if (!R) continue;
-        u = Math.min(R.w - 1, ((lon - R.lon0) / R.pas) | 0); v = Math.min(R.h - 1, ((R.lat1 - lat) / R.pas) | 0);
-        var o = (v * R.w + u) * 4, ombre = R.data[o] / 255, code = R.data[o + 1];
+        // Lecture bilinéaire (4 voisins) pour un relief lisse même de près
+        var fu = (lon - R.lon0) / R.pas - 0.5, fv = (R.lat1 - lat) / R.pas - 0.5;
+        u = Math.max(0, Math.min(R.w - 2, Math.floor(fu))); v = Math.max(0, Math.min(R.h - 2, Math.floor(fv)));
+        var tu = Math.max(0, Math.min(1, fu - u)), tv = Math.max(0, Math.min(1, fv - v));
+        var o00 = (v * R.w + u) * 4, o10 = o00 + 4, o01 = o00 + R.w * 4, o11 = o01 + 4, D = R.data;
+        var ombre = ((D[o00] * (1 - tu) + D[o10] * tu) * (1 - tv) + (D[o01] * (1 - tu) + D[o11] * tu) * tv) / 255;
+        var code = (D[o00 + 1] * (1 - tu) + D[o10 + 1] * tu) * (1 - tv) + (D[o01 + 1] * (1 - tu) + D[o11 + 1] * tu) * tv;
         var j = (y * w + x) * 4;
         // Mer : profondeur réelle, relief des fonds très doux
         var prof = code < 128 ? Math.pow(1 - code / 127, 2) * 6000 : 0;
         var cm = rampe(RAMPE_MER, prof), lm = 1 + (ombre - 0.6) * 1.3;
+        var g = glaceDeMer(lon, lat);
+        if (g > 0) cm = [cm[0] + (178 - cm[0]) * g, cm[1] + (192 - cm[1]) * g, cm[2] + (200 - cm[2]) * g];
         dm[j] = cm[0] * lm; dm[j + 1] = cm[1] * lm; dm[j + 2] = cm[2] * lm; dm[j + 3] = 255;
         // Terre : altitude réelle, ombrage marqué, neige selon saison et latitude
         var alt = code >= 128 ? Math.pow((code - 128) / 127, 2) * 6500 : 0;
         var ct = rampe(RAMPE_TERRE, alt);
-        var poids = S.force * Math.max(0, 1 - alt / 1800);
-        ct = [ct[0] + (teinte[0] - ct[0]) * poids, ct[1] + (teinte[1] - ct[1]) * poids, ct[2] + (teinte[2] - ct[2]) * poids];
+        // Végétation : couleur réelle du climat à cette latitude et cette saison, en plaine surtout
+        var veg = vegetation(lon, lat), poids = 0.62 * Math.max(0, 1 - alt / 1700);
+        ct = [ct[0] + (veg[0] - ct[0]) * poids, ct[1] + (veg[1] - ct[1]) * poids, ct[2] + (veg[2] - ct[2]) * poids];
         var limite = limiteNeige(lat);
         var n = Math.max(0, Math.min(1, (alt - limite) / 350));
         if (n > 0) { n *= 0.85; ct = [ct[0] + (226 - ct[0]) * n, ct[1] + (224 - ct[1]) * n, ct[2] + (220 - ct[2]) * n]; }
@@ -621,9 +665,33 @@
     return el;
   }
 
-  var BATEAUX = [{ lon: -14, lat: 45.5 }, { lon: 4.2, lat: 39.2 }, { lon: 2.5, lat: 55.2 }];
+  // Routes en boucle, en pleine mer (lon, lat), parcourues à ~0,25° par seconde.
+  var BATEAUX = [
+    { route: [[-5.6, 49.6], [-1.5, 50.1], [1.4, 50.7], [2.6, 51.4], [1.2, 50.6], [-2.5, 49.9]] },          // Manche
+    { route: [[3.2, 52.6], [4.0, 54.4], [6.5, 55.6], [3.5, 56.6], [1.6, 55.2], [2.2, 53.2]] },             // mer du Nord
+    { route: [[-8.5, 46.5], [-4.6, 46.0], [-2.6, 44.6], [-5.5, 44.2], [-10.5, 45.4]] },                     // golfe de Gascogne
+    { route: [[3.6, 42.6], [6.2, 42.4], [8.0, 40.2], [5.0, 39.6], [2.2, 40.4]] }                           // Méditerranée
+  ];
+  function avancerBateaux(dt) {
+    decor.forEach(function (o) {
+      var r = o.route, a = r[o.i], b = r[(o.i + 1) % r.length];
+      var d = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      o.t += dt * 0.12 / d;
+      if (o.t >= 1) { o.t = 0; o.i = (o.i + 1) % r.length; a = r[o.i]; b = r[(o.i + 1) % r.length]; }
+      o.lon = a[0] + (b[0] - a[0]) * o.t; o.lat = a[1] + (b[1] - a[1]) * o.t;
+      var cap = b[0] - a[0];
+      if (vue) {
+        var p = d3.geoDistance([o.lon, o.lat], [vue.lon, vue.lat]) < 2.5 ? projection([o.lon, o.lat]) : null;
+        if (!visible(p)) { o.el.classList.add('cache'); return; }
+        o.el.classList.remove('cache');
+        o.el.style.left = p[0] + 'px'; o.el.style.top = p[1] + 'px';
+        o.el.classList.toggle('vers-ouest', cap < 0);
+      }
+    });
+  }
   function construireDecor() {
     BATEAUX.forEach(function (b, i) {
+      var depart = i % b.route.length;
       var el = document.createElement('div');
       el.className = 'ping decor';
       el.innerHTML = '<div class="sillage"></div><div class="debout bateau" style="animation-delay:-' + (i * 1.3) + 's">' +
@@ -636,19 +704,14 @@
       el.style.pointerEvents = 'none';
       el.querySelector('.debout').style.pointerEvents = 'none';
       calqueDecor.appendChild(el);
-      decor.push({ el: el, lon: b.lon, lat: b.lat });
+      decor.push({ el: el, route: b.route, i: depart, t: 0.3, lon: b.route[depart][0], lat: b.route[depart][1] });
     });
   }
   var decor = [];
   var calqueDecor = document.getElementById('decor');
 
   function placerPings() {
-    decor.forEach(function (o) {
-      var p = d3.geoDistance([o.lon, o.lat], [vue.lon, vue.lat]) < 2.5 ? projection([o.lon, o.lat]) : null;
-      if (!visible(p)) { o.el.classList.add('cache'); return; }
-      o.el.classList.remove('cache');
-      o.el.style.left = p[0] + 'px'; o.el.style.top = p[1] + 'px'; o.el.style.zIndex = 0;
-    });
+    avancerBateaux(0);
     Object.keys(elements).forEach(function (cle) {
       var o = elements[cle], v = VILLES[o.ville];
       var d = d3.geoDistance([v.lon, v.lat], [vue.lon, vue.lat]);
@@ -721,20 +784,6 @@
   }
 
   /* ---------- Nuages ---------- */
-  function semerNuages() {
-    var zone = document.getElementById('nuages');
-    for (var i = 0; i < 7; i++) {
-      var n = document.createElement('div');
-      n.className = 'nuage';
-      var w = 260 + Math.random() * 360;
-      n.style.width = w + 'px'; n.style.height = (w * 0.45) + 'px';
-      n.style.top = (Math.random() * 85) + '%';
-      n.style.animationDuration = (70 + Math.random() * 70) + 's';
-      n.style.animationDelay = (-Math.random() * 140) + 's';
-      zone.appendChild(n);
-    }
-  }
-
   /* ---------- Réglages ---------- */
   function changerTheme(t) {
     theme = t;
@@ -771,9 +820,10 @@
     rs.addEventListener('input', function () {
       seuil = +rs.value; document.getElementById('v-seuil').textContent = rs.value; fermerBulle(); construirePings();
     });
-    document.getElementById('r-nuages').addEventListener('change', function (e) {
-      document.getElementById('nuages').classList.toggle('coupe', !e.target.checked);
-    });
+    document.getElementById('r-nuages').addEventListener('change', function (e) { Vie.nuages(e.target.checked); });
+    var lumiere = document.getElementById('lumiere');
+    lumiere.className = 'saison-' + saison;
+    rsa.addEventListener('change', function () { lumiere.className = 'saison-' + saison; });
     document.getElementById('r-loin').addEventListener('click', function () {
       ajouter(SIMULES_LOIN[nbLoin++ % SIMULES_LOIN.length]);
     });
@@ -800,7 +850,10 @@
      Un canvas plein écran au-dessus de la carte (coordonnées écran). */
   var Vie = (function () {
     var c2 = vie.getContext('2d'), W = 0, H = 0, r = 1;
-    var oiseaux = [], vents = [], reflets = [], grains = [];
+    var oiseaux = [], vents = [], reflets = [], grains = [], nuages = [], serpent = null;
+    var nuagesActifs = true, tAurore = 0;
+    // ?serpent pour le voir arriver tout de suite
+    var prochainSerpent = /[?&]serpent/.test(location.search) ? 2 : 14 + Math.random() * 10;
     var calme = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     var dernier = 0, prochainVol = 2, prochainVent = 1;
 
@@ -849,11 +902,102 @@
       W = window.innerWidth; H = window.innerHeight;
     }
 
+    // Nuages : amas de bulles douces, avec leur ombre portée sur la carte (décalée vers le bas).
+    function nouveauNuage(init) {
+      var n = { x: init ? Math.random() * W : -260, y: H * (0.12 + Math.random() * 0.8), v: 6 + Math.random() * 6, bulles: [] };
+      var k = 5 + Math.floor(Math.random() * 6), l = 120 + Math.random() * 160;
+      for (var i = 0; i < k; i++) n.bulles.push([(i / (k - 1) - 0.5) * l + (Math.random() - 0.5) * 30, (Math.random() - 0.6) * 26, 34 + Math.random() * 40]);
+      return n;
+    }
+    function dessinerNuage(n, dx, dy, couleur, alpha) {
+      n.bulles.forEach(function (b) {
+        var gx = n.x + b[0] + dx, gy = n.y + b[1] + dy, rr = b[2];
+        var gr = c2.createRadialGradient(gx, gy, 0, gx, gy, rr);
+        gr.addColorStop(0, 'rgba(' + couleur + ',' + alpha + ')'); gr.addColorStop(1, 'rgba(' + couleur + ',0)');
+        c2.fillStyle = gr; c2.beginPath(); c2.arc(gx, gy, rr, 0, Math.PI * 2); c2.fill();
+      });
+    }
+    // Aurores boréales : rideaux lumineux qui ondulent au-dessus du nord (nuits d'automne et d'hiver).
+    function dessinerAurore(dt) {
+      if (saison !== 'hiver' && saison !== 'automne') return;
+      tAurore += dt;
+      var force = saison === 'hiver' ? 1 : 0.6, haut = H * 0.02, bas = H * 0.3;
+      c2.save(); c2.globalCompositeOperation = 'lighter';
+      for (var x = 0; x < W; x += 6) {
+        var u = x / W, ondule = Math.sin(u * 7 + tAurore * 0.35) * 0.5 + Math.sin(u * 17 - tAurore * 0.6) * 0.25;
+        var a = Math.max(0, Math.sin(u * 3.1 + tAurore * 0.12) * 0.6 + 0.4) * 0.11 * force * lisse(0, 0.25, u) * lisse(1, 0.55, u);
+        if (a <= 0.004) continue;
+        var y0 = haut + (ondule + 1) * H * 0.035, y1 = bas + ondule * H * 0.04;
+        var gr = c2.createLinearGradient(0, y0, 0, y1);
+        gr.addColorStop(0, 'rgba(140,90,200,0)'); gr.addColorStop(0.25, 'rgba(120,110,210,' + a * 0.6 + ')');
+        gr.addColorStop(0.7, 'rgba(70,230,160,' + a + ')'); gr.addColorStop(1, 'rgba(70,230,160,0)');
+        c2.fillStyle = gr; c2.fillRect(x, y0, 6, y1 - y0);
+      }
+      c2.restore();
+    }
+    // Serpent de mer : de temps en temps, quelques anneaux sortent de l'eau au large puis replongent.
+    function nouveauSerpent() {
+      for (var essai = 0; essai < 80; essai++) {
+        var x = W * (0.08 + Math.random() * 0.84), y = H * (0.3 + Math.random() * 0.62);
+        if (mer(x, y) && mer(x - 110, y) && mer(x + 110, y) && mer(x, y - 30) && mer(x, y + 30)) {
+          serpent = { x: x, y: y, t: 0, duree: 8, sens: Math.random() < 0.5 ? -1 : 1 }; vie.dataset.serpent = Math.round(x) + ',' + Math.round(y); return true;
+        }
+      }
+      return false;
+    }
+    function dessinerSerpent(dt) {
+      if (!serpent) return;
+      var s = serpent; s.t += dt; var k = s.t / s.duree;
+      if (k >= 1) { serpent = null; return; }
+      var sortie = Math.sin(Math.PI * Math.min(1, k * 1.15)), avance = k * 70 * s.sens, E = 1.8;
+      c2.save(); c2.lineCap = 'round';
+      for (var i = 0; i < 3; i++) {
+        var cx = s.x + avance + (i - 1) * 40 * s.sens, h = (9 - i * 1.5) * E * sortie, w = (9 - i) * E;
+        // remous
+        c2.strokeStyle = 'rgba(200,225,230,' + 0.4 * sortie + ')'; c2.lineWidth = 1.2;
+        c2.beginPath(); c2.ellipse(cx, s.y + 1, w + 8, 4, 0, 0, Math.PI * 2); c2.stroke();
+        if (h < 1) continue;
+        // anneau : dos sombre écaillé, avec un reflet
+        c2.strokeStyle = 'rgba(12,34,38,0.97)'; c2.lineWidth = (4.2 - i * 0.6) * E;
+        c2.beginPath(); c2.ellipse(cx, s.y, w, h, 0, Math.PI, 0); c2.stroke();
+        if (h > 3) {
+          c2.strokeStyle = 'rgba(110,190,170,0.75)'; c2.lineWidth = 1.3;
+          c2.beginPath(); c2.ellipse(cx, s.y - 1.5, w - 2.5, h - 2, 0, Math.PI * 1.15, Math.PI * 1.6); c2.stroke();
+        }
+      }
+      // tête avec un œil qui luit
+      var tx = s.x + avance - 62 * s.sens, th = 13 * E * sortie;
+      if (th > 2) {
+        c2.strokeStyle = 'rgba(12,34,38,0.97)'; c2.lineWidth = 4 * E;
+        c2.beginPath(); c2.moveTo(tx, s.y); c2.quadraticCurveTo(tx - 6 * s.sens, s.y - th, tx - 18 * s.sens, s.y - th * 0.9); c2.stroke();
+        c2.fillStyle = 'rgba(255,190,90,' + sortie + ')';
+        c2.shadowColor = 'rgba(255,170,60,0.9)'; c2.shadowBlur = 6;
+        c2.beginPath(); c2.arc(tx - 16 * s.sens, s.y - th * 0.97, 1.8, 0, Math.PI * 2); c2.fill();
+      }
+      c2.restore();
+    }
+
     function pas(now) {
       var dt = Math.min(0.05, (now - (dernier || now)) / 1000); dernier = now;
       if (vie.width !== Math.round(W * r)) taille();
       c2.setTransform(r, 0, 0, r, 0, 0);
       c2.clearRect(0, 0, W, H);
+      avancerBateaux(calme ? 0 : dt);
+      dessinerAurore(calme ? 0 : dt);
+      if (!calme && topo) {
+        prochainSerpent -= dt;
+        if (prochainSerpent <= 0) prochainSerpent = nouveauSerpent() ? 35 + Math.random() * 30 : 4; // pas assez de mer : on réessaie plus tard
+      }
+      dessinerSerpent(dt);
+      // Ombres des nuages sur la carte, puis les nuages eux-mêmes (plus haut, plus clairs)
+      if (nuagesActifs) {
+        var voulus = saison === 'hiver' ? 7 : saison === 'ete' ? 3 : 5;
+        while (nuages.length < voulus) nuages.push(nouveauNuage(nuages.length < voulus && !nuages.ok));
+        nuages.ok = true;
+        nuages = nuages.filter(function (n) { n.x += n.v * (calme ? 0 : dt); return n.x < W + 320; });
+        nuages.forEach(function (n) { dessinerNuage(n, 34, 58, '0,0,0', 0.13); });
+        nuages.forEach(function (n) { dessinerNuage(n, 0, 0, saison === 'hiver' ? '225,230,240' : '236,226,210', 0.1); });
+      }
       if (!calme) {
         prochainVol -= dt; prochainVent -= dt;
         if (prochainVol <= 0 && topo) { nouveauVol(); prochainVol = 9 + Math.random() * 12; }
@@ -948,14 +1092,15 @@
 
     return {
       demarrer: function () { taille(); requestAnimationFrame(pas); },
-      saison: function () { grains = []; },
+      saison: function () { grains = []; nuages = []; },
+      nuages: function (oui) { nuagesActifs = oui; if (!oui) nuages = []; },
+      serpent: function () { nouveauSerpent(); },
       volMaintenant: function () { nouveauVol(); }
     };
   })();
 
   /* ---------- Démarrage ---------- */
   fabriquerMotifs();
-  semerNuages();
   brancherReglages();
   remplirDepart();
   var json = function (u) { return fetch(u).then(function (r) { return r.json(); }); };

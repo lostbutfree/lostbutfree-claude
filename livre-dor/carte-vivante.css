@@ -1,4 +1,4 @@
-/* Carte vivante du livre d'or — maquette V0.3 (page de test isolée). */
+/* Carte vivante du livre d'or — maquette V0.4 (page de test isolée). */
 
 :root {
   --incl: 24deg;          /* inclinaison du plateau, réglée par le JS */
@@ -43,7 +43,8 @@ body { background: var(--ciel-haut); color: var(--texte); font: 15px/1.45 var(--
 #pings, #decor { position: absolute; inset: 0; transform-style: preserve-3d; pointer-events: none; }
 #vie { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 
-/* Bateaux qui tanguent au large */
+/* Bateaux qui tanguent et naviguent (retournés quand ils vont vers l'ouest) */
+.vers-ouest .bateau svg { transform: scaleX(-1); }
 .bateau { animation: tangue 4.5s ease-in-out infinite; filter: drop-shadow(0 2px 2px rgba(0,0,0,.5)); }
 @keyframes tangue { 0%, 100% { rotate: -4deg; translate: 0 0; } 50% { rotate: 4deg; translate: 0 -2px; } }
 .sillage { position: absolute; left: -22px; top: -4px; width: 30px; height: 8px; border-radius: 50%;
@@ -56,14 +57,26 @@ body { background: var(--ciel-haut); color: var(--texte); font: 15px/1.45 var(--
   background: radial-gradient(ellipse at 50% 60%, transparent 55%, rgba(0,0,0,.55) 100%); }
 .theme-parchemin #vignette { background: radial-gradient(ellipse at 50% 60%, transparent 50%, rgba(40,20,5,.6) 100%); }
 
-/* Nuages : de grandes taches douces qui dérivent au-dessus de la carte. */
-#nuages { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-#nuages.coupe { display: none; }
-.nuage { position: absolute; border-radius: 50%; filter: blur(28px); opacity: .16;
-  background: radial-gradient(closest-side, #fff, transparent);
-  animation: derive linear infinite; }
-.theme-crepuscule .nuage { opacity: .07; }
-@keyframes derive { from { transform: translateX(-40vw); } to { transform: translateX(140vw); } }
+/* Lumière de la saison, posée sur toute la scène */
+#lumiere { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: soft-light; transition: background 1s; }
+#lumiere.saison-printemps { background: radial-gradient(ellipse at 30% 10%, rgba(220,255,200,.22), transparent 70%); }
+#lumiere.saison-ete { background: radial-gradient(ellipse at 25% 5%, rgba(255,210,120,.35), transparent 75%); }
+#lumiere.saison-automne { background: radial-gradient(ellipse at 30% 10%, rgba(255,150,70,.25), transparent 70%); }
+#lumiere.saison-hiver { background: linear-gradient(to bottom, rgba(150,180,255,.28), rgba(120,150,220,.12)); }
+
+/* Cadre de carte ancienne : quatre coins ornés */
+#cadre { position: fixed; inset: 10px; pointer-events: none; z-index: 3; }
+.coin { position: absolute; width: clamp(56px, 7vw, 110px); height: clamp(56px, 7vw, 110px); opacity: .55; }
+.coin svg { width: 100%; height: 100%; overflow: visible; }
+.coin path { fill: none; stroke: var(--accent); stroke-width: 1.6; }
+.coin path.fin { stroke-width: .8; opacity: .7; }
+.coin path.plein, .coin circle { fill: var(--accent); stroke: none; }
+.coin circle { fill: none; stroke: var(--accent); stroke-width: 1; }
+.coin.hg { left: 0; top: 0; }
+.coin.hd { right: 0; top: 0; transform: scaleX(-1); }
+.coin.bg { left: 0; bottom: 0; transform: scaleY(-1); }
+.coin.bd { right: 0; bottom: 0; transform: scale(-1, -1); }
+#cadre::before { content: ''; position: absolute; inset: 4px; border: 1px solid color-mix(in srgb, var(--accent), transparent 78%); border-radius: 2px; }
 
 /* ---------- Les pings ---------- */
 .ping { position: absolute; width: 0; height: 0; transform-style: preserve-3d; }
@@ -189,5 +202,5 @@ h1 { margin: 8px 0 4px; font: 700 clamp(26px, 4vw, 44px)/1.05 var(--titre); lett
   #bulle { left: 12px !important; right: 12px; top: auto !important; bottom: 12px; width: auto; max-height: 55vh; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .nuage, .orbe, .ecusson, .sol, #rose, .bateau, .sillage { animation: none !important; }
+  .orbe, .ecusson, .sol, #rose, .bateau, .sillage { animation: none !important; }
 }
