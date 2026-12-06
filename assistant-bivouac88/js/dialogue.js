@@ -117,7 +117,10 @@ async function initDialogue(character) {
 
       if (dialogueSide === "top") {
         bubbleLeft = (bounds.left + bounds.right) / 2 - dialogueWidth / 2;
-        bubbleTop = bounds.top - bubbleHeight - gap;
+        // Nouvelle Niamh : au-dessus de sa tête, plus sur son corps.
+        const hautTete = window.characterGetHeadTop?.();
+        bubbleTop = (Number.isFinite(hautTete) ? Math.max(margin, Math.min(bounds.top, hautTete)) : bounds.top) - bubbleHeight - gap;
+        bubbleTop = Math.max(margin, bubbleTop);
         formLeft = bubbleLeft;
         formTop = bounds.bottom + gap;
       } else if (dialogueSide === "bottom") {
