@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "base": "niamh-base.vrm",
   "tenues": [
     {
@@ -13,8 +13,8 @@
       },
       "couches": {
         "robe-capuche-tops.vrm": 3,
-        "robe-capuche-onepiece.vrm": 1,
-        "robe-capuche-tops-2.vrm": 2,
+        "robe-capuche-onepiece.vrm": 2,
+        "robe-capuche-tops-2.vrm": 1,
         "robe-capuche-shoes.vrm": 1
       }
     },
@@ -50,5 +50,8 @@
         "aventuriere-shoes.vrm": 1
       }
     }
-  ]
+  ],
+  "par_saison": {
+    "defaut": "robe-capuche.json"
+  }
 }

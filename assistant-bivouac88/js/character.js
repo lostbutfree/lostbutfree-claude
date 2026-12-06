@@ -4,6 +4,7 @@ import { DRACOLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples
 import { FBXLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/FBXLoader.js/+esm';
 import { accrocher, EMPLACEMENTS, poserJupe, retirerJupe, JUPES } from './accessoires.js';
 import { tenueDemandee } from './saison.js';
+import { ajusterCouches } from './garde-robe-couches.js';
 
 const CONFIG = {
   // Niamh seule (maillage, squelette, textures), sans aucune animation.
@@ -255,21 +256,22 @@ const MODELE_SAISON = SAISONS[saisonActuelle]?.modele
 // --- Nouvelle Niamh (VRM, faite par Tito dans VRoid Studio) ---
 // Par défaut, c'est elle qui s'affiche ; ?ancienne=1 remet l'ancienne
 // Niamh (Niamh.glb, tenues de saison peintes, jupes et accessoires en code).
-// Une tenue = un fichier .vrm exporté de VRoid avec le même corps : le
-// visiteur ne télécharge que celle du moment. Ses expressions (joie,
-// colère…), ses clignements, son regard et sa bouche sont gérés ici ; les
-// animations de l'ancienne Niamh sont reportées sur son squelette au
-// chargement (cuireClipVrm). Les jupes, accessoires et textures de saison
-// de l'ancienne Niamh ne s'appliquent pas à elle.
+// Sa garde-robe : un corps de base (en sous-vêtements) + des vêtements
+// séparés, chacun dans un petit .vrm (voir Assets/vrm/garde-robe/ et
+// essai-garde-robe.html). La tenue du moment se choisit selon la saison
+// (« par_saison » dans garde-robe.json, « defaut » sinon) ; le visiteur ne
+// télécharge que le corps et les pièces de cette tenue. Ses expressions
+// (joie, colère…), ses clignements, son regard et sa bouche sont gérés ici ;
+// les animations de l'ancienne Niamh sont reportées sur son squelette au
+// chargement (cuireClipVrm) et recopiées sur chaque vêtement (habiller).
+// Les jupes, accessoires et textures de saison de l'ancienne Niamh ne
+// s'appliquent pas à elle.
 const MODE_VRM = !new URLSearchParams(window.location.search).has('ancienne');
 window.characterModeVrm = MODE_VRM;
-const TENUES_VRM = {
-  defaut: '../Assets/vrm/nouvelle-niamh.vrm', // veste kaki et bandana
-  automne: '../Assets/vrm/nouvelle-niamh-3.vrm', // manteau rouge et or, cheveux roux (provisoire)
-  fin_annee: '../Assets/vrm/nouvelle-niamh-2.vrm', // robe d'hiver rouge à flocons
-  nouvel_an: '../Assets/vrm/nouvelle-niamh-2.vrm', // en attendant la robe du réveillon
-};
-const fichierVrm = (saison) => new URL(TENUES_VRM[saison] || TENUES_VRM.defaut, import.meta.url).href;
+const DOSSIER_GARDE_ROBE = new URL('../Assets/vrm/garde-robe/', import.meta.url).href;
+const catalogueGardeRobe = MODE_VRM
+  ? fetch(DOSSIER_GARDE_ROBE + 'garde-robe.json', { cache: 'no-cache' }).then(r => r.json())
+  : null;
 
 // --- Gestion des animations ---
 let currentName = null;
@@ -737,8 +739,12 @@ function cuireClipVrm(clip, racine) {
 // cheveux s'envolent à l'horizontale.
 const originesRessorts = new WeakMap();
 function ajusterRessorts() {
-  if (!vrm?.springBoneManager || !personnage) return;
+  if (!vrm || !personnage) return;
   const facteur = personnage.scale.x * (runner ? runner.scale.x : 1);
+  for (const v of [vrm, ...habits.pieces.map(p => p.vrm)]) ajusterRessortsDe(v, facteur);
+}
+function ajusterRessortsDe(vrm, facteur) {
+  if (!vrm?.springBoneManager) return;
   for (const joint of vrm.springBoneManager.joints) {
     if (!originesRessorts.has(joint)) originesRessorts.set(joint, { stiffness: joint.settings.stiffness, gravityPower: joint.settings.gravityPower, hitRadius: joint.settings.hitRadius });
     const d = originesRessorts.get(joint);
@@ -755,39 +761,79 @@ function ajusterRessorts() {
   vrm.springBoneManager.reset?.();
 }
 
-// --- Nouvelle Niamh : changer de tenue (= de fichier .vrm) ---
-let tenueVrmChargee = null;
+// --- Nouvelle Niamh : l'habiller (garde-robe) ---
+// Les vêtements sont des VRM à part, posés dans un groupe qui suit le corps.
+// À chaque image, la pose du corps est recopiée sur leur squelette.
+const habits = { groupe: null, racineCorps: null, pieces: [], talon: 0, demande: 0 };
+const decalageBassin = new THREE.Vector3();
+const reposBassinCorps = new THREE.Vector3();
+
 async function changerTenueVrm(saison) {
   saisonActuelle = saison;
-  const fichier = fichierVrm(saison);
-  if (!vrm || fichier === tenueVrmChargee) {
-    document.dispatchEvent(new CustomEvent('b88:saison', { detail: { saison } }));
+  if (vrm) await habillerPour(saison);
+  document.dispatchEvent(new CustomEvent('b88:saison', { detail: { saison } }));
+}
+
+async function habillerPour(saison) {
+  const demande = ++habits.demande;
+  const cat = await catalogueGardeRobe;
+  const version = '?v=' + (cat.version || 1);
+  const choix = (cat.par_saison && (cat.par_saison[saison] || cat.par_saison.defaut)) || cat.tenues[0].fichier;
+  const tenue = cat.tenues.find(t => t.fichier === choix) || cat.tenues[0];
+  const infos = await (await fetch(DOSSIER_GARDE_ROBE + tenue.fichier, { cache: 'no-cache' })).json();
+  const pieces = await Promise.all(infos.pieces.map(async piece => {
+    const gltf = await loader.loadAsync(DOSSIER_GARDE_ROBE + piece.fichier + version);
+    const v = preparerVrm(gltf, false);
+    return {
+      vrm: v,
+      talon: piece.talon || 0,
+      talonExport: infos.talon || 0,
+      chaussures: piece.type === 'shoes',
+      couche: (tenue.couches && tenue.couches[piece.fichier]) || 1,
+      reposBassin: new THREE.Vector3().fromArray(v.humanoid.normalizedRestPose.hips.position),
+    };
+  }));
+  if (demande !== habits.demande) { // une autre tenue a été demandée entre-temps
+    for (const p of pieces) window.__VRMUtils.deepDispose(p.vrm.scene);
     return;
   }
-  tenueVrmChargee = fichier;
-  const gltf = await loader.loadAsync(fichier);
-  if (tenueVrmChargee !== fichier) return; // une autre tenue a été demandée entre-temps
-  const ancien = personnage;
-  const nouveau = preparerVrm(gltf);
-  const model = gltf.scene;
-  model.scale.copy(ancien.scale);
-  model.position.copy(ancien.position);
-  ancien.parent.add(model);
-  ancien.removeFromParent();
-  window.__VRMUtils.deepDispose(ancien);
-
-  vrm = nouveau;
-  personnage = model;
+  for (const p of habits.pieces) {
+    p.vrm.scene.removeFromParent();
+    window.__VRMUtils.deepDispose(p.vrm.scene);
+  }
+  habits.pieces = pieces;
+  habits.talon = Math.max(0, ...pieces.map(p => p.talon));
+  for (const p of pieces) {
+    p.vrm.scene.position.y = habits.talon - p.talonExport;
+    habits.groupe.add(p.vrm.scene);
+  }
+  ajusterCouches(pieces.map(p => ({ racine: p.vrm.scene, couche: p.couche, talonExport: p.talonExport })));
+  // Pieds nus rentrés dans les chaussures (sinon les orteils traversent)
+  const chausse = pieces.some(p => p.chaussures);
+  for (const cote of ['leftFoot', 'rightFoot']) {
+    vrm.humanoid.getRawBoneNode(cote)?.scale.setScalar(chausse ? 0.3 : 1);
+  }
+  // talons : VRoid remonte le corps d'autant (model, lui, reste posé au sol)
+  habits.racineCorps.position.y = habits.talon * personnage.scale.y;
   ajusterRessorts();
-  mixer = new THREE.AnimationMixer(model);
-  for (const nom of Object.keys(actions)) delete actions[nom];
-  for (const [nom, { clip, vitesse, boucle }] of clipsPrets) ajouterClip(clip, { nom, vitesse, boucle });
-  const enCours = currentName;
-  currentAction = null;
-  currentName = null;
-  if (enCours) playAnimation(enCours);
-  console.info('[character] tenue :', saison);
-  document.dispatchEvent(new CustomEvent('b88:saison', { detail: { saison } }));
+  console.info('[character] tenue :', tenue.nom, `(${saison})`);
+}
+
+function habiller(dt) {
+  if (!habits.pieces.length) return;
+  habits.groupe.position.copy(personnage.position);
+  habits.groupe.quaternion.copy(personnage.quaternion);
+  habits.groupe.scale.copy(personnage.scale);
+  decalageBassin.copy(vrm.humanoid.getNormalizedBoneNode('hips').position).sub(reposBassinCorps);
+  for (const p of habits.pieces) {
+    for (const nom of Object.keys(p.vrm.humanoid.humanBones)) {
+      const os = vrm.humanoid.getNormalizedBoneNode(nom);
+      const osPiece = p.vrm.humanoid.getNormalizedBoneNode(nom);
+      if (os && osPiece) osPiece.quaternion.copy(os.quaternion);
+    }
+    p.vrm.humanoid.getNormalizedBoneNode('hips').position.copy(p.reposBassin).add(decalageBassin);
+    p.vrm.update(dt);
+  }
 }
 
 // --- Nouvelle Niamh : son visage ---
@@ -864,6 +910,7 @@ function animerVisage(dt) {
     cibleRegard.position.set(posX, posY + (window.__charHeight || 45) * 0.9, 600);
   }
   vrm.update(dt);
+  habiller(dt);
 }
 
 // --- Chargement du modèle GLB ---
@@ -886,7 +933,7 @@ async function preparerChargeur() {
 
 // Prépare un VRM fraîchement chargé (allègement, regard, pas de disparition
 // quand il sort du cadre).
-function preparerVrm(gltf) {
+function preparerVrm(gltf, regard = true) {
   const nouveau = gltf.userData.vrm;
   window.__VRMUtils.removeUnnecessaryVertices(gltf.scene);
   window.__VRMUtils.combineSkeletons(gltf.scene);
@@ -903,12 +950,12 @@ function preparerVrm(gltf) {
       if (materiau.isOutline && ECHELLE < 1) materiau.visible = false;
     }
   });
-  nouveau.lookAt.target = cibleRegard;
+  if (regard && nouveau.lookAt) nouveau.lookAt.target = cibleRegard;
   return nouveau;
 }
 
 preparerChargeur().then(() => loader.load(
-  MODE_VRM ? fichierVrm(saisonActuelle) : MODELE_SAISON,
+  MODE_VRM ? DOSSIER_GARDE_ROBE + 'niamh-base.vrm' : MODELE_SAISON,
 
   async (gltf) => {
     if (MODE_VRM) vrm = preparerVrm(gltf);
@@ -944,8 +991,15 @@ preparerChargeur().then(() => loader.load(
     mixer = new THREE.AnimationMixer(model);
     personnage = model;
     if (MODE_VRM) {
+      // Le corps est placé : ses vêtements suivent dans un groupe voisin.
+      reposBassinCorps.fromArray(vrm.humanoid.normalizedRestPose.hips.position);
+      const racineCorps = habits.racineCorps = new THREE.Group(); // le talon s'applique ici
+      model.parent.add(racineCorps);
+      racineCorps.add(model);
+      habits.groupe = new THREE.Group();
+      runner.add(habits.groupe);
       ajusterRessorts();
-      tenueVrmChargee = fichierVrm(saisonActuelle);
+      habillerPour(saisonActuelle).catch(e => console.error('[character] tenue impossible :', e));
       signalerVrmPret();
       document.dispatchEvent(new CustomEvent('b88:saison', { detail: { saison: saisonActuelle } }));
     } else {
