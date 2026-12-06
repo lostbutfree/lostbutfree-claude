@@ -47,6 +47,9 @@
   <h1>La nouvelle Niamh</h1>
   <p class="aide">Page d'essai (site de test seulement). Fais-la tourner à la souris, zoome à la molette.</p>
 
+  <h2>Tenue</h2>
+  <div class="boutons" id="tenues"></div>
+
   <h2>Expressions du visage</h2>
   <div class="boutons" id="expressions"></div>
 
@@ -104,23 +107,52 @@ function redimensionner() {
 addEventListener('resize', redimensionner);
 redimensionner();
 
-// --- Chargement du VRM ---
+// --- Chargement du VRM (une tenue = un fichier .vrm) ---
+const TENUES = [
+  ['nouvelle-niamh.vrm', 'Kaki (bandana)'],
+  ['nouvelle-niamh-2.vrm', "Robe d'hiver"],
+];
 const loader = new GLTFLoader();
 loader.register(parser => new VRMLoaderPlugin(parser));
-const gltf = await loader.loadAsync('Assets/vrm/nouvelle-niamh.vrm', p => {
-  if (p.total) etat.textContent = `Chargement… ${Math.round(p.loaded / p.total * 100)} %`;
-});
-const vrm = gltf.userData.vrm;
-VRMUtils.removeUnnecessaryVertices(gltf.scene);
-VRMUtils.combineSkeletons(gltf.scene);
-vrm.scene.traverse(o => { o.frustumCulled = false; });
-scene.add(vrm.scene);
-window.vrm = vrm; // pratique pour tester depuis la console
+const cible = new THREE.Object3D(); // ce qu'elle regarde
+scene.add(cible);
+let vrm = null, humanoide = null, hauteurBassinVrm = 0, reposBassinVrm = new THREE.Vector3();
+
+async function chargerTenue(fichier) {
+  etat.textContent = 'Chargement…';
+  const gltf = await loader.loadAsync(`Assets/vrm/${fichier}`, p => {
+    if (p.total) etat.textContent = `Chargement… ${Math.round(p.loaded / p.total * 100)} %`;
+  });
+  const nouveau = gltf.userData.vrm;
+  VRMUtils.removeUnnecessaryVertices(gltf.scene);
+  VRMUtils.combineSkeletons(gltf.scene);
+  nouveau.scene.traverse(o => { o.frustumCulled = false; });
+  nouveau.lookAt.target = cible;
+  if (vrm) { scene.remove(vrm.scene); VRMUtils.deepDispose(vrm.scene); }
+  vrm = window.vrm = nouveau; // window.vrm : pratique pour tester depuis la console
+  humanoide = vrm.humanoid;
+  hauteurBassinVrm = humanoide.normalizedRestPose.hips.position[1];
+  reposBassinVrm.fromArray(humanoide.normalizedRestPose.hips.position);
+  scene.add(vrm.scene);
+  etat.textContent = source ? `Animation : ${source.nom}` : '';
+  if (source) source.echelle = hauteurBassinVrm / source.reposBassin.y;
+}
+
+const zoneTenues = document.getElementById('tenues');
+for (const [fichier, libelle] of TENUES) {
+  const b = document.createElement('button');
+  b.textContent = libelle;
+  b.onclick = async () => {
+    zoneTenues.querySelectorAll('button').forEach(x => x.classList.toggle('actif', x === b));
+    await chargerTenue(fichier);
+  };
+  zoneTenues.appendChild(b);
+}
+zoneTenues.firstChild.classList.add('actif');
+let source = null; // animation en cours (voir plus bas)
+await chargerTenue(TENUES[0][0]);
 
 // --- Regard ---
-const cible = new THREE.Object3D();
-scene.add(cible);
-vrm.lookAt.target = cible;
 const souris = new THREE.Vector2(0, 0);
 renderer.domElement.addEventListener('pointermove', e => {
   const r = renderer.domElement.getBoundingClientRect();
@@ -179,10 +211,6 @@ for (const cote of ['Left', 'Right']) {
   }
 }
 
-const humanoide = vrm.humanoid;
-const hauteurBassinVrm = humanoide.normalizedRestPose.hips.position[1];
-const reposBassinVrm = new THREE.Vector3().fromArray(humanoide.normalizedRestPose.hips.position);
-let source = null; // { racine, mixer, os: [{ os, vrm, reposInverse, parentVrm }], bassin, ... }
 
 const q = new THREE.Quaternion(), qParent = new THREE.Quaternion();
 const mondeVrm = new Map(); // nom VRM -> rotation monde « relative au repos »
@@ -196,7 +224,7 @@ async function choisirAnimation(entree) {
   racine.traverse(n => {
     const court = n.name.replace(/^mixamorig:?/, '');
     const nomVrm = CORRESPONDANCE[court];
-    if (!nomVrm || !humanoide.getNormalizedBoneNode(nomVrm)) return;
+    if (!nomVrm) return;
     os.push({
       noeud: n, nomVrm,
       reposInverse: n.getWorldQuaternion(new THREE.Quaternion()).invert(),
@@ -215,7 +243,7 @@ async function choisirAnimation(entree) {
   const action = mixer.clipAction(anim.animations[0]);
   action.play();
   source = {
-    racine, mixer, os, bassin, reposBassin,
+    nom: entree.nom, racine, mixer, os, bassin, reposBassin,
     echelle: hauteurBassinVrm / reposBassin.y,
   };
   etat.textContent = `Animation : ${entree.nom}`;
@@ -229,7 +257,7 @@ function reporterAnimation() {
     const delta = o.noeud.getWorldQuaternion(q).multiply(o.reposInverse).clone();
     mondeVrm.set(o.nomVrm, delta);
     const local = o.parent ? qParent.copy(mondeVrm.get(o.parent)).invert().multiply(delta) : delta;
-    humanoide.getNormalizedBoneNode(o.nomVrm).quaternion.copy(local);
+    humanoide.getNormalizedBoneNode(o.nomVrm)?.quaternion.copy(local);
   }
   const p = source.bassin.getWorldPosition(new THREE.Vector3()).sub(source.reposBassin).multiplyScalar(source.echelle);
   humanoide.getNormalizedBoneNode('hips').position.copy(reposBassinVrm).add(p);
