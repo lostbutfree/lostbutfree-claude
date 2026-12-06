@@ -126,7 +126,11 @@ let source = null; // animation en cours (voir plus bas)
 const portees = new Map(); // fichier -> { vrm, talon, reposBassin }
 
 etat.textContent = 'Chargement du corps…';
-const gltfBase = await loader.loadAsync(DOSSIER + 'niamh-base.vrm', p => {
+// Toujours redemander le catalogue au serveur (sinon le navigateur peut
+// garder l'ancien jusqu'à 10 min) ; ?v= force les nouveaux fichiers 3D.
+const catalogue = await (await fetch(DOSSIER + 'garde-robe.json', { cache: 'no-cache' })).json();
+const VERSION = '?v=' + (catalogue.version || 1);
+const gltfBase = await loader.loadAsync(DOSSIER + 'niamh-base.vrm' + VERSION, p => {
   if (p.total) etat.textContent = `Chargement du corps… ${Math.round(p.loaded / p.total * 100)} %`;
 });
 vrm = window.vrm = gltfBase.userData.vrm;
@@ -141,7 +145,7 @@ scene.add(vrm.scene);
 
 async function mettre(piece) {
   etat.textContent = `On enfile : ${piece.libelle}…`;
-  const g = await loader.loadAsync(DOSSIER + piece.fichier);
+  const g = await loader.loadAsync(DOSSIER + piece.fichier + VERSION);
   const p = g.userData.vrm;
   VRMUtils.combineSkeletons(g.scene);
   p.scene.traverse(o => { o.frustumCulled = false; });
@@ -201,12 +205,11 @@ function habiller(dt) {
   }
 }
 
-const catalogue = await (await fetch(DOSSIER + 'garde-robe.json')).json();
 const zonePieces = document.getElementById('pieces');
 const choixTenue = document.getElementById('tenue');
 const tenues = [];
 for (const [i, tenue] of catalogue.tenues.entries()) {
-  const infos = await (await fetch(DOSSIER + tenue.fichier)).json();
+  const infos = await (await fetch(DOSSIER + tenue.fichier, { cache: 'no-cache' })).json();
   const bloc = document.createElement('div');
   bloc.hidden = true;
   zonePieces.appendChild(bloc);
