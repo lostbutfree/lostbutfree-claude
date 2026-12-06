@@ -3,6 +3,17 @@
 Assistant local en HTML / CSS / JavaScript natif, sans service externe ni
 abonnement. Trois briques indépendantes :
 
+- **La nouvelle Niamh (VRM, décembre 2026)** : faite par Tito dans VRoid
+  Studio, elle remplace l'ancienne sur le site de test. Une tenue = un
+  fichier `Assets/vrm/*.vrm` (table `TENUES_VRM` de `js/character.js`,
+  choisie selon la saison ; `?saison=fin_annee` pour forcer). Les
+  animations de l'ancienne Niamh sont reportées sur son squelette au
+  chargement (`cuireClipVrm`), son visage s'anime (`EXPRESSIONS_ANIMATION`,
+  clignement, regard vers la souris, bouche quand une réplique s'affiche via
+  `window.characterParler`). Bibliothèque : `lib/three-vrm-3.6.1.module.min.js`
+  (@pixiv/three-vrm, MIT, import de three réécrit vers la même URL que le
+  reste). `?ancienne=1` remet l'ancienne Niamh. Page d'essai :
+  `essai-vrm.html`.
 - **Le personnage** (`js/character.js`) : l'avatar 3D, ses animations, sa
   position et sa zone cliquable. Le modèle est `Assets/Niamh.glb` (Niamh
   seule, ~330 Ko). Ses animations sont chacune dans un petit fichier de
