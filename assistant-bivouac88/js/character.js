@@ -14,8 +14,10 @@ const CONFIG = {
   heightPx: 45,
   // Nouvelle Niamh (VRM) : hauteur visible et largeur de repère reprises de
   // l'ancienne (mesurées le 2026-12-06 : 275 px, repère 57,5 px).
-  vrmHauteurPx: 275,
-  vrmLargeurRepere: 57.5,
+  // Agrandie à 330 px le 2026-12-06 (Tito : « trop petite pour voir ses
+  // yeux et sa bouche ») ; les repères grandissent dans la même proportion.
+  vrmHauteurPx: 330,
+  vrmLargeurRepere: 57.5 * 330 / 275,
   canvasHeightPx: 220,
   bottomOffsetPx: 6,
 
@@ -852,13 +854,85 @@ function animerVisage(dt) {
     v.bouche[voy] += ((voy === v.voyelle ? 0.7 : 0) - v.bouche[voy]) * Math.min(1, dt * 18);
     gestion.setValue(voy, v.bouche[voy]);
   }
-  // Regard : la souris si elle est sur la page, sinon droit devant
-  if (Number.isFinite(lastMouseX) && lastMouseX >= 0) {
+  // Regard : le visiteur pendant le gros plan, sinon la souris si elle est
+  // sur la page, sinon droit devant
+  if (medaillon.groupe.visible) {
+    cibleRegard.position.copy(medaillon.camera.position);
+  } else if (Number.isFinite(lastMouseX) && lastMouseX >= 0) {
     cibleRegard.position.set(lastMouseX, height - lastMouseY, 600);
   } else if (runner) {
     cibleRegard.position.set(posX, posY + (window.__charHeight || 45) * 0.9, 600);
   }
   vrm.update(dt);
+}
+
+// --- Nouvelle Niamh : médaillon en gros plan quand elle parle ---
+// Pendant qu'une réplique est affichée, une seconde caméra filme son visage
+// (image rendue dans une texture) et l'affiche dans un médaillon rond posé
+// sur le coin de la bulle : on voit ses yeux, sa bouche et ses expressions
+// sans qu'elle prenne plus de place sur la page. Elle regarde alors le
+// visiteur (la caméra du médaillon) au lieu de la souris.
+const MEDAILLON_PX = window.innerWidth < 768 ? 96 : 140;
+const medaillon = (() => {
+  const cible = new THREE.WebGLRenderTarget(MEDAILLON_PX * 2, MEDAILLON_PX * 2, { colorSpace: THREE.SRGBColorSpace });
+  cible.texture.colorSpace = THREE.SRGBColorSpace;
+  const camera = new THREE.PerspectiveCamera(18, 1, 1, 100000);
+  const scene = new THREE.Scene();
+  const disque = new THREE.Mesh(new THREE.CircleGeometry(1, 64), new THREE.MeshBasicMaterial({ map: cible.texture }));
+  const anneau = new THREE.Mesh(new THREE.RingGeometry(1, 1.07, 64), new THREE.MeshBasicMaterial({ color: 0xe58e26 }));
+  const ombre = new THREE.Mesh(new THREE.CircleGeometry(1.12, 64), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.18 }));
+  ombre.position.set(0.03, -0.06, -1);
+  const groupe = new THREE.Group();
+  groupe.add(ombre, disque, anneau);
+  groupe.visible = false;
+  scene.add(groupe);
+  return { cible, camera, scene, groupe, ouverture: 0 };
+})();
+let bulleMedaillon = null;
+const tete = new THREE.Vector3();
+const devant = new THREE.Vector3();
+
+function placerMedaillon(dt) {
+  if (!vrm || !personnage) return false;
+  bulleMedaillon ||= document.querySelector('.b88-dialogue-bubble');
+  const ouverte = !!bulleMedaillon?.classList.contains('visible') && !window.B88_ATELIER;
+  medaillon.ouverture += ((ouverte ? 1 : 0) - medaillon.ouverture) * Math.min(1, dt * 10 || 1);
+  if (medaillon.ouverture < 0.02) { medaillon.groupe.visible = false; return false; }
+
+  // Caméra du gros plan : devant son visage, à la taille où elle est dessinée.
+  const nTete = vrm.humanoid.getNormalizedBoneNode('head');
+  nTete.getWorldPosition(tete);
+  const echelleMonde = personnage.scale.x * (runner ? runner.scale.x : 1);
+  devant.set(0, 0, 1).applyQuaternion(runner ? runner.quaternion : new THREE.Quaternion());
+  const champ = 0.42 * echelleMonde; // hauteur filmée : visage et haut des épaules
+  const distance = champ / (2 * Math.tan(THREE.MathUtils.degToRad(medaillon.camera.fov / 2)));
+  tete.y += 0.02 * echelleMonde;
+  medaillon.camera.position.copy(tete).addScaledVector(devant, distance);
+  medaillon.camera.near = distance * 0.2;
+  medaillon.camera.far = distance * 5;
+  medaillon.camera.lookAt(tete);
+  medaillon.camera.updateProjectionMatrix();
+
+  // Position : au-dessus du coin gauche de la bulle (sous la bulle si la
+  // place manque en haut de l'écran).
+  const r = bulleMedaillon.getBoundingClientRect();
+  const rayon = MEDAILLON_PX / 2 * (0.6 + 0.4 * medaillon.ouverture);
+  let cx = r.left + MEDAILLON_PX / 2 + 4;
+  let cy = r.top - MEDAILLON_PX / 2 - 10;
+  if (cy - MEDAILLON_PX / 2 < 4) cy = r.bottom + MEDAILLON_PX / 2 + 10;
+  medaillon.groupe.position.set(cx, height - cy, 0);
+  medaillon.groupe.scale.setScalar(rayon);
+  medaillon.groupe.visible = true;
+  return true;
+}
+
+function dessinerMedaillon() {
+  renderer.setRenderTarget(medaillon.cible);
+  renderer.setClearColor(0x2a2420, 1);
+  renderer.clear();
+  renderer.render(scene, medaillon.camera);
+  renderer.setRenderTarget(null);
+  renderer.setClearColor(0x000000, 0);
 }
 
 // --- Chargement du modèle GLB ---
@@ -967,7 +1041,14 @@ function tick() {
   if (runner) runner.position.set(posX, posY, 0);
   if (vrm) animerVisage(enPause ? 0 : dt);
   updatePointerEvents();
+  const avecMedaillon = MODE_VRM && placerMedaillon(dt);
+  if (avecMedaillon) dessinerMedaillon();
   renderer.render(scene, camera);
+  if (avecMedaillon) {
+    renderer.autoClear = false;
+    renderer.render(medaillon.scene, camera);
+    renderer.autoClear = true;
+  }
 }
 tick();
 
@@ -1117,6 +1198,20 @@ window.characterSetHitbox = (hitbox) => {
   if (Number.isFinite(offsetY)) currentHitbox.offsetY = offsetY;
 };
 
+// Nouvelle Niamh : zone de clic agrandie comme elle (réglée pour 275 px).
+const FACTEUR_ZONE = MODE_VRM ? CONFIG.vrmHauteurPx / 275 : 1;
+
+// Haut de sa tête à l'écran (nouvelle Niamh seulement), pour poser la bulle
+// au-dessus d'elle plutôt que sur son corps.
+window.characterGetHeadTop = () => {
+  if (!vrm || !runner) return null;
+  const point = vrm.humanoid.getNormalizedBoneNode('head').getWorldPosition(new THREE.Vector3());
+  point.y += 0.2 * personnage.scale.x * runner.scale.x;
+  point.project(camera);
+  const rect = renderer.domElement.getBoundingClientRect();
+  return rect.top + (1 - point.y) * rect.height / 2;
+};
+
 function isOverCharacter(mx, my) {
   if (!runner) return false;
   const bounds = window.characterGetScreenBounds();
@@ -1124,9 +1219,9 @@ function isOverCharacter(mx, my) {
   // bounds.bottom = les pieds : la zone se redimensionne autour d'eux.
   const pieds = bounds.bottom;
   const centerX = (bounds.left + bounds.right) / 2 + currentHitbox.offsetX * ECHELLE;
-  const centerY = pieds + ((bounds.top + bounds.bottom) / 2 - pieds + currentHitbox.offsetY) * ECHELLE;
-  const demiL = currentHitbox.width * ECHELLE / 2;
-  const demiH = currentHitbox.height * ECHELLE / 2;
+  const centerY = pieds + ((bounds.top + bounds.bottom) / 2 - pieds + currentHitbox.offsetY * FACTEUR_ZONE) * ECHELLE;
+  const demiL = currentHitbox.width * FACTEUR_ZONE * ECHELLE / 2;
+  const demiH = currentHitbox.height * FACTEUR_ZONE * ECHELLE / 2;
   return (
     mx >= centerX - demiL &&
     mx <= centerX + demiL &&
