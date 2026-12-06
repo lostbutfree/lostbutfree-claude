@@ -48,7 +48,9 @@
   <h1>La garde-robe de Niamh</h1>
   <p class="aide">Page d'essai (site de test seulement). Un corps de base, et des vêtements qu'on lui met ou qu'on lui enlève, pièce par pièce. Fais-la tourner à la souris, zoome à la molette.</p>
 
-  <h2>Vêtements</h2>
+  <h2>Tenue</h2>
+  <select id="tenue"></select>
+  <h2>Vêtements de cette tenue</h2>
   <div id="pieces"></div>
   <p class="aide" id="poids"></p>
 
@@ -143,6 +145,7 @@ async function mettre(piece) {
   const p = g.userData.vrm;
   VRMUtils.combineSkeletons(g.scene);
   p.scene.traverse(o => { o.frustumCulled = false; });
+  gonfler(p.scene, piece.couche || 1);
   scene.add(p.scene);
   portees.set(piece.fichier, {
     vrm: p, talon: piece.talon || 0, chaussures: piece.type === 'shoes',
@@ -150,6 +153,23 @@ async function mettre(piece) {
   });
   etat.textContent = '';
 }
+// Chaque couche de vêtement est très légèrement « gonflée » vers l'extérieur
+// (1,5 mm par couche) : la peau, puis la robe, puis la cape ne se
+// traversent plus quand elle bouge.
+function gonfler(racine, couche) {
+  const ecart = 0.0015 * couche;
+  racine.traverse(o => {
+    if (!o.isMesh || o.userData.gonfle) return;
+    const pos = o.geometry.attributes.position, nor = o.geometry.attributes.normal;
+    if (!nor) return;
+    for (let i = 0; i < pos.count; i++) {
+      pos.setXYZ(i, pos.getX(i) + nor.getX(i) * ecart, pos.getY(i) + nor.getY(i) * ecart, pos.getZ(i) + nor.getZ(i) * ecart);
+    }
+    pos.needsUpdate = true;
+    o.userData.gonfle = true;
+  });
+}
+
 function enlever(piece) {
   const p = portees.get(piece.fichier);
   if (!p) return;
@@ -183,28 +203,50 @@ function habiller(dt) {
 
 const catalogue = await (await fetch(DOSSIER + 'garde-robe.json')).json();
 const zonePieces = document.getElementById('pieces');
-let poidsTotal = 0;
-for (const tenue of catalogue.tenues) {
+const choixTenue = document.getElementById('tenue');
+const tenues = [];
+for (const [i, tenue] of catalogue.tenues.entries()) {
   const infos = await (await fetch(DOSSIER + tenue.fichier)).json();
-  const titre = document.createElement('h2');
-  titre.textContent = tenue.nom;
-  zonePieces.appendChild(titre);
+  const bloc = document.createElement('div');
+  bloc.hidden = true;
+  zonePieces.appendChild(bloc);
+  const cases = [];
+  let ko = 0;
   for (const piece of infos.pieces) {
     piece.libelle = (tenue.libelles && tenue.libelles[piece.fichier]) || NOMS[piece.type] || piece.type;
+    piece.couche = (tenue.couches && tenue.couches[piece.fichier]) || 1;
     const l = document.createElement('label');
     l.className = 'case';
     l.innerHTML = `<input type="checkbox"> <span></span> <small>${piece.ko} Ko</small>`;
     l.querySelector('span').textContent = piece.libelle;
     const c = l.querySelector('input');
     c.onchange = () => (c.checked ? mettre(piece) : enlever(piece));
-    zonePieces.appendChild(l);
-    poidsTotal += piece.ko;
-    c.checked = true;
-    await mettre(piece);
+    bloc.appendChild(l);
+    cases.push([c, piece]);
+    ko += piece.ko;
   }
+  tenues.push({ bloc, cases, ko });
+  const o = document.createElement('option');
+  o.value = i;
+  o.textContent = tenue.nom;
+  choixTenue.appendChild(o);
 }
-document.getElementById('poids').textContent =
-  `Le corps (≈ 9 Mo) est chargé une seule fois. Vêtements : ${poidsTotal} Ko en tout.`;
+// Une seule tenue à la fois : changer de tenue enlève tout et met la nouvelle
+async function porterTenue(i) {
+  for (const t of tenues) {
+    t.bloc.hidden = true;
+    for (const [c, piece] of t.cases) if (c.checked) { c.checked = false; enlever(piece); }
+  }
+  const t = tenues[i];
+  t.bloc.hidden = false;
+  document.getElementById('poids').textContent =
+    `Le corps (≈ 9 Mo) est chargé une seule fois. Cette tenue : ${t.ko} Ko.`;
+  for (const [c, piece] of t.cases) { c.checked = true; await mettre(piece); }
+}
+choixTenue.onchange = () => porterTenue(Number(choixTenue.value));
+const tenueDemandee = Math.min(Number(new URLSearchParams(location.search).get('tenue')) || 0, tenues.length - 1);
+choixTenue.value = tenueDemandee;
+await porterTenue(tenueDemandee);
 
 // --- Regard ---
 const souris = new THREE.Vector2(0, 0);

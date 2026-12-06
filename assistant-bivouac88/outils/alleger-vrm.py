@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Allège un .vrm VRoid : retire la miniature (≈ 1,6 Mo, inutile sur le site).
+"""Allège un .vrm VRoid : retire la miniature (≈ 1,6 Mo, inutile sur le site)
+et le rebond de poitrine (chaînes « Bust ») : sinon la poitrine bouge
+autrement que les vêtements découpés et passe à travers.
 
 Usage : python3 alleger-vrm.py entree.vrm sortie.vrm
 """
@@ -21,6 +23,8 @@ def main(entree, sortie):
         # image vide de 1×1 pixel, pour ne pas renuméroter les images
         png = bytes.fromhex('89504e470d0a1a0a0000000d4948445200000001000000010806000000'
                             '1f15c4890000000d4944415478da63f8ffff3f0005fe02fea7d6a4ca0000000049454e44ae426082')
+    sb = j['extensions'].get('VRMC_springBone')
+    if sb: sb['springs'] = [s for s in sb.get('springs', []) if s.get('name') != 'Bust']
     nouveau = bytearray()
     for i, v in enumerate(j['bufferViews']):
         o = v.get('byteOffset', 0)
