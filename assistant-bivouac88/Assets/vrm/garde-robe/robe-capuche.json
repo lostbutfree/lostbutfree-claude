@@ -1,0 +1,34 @@
+{
+  "tenue": "robe-capuche",
+  "talon": 0.023,
+  "pieces": [
+    {
+      "fichier": "robe-capuche-tops.vrm",
+      "type": "tops",
+      "article": "N00_005_01_Tops",
+      "ko": 149,
+      "talon": 0
+    },
+    {
+      "fichier": "robe-capuche-onepiece.vrm",
+      "type": "onepiece",
+      "article": "N00_010_01_Onepiece",
+      "ko": 188,
+      "talon": 0
+    },
+    {
+      "fichier": "robe-capuche-tops-2.vrm",
+      "type": "tops",
+      "article": "N00_002_01_Tops",
+      "ko": 114,
+      "talon": 0
+    },
+    {
+      "fichier": "robe-capuche-shoes.vrm",
+      "type": "shoes",
+      "article": "N00_008_01_Shoes",
+      "ko": 117,
+      "talon": 0.023
+    }
+  ]
+}

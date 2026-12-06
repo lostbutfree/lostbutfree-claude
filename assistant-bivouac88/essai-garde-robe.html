@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Essai : la garde-robe de Niamh</title>
+<style>
+  :root { --fond: #12100e; --carte: #1b1612; --trait: #342a22; --papier: #f2ebd9;
+    --discret: #9c907b; --accent: #e58e26; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--fond); color: var(--papier);
+    font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  #scene { position: fixed; inset: 0 320px 0 0; }
+  #scene canvas { display: block; width: 100%; height: 100%; }
+  #panneau { position: fixed; top: 0; right: 0; bottom: 0; width: 320px; overflow-y: auto;
+    background: var(--carte); border-left: 1px solid var(--trait); padding: 14px 16px 24px; }
+  h1 { font-size: 16px; margin: 0 0 4px; }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--discret); margin: 18px 0 8px; }
+  p.aide { margin: 0; color: var(--discret); font-size: 12px; }
+  .boutons { display: flex; flex-wrap: wrap; gap: 6px; }
+  button, select { font: inherit; color: var(--papier); background: #261f19; border: 1px solid var(--trait);
+    border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  button.actif { background: var(--accent); color: #1b1612; border-color: var(--accent); }
+  select { width: 100%; }
+  label.case { display: flex; gap: 8px; align-items: center; margin: 6px 0; cursor: pointer; }
+  #pieces label.case small { color: var(--discret); margin-left: auto; }
+  #etat { position: fixed; left: 12px; bottom: 10px; color: var(--discret); font-size: 12px; }
+  @media (max-width: 760px) {
+    #scene { inset: 0 0 45vh 0; }
+    #panneau { top: auto; left: 0; width: auto; height: 45vh; border-left: 0; border-top: 1px solid var(--trait); }
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+    "@pixiv/three-vrm": "https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.6.1/lib/three-vrm.module.min.js"
+  }
+}
+</script>
+</head>
+<body>
+<div id="scene"></div>
+<aside id="panneau">
+  <h1>La garde-robe de Niamh</h1>
+  <p class="aide">Page d'essai (site de test seulement). Un corps de base, et des vêtements qu'on lui met ou qu'on lui enlève, pièce par pièce. Fais-la tourner à la souris, zoome à la molette.</p>
+
+  <h2>Vêtements</h2>
+  <div id="pieces"></div>
+  <p class="aide" id="poids"></p>
+
+  <h2>Expressions du visage</h2>
+  <div class="boutons" id="expressions"></div>
+
+  <h2>Elle parle</h2>
+  <div class="boutons"><button id="parler">Faire parler 3 s</button></div>
+
+  <h2>Animation (celles de l'ancienne Niamh)</h2>
+  <select id="animation"></select>
+
+  <h2>Réglages</h2>
+  <label class="case"><input type="checkbox" id="clignement" checked> Cligne des yeux toute seule</label>
+  <label class="case"><input type="checkbox" id="regard" checked> Suit la souris du regard</label>
+  <label class="case"><input type="checkbox" id="ralenti"> Ralenti (x0,3)</label>
+</aside>
+<div id="etat">Chargement…</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
+
+const etat = document.getElementById('etat');
+const conteneur = document.getElementById('scene');
+
+// --- Scène ---
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+conteneur.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#2a2420');
+const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
+camera.position.set(0, 1.3, 3.6);
+const controles = new OrbitControls(camera, renderer.domElement);
+controles.target.set(0, 0.95, 0);
+controles.update();
+
+scene.add(new THREE.HemisphereLight(0xfff4e6, 0x3a3028, 1.6));
+const soleil = new THREE.DirectionalLight(0xffffff, 1.8);
+soleil.position.set(1, 2, 2);
+scene.add(soleil);
+const sol = new THREE.Mesh(new THREE.CircleGeometry(0.7, 48),
+  new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.25 }));
+sol.rotation.x = -Math.PI / 2;
+scene.add(sol);
+
+function redimensionner() {
+  const { clientWidth: l, clientHeight: h } = conteneur;
+  renderer.setSize(l, h, false);
+  camera.aspect = l / h;
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', redimensionner);
+redimensionner();
+
+// --- Garde-robe : une base (corps nu en sous-vêtements) + des pièces ---
+// Chaque pièce est un petit .vrm qui ne contient qu'un vêtement et son
+// squelette (découpé par outils/decouper-tenue.py). On recopie à chaque image
+// la pose du corps de base sur le squelette de chaque pièce.
+const DOSSIER = 'Assets/vrm/garde-robe/';
+const NOMS = { tops: 'Haut', onepiece: 'Robe', shoes: 'Chaussures', bottoms: 'Bas', accessory: 'Accessoire' };
+const loader = new GLTFLoader();
+loader.register(parser => new VRMLoaderPlugin(parser));
+const cible = new THREE.Object3D(); // ce qu'elle regarde
+scene.add(cible);
+let vrm = null, humanoide = null, hauteurBassinVrm = 0, reposBassinVrm = new THREE.Vector3();
+let source = null; // animation en cours (voir plus bas)
+const portees = new Map(); // fichier -> { vrm, talon, reposBassin }
+
+etat.textContent = 'Chargement du corps…';
+const gltfBase = await loader.loadAsync(DOSSIER + 'niamh-base.vrm', p => {
+  if (p.total) etat.textContent = `Chargement du corps… ${Math.round(p.loaded / p.total * 100)} %`;
+});
+vrm = window.vrm = gltfBase.userData.vrm;
+VRMUtils.removeUnnecessaryVertices(gltfBase.scene);
+VRMUtils.combineSkeletons(gltfBase.scene);
+vrm.scene.traverse(o => { o.frustumCulled = false; });
+vrm.lookAt.target = cible;
+humanoide = vrm.humanoid;
+hauteurBassinVrm = humanoide.normalizedRestPose.hips.position[1];
+reposBassinVrm.fromArray(humanoide.normalizedRestPose.hips.position);
+scene.add(vrm.scene);
+
+async function mettre(piece) {
+  etat.textContent = `On enfile : ${piece.libelle}…`;
+  const g = await loader.loadAsync(DOSSIER + piece.fichier);
+  const p = g.userData.vrm;
+  VRMUtils.combineSkeletons(g.scene);
+  p.scene.traverse(o => { o.frustumCulled = false; });
+  scene.add(p.scene);
+  portees.set(piece.fichier, {
+    vrm: p, talon: piece.talon || 0, chaussures: piece.type === 'shoes',
+    reposBassin: new THREE.Vector3().fromArray(p.humanoid.normalizedRestPose.hips.position),
+  });
+  etat.textContent = '';
+}
+function enlever(piece) {
+  const p = portees.get(piece.fichier);
+  if (!p) return;
+  scene.remove(p.vrm.scene);
+  VRMUtils.deepDispose(p.vrm.scene);
+  portees.delete(piece.fichier);
+}
+
+// Pose du corps -> pièces (avant leur propre update : physique des tissus)
+const decalageBassin = new THREE.Vector3();
+function habiller(dt) {
+  let talon = 0;
+  for (const p of portees.values()) talon = Math.max(talon, p.talon);
+  vrm.scene.position.y = talon; // talons : VRoid remonte le corps d'autant
+  // Pieds nus rentrés dans les chaussures (sinon les orteils traversent)
+  const chausse = [...portees.values()].some(p => p.chaussures);
+  for (const cote of ['leftFoot', 'rightFoot']) {
+    humanoide.getRawBoneNode(cote)?.scale.setScalar(chausse ? 0.3 : 1);
+  }
+  decalageBassin.copy(humanoide.getNormalizedBoneNode('hips').position).sub(reposBassinVrm);
+  for (const p of portees.values()) {
+    for (const nom of Object.keys(p.vrm.humanoid.humanBones)) {
+      const os = humanoide.getNormalizedBoneNode(nom);
+      const osPiece = p.vrm.humanoid.getNormalizedBoneNode(nom);
+      if (os && osPiece) osPiece.quaternion.copy(os.quaternion);
+    }
+    p.vrm.humanoid.getNormalizedBoneNode('hips').position.copy(p.reposBassin).add(decalageBassin);
+    p.vrm.update(dt);
+  }
+}
+
+const catalogue = await (await fetch(DOSSIER + 'garde-robe.json')).json();
+const zonePieces = document.getElementById('pieces');
+let poidsTotal = 0;
+for (const tenue of catalogue.tenues) {
+  const infos = await (await fetch(DOSSIER + tenue.fichier)).json();
+  const titre = document.createElement('h2');
+  titre.textContent = tenue.nom;
+  zonePieces.appendChild(titre);
+  for (const piece of infos.pieces) {
+    piece.libelle = (tenue.libelles && tenue.libelles[piece.fichier]) || NOMS[piece.type] || piece.type;
+    const l = document.createElement('label');
+    l.className = 'case';
+    l.innerHTML = `<input type="checkbox"> <span></span> <small>${piece.ko} Ko</small>`;
+    l.querySelector('span').textContent = piece.libelle;
+    const c = l.querySelector('input');
+    c.onchange = () => (c.checked ? mettre(piece) : enlever(piece));
+    zonePieces.appendChild(l);
+    poidsTotal += piece.ko;
+    c.checked = true;
+    await mettre(piece);
+  }
+}
+document.getElementById('poids').textContent =
+  `Le corps (≈ 9 Mo) est chargé une seule fois. Vêtements : ${poidsTotal} Ko en tout.`;
+
+// --- Regard ---
+const souris = new THREE.Vector2(0, 0);
+renderer.domElement.addEventListener('pointermove', e => {
+  const r = renderer.domElement.getBoundingClientRect();
+  souris.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height * 2 - 1));
+});
+
+// --- Expressions ---
+const EXPRESSIONS = [
+  ['neutral', 'Neutre'], ['happy', 'Joie'], ['angry', 'Colère'], ['sad', 'Tristesse'],
+  ['relaxed', 'Calme'], ['surprised', 'Surprise'],
+];
+const poids = Object.fromEntries(EXPRESSIONS.map(([n]) => [n, 0]));
+let expressionVoulue = 'neutral';
+const zoneExpr = document.getElementById('expressions');
+for (const [nom, libelle] of EXPRESSIONS) {
+  const b = document.createElement('button');
+  b.textContent = libelle;
+  b.dataset.nom = nom;
+  b.onclick = () => {
+    expressionVoulue = nom;
+    zoneExpr.querySelectorAll('button').forEach(x => x.classList.toggle('actif', x === b));
+  };
+  if (nom === 'neutral') b.classList.add('actif');
+  zoneExpr.appendChild(b);
+}
+
+// Clignement automatique
+let prochainClin = 2, clin = -1;
+// Parole : formes de bouche au hasard
+let parleJusqua = 0, voyelle = null, prochaineVoyelle = 0;
+const VOYELLES = ['aa', 'ih', 'ou', 'ee', 'oh'];
+const bouche = Object.fromEntries(VOYELLES.map(v => [v, 0]));
+document.getElementById('parler').onclick = () => { parleJusqua = horloge.elapsedTime + 3; };
+
+// --- Animations : celles de l'ancienne Niamh, reportées sur le nouveau squelette ---
+// Les fichiers d'animation contiennent le squelette Mixamo complet (pose de
+// repos en T). Le squelette « normalisé » d'un VRM est aussi en T, avec des
+// os sans rotation au repos : on recopie donc, os par os, de combien chaque
+// os Mixamo a tourné par rapport à son repos (dans le repère du monde).
+const CORRESPONDANCE = {
+  Hips: 'hips', Spine: 'spine', Spine1: 'chest', Spine2: 'upperChest', Neck: 'neck', Head: 'head',
+  LeftShoulder: 'leftShoulder', LeftArm: 'leftUpperArm', LeftForeArm: 'leftLowerArm', LeftHand: 'leftHand',
+  RightShoulder: 'rightShoulder', RightArm: 'rightUpperArm', RightForeArm: 'rightLowerArm', RightHand: 'rightHand',
+  LeftUpLeg: 'leftUpperLeg', LeftLeg: 'leftLowerLeg', LeftFoot: 'leftFoot', LeftToeBase: 'leftToes',
+  RightUpLeg: 'rightUpperLeg', RightLeg: 'rightLowerLeg', RightFoot: 'rightFoot', RightToeBase: 'rightToes',
+};
+for (const cote of ['Left', 'Right']) {
+  const c = cote.toLowerCase();
+  CORRESPONDANCE[`${cote}HandThumb1`] = `${c}ThumbMetacarpal`;
+  CORRESPONDANCE[`${cote}HandThumb2`] = `${c}ThumbProximal`;
+  CORRESPONDANCE[`${cote}HandThumb3`] = `${c}ThumbDistal`;
+  for (const [mx, vr] of [['Index', 'Index'], ['Middle', 'Middle'], ['Ring', 'Ring'], ['Pinky', 'Little']]) {
+    CORRESPONDANCE[`${cote}Hand${mx}1`] = `${c}${vr}Proximal`;
+    CORRESPONDANCE[`${cote}Hand${mx}2`] = `${c}${vr}Intermediate`;
+    CORRESPONDANCE[`${cote}Hand${mx}3`] = `${c}${vr}Distal`;
+  }
+}
+
+
+const q = new THREE.Quaternion(), qParent = new THREE.Quaternion();
+const mondeVrm = new Map(); // nom VRM -> rotation monde « relative au repos »
+
+async function choisirAnimation(entree) {
+  etat.textContent = `Animation : ${entree.nom}…`;
+  const anim = await loader.loadAsync(`Assets/animations/${entree.fichier}`);
+  const racine = anim.scene;
+  racine.updateMatrixWorld(true);
+  const os = [];
+  racine.traverse(n => {
+    const court = n.name.replace(/^mixamorig:?/, '');
+    const nomVrm = CORRESPONDANCE[court];
+    if (!nomVrm) return;
+    os.push({
+      noeud: n, nomVrm,
+      reposInverse: n.getWorldQuaternion(new THREE.Quaternion()).invert(),
+    });
+  });
+  // Parent humanoïde le plus proche de chaque os (dans l'arbre Mixamo)
+  const parNoeud = new Map(os.map(o => [o.noeud, o]));
+  for (const o of os) {
+    let p = o.noeud.parent;
+    while (p && !parNoeud.has(p)) p = p.parent;
+    o.parent = p ? parNoeud.get(p).nomVrm : null;
+  }
+  const bassin = os.find(o => o.nomVrm === 'hips').noeud;
+  const reposBassin = bassin.getWorldPosition(new THREE.Vector3());
+  const mixer = new THREE.AnimationMixer(racine);
+  const action = mixer.clipAction(anim.animations[0]);
+  action.play();
+  source = {
+    nom: entree.nom, racine, mixer, os, bassin, reposBassin,
+    echelle: hauteurBassinVrm / reposBassin.y,
+  };
+  etat.textContent = `Animation : ${entree.nom}`;
+}
+
+
+function reporterAnimation() {
+  if (!source) return;
+  source.racine.updateMatrixWorld(true);
+  mondeVrm.clear();
+  for (const o of source.os) { // ordre de parcours = parents d'abord
+    const delta = o.noeud.getWorldQuaternion(q).multiply(o.reposInverse).clone();
+    mondeVrm.set(o.nomVrm, delta);
+    const local = o.parent ? qParent.copy(mondeVrm.get(o.parent)).invert().multiply(delta) : delta;
+    humanoide.getNormalizedBoneNode(o.nomVrm)?.quaternion.copy(local);
+  }
+  const p = source.bassin.getWorldPosition(new THREE.Vector3()).sub(source.reposBassin).multiplyScalar(source.echelle);
+  humanoide.getNormalizedBoneNode('hips').position.copy(reposBassinVrm).add(p);
+}
+
+const liste = await (await fetch('Assets/animations/animations.json')).json();
+const choix = document.getElementById('animation');
+for (const e of liste) {
+  const o = document.createElement('option');
+  o.value = e.fichier; o.textContent = e.nom;
+  choix.appendChild(o);
+}
+choix.value = 'Standing.glb';
+choix.onchange = () => choisirAnimation(liste.find(e => e.fichier === choix.value));
+await choisirAnimation(liste.find(e => e.fichier === 'Standing.glb'));
+
+// --- Boucle ---
+const horloge = new THREE.Clock();
+const caseClin = document.getElementById('clignement');
+const caseRegard = document.getElementById('regard');
+const caseRalenti = document.getElementById('ralenti');
+
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(horloge.getDelta(), 0.1) * (caseRalenti.checked ? 0.3 : 1);
+  const t = horloge.elapsedTime;
+
+  source?.mixer.update(dt);
+  reporterAnimation();
+
+  // Expressions : fondu doux vers celle choisie
+  for (const [nom] of EXPRESSIONS) {
+    const but = nom === expressionVoulue ? 1 : 0;
+    poids[nom] += (but - poids[nom]) * Math.min(1, dt * 8);
+    vrm.expressionManager.setValue(nom, poids[nom]);
+  }
+
+  // Clignement
+  let fermeture = 0;
+  if (caseClin.checked) {
+    if (clin < 0 && t > prochainClin) clin = 0;
+    if (clin >= 0) {
+      clin += dt;
+      fermeture = Math.sin(Math.min(clin / 0.18, 1) * Math.PI);
+      if (clin > 0.18) { clin = -1; prochainClin = t + 2 + Math.random() * 3; }
+    }
+  }
+  // La joie ferme déjà un peu les yeux : on cligne moins fort
+  vrm.expressionManager.setValue('blink', fermeture * (1 - poids.happy * 0.7));
+
+  // Parole
+  if (t < parleJusqua && t > prochaineVoyelle) {
+    voyelle = Math.random() < 0.15 ? null : VOYELLES[Math.floor(Math.random() * VOYELLES.length)];
+    prochaineVoyelle = t + 0.08 + Math.random() * 0.1;
+  }
+  if (t >= parleJusqua) voyelle = null;
+  for (const v of VOYELLES) {
+    bouche[v] += ((v === voyelle ? 0.8 : 0) - bouche[v]) * Math.min(1, dt * 18);
+    vrm.expressionManager.setValue(v, bouche[v]);
+  }
+
+  // Regard
+  if (caseRegard.checked) {
+    cible.position.set(souris.x * 1.5, 1.35 + souris.y * 0.8, 2);
+  } else {
+    camera.getWorldPosition(cible.position);
+  }
+
+  vrm.update(dt);
+  habiller(dt);
+  renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>
