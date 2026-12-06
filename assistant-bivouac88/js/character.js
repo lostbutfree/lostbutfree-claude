@@ -17,8 +17,11 @@ const CONFIG = {
   // l'ancienne (mesurées le 2026-12-06 : 275 px, repère 57,5 px).
   // Agrandie à 330 px le 2026-12-06 (Tito : « trop petite pour voir ses
   // yeux et sa bouche ») ; les repères grandissent dans la même proportion.
-  vrmHauteurPx: 330,
-  vrmLargeurRepere: 57.5 * 330 / 275,
+  // Le 2026-12-06 (15 h), Tito la trouve encore trop discrète sur son
+  // portable 15" : sur ordinateur, elle suit maintenant la hauteur de la
+  // fenêtre (46 %, entre 330 et 480 px ; ≈ 420 px sur un 15").
+  vrmHauteurPx: window.innerWidth < 768 ? 330 : Math.round(Math.min(480, Math.max(330, window.innerHeight * 0.46))),
+  get vrmLargeurRepere() { return 57.5 * this.vrmHauteurPx / 275; },
   canvasHeightPx: 220,
   bottomOffsetPx: 6,
 
