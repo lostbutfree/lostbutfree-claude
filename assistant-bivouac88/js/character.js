@@ -12,6 +12,10 @@ const CONFIG = {
   // où elle sert (voir « Animations » plus bas).
   animationsUrl: new URL('../Assets/animations/animations.json', import.meta.url).href,
   heightPx: 45,
+  // Nouvelle Niamh (VRM) : hauteur visible et largeur de repère reprises de
+  // l'ancienne (mesurées le 2026-12-06 : 275 px, repère 57,5 px).
+  vrmHauteurPx: 275,
+  vrmLargeurRepere: 57.5,
   canvasHeightPx: 220,
   bottomOffsetPx: 6,
 
@@ -243,6 +247,24 @@ const MODELE_SAISON = SAISONS[saisonActuelle]?.modele
   ? new URL(SAISONS[saisonActuelle].modele, import.meta.url).href
   : CONFIG.modelUrl;
 
+// --- Nouvelle Niamh (VRM, faite par Tito dans VRoid Studio) ---
+// Par défaut, c'est elle qui s'affiche ; ?ancienne=1 remet l'ancienne
+// Niamh (Niamh.glb, tenues de saison peintes, jupes et accessoires en code).
+// Une tenue = un fichier .vrm exporté de VRoid avec le même corps : le
+// visiteur ne télécharge que celle du moment. Ses expressions (joie,
+// colère…), ses clignements, son regard et sa bouche sont gérés ici ; les
+// animations de l'ancienne Niamh sont reportées sur son squelette au
+// chargement (cuireClipVrm). Les jupes, accessoires et textures de saison
+// de l'ancienne Niamh ne s'appliquent pas à elle.
+const MODE_VRM = !new URLSearchParams(window.location.search).has('ancienne');
+window.characterModeVrm = MODE_VRM;
+const TENUES_VRM = {
+  defaut: '../Assets/vrm/nouvelle-niamh.vrm', // veste kaki et bandana
+  fin_annee: '../Assets/vrm/nouvelle-niamh-2.vrm', // robe d'hiver rouge à flocons
+  nouvel_an: '../Assets/vrm/nouvelle-niamh-2.vrm', // en attendant la robe du réveillon
+};
+const fichierVrm = (saison) => new URL(TENUES_VRM[saison] || TENUES_VRM.defaut, import.meta.url).href;
+
 // --- Gestion des animations ---
 let currentName = null;
 
@@ -269,7 +291,8 @@ function playAnimation(name) {
   actions[name].reset().fadeIn(0.3).play();
   currentAction = actions[name];
   currentName = name;
-  montrerAccessoires(name);
+  if (MODE_VRM) visage.expression = expressionDe(name);
+  else montrerAccessoires(name);
   console.info('[character] animation :', name);
 }
 
@@ -290,8 +313,10 @@ function ajouterClip(clip, { nom, vitesse, boucle } = {}) {
   }
   action.timeScale = vitesse || 1;
   actions[clip.name] = action;
+  clipsPrets.set(clip.name, { clip, vitesse, boucle });
   return clip.name;
 }
+const clipsPrets = new Map(); // pour les rebrancher quand la tenue VRM change
 
 // Une animation venue d'un fichier Mixamo séparé ne peut pas être jouée
 // telle quelle : le fichier Mixamo et le GLB de Niamh (passé par Blender)
@@ -451,11 +476,18 @@ function chargerClip(nom) {
   if (actions[nom]) return Promise.resolve();
   if (!chargements.has(nom)) {
     const entree = catalogue.get(nom);
-    chargements.set(nom, lireFichier(entree).then(({ clips, racine }) => {
+    chargements.set(nom, lireFichier(entree).then(async ({ clips, racine }) => {
       if (!clips || !clips.length) throw new Error('fichier sans animation');
       // Un fichier Mixamo n'a pas les os orientés comme Niamh : on reporte
       // le mouvement. Ses propres fichiers, eux, se jouent tels quels.
-      const clip = entree.mixamo ? adapterClip(clips[0], racine) : clips[0];
+      let clip;
+      if (MODE_VRM) {
+        if (entree.mixamo) throw new Error('FBX Mixamo brut pas encore pris en charge pour la nouvelle Niamh');
+        await vrmPret;
+        clip = cuireClipVrm(clips[0], racine);
+      } else {
+        clip = entree.mixamo ? adapterClip(clips[0], racine) : clips[0];
+      }
       ajouterClip(clip, {
         nom,
         vitesse: entree.vitesse || VITESSE[nom],
@@ -602,6 +634,232 @@ async function appliquerSaison(nom) {
   document.dispatchEvent(new CustomEvent('b88:saison', { detail: { saison: nom } }));
 }
 
+// --- Nouvelle Niamh : animations reportées sur le squelette VRM ---
+// Les fichiers d'animation contiennent le squelette Mixamo complet, en
+// pose de repos en T. Le squelette « normalisé » d'un VRM est aussi en T,
+// avec des os sans rotation au repos : pour chaque image, on recopie de
+// combien chaque os Mixamo a tourné par rapport à son repos (dans le
+// repère du monde), puis on en tire la rotation locale de l'os VRM. Le
+// résultat est une animation ordinaire du VRM : fondus, pause, image
+// précise et vitesse marchent comme avant.
+const OS_VRM = {
+  Hips: 'hips', Spine: 'spine', Spine1: 'chest', Spine2: 'upperChest', Neck: 'neck', Head: 'head',
+  LeftShoulder: 'leftShoulder', LeftArm: 'leftUpperArm', LeftForeArm: 'leftLowerArm', LeftHand: 'leftHand',
+  RightShoulder: 'rightShoulder', RightArm: 'rightUpperArm', RightForeArm: 'rightLowerArm', RightHand: 'rightHand',
+  LeftUpLeg: 'leftUpperLeg', LeftLeg: 'leftLowerLeg', LeftFoot: 'leftFoot', LeftToeBase: 'leftToes',
+  RightUpLeg: 'rightUpperLeg', RightLeg: 'rightLowerLeg', RightFoot: 'rightFoot', RightToeBase: 'rightToes',
+};
+for (const cote of ['Left', 'Right']) {
+  const c = cote.toLowerCase();
+  OS_VRM[`${cote}HandThumb1`] = `${c}ThumbMetacarpal`;
+  OS_VRM[`${cote}HandThumb2`] = `${c}ThumbProximal`;
+  OS_VRM[`${cote}HandThumb3`] = `${c}ThumbDistal`;
+  for (const [mx, vr] of [['Index', 'Index'], ['Middle', 'Middle'], ['Ring', 'Ring'], ['Pinky', 'Little']]) {
+    OS_VRM[`${cote}Hand${mx}1`] = `${c}${vr}Proximal`;
+    OS_VRM[`${cote}Hand${mx}2`] = `${c}${vr}Intermediate`;
+    OS_VRM[`${cote}Hand${mx}3`] = `${c}${vr}Distal`;
+  }
+}
+
+function cuireClipVrm(clip, racine) {
+  const humanoide = vrm.humanoid;
+  racine.updateMatrixWorld(true);
+  const os = [];
+  racine.traverse(noeud => { // parents avant enfants
+    const nomVrm = OS_VRM[noeud.name.replace(/^mixamorig:?/, '')];
+    const cible = nomVrm && humanoide.getNormalizedBoneNode(nomVrm);
+    if (!cible) return;
+    os.push({ noeud, cible, reposInverse: noeud.getWorldQuaternion(new THREE.Quaternion()).invert() });
+  });
+  const parNoeud = new Map(os.map(o => [o.noeud, o]));
+  for (const o of os) {
+    let p = o.noeud.parent;
+    while (p && !parNoeud.has(p)) p = p.parent;
+    o.parent = p ? parNoeud.get(p) : null;
+  }
+  const bassin = os.find(o => o.cible === humanoide.getNormalizedBoneNode('hips'));
+  const reposBassin = bassin ? bassin.noeud.getWorldPosition(new THREE.Vector3()) : null;
+  const reposBassinVrm = new THREE.Vector3().fromArray(humanoide.normalizedRestPose.hips.position);
+  const echelle = reposBassin && reposBassin.y ? reposBassinVrm.y / reposBassin.y : 1;
+
+  // 30 images par seconde, comme les fichiers Mixamo.
+  const n = Math.max(2, Math.round(clip.duration * 30) + 1);
+  const temps = new Float32Array(n);
+  for (let k = 0; k < n; k++) temps[k] = clip.duration * k / (n - 1);
+
+  const lecteur = new THREE.AnimationMixer(racine);
+  const action = lecteur.clipAction(clip);
+  action.setLoop(THREE.LoopOnce, 1);
+  action.clampWhenFinished = true;
+  action.play();
+
+  const valeurs = os.map(() => new Float32Array(n * 4));
+  const valeursBassin = new Float32Array(n * 3);
+  const monde = new Map();
+  const q = new THREE.Quaternion();
+  const position = new THREE.Vector3();
+  for (let k = 0; k < n; k++) {
+    action.time = Math.min(temps[k], clip.duration - 1e-4);
+    lecteur.update(0);
+    racine.updateMatrixWorld(true);
+    os.forEach((o, i) => {
+      const delta = o.noeud.getWorldQuaternion(new THREE.Quaternion()).multiply(o.reposInverse);
+      monde.set(o, delta);
+      const locale = o.parent ? q.copy(monde.get(o.parent)).invert().multiply(delta) : delta;
+      locale.toArray(valeurs[i], k * 4);
+    });
+    if (bassin) {
+      bassin.noeud.getWorldPosition(position).sub(reposBassin).multiplyScalar(echelle)
+        .add(reposBassinVrm).toArray(valeursBassin, k * 3);
+    }
+  }
+  lecteur.stopAllAction();
+  lecteur.uncacheRoot(racine);
+
+  const pistes = os.map((o, i) =>
+    new THREE.QuaternionKeyframeTrack(`${o.cible.name}.quaternion`, temps, valeurs[i]));
+  if (bassin) {
+    pistes.push(new THREE.VectorKeyframeTrack(`${bassin.cible.name}.position`, temps, valeursBassin));
+  }
+  return new THREE.AnimationClip(clip.name, clip.duration, pistes);
+}
+
+// --- Nouvelle Niamh : cheveux et vêtements qui bougent ---
+// La physique des cheveux (spring bones) compte en unités du monde. Ici,
+// Niamh est agrandie des centaines de fois (la scène est en pixels) : la
+// raideur, la gravité et les rayons de collision doivent suivre, sinon les
+// cheveux s'envolent à l'horizontale.
+const originesRessorts = new WeakMap();
+function ajusterRessorts() {
+  if (!vrm?.springBoneManager || !personnage) return;
+  const facteur = personnage.scale.x * (runner ? runner.scale.x : 1);
+  for (const joint of vrm.springBoneManager.joints) {
+    if (!originesRessorts.has(joint)) originesRessorts.set(joint, { stiffness: joint.settings.stiffness, gravityPower: joint.settings.gravityPower, hitRadius: joint.settings.hitRadius });
+    const d = originesRessorts.get(joint);
+    joint.settings.stiffness = d.stiffness * facteur;
+    joint.settings.gravityPower = d.gravityPower * facteur;
+    joint.settings.hitRadius = d.hitRadius * facteur;
+  }
+  for (const collider of vrm.springBoneManager.colliders) {
+    const forme = collider.shape;
+    if (!('radius' in forme)) continue;
+    if (!originesRessorts.has(forme)) originesRessorts.set(forme, forme.radius);
+    forme.radius = originesRessorts.get(forme) * facteur;
+  }
+  vrm.springBoneManager.reset?.();
+}
+
+// --- Nouvelle Niamh : changer de tenue (= de fichier .vrm) ---
+let tenueVrmChargee = null;
+async function changerTenueVrm(saison) {
+  saisonActuelle = saison;
+  const fichier = fichierVrm(saison);
+  if (!vrm || fichier === tenueVrmChargee) {
+    document.dispatchEvent(new CustomEvent('b88:saison', { detail: { saison } }));
+    return;
+  }
+  tenueVrmChargee = fichier;
+  const gltf = await loader.loadAsync(fichier);
+  if (tenueVrmChargee !== fichier) return; // une autre tenue a été demandée entre-temps
+  const ancien = personnage;
+  const nouveau = preparerVrm(gltf);
+  const model = gltf.scene;
+  model.scale.copy(ancien.scale);
+  model.position.copy(ancien.position);
+  ancien.parent.add(model);
+  ancien.removeFromParent();
+  window.__VRMUtils.deepDispose(ancien);
+
+  vrm = nouveau;
+  personnage = model;
+  ajusterRessorts();
+  mixer = new THREE.AnimationMixer(model);
+  for (const nom of Object.keys(actions)) delete actions[nom];
+  for (const [nom, { clip, vitesse, boucle }] of clipsPrets) ajouterClip(clip, { nom, vitesse, boucle });
+  const enCours = currentName;
+  currentAction = null;
+  currentName = null;
+  if (enCours) playAnimation(enCours);
+  console.info('[character] tenue :', saison);
+  document.dispatchEvent(new CustomEvent('b88:saison', { detail: { saison } }));
+}
+
+// --- Nouvelle Niamh : son visage ---
+// L'expression suit l'animation en cours (EXPRESSIONS_ANIMATION), elle
+// cligne des yeux toute seule, suit la souris du regard et remue les
+// lèvres quand une réplique s'affiche (window.characterParler).
+const EXPRESSIONS_ANIMATION = {
+  'Angry': 'angry',
+  'Happy': 'happy', 'Happy.001': 'happy', 'Excited': 'happy', 'Clapping': 'happy',
+  'Blow_a_Kiss': 'happy', 'Thankfull': 'happy', 'Jump': 'happy', 'Jump.001': 'happy',
+  'Terrified': 'surprised', 'Hit To Side Of Body': 'surprised', 'Wall_Crash': 'surprised',
+  'Falling Flat Impac': 'surprised', 'Fall_to_Roll': 'surprised',
+  'Loser.': 'sad', 'Rejected': 'sad',
+  'Sleeping': 'relaxed', 'Laying_Position': 'relaxed', 'Pose chill main tete': 'relaxed',
+  'Fishing': 'relaxed', 'Sitting_Pose': 'relaxed',
+};
+const EXPRESSIONS = ['neutral', 'happy', 'angry', 'sad', 'relaxed', 'surprised'];
+const VOYELLES = ['aa', 'ih', 'ou', 'ee', 'oh'];
+function expressionDe(nom) {
+  if (EXPRESSIONS_ANIMATION[nom]) return EXPRESSIONS_ANIMATION[nom];
+  if (/danc|hip hop|salsa|samba|shuffl|soul|breakdance|styling/i.test(nom)) return 'happy';
+  return 'neutral';
+}
+const visage = {
+  expression: 'neutral',
+  poids: Object.fromEntries(EXPRESSIONS.map(e => [e, 0])),
+  bouche: Object.fromEntries(VOYELLES.map(v => [v, 0])),
+  voyelle: null, prochaineVoyelle: 0, parleJusqua: 0,
+  prochainClin: 2, clin: -1, temps: 0,
+};
+const cibleRegard = new THREE.Object3D();
+scene.add(cibleRegard);
+
+window.characterExpression = (nom) => {
+  if (EXPRESSIONS.includes(nom)) visage.expression = nom;
+};
+window.characterParler = (texte) => {
+  const duree = Math.min(4, 0.6 + String(texte || '').length * 0.035);
+  visage.parleJusqua = visage.temps + duree;
+};
+
+function animerVisage(dt) {
+  const v = visage;
+  v.temps += dt;
+  const gestion = vrm.expressionManager;
+  for (const nom of EXPRESSIONS) {
+    v.poids[nom] += ((nom === v.expression ? 1 : 0) - v.poids[nom]) * Math.min(1, dt * 8);
+    gestion.setValue(nom, v.poids[nom]);
+  }
+  // Clignement (yeux fermés quand elle dort)
+  let fermeture = 0;
+  if (v.clin < 0 && v.temps > v.prochainClin) v.clin = 0;
+  if (v.clin >= 0) {
+    v.clin += dt;
+    fermeture = Math.sin(Math.min(v.clin / 0.18, 1) * Math.PI);
+    if (v.clin > 0.18) { v.clin = -1; v.prochainClin = v.temps + 2 + Math.random() * 3; }
+  }
+  if (currentName === 'Sleeping') fermeture = 1;
+  gestion.setValue('blink', Math.max(fermeture * (1 - v.poids.happy * 0.7), currentName === 'Sleeping' ? 1 : 0));
+  // Bouche qui parle
+  if (v.temps < v.parleJusqua && v.temps > v.prochaineVoyelle) {
+    v.voyelle = Math.random() < 0.15 ? null : VOYELLES[Math.floor(Math.random() * VOYELLES.length)];
+    v.prochaineVoyelle = v.temps + 0.08 + Math.random() * 0.1;
+  }
+  if (v.temps >= v.parleJusqua) v.voyelle = null;
+  for (const voy of VOYELLES) {
+    v.bouche[voy] += ((voy === v.voyelle ? 0.7 : 0) - v.bouche[voy]) * Math.min(1, dt * 18);
+    gestion.setValue(voy, v.bouche[voy]);
+  }
+  // Regard : la souris si elle est sur la page, sinon droit devant
+  if (Number.isFinite(lastMouseX) && lastMouseX >= 0) {
+    cibleRegard.position.set(lastMouseX, height - lastMouseY, 600);
+  } else if (runner) {
+    cibleRegard.position.set(posX, posY + (window.__charHeight || 45) * 0.9, 600);
+  }
+  vrm.update(dt);
+}
+
 // --- Chargement du modèle GLB ---
 const dracoLoader = new DRACOLoader();
 dracoLoader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.6/');
@@ -609,19 +867,48 @@ dracoLoader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5
 const loader = new GLTFLoader();
 loader.setDRACOLoader(dracoLoader);
 
-loader.load(
-  MODELE_SAISON,
+let vrm = null;
+let signalerVrmPret;
+const vrmPret = new Promise(resolve => { signalerVrmPret = resolve; });
+
+async function preparerChargeur() {
+  if (!MODE_VRM) return;
+  const { VRMLoaderPlugin, VRMUtils } = await import('../lib/three-vrm-3.6.1.module.min.js');
+  loader.register(parser => new VRMLoaderPlugin(parser));
+  window.__VRMUtils = VRMUtils;
+}
+
+// Prépare un VRM fraîchement chargé (allègement, regard, pas de disparition
+// quand il sort du cadre).
+function preparerVrm(gltf) {
+  const nouveau = gltf.userData.vrm;
+  window.__VRMUtils.removeUnnecessaryVertices(gltf.scene);
+  window.__VRMUtils.combineSkeletons(gltf.scene);
+  gltf.scene.traverse(objet => { objet.frustumCulled = false; });
+  nouveau.lookAt.target = cibleRegard;
+  return nouveau;
+}
+
+preparerChargeur().then(() => loader.load(
+  MODE_VRM ? fichierVrm(saisonActuelle) : MODELE_SAISON,
 
   async (gltf) => {
+    if (MODE_VRM) vrm = preparerVrm(gltf);
     const model = gltf.scene;
 
     const box = new THREE.Box3().setFromObject(model);
     const size = box.getSize(new THREE.Vector3());
 
-    const scale = CONFIG.heightPx / size.y * ECHELLE;
+    // L'ancienne Niamh mesure environ 275 px à l'écran (PC) mais ses repères
+    // (__charWidth, __charHeight, zone de clic, scènes) ont été calés sur
+    // des chiffres plus petits. La nouvelle prend la même taille visible et
+    // garde les mêmes repères, pour que scènes et visite restent en place.
+    const scale = MODE_VRM
+      ? CONFIG.vrmHauteurPx / size.y * ECHELLE
+      : CONFIG.heightPx / size.y * ECHELLE;
     model.scale.setScalar(scale);
 
-    window.__charWidth = size.x * scale;
+    window.__charWidth = MODE_VRM ? CONFIG.vrmLargeurRepere * ECHELLE : size.x * scale;
     window.__charHeight = CONFIG.heightPx;
 
     const scaledBox = new THREE.Box3().setFromObject(model);
@@ -638,11 +925,17 @@ loader.load(
 
     mixer = new THREE.AnimationMixer(model);
     personnage = model;
-    hipsBase = model.getObjectByName('mixamorigHips');
-    hipsRepos = hipsBase ? hipsBase.position.clone() : null;
-    model.traverse(objet => reposNiamh.set(objet.name, objet.quaternion.clone()));
-
-    appliquerSaison(saisonActuelle);
+    if (MODE_VRM) {
+      ajusterRessorts();
+      tenueVrmChargee = fichierVrm(saisonActuelle);
+      signalerVrmPret();
+      document.dispatchEvent(new CustomEvent('b88:saison', { detail: { saison: saisonActuelle } }));
+    } else {
+      hipsBase = model.getObjectByName('mixamorigHips');
+      hipsRepos = hipsBase ? hipsBase.position.clone() : null;
+      model.traverse(objet => reposNiamh.set(objet.name, objet.quaternion.clone()));
+      appliquerSaison(saisonActuelle);
+    }
 
     await catalogueCharge;
     for (const nom of PRECHARGER) {
@@ -661,7 +954,7 @@ loader.load(
   (error) => {
     console.error('[character] chargement impossible :', error);
   }
-);
+));
 
 // --- Boucle d'animation ---
 const clock = new THREE.Clock();
@@ -671,6 +964,7 @@ function tick() {
   const dt = Math.min(clock.getDelta(), 0.1);
   if (mixer && !enPause) mixer.update(dt);
   if (runner) runner.position.set(posX, posY, 0);
+  if (vrm) animerVisage(enPause ? 0 : dt);
   updatePointerEvents();
   renderer.render(scene, camera);
 }
@@ -721,7 +1015,8 @@ window.characterSetSaison = (nom) => {
     console.warn('[character] saison inconnue :', nom);
     return;
   }
-  appliquerSaison(nom);
+  if (MODE_VRM) changerTenueVrm(nom);
+  else appliquerSaison(nom);
 };
 
 window.characterMoveTo = (x, y) => {
@@ -740,6 +1035,7 @@ window.characterRotate = (x, y, z) => {
 // Studio photo (studio-photo.html) : taille, pause, image précise.
 window.characterSetSize = (facteur) => {
   if (runner && facteur > 0) runner.scale.setScalar(facteur);
+  if (MODE_VRM) ajusterRessorts();
 };
 window.characterPause = (oui) => { enPause = !!oui; };
 window.characterGetSize = () => (runner ? runner.scale.x : 1);

@@ -159,6 +159,7 @@ async function initDialogue(character) {
 
   function showBubble(message) {
     text.textContent = message;
+    if (typeof window.characterParler === "function") window.characterParler(message);
     dialogue.classList.add("active");
     bubble.classList.add("visible");
   }
