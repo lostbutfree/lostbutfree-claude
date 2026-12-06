@@ -26,6 +26,12 @@
   select { width: 100%; }
   label.case { display: flex; gap: 8px; align-items: center; margin: 6px 0; cursor: pointer; }
   #pieces label.case small { color: var(--discret); margin-left: auto; }
+  #pieces h3 { font-size: 12px; font-weight: 600; color: var(--accent); margin: 14px 0 4px; }
+  .nuancier { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: -2px 0 10px 26px; }
+  .nuancier:empty { display: none; }
+  .nuancier input[type=color] { width: 34px; height: 26px; padding: 0; border: 1px solid var(--trait);
+    border-radius: 6px; background: none; cursor: pointer; }
+  .nuancier button.raz { padding: 2px 8px; }
   #etat { position: fixed; left: 12px; bottom: 10px; color: var(--discret); font-size: 12px; }
   @media (max-width: 760px) {
     #scene { inset: 0 0 45vh 0; }
@@ -48,10 +54,13 @@
   <h1>La garde-robe de Niamh</h1>
   <p class="aide">Page d'essai (site de test seulement). Un corps de base, et des vêtements qu'on lui met ou qu'on lui enlève, pièce par pièce. Fais-la tourner à la souris, zoome à la molette.</p>
 
-  <h2>Tenue</h2>
+  <h2>Tenue complète</h2>
   <select id="tenue"></select>
-  <h2>Vêtements de cette tenue</h2>
+  <h2>Vêtements (mélange libre)</h2>
+  <p class="aide">Coche ou décoche n'importe quelle pièce, de n'importe quelle tenue.</p>
   <div id="pieces"></div>
+  <p class="aide">Clique sur une pastille pour changer la couleur d'une zone (↺ = couleurs d'origine). Tes couleurs sont gardées sur cet appareil.</p>
+  <div class="boutons" style="margin-top:8px"><button id="copier">Copier mes couleurs pour Claude</button></div>
   <p class="aide" id="poids"></p>
 
   <h2>Expressions du visage</h2>
@@ -92,6 +101,7 @@ camera.position.set(0, 1.3, 3.6);
 const controles = new OrbitControls(camera, renderer.domElement);
 controles.target.set(0, 0.95, 0);
 controles.update();
+window.camera = camera; window.controles = controles; // pratique pour les essais
 
 scene.add(new THREE.HemisphereLight(0xfff4e6, 0x3a3028, 1.6));
 const soleil = new THREE.DirectionalLight(0xffffff, 1.8);
@@ -152,16 +162,145 @@ async function mettre(piece) {
   gonfler(p.scene, piece.couche || 1);
   scene.add(p.scene);
   portees.set(piece.fichier, {
-    vrm: p, talon: piece.talon || 0, chaussures: piece.type === 'shoes',
+    vrm: p, talon: piece.talon || 0, talonExport: piece.talonExport || 0, chaussures: piece.type === 'shoes',
     reposBassin: new THREE.Vector3().fromArray(p.humanoid.normalizedRestPose.hips.position),
   });
+  preparerCouleurs(piece, p.scene);
   etat.textContent = '';
 }
+
+// --- Couleurs : un nuancier par zone de chaque vêtement ---
+// Chaque matériau du vêtement = une zone. On repeint sa texture dans le
+// navigateur : la couleur principale du tissu prend la teinte choisie, les
+// plis et les ombres sont gardés, et les détails d'une autre couleur
+// (broderies, boutons, boucles) ne bougent pas.
+const CLE_COULEURS = 'niamh-garde-robe-couleurs';
+const mesCouleurs = JSON.parse(localStorage.getItem(CLE_COULEURS) || '{}');
+const enHex = c => '#' + c.map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join('');
+const deHex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
+
+function zonesDe(racine) {
+  const zones = new Map(); // nom du matériau -> { materiaux: [], texture }
+  racine.traverse(o => {
+    if (!o.isMesh) return;
+    for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+      if (!m.map || !m.map.image) continue;
+      const nom = m.name.replace(/ \(Outline\)$/, '');
+      if (!zones.has(nom)) zones.set(nom, { materiaux: [], texture: m.map });
+      zones.get(nom).materiaux.push(m);
+    }
+  });
+  return [...zones.values()];
+}
+
+function lirePixels(texture) {
+  const img = texture.image;
+  const c = document.createElement('canvas');
+  c.width = img.width; c.height = img.height;
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(img, 0, 0);
+  const donnees = ctx.getImageData(0, 0, c.width, c.height);
+  // couleur principale du tissu = médiane des pixels opaques
+  const r = [], g = [], b = [];
+  for (let i = 0; i < donnees.data.length; i += 4 * 7) {
+    if (donnees.data[i + 3] < 128) continue;
+    r.push(donnees.data[i]); g.push(donnees.data[i + 1]); b.push(donnees.data[i + 2]);
+  }
+  const med = t => (t.sort((x, y) => x - y)[t.length >> 1] || 0) / 255;
+  return { canvas: c, ctx, origine: new Uint8ClampedArray(donnees.data), donnees, principale: [med(r), med(g), med(b)] };
+}
+
+function teindre(zone, hex) {
+  const px = zone.px || (zone.px = lirePixels(zone.texture));
+  const [cr, cg, cb] = deHex(hex);
+  const [pr, pg, pb] = px.principale;
+  const lumP = Math.max(0.04, 0.299 * pr + 0.587 * pg + 0.114 * pb);
+  const src = px.origine, dst = px.donnees.data;
+  for (let i = 0; i < src.length; i += 4) {
+    const r = src[i] / 255, g = src[i + 1] / 255, b = src[i + 2] / 255;
+    const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+    // proche de la couleur principale (en teinte, pas en clarté) ?
+    const k = lum / lumP;
+    const ecart = Math.hypot(r - pr * k, g - pg * k, b - pb * k);
+    const poids = Math.min(1, Math.max(0, 1 - (ecart - 0.06) / 0.14));
+    const f = Math.min(k, 1.4);
+    dst[i] = (r * (1 - poids) + cr * f * poids) * 255;
+    dst[i + 1] = (g * (1 - poids) + cg * f * poids) * 255;
+    dst[i + 2] = (b * (1 - poids) + cb * f * poids) * 255;
+    dst[i + 3] = src[i + 3];
+  }
+  px.ctx.putImageData(px.donnees, 0, 0);
+  if (!zone.nouvelle) {
+    const t = zone.nouvelle = new THREE.CanvasTexture(px.canvas);
+    t.flipY = zone.texture.flipY; t.colorSpace = zone.texture.colorSpace;
+    t.wrapS = zone.texture.wrapS; t.wrapT = zone.texture.wrapT;
+    t.magFilter = zone.texture.magFilter; t.minFilter = zone.texture.minFilter;
+    t.anisotropy = zone.texture.anisotropy;
+    if (zone.texture.channel !== undefined) t.channel = zone.texture.channel;
+    for (const m of zone.materiaux) {
+      // l'ombre du tissu utilise souvent la même image (dans un autre objet texture)
+      if (m.shadeMultiplyTexture && m.shadeMultiplyTexture.image === zone.texture.image) {
+        m.userData.ombreOrigine = m.shadeMultiplyTexture;
+        m.shadeMultiplyTexture = t;
+      }
+      m.map = t; m.needsUpdate = true;
+    }
+  }
+  zone.nouvelle.needsUpdate = true;
+}
+
+function revenirOrigine(zone) {
+  if (!zone.nouvelle) return;
+  for (const m of zone.materiaux) {
+    if (m.userData.ombreOrigine) { m.shadeMultiplyTexture = m.userData.ombreOrigine; delete m.userData.ombreOrigine; }
+    m.map = zone.texture; m.needsUpdate = true;
+  }
+  zone.nouvelle.dispose(); zone.nouvelle = null;
+}
+
+function preparerCouleurs(piece, racine) {
+  const zones = zonesDe(racine);
+  const boite = piece.nuancier;
+  if (!boite) return;
+  boite.innerHTML = '';
+  const choix = mesCouleurs[piece.fichier] || {};
+  zones.forEach((zone, i) => {
+    const entree = document.createElement('input');
+    entree.type = 'color';
+    entree.title = zones.length > 1 ? `Zone ${i + 1}` : 'Couleur';
+    const base = enHex((zone.px = lirePixels(zone.texture)).principale);
+    entree.value = choix[i] || base;
+    if (choix[i]) teindre(zone, choix[i]);
+    let attente = 0;
+    entree.oninput = () => {
+      cancelAnimationFrame(attente);
+      attente = requestAnimationFrame(() => {
+        teindre(zone, entree.value);
+        (mesCouleurs[piece.fichier] ||= {})[i] = entree.value;
+        localStorage.setItem(CLE_COULEURS, JSON.stringify(mesCouleurs));
+      });
+    };
+    entree.dataset.base = base;
+    zone.entree = entree;
+    boite.appendChild(entree);
+  });
+  const raz = document.createElement('button');
+  raz.className = 'raz';
+  raz.textContent = '↺';
+  raz.title = "Couleurs d'origine";
+  raz.onclick = e => {
+    e.preventDefault();
+    for (const z of zones) { revenirOrigine(z); z.entree.value = z.entree.dataset.base; }
+    delete mesCouleurs[piece.fichier];
+    localStorage.setItem(CLE_COULEURS, JSON.stringify(mesCouleurs));
+  };
+  boite.appendChild(raz);
+}
 // Chaque couche de vêtement est très légèrement « gonflée » vers l'extérieur
-// (1,5 mm par couche) : la peau, puis la robe, puis la cape ne se
+// (3 mm par couche) : la peau, puis la robe, puis la cape ne se
 // traversent plus quand elle bouge.
 function gonfler(racine, couche) {
-  const ecart = 0.0015 * couche;
+  const ecart = 0.003 * couche;
   racine.traverse(o => {
     if (!o.isMesh || o.userData.gonfle) return;
     const pos = o.geometry.attributes.position, nor = o.geometry.attributes.normal;
@@ -180,6 +319,7 @@ function enlever(piece) {
   scene.remove(p.vrm.scene);
   VRMUtils.deepDispose(p.vrm.scene);
   portees.delete(piece.fichier);
+  if (piece.nuancier) piece.nuancier.innerHTML = '';
 }
 
 // Pose du corps -> pièces (avant leur propre update : physique des tissus)
@@ -201,6 +341,8 @@ function habiller(dt) {
       if (os && osPiece) osPiece.quaternion.copy(os.quaternion);
     }
     p.vrm.humanoid.getNormalizedBoneNode('hips').position.copy(p.reposBassin).add(decalageBassin);
+    // pièce exportée avec un corps remonté par d'autres talons : on la recale
+    p.vrm.scene.position.y = talon - p.talonExport;
     p.vrm.update(dt);
   }
 }
@@ -211,20 +353,27 @@ const tenues = [];
 for (const [i, tenue] of catalogue.tenues.entries()) {
   const infos = await (await fetch(DOSSIER + tenue.fichier, { cache: 'no-cache' })).json();
   const bloc = document.createElement('div');
-  bloc.hidden = true;
+  const titre = document.createElement('h3');
+  titre.textContent = tenue.nom;
+  bloc.appendChild(titre);
   zonePieces.appendChild(bloc);
   const cases = [];
   let ko = 0;
   for (const piece of infos.pieces) {
     piece.libelle = (tenue.libelles && tenue.libelles[piece.fichier]) || NOMS[piece.type] || piece.type;
     piece.couche = (tenue.couches && tenue.couches[piece.fichier]) || 1;
+    // hauteur dont VRoid avait remonté le corps pour cette tenue (talons)
+    piece.talonExport = infos.talon || 0;
     const l = document.createElement('label');
     l.className = 'case';
     l.innerHTML = `<input type="checkbox"> <span></span> <small>${piece.ko} Ko</small>`;
     l.querySelector('span').textContent = piece.libelle;
+    piece.nuancier = document.createElement('div');
+    piece.nuancier.className = 'nuancier';
     const c = l.querySelector('input');
-    c.onchange = () => (c.checked ? mettre(piece) : enlever(piece));
+    c.onchange = () => { (c.checked ? mettre(piece) : enlever(piece)); majPoids(); };
     bloc.appendChild(l);
+    bloc.appendChild(piece.nuancier);
     cases.push([c, piece]);
     ko += piece.ko;
   }
@@ -234,18 +383,28 @@ for (const [i, tenue] of catalogue.tenues.entries()) {
   o.textContent = tenue.nom;
   choixTenue.appendChild(o);
 }
-// Une seule tenue à la fois : changer de tenue enlève tout et met la nouvelle
+// Le menu habille d'un coup avec une tenue complète ; ensuite chaque pièce
+// de n'importe quelle tenue peut être ajoutée ou enlevée (mélange libre).
+function majPoids() {
+  let ko = 0;
+  for (const t of tenues) for (const [c, piece] of t.cases) if (c.checked) ko += piece.ko;
+  document.getElementById('poids').textContent =
+    `Le corps (≈ 9 Mo) est chargé une seule fois. Vêtements portés : ${ko} Ko.`;
+}
 async function porterTenue(i) {
   for (const t of tenues) {
-    t.bloc.hidden = true;
     for (const [c, piece] of t.cases) if (c.checked) { c.checked = false; enlever(piece); }
   }
-  const t = tenues[i];
-  t.bloc.hidden = false;
-  document.getElementById('poids').textContent =
-    `Le corps (≈ 9 Mo) est chargé une seule fois. Cette tenue : ${t.ko} Ko.`;
-  for (const [c, piece] of t.cases) { c.checked = true; await mettre(piece); }
+  for (const [c] of tenues[i].cases) c.checked = true;
+  majPoids();
+  for (const [, piece] of tenues[i].cases) await mettre(piece);
 }
+document.getElementById('copier').onclick = async e => {
+  const texte = 'Couleurs garde-robe : ' + JSON.stringify(mesCouleurs);
+  try { await navigator.clipboard.writeText(texte); e.target.textContent = 'Copié ! Colle-le dans le fil'; }
+  catch { prompt('Copie ce texte et colle-le dans le fil :', texte); }
+  setTimeout(() => { e.target.textContent = 'Copier mes couleurs pour Claude'; }, 2500);
+};
 choixTenue.onchange = () => porterTenue(Number(choixTenue.value));
 const tenueDemandee = Math.min(Number(new URLSearchParams(location.search).get('tenue')) || 0, tenues.length - 1);
 choixTenue.value = tenueDemandee;

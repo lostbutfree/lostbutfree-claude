@@ -23,8 +23,14 @@ abonnement. Trois briques indépendantes :
   Assets/vrm/garde-robe/ nom` puis on l'ajoute à `garde-robe.json`.
   `outils/alleger-vrm.py` retire la miniature d'un VRM. À l'affichage, la
   pose du corps est recopiée sur chaque pièce ; les chaussures à talon
-  remontent le corps (`talon`) et rentrent les pieds nus. Page d'essai :
-  `essai-garde-robe.html`.
+  remontent le corps (`talon`) et rentrent les pieds nus ; une pièce venue
+  d'une tenue à talons est recalée si on la porte avec d'autres chaussures.
+  Toutes les pièces se mélangent librement. Retouches : `recolorer-piece.py`
+  (teinte), `remplacer-texture.py` (texture peinte, ex. broderies),
+  `colliders-jambes.py` (les jambes repoussent jupes et robes longues).
+  Page d'essai : `essai-garde-robe.html`, avec un nuancier par zone de
+  vêtement (couleurs gardées dans le navigateur, bouton « Copier mes
+  couleurs pour Claude » pour les fixer ensuite dans les fichiers).
 - **Le personnage** (`js/character.js`) : l'avatar 3D, ses animations, sa
   position et sa zone cliquable. Le modèle est `Assets/Niamh.glb` (Niamh
   seule, ~330 Ko). Ses animations sont chacune dans un petit fichier de
