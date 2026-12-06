@@ -84,6 +84,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
+import { ajusterCouches } from './js/garde-robe-couches.js';
 
 const etat = document.getElementById('etat');
 const conteneur = document.getElementById('scene');
@@ -159,12 +160,13 @@ async function mettre(piece) {
   const p = g.userData.vrm;
   VRMUtils.combineSkeletons(g.scene);
   p.scene.traverse(o => { o.frustumCulled = false; });
-  gonfler(p.scene, piece.couche || 1);
   scene.add(p.scene);
   portees.set(piece.fichier, {
     vrm: p, talon: piece.talon || 0, talonExport: piece.talonExport || 0, chaussures: piece.type === 'shoes',
     reposBassin: new THREE.Vector3().fromArray(p.humanoid.normalizedRestPose.hips.position),
+    couche: piece.couche || 1,
   });
+  reajuster();
   preparerCouleurs(piece, p.scene);
   etat.textContent = '';
 }
@@ -296,21 +298,9 @@ function preparerCouleurs(piece, racine) {
   };
   boite.appendChild(raz);
 }
-// Chaque couche de vêtement est très légèrement « gonflée » vers l'extérieur
-// (3 mm par couche) : la peau, puis la robe, puis la cape ne se
-// traversent plus quand elle bouge.
-function gonfler(racine, couche) {
-  const ecart = 0.003 * couche;
-  racine.traverse(o => {
-    if (!o.isMesh || o.userData.gonfle) return;
-    const pos = o.geometry.attributes.position, nor = o.geometry.attributes.normal;
-    if (!nor) return;
-    for (let i = 0; i < pos.count; i++) {
-      pos.setXYZ(i, pos.getX(i) + nor.getX(i) * ecart, pos.getY(i) + nor.getY(i) * ecart, pos.getZ(i) + nor.getZ(i) * ecart);
-    }
-    pos.needsUpdate = true;
-    o.userData.gonfle = true;
-  });
+// Vêtements les uns sur les autres : voir js/garde-robe-couches.js
+function reajuster() {
+  ajusterCouches([...portees.values()].map(p => ({ racine: p.vrm.scene, couche: p.couche, talonExport: p.talonExport })));
 }
 
 function enlever(piece) {
@@ -319,6 +309,7 @@ function enlever(piece) {
   scene.remove(p.vrm.scene);
   VRMUtils.deepDispose(p.vrm.scene);
   portees.delete(piece.fichier);
+  reajuster();
   if (piece.nuancier) piece.nuancier.innerHTML = '';
 }
 
