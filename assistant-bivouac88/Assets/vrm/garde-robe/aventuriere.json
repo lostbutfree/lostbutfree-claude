@@ -1,0 +1,41 @@
+{
+  "tenue": "aventuriere",
+  "talon": 0.0356,
+  "pieces": [
+    {
+      "fichier": "aventuriere-tops.vrm",
+      "type": "tops",
+      "article": "N00_007_03_Tops",
+      "ko": 260,
+      "talon": 0
+    },
+    {
+      "fichier": "aventuriere-onepiece.vrm",
+      "type": "onepiece",
+      "article": "N00_010_01_Onepiece",
+      "ko": 499,
+      "talon": 0
+    },
+    {
+      "fichier": "aventuriere-tops-2.vrm",
+      "type": "tops",
+      "article": "N00_007_01_Tops",
+      "ko": 560,
+      "talon": 0
+    },
+    {
+      "fichier": "aventuriere-bottoms.vrm",
+      "type": "bottoms",
+      "article": "N00_001_02_Bottoms",
+      "ko": 234,
+      "talon": 0
+    },
+    {
+      "fichier": "aventuriere-shoes.vrm",
+      "type": "shoes",
+      "article": "N00_008_01_Shoes",
+      "ko": 215,
+      "talon": 0.0356
+    }
+  ]
+}

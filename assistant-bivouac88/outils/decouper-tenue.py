@@ -169,8 +169,10 @@ def decouper(chemin_tenue, chemin_base, sortie, prefixe):
         noeuds_utilises = {joints[k] for k in os_utilises}
         sb = nj['extensions'].get('VRMC_springBone')
         if sb:
-            sb['springs'] = [s for s in sb.get('springs', [])
-                             if any(jt['node'] in noeuds_utilises for jt in s['joints'])]
+            # (sans le rebond de poitrine « Bust », retiré aussi de la base :
+            # sinon corps et vêtements rebondissent chacun de leur côté)
+            sb['springs'] = [s for s in sb.get('springs', []) if s.get('name') != 'Bust'
+                             and any(jt['node'] in noeuds_utilises for jt in s['joints'])]
         nj['buffers'][0]['byteLength'] = len(w.bin)
         nj['accessors'] = w.acc; nj['bufferViews'] = w.vues
         nj['asset']['generator'] = 'decouper-tenue.py (Lost but Free)'

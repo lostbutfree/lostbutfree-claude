@@ -9,6 +9,44 @@
         "robe-capuche-onepiece.vrm": "Robe (haut et ceinture)",
         "robe-capuche-tops-2.vrm": "Robe (jupe)",
         "robe-capuche-shoes.vrm": "Bottes"
+      },
+      "couches": {
+        "robe-capuche-tops.vrm": 3,
+        "robe-capuche-onepiece.vrm": 1,
+        "robe-capuche-tops-2.vrm": 2,
+        "robe-capuche-shoes.vrm": 1
+      }
+    },
+    {
+      "nom": "Robe longue à capuche (druide)",
+      "fichier": "robe-longue.json",
+      "libelles": {
+        "robe-longue-robe.vrm": "Robe longue",
+        "robe-longue-capuche.vrm": "Capuche",
+        "robe-longue-bijoux.vrm": "Broche et bijoux"
+      },
+      "couches": {
+        "robe-longue-robe.vrm": 1,
+        "robe-longue-capuche.vrm": 2,
+        "robe-longue-bijoux.vrm": 3
+      }
+    },
+    {
+      "nom": "Aventurière (voyage)",
+      "fichier": "aventuriere.json",
+      "libelles": {
+        "aventuriere-tops.vrm": "Bandana",
+        "aventuriere-onepiece.vrm": "Haut court",
+        "aventuriere-tops-2.vrm": "Veste et ceinture",
+        "aventuriere-bottoms.vrm": "Pantalon",
+        "aventuriere-shoes.vrm": "Bottes"
+      },
+      "couches": {
+        "aventuriere-tops.vrm": 3,
+        "aventuriere-onepiece.vrm": 1,
+        "aventuriere-tops-2.vrm": 2,
+        "aventuriere-bottoms.vrm": 1,
+        "aventuriere-shoes.vrm": 1
       }
     }
   ]

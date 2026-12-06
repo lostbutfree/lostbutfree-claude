@@ -1,0 +1,27 @@
+{
+  "tenue": "robe-longue",
+  "talon": 0,
+  "pieces": [
+    {
+      "fichier": "robe-longue-robe.vrm",
+      "type": "tops",
+      "article": "N00_007_01_Tops",
+      "ko": 305,
+      "talon": 0
+    },
+    {
+      "fichier": "robe-longue-capuche.vrm",
+      "type": "tops",
+      "article": "N00_005_01_Tops",
+      "ko": 118,
+      "talon": 0
+    },
+    {
+      "fichier": "robe-longue-bijoux.vrm",
+      "type": "onepiece",
+      "article": "N00_010_01_Onepiece",
+      "ko": 144,
+      "talon": 0
+    }
+  ]
+}
