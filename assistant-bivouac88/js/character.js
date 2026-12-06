@@ -260,6 +260,7 @@ const MODE_VRM = !new URLSearchParams(window.location.search).has('ancienne');
 window.characterModeVrm = MODE_VRM;
 const TENUES_VRM = {
   defaut: '../Assets/vrm/nouvelle-niamh.vrm', // veste kaki et bandana
+  automne: '../Assets/vrm/nouvelle-niamh-3.vrm', // manteau rouge et or, cheveux roux (provisoire)
   fin_annee: '../Assets/vrm/nouvelle-niamh-2.vrm', // robe d'hiver rouge à flocons
   nouvel_an: '../Assets/vrm/nouvelle-niamh-2.vrm', // en attendant la robe du réveillon
 };
