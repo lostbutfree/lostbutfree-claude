@@ -1,0 +1,15 @@
+{
+  "base": "niamh-base.vrm",
+  "tenues": [
+    {
+      "nom": "Robe à capuche (forêt)",
+      "fichier": "robe-capuche.json",
+      "libelles": {
+        "robe-capuche-tops.vrm": "Cape à capuche",
+        "robe-capuche-onepiece.vrm": "Robe (haut et ceinture)",
+        "robe-capuche-tops-2.vrm": "Robe (jupe)",
+        "robe-capuche-shoes.vrm": "Bottes"
+      }
+    }
+  ]
+}
