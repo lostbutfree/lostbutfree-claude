@@ -9,15 +9,18 @@
 
    - Pages HTML et données (API, JSON, météo) : réseau d'abord, copie en
      cache si le réseau manque.
-   - CSS, JS, images, bibliothèques : copie en cache tout de suite, mise à
-     jour en arrière-plan pour la visite suivante.
+   - CSS et JS du site : réseau d'abord aussi (en revalidant auprès du
+     serveur), sinon une mise à jour n'apparaissait qu'à la visite
+     suivante, voire plus tard (2026-12-06 : ancienne Niamh qui restait).
+   - Images, modèles 3D, bibliothèques : copie en cache tout de suite, mise
+     à jour en arrière-plan pour la visite suivante.
    - Tuiles de carte, photos Google, POI : gardées au fil des visites, avec
      un plafond pour ne pas remplir le téléphone.
 
    À CHANGER quand la liste PRECACHE change : VERSION (n'importe quelle
    nouvelle valeur). Pour le reste, les mises à jour arrivent seules.
    ===================================================================== */
-var VERSION = 'v1.2-lbf6';
+var VERSION = 'v1.3-lbf7';
 
 var PORTEE = self.registration.scope;              // .../ (prod) ou .../<dépôt de dev>/ (dev)
 var PREFIXE = 'b88|' + new URL(PORTEE).pathname + '|';
@@ -96,9 +99,11 @@ function elaguer(c, nomCache) {
 
 // Réseau d'abord, cache si hors ligne. `cle` permet de ranger plusieurs
 // adresses sous une seule entrée (météo : la position change sans cesse).
-function reseauDabord(req, nomCache, cle) {
+function reseauDabord(req, nomCache, cle, revalider) {
   var cleCache = cle || req;
-  return fetch(req).then(function (rep) {
+  // revalider : demander au serveur si le fichier a changé, au lieu de se
+  // contenter de la copie du navigateur (GitHub Pages la garde 10 min).
+  return (revalider ? fetch(req, { cache: 'no-cache' }) : fetch(req)).then(function (rep) {
     ranger(nomCache, cleCache, rep);
     return rep;
   }).catch(function () {
@@ -143,6 +148,7 @@ self.addEventListener('fetch', function (e) {
       e.respondWith(reseauDabord(req, /\/poi\/[^/]+\.json$/.test(url.pathname) && !/carres\.json$/.test(url.pathname) ? DONNEES : STATIQUE));
       return;
     }
+    if (/\.(m?js|css)$/.test(url.pathname)) { e.respondWith(reseauDabord(req, STATIQUE, null, true)); return; }
     e.respondWith(cacheDabord(req, STATIQUE, true));
     return;
   }
