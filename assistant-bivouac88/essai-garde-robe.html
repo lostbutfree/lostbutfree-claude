@@ -204,7 +204,7 @@ function zonesDe(racine) {
   racine.traverse(o => {
     if (!o.isMesh) return;
     for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
-      if (!m.map || !m.map.image) continue;
+      if (!m.map || !m.map.image || /SKIN/.test(m.name)) continue; // pieds fournis avec les sandales
       const nom = m.name.replace(/ \(Outline\)$/, '');
       if (!zones.has(nom)) zones.set(nom, { materiaux: [], texture: m.map });
       zones.get(nom).materiaux.push(m);
