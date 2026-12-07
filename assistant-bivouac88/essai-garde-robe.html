@@ -54,13 +54,15 @@
   <h1>La garde-robe de Niamh</h1>
   <p class="aide">Page d'essai (site de test seulement). Un corps de base, et des vêtements qu'on lui met ou qu'on lui enlève, pièce par pièce. Fais-la tourner à la souris, zoome à la molette.</p>
 
-  <h2>Tenue complète</h2>
+  <h2>Partir d'une tenue</h2>
   <select id="tenue"></select>
-  <h2>Vêtements (mélange libre)</h2>
-  <p class="aide">Coche ou décoche n'importe quelle pièce, de n'importe quelle tenue.</p>
+  <h2>Composer (pièce par pièce)</h2>
+  <p class="aide">Toutes les pièces, rangées par sorte. Coche ce que tu veux, d'où que ça vienne. Clique sur une pastille pour changer la couleur d'une zone (↺ = couleurs d'origine).</p>
   <div id="pieces"></div>
-  <p class="aide">Clique sur une pastille pour changer la couleur d'une zone (↺ = couleurs d'origine). Tes couleurs sont gardées sur cet appareil.</p>
-  <div class="boutons" style="margin-top:8px"><button id="copier">Copier mes couleurs pour Claude</button></div>
+  <h2>Ma tenue</h2>
+  <input id="nomTenue" type="text" placeholder="Nom de la tenue (ex. Printemps)" style="width:100%;margin-bottom:6px">
+  <div class="boutons"><button id="exporter">Télécharger ma tenue (pour Claude)</button><button id="copier">Copier mes couleurs</button></div>
+  <p class="aide">Le fichier contient les pièces cochées et leurs couleurs. Envoie-le dans le fil : j'en fais une vraie tenue du site.</p>
   <p class="aide" id="poids"></p>
 
   <h2>Expressions du visage</h2>
@@ -341,13 +343,9 @@ function habiller(dt) {
 const zonePieces = document.getElementById('pieces');
 const choixTenue = document.getElementById('tenue');
 const tenues = [];
+const toutesPieces = new Map(); // fichier -> { piece, case, tenue }
 for (const [i, tenue] of catalogue.tenues.entries()) {
   const infos = await (await fetch(DOSSIER + tenue.fichier, { cache: 'no-cache' })).json();
-  const bloc = document.createElement('div');
-  const titre = document.createElement('h3');
-  titre.textContent = tenue.nom;
-  bloc.appendChild(titre);
-  zonePieces.appendChild(bloc);
   const cases = [];
   let ko = 0;
   for (const piece of infos.pieces) {
@@ -357,22 +355,44 @@ for (const [i, tenue] of catalogue.tenues.entries()) {
     piece.talonExport = infos.talon || 0;
     const l = document.createElement('label');
     l.className = 'case';
-    l.innerHTML = `<input type="checkbox"> <span></span> <small>${piece.ko} Ko</small>`;
+    l.innerHTML = `<input type="checkbox"> <span></span> <small></small>`;
     l.querySelector('span').textContent = piece.libelle;
+    l.querySelector('small').textContent = tenue.nom.replace(/\s*\(.*\)$/, '');
+    l.title = `${tenue.nom} · ${piece.ko} Ko`;
     piece.nuancier = document.createElement('div');
     piece.nuancier.className = 'nuancier';
     const c = l.querySelector('input');
     c.onchange = () => { (c.checked ? mettre(piece) : enlever(piece)); majPoids(); };
-    bloc.appendChild(l);
-    bloc.appendChild(piece.nuancier);
+    piece.etiquette = l;
     cases.push([c, piece]);
+    toutesPieces.set(piece.fichier, { piece, c, tenue });
     ko += piece.ko;
   }
-  tenues.push({ bloc, cases, ko });
+  tenues.push({ cases, ko });
   const o = document.createElement('option');
   o.value = i;
   o.textContent = tenue.nom;
   choixTenue.appendChild(o);
+}
+// Rangement par sorte de vêtement (garde-robe.json « categories ») ; ce qui
+// n'y figure pas va dans « Autres ».
+const rangees = new Set();
+const categories = Object.entries(catalogue.categories || {});
+categories.push(['Autres', [...toutesPieces.keys()].filter(f => !Object.values(catalogue.categories || {}).flat().includes(f))]);
+for (const [nom, fichiers] of categories) {
+  const presents = fichiers.filter(f => toutesPieces.has(f) && !rangees.has(f));
+  if (!presents.length) continue;
+  const bloc = document.createElement('div');
+  const titre = document.createElement('h3');
+  titre.textContent = nom;
+  bloc.appendChild(titre);
+  for (const f of presents) {
+    const { piece } = toutesPieces.get(f);
+    bloc.appendChild(piece.etiquette);
+    bloc.appendChild(piece.nuancier);
+    rangees.add(f);
+  }
+  zonePieces.appendChild(bloc);
 }
 // Le menu habille d'un coup avec une tenue complète ; ensuite chaque pièce
 // de n'importe quelle tenue peut être ajoutée ou enlevée (mélange libre).
@@ -380,7 +400,7 @@ function majPoids() {
   let ko = 0;
   for (const t of tenues) for (const [c, piece] of t.cases) if (c.checked) ko += piece.ko;
   document.getElementById('poids').textContent =
-    `Le corps (≈ 9 Mo) est chargé une seule fois. Vêtements portés : ${ko} Ko.`;
+    `Le corps (≈ 2,7 Mo) est chargé une seule fois. Vêtements portés : ${ko} Ko.`;
 }
 async function porterTenue(i) {
   for (const t of tenues) {
@@ -390,11 +410,22 @@ async function porterTenue(i) {
   majPoids();
   for (const [, piece] of tenues[i].cases) await mettre(piece);
 }
+document.getElementById('exporter').onclick = () => {
+  const nom = document.getElementById('nomTenue').value.trim() || 'Ma tenue';
+  const pieces = [...toutesPieces.values()].filter(x => x.c.checked).map(x => x.piece.fichier);
+  const couleurs = Object.fromEntries(pieces.filter(f => mesCouleurs[f]).map(f => [f, mesCouleurs[f]]));
+  const donnees = { nom, pieces, couleurs, cree_le: new Date().toISOString() };
+  const lien = document.createElement('a');
+  lien.href = URL.createObjectURL(new Blob([JSON.stringify(donnees, null, 2)], { type: 'application/json' }));
+  lien.download = 'tenue-niamh-' + nom.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.json';
+  lien.click();
+  setTimeout(() => URL.revokeObjectURL(lien.href), 1000);
+};
 document.getElementById('copier').onclick = async e => {
   const texte = 'Couleurs garde-robe : ' + JSON.stringify(mesCouleurs);
   try { await navigator.clipboard.writeText(texte); e.target.textContent = 'Copié ! Colle-le dans le fil'; }
   catch { prompt('Copie ce texte et colle-le dans le fil :', texte); }
-  setTimeout(() => { e.target.textContent = 'Copier mes couleurs pour Claude'; }, 2500);
+  setTimeout(() => { e.target.textContent = 'Copier mes couleurs'; }, 2500);
 };
 choixTenue.onchange = () => porterTenue(Number(choixTenue.value));
 const tenueDemandee = Math.min(Number(new URLSearchParams(location.search).get('tenue')) || 0, tenues.length - 1);

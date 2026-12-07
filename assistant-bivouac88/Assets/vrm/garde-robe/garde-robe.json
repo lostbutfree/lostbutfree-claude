@@ -1,5 +1,5 @@
 {
-  "version": 7,
+  "version": 8,
   "base": "niamh-base.vrm",
   "tenues": [
     {
@@ -7,9 +7,9 @@
       "fichier": "robe-capuche.json",
       "libelles": {
         "robe-capuche-tops.vrm": "Cape à capuche",
-        "robe-capuche-onepiece.vrm": "Robe (haut et ceinture)",
-        "robe-capuche-tops-2.vrm": "Robe (jupe)",
-        "robe-capuche-shoes.vrm": "Bottes"
+        "robe-capuche-onepiece.vrm": "Corsage vert à ceinture",
+        "robe-capuche-tops-2.vrm": "Jupe verte à frise de lianes",
+        "robe-capuche-shoes.vrm": "Bottes à revers"
       },
       "couches": {
         "robe-capuche-tops.vrm": 3,
@@ -22,8 +22,8 @@
       "nom": "Robe longue à capuche (druide)",
       "fichier": "robe-longue.json",
       "libelles": {
-        "robe-longue-robe.vrm": "Robe longue",
-        "robe-longue-capuche.vrm": "Capuche",
+        "robe-longue-robe.vrm": "Robe longue brodée",
+        "robe-longue-capuche.vrm": "Capuche brune",
         "robe-longue-bijoux.vrm": "Broche et bijoux"
       },
       "couches": {
@@ -36,10 +36,10 @@
       "nom": "Aventurière (voyage)",
       "fichier": "aventuriere.json",
       "libelles": {
-        "aventuriere-onepiece.vrm": "Haut court",
-        "aventuriere-tops-2.vrm": "Veste et ceinture",
-        "aventuriere-bottoms.vrm": "Pantalon",
-        "aventuriere-shoes.vrm": "Bottes"
+        "aventuriere-onepiece.vrm": "Haut court côtelé",
+        "aventuriere-tops-2.vrm": "Veste matelassée et ceinture",
+        "aventuriere-bottoms.vrm": "Jean déchiré",
+        "aventuriere-shoes.vrm": "Bottes lacées"
       },
       "couches": {
         "aventuriere-onepiece.vrm": 1,
@@ -88,9 +88,9 @@
       "libelles": {
         "sorciere-witchhat.vrm": "Chapeau pointu",
         "sorciere-glasses.vrm": "Lunettes",
-        "sorciere-tops.vrm": "Robe",
+        "sorciere-tops.vrm": "Robe sauge",
         "sorciere-shoes.vrm": "Sandales à lianes",
-        "sorciere-onepiece.vrm": "Collier"
+        "sorciere-onepiece.vrm": "Collier doré"
       },
       "couches": {
         "sorciere-tops.vrm": 2,
@@ -99,9 +99,69 @@
         "sorciere-witchhat.vrm": 3,
         "sorciere-glasses.vrm": 3
       }
+    },
+    {
+      "nom": "Robe de fée",
+      "fichier": "fee.json",
+      "libelles": {
+        "fee-tops.vrm": "Robe de fée (corsage et voiles)",
+        "fee-onepiece.vrm": "Bijoux et ruban",
+        "fee-strawhat.vrm": "Chapeau de paille",
+        "fee-shoes.vrm": "Sandales",
+        "fee-shoes-2.vrm": "Chaussettes"
+      },
+      "couches": {
+        "fee-tops.vrm": 2,
+        "fee-onepiece.vrm": 3,
+        "fee-strawhat.vrm": 3,
+        "fee-shoes.vrm": 2,
+        "fee-shoes-2.vrm": 1
+      }
     }
   ],
   "par_saison": {
     "defaut": "robe-capuche.json"
+  },
+  "categories": {
+    "Chapeaux et lunettes": [
+      "sorciere-witchhat.vrm",
+      "fee-strawhat.vrm",
+      "sorciere-glasses.vrm"
+    ],
+    "Capes et vestes": [
+      "robe-capuche-tops.vrm",
+      "robe-longue-capuche.vrm",
+      "aventuriere-tops-2.vrm"
+    ],
+    "Hauts": [
+      "robe-capuche-onepiece.vrm",
+      "aventuriere-onepiece.vrm",
+      "chemise-feuilles-tops.vrm"
+    ],
+    "Robes": [
+      "robe-longue-robe.vrm",
+      "sorciere-tops.vrm",
+      "fee-tops.vrm"
+    ],
+    "Bas, jupes et salopettes": [
+      "robe-capuche-tops-2.vrm",
+      "aventuriere-bottoms.vrm",
+      "chemise-feuilles-bottoms.vrm",
+      "salopette-onepiece.vrm",
+      "salopette-tshirt-onepiece.vrm"
+    ],
+    "Chaussures": [
+      "robe-capuche-shoes.vrm",
+      "aventuriere-shoes.vrm",
+      "sorciere-shoes.vrm",
+      "fee-shoes.vrm",
+      "fee-shoes-2.vrm"
+    ],
+    "Bijoux et ceintures": [
+      "robe-longue-bijoux.vrm",
+      "sorciere-onepiece.vrm",
+      "fee-onepiece.vrm",
+      "salopette-tshirt-tops.vrm"
+    ]
   }
 }
