@@ -1,5 +1,5 @@
 {
-  "version": 11,
+  "version": 12,
   "base": "niamh-base.vrm",
   "tenues": [
     {
@@ -232,5 +232,14 @@
       "balade-onepiece.vrm",
       "balade-tops-2.vrm"
     ]
-  }
+  },
+  "pieds_visibles": [
+    "fee-shoes.vrm",
+    "sorciere-shoes.vrm",
+    "archere-shoes.vrm",
+    "archere-shoes-2.vrm",
+    "balade-shoes.vrm",
+    "balade-shoes-2.vrm",
+    "fee-shoes-2.vrm"
+  ]
 }

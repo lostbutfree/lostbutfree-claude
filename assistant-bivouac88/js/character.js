@@ -805,7 +805,8 @@ async function chargerTenue(saison) {
       vrm: v,
       talon: piece.talon || 0,
       talonExport: infos.talon || 0,
-      chaussures: piece.type === 'shoes',
+      // sandales, jambières, rubans : le pied reste visible, on ne le rentre pas
+      chaussures: piece.type === 'shoes' && !(cat.pieds_visibles || []).includes(piece.fichier),
       couche: (tenue.couches && tenue.couches[piece.fichier]) ?? 1,
       reposBassin: new THREE.Vector3().fromArray(v.humanoid.normalizedRestPose.hips.position),
     };
