@@ -1,5 +1,5 @@
 {
-  "version": 8,
+  "version": 9,
   "base": "niamh-base.vrm",
   "tenues": [
     {
@@ -96,8 +96,8 @@
         "sorciere-tops.vrm": 2,
         "sorciere-onepiece.vrm": 1,
         "sorciere-shoes.vrm": 1,
-        "sorciere-witchhat.vrm": 3,
-        "sorciere-glasses.vrm": 3
+        "sorciere-witchhat.vrm": 0,
+        "sorciere-glasses.vrm": 0
       }
     },
     {
@@ -113,9 +113,27 @@
       "couches": {
         "fee-tops.vrm": 2,
         "fee-onepiece.vrm": 3,
-        "fee-strawhat.vrm": 3,
+        "fee-strawhat.vrm": 0,
         "fee-shoes.vrm": 2,
         "fee-shoes-2.vrm": 1
+      }
+    },
+    {
+      "nom": "Archère des bois (combat)",
+      "fichier": "archere.json",
+      "libelles": {
+        "archere-onepiece.vrm": "Armure de cuir (combinaison)",
+        "archere-tops.vrm": "Harnais et sacoches",
+        "archere-shoes.vrm": "Sandales de combat",
+        "archere-shoes-2.vrm": "Rubans de chevilles",
+        "archere-glasses.vrm": "Lunettes de protection"
+      },
+      "couches": {
+        "archere-onepiece.vrm": 1,
+        "archere-tops.vrm": 2,
+        "archere-shoes.vrm": 2,
+        "archere-shoes-2.vrm": 1,
+        "archere-glasses.vrm": 0
       }
     }
   ],
@@ -126,12 +144,14 @@
     "Chapeaux et lunettes": [
       "sorciere-witchhat.vrm",
       "fee-strawhat.vrm",
-      "sorciere-glasses.vrm"
+      "sorciere-glasses.vrm",
+      "archere-glasses.vrm"
     ],
     "Capes et vestes": [
       "robe-capuche-tops.vrm",
       "robe-longue-capuche.vrm",
-      "aventuriere-tops-2.vrm"
+      "aventuriere-tops-2.vrm",
+      "archere-tops.vrm"
     ],
     "Hauts": [
       "robe-capuche-onepiece.vrm",
@@ -141,7 +161,8 @@
     "Robes": [
       "robe-longue-robe.vrm",
       "sorciere-tops.vrm",
-      "fee-tops.vrm"
+      "fee-tops.vrm",
+      "archere-onepiece.vrm"
     ],
     "Bas, jupes et salopettes": [
       "robe-capuche-tops-2.vrm",
@@ -155,7 +176,9 @@
       "aventuriere-shoes.vrm",
       "sorciere-shoes.vrm",
       "fee-shoes.vrm",
-      "fee-shoes-2.vrm"
+      "fee-shoes-2.vrm",
+      "archere-shoes.vrm",
+      "archere-shoes-2.vrm"
     ],
     "Bijoux et ceintures": [
       "robe-longue-bijoux.vrm",

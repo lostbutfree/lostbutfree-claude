@@ -3,6 +3,8 @@
 // Chaque vêtement porté a une « couche » (1 = contre la peau, plus grand =
 // plus à l'extérieur, voir garde-robe.json). Deux corrections, refaites à
 // chaque fois qu'on met ou qu'on enlève une pièce :
+//  0. couche 0 = accessoire posé sur la tête (chapeau, lunettes) : ni gonflé
+//     ni rentré (gonfler un chapeau écarte le dessus et le dessous du bord) ;
 //  1. chaque couche est gonflée de 3 mm par rang le long des normales ;
 //  2. là où un vêtement du dessous dépasse quand même d'un vêtement du
 //     dessus (un haut qui sort de la cape, par exemple), ses points sont
@@ -42,7 +44,7 @@ function maillages(racine) {
  *   des pièces venues de tenues différentes.
  */
 export function ajusterCouches(pieces) {
-  const infos = pieces.map(p => ({ ...p, geos: maillages(p.racine), couche: p.couche || 1, dy: p.talonExport || 0 }));
+  let infos = pieces.map(p => ({ ...p, geos: maillages(p.racine), couche: p.couche ?? 1, dy: p.talonExport || 0 }));
 
   // 1. repartir des sommets d'origine, gonflés selon la couche
   for (const p of infos) {
@@ -58,7 +60,9 @@ export function ajusterCouches(pieces) {
     }
   }
 
-  // 2. rentrer le dessous sous le dessus
+  // 2. rentrer le dessous sous le dessus (accessoires exclus)
+  const toutes = infos;
+  infos = infos.filter(p => p.couche > 0);
   infos.sort((a, b) => a.couche - b.couche);
   for (let k = infos.length - 1; k > 0; k--) {
     const dessus = infos[k];
@@ -112,7 +116,7 @@ export function ajusterCouches(pieces) {
       }
     }
   }
-  for (const p of infos) for (const g of p.geos) g.attributes.position.needsUpdate = true;
+  for (const p of toutes) for (const g of p.geos) g.attributes.position.needsUpdate = true;
 }
 
 function transfererPoids(g, v, gSource, vSource, numero) {

@@ -166,7 +166,7 @@ async function mettre(piece) {
   portees.set(piece.fichier, {
     vrm: p, talon: piece.talon || 0, talonExport: piece.talonExport || 0, chaussures: piece.type === 'shoes',
     reposBassin: new THREE.Vector3().fromArray(p.humanoid.normalizedRestPose.hips.position),
-    couche: piece.couche || 1,
+    couche: piece.couche ?? 1,
   });
   reajuster();
   preparerCouleurs(piece, p.scene);
@@ -350,7 +350,7 @@ for (const [i, tenue] of catalogue.tenues.entries()) {
   let ko = 0;
   for (const piece of infos.pieces) {
     piece.libelle = (tenue.libelles && tenue.libelles[piece.fichier]) || NOMS[piece.type] || piece.type;
-    piece.couche = (tenue.couches && tenue.couches[piece.fichier]) || 1;
+    piece.couche = (tenue.couches && tenue.couches[piece.fichier]) ?? 1;
     // hauteur dont VRoid avait remonté le corps pour cette tenue (talons)
     piece.talonExport = infos.talon || 0;
     const l = document.createElement('label');

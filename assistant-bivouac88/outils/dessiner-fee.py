@@ -4,7 +4,7 @@ l'elfe des bois (Tito ajuste ensuite les teintes avec le nuancier).
 - corsage vert mousse, liseré doré et liane brodée ;
 - jupons en voile sauge (plis maison, ourlet parchemin), nœuds crème ;
 - bijoux en bandes dorées, ruban vert à petites feuilles ;
-- chapeau de paille tressé maison, ruban mousse ;
+- chapeau de paille façon manga (clin d'œil Mugiwara), ruban rouge ;
 - sandales de cuir brun.
 Textures ramenées à 1024 px max, palette 256 couleurs.
 
@@ -114,18 +114,120 @@ def bijoux_ruban(a):
     return dc.vers_image(rgb, np.maximum(m, ruban))
 
 
+def cartes_3d(j, B, w, h):
+    """Rastérise le maillage dans l'espace UV : pour chaque texel, hauteur y,
+    rayon r et angle autour de l'axe du chapeau (interpolés comme le fera le
+    GPU, donc des bords parfaitement droits une fois posés)."""
+    def acc(i):
+        a = j['accessors'][i]; v = j['bufferViews'][a['bufferView']]
+        n = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}[a['type']]
+        dt = {5126: np.float32, 5123: np.uint16, 5125: np.uint32, 5121: np.uint8}[a['componentType']]
+        o = v.get('byteOffset', 0) + a.get('byteOffset', 0)
+        r = np.frombuffer(B, dt, a['count'] * n, o)
+        return r.reshape(-1, n) if n > 1 else r
+    p = j['meshes'][0]['primitives'][0]
+    P = acc(p['attributes']['POSITION']).astype(np.float64)
+    UV = acc(p['attributes']['TEXCOORD_0']).astype(np.float64) * [w, h]
+    I = acc(p['indices']).reshape(-1, 3)
+    c = P[:, [0, 2]].mean(0)
+    att = np.stack([P[:, 1], np.hypot(P[:, 0] - c[0], P[:, 2] - c[1]),
+                    np.cos(np.arctan2(P[:, 2] - c[1], P[:, 0] - c[0])),
+                    np.sin(np.arctan2(P[:, 2] - c[1], P[:, 0] - c[0]))], 1)
+    out = np.full((h, w, 4), np.nan)
+    for t in I:
+        q = UV[t]
+        x0, y0 = np.floor(q.min(0)).astype(int) - 1
+        x1, y1 = np.ceil(q.max(0)).astype(int) + 1
+        x0, y0 = max(x0, 0), max(y0, 0); x1, y1 = min(x1, w - 1), min(y1, h - 1)
+        if x1 < x0 or y1 < y0:
+            continue
+        yy, xx = np.mgrid[y0:y1 + 1, x0:x1 + 1] + 0.5
+        (ax, ay), (bx, by), (cx, cy) = q
+        d = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy)
+        if abs(d) < 1e-9:
+            continue
+        l1 = ((by - cy) * (xx - cx) + (cx - bx) * (yy - cy)) / d
+        l2 = ((cy - ay) * (xx - cx) + (ax - cx) * (yy - cy)) / d
+        l3 = 1 - l1 - l2
+        dedans = (l1 >= -0.02) & (l2 >= -0.02) & (l3 >= -0.02)
+        val = l1[..., None] * att[t[0]] + l2[..., None] * att[t[1]] + l3[..., None] * att[t[2]]
+        zone = out[y0:y1 + 1, x0:x1 + 1]
+        zone[dedans] = val[dedans]
+    # bouche les marges (quelques texels) avec les voisins
+    for _ in range(12):
+        vide = np.isnan(out[..., 0])
+        if not vide.any():
+            break
+        for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+            v = np.roll(out, (dy, dx), (0, 1))
+            m = vide & ~np.isnan(v[..., 0])
+            out[m] = v[m]
+            vide = np.isnan(out[..., 0])
+    out[np.isnan(out)] = 0
+    return out
+
+
+MAILLAGE = {}
+
+
 def paille(a):
-    """Chapeau de paille tressé (motif maison), ruban mousse là où le
-    chapeau d'origine avait sa bande (zone colorée sombre)."""
-    h, w = a.shape[:2]
-    m = dc.contour_lisse((a[:, :, 3] > 0.5).astype(np.float32), 1)
-    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
-    tresse = 0.9 + 0.1 * np.sign(np.sin(x / 5)) * np.sign(np.sin(y / 5)) + 0.05 * np.sin((x + y) / 2.5)
-    rgb = dc.remplir(m, (222, 196, 140), 0.05) * tresse[:, :, None]
-    lum = a[:, :, :3].mean(axis=2)
-    bande = dc.contour_lisse(((lum < np.median(lum[m > 0.5]) - 0.15) & (m > 0.5)).astype(np.float32), 3)
-    rgb = dc.poser(rgb, bande, (74, 140, 92), 1)
-    return dc.vers_image(rgb, m)
+    """Chapeau de paille façon manga (clin d'œil Mugiwara), dessiné au propre
+    à partir de la forme 3D réelle du chapeau (texels → hauteur/rayon) :
+    paille jaune franc, rangs de tresse en cercles nets, petits traits
+    décalés, pli calotte/bord, bord cerné, ruban rouge bien droit sur le bas
+    de la calotte. 1024 × 2048 pour des traits nets."""
+    S = 2
+    h, w = 1024 * S, 512 * S
+    att = cartes_3d(MAILLAGE['j'], MAILLAGE['B'], w, h)
+    y3, r3 = att[..., 0], att[..., 1]
+    th = np.arctan2(att[..., 3], att[..., 2])
+    ytop = np.nanmax(y3)
+    # coordonnée de profil (m) : du sommet, on descend la calotte puis on file sur le bord
+    prof = r3 + (ytop - y3)
+    PAILLE = np.array((240, 200, 100), np.float32)
+    TRAIT = np.array((150, 102, 40), np.float32)
+    ROUGE = np.array((196, 40, 36), np.float32)
+    SOMBRE = np.array((90, 18, 18), np.float32)
+    px = 1 / (0.31 / 250 / S)          # texels par mètre, à peu près
+
+    def trait(dist_m, epais_px):
+        return np.clip(epais_px - np.abs(dist_m) * px, 0, 1)[..., None]
+
+    rgb = np.ones((h, w, 3), np.float32) * PAILLE
+    dessous = (np.mgrid[0:h, 0:w][0] > 555 * S)
+    rgb *= np.where(dessous, 0.86, 1.0)[..., None]
+    rgb *= (1.03 - 0.05 * np.clip(prof / 0.15, 0, 1))[..., None]
+    pas = 0.0105
+    rang = np.floor(prof / pas)
+    f = prof / pas - rang
+    rgb = rgb * (1 - 0.5 * trait(np.minimum(f, 1 - f) * pas, 1.1)) + TRAIT * 0.5 * trait(np.minimum(f, 1 - f) * pas, 1.1)
+    lg = 0.016
+    arc = r3 * th / lg + 0.5 * (rang % 2)
+    g = arc - np.floor(arc)
+    tic = trait(np.minimum(g, 1 - g) * lg, 0.9) * 0.18 * ((f > 0.25) & (f < 0.75) & (r3 > 0.015))[..., None]
+    rgb = rgb * (1 - tic) + TRAIT * tic
+    # pli calotte / bord (là où le rayon cesse de croître : bas de calotte)
+    y_pli = 1.632
+    calotte = (y3 > y_pli) & (r3 < 0.135)
+    pl = trait(y3 - y_pli, 2.2) * 0.8 * (r3 < 0.14)[..., None]
+    rgb = rgb * (1 - pl) + TRAIT * 0.85 * pl
+    # bord roulé + cerne
+    rmax = np.nanmax(r3)
+    rgb *= (1 - 0.16 * np.clip((r3 - (rmax - 0.014)) / 0.004, 0, 1))[..., None]
+    ce = trait(r3 - (rmax - 0.002), 2.2) * 0.9
+    rgb = rgb * (1 - ce) + TRAIT * 0.8 * ce
+    # ruban rouge droit : bande en hauteur sur la calotte (dessus seulement)
+    y_bas, y_haut = 1.640, 1.684
+    ruban = (calotte & (y3 >= y_bas) & (y3 <= y_haut) & ~dessous)[..., None]
+    rr = np.ones((h, w, 3), np.float32) * ROUGE
+    rr *= (0.9 + 0.1 * np.clip((y3 - y_bas) / (y_haut - y_bas), 0, 1))[..., None]
+    for b in (y_bas + 0.0012, y_haut - 0.0012):
+        c = trait(y3 - b, 2.0) * 0.85
+        rr = rr * (1 - c) + SOMBRE * c
+    rgb = np.where(ruban, rr, rgb)
+    # la bande cachée d'origine (en haut de l'image) : rouge aussi
+    rgb[: 46 * S] = ROUGE
+    return Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8), 'RGB').convert('RGBA')
 
 
 def cuir(a, couleur=(84, 58, 40)):
@@ -159,6 +261,7 @@ if __name__ == '__main__':
     for fichier, dessin in PIECES.items():
         chemin = dossier / fichier
         j, B = rp.lire(str(chemin))
+        MAILLAGE.update(j=j, B=B)
         vues = [B[v.get('byteOffset', 0):v.get('byteOffset', 0) + v['byteLength']] for v in j['bufferViews']]
         for img in j['images']:
             vue = vues[img['bufferView']]

@@ -97,7 +97,7 @@ def decouper(chemin_tenue, chemin_base, sortie, prefixe):
     groupes = {}
     for prim in j['meshes'][i_corps]['primitives']:
         nom = j['materials'][prim['material']]['name']
-        acc = re.match(r'Accessory_([A-Za-z]+?)(Low|High)?(Frame|Lens)?_\d+', nom)
+        acc = re.match(r'Accessory_([A-Za-z]+?)(Low|High|Hi)?(Frame|Lens)?_\d+', nom)
         if acc:  # accessoires VRoid (chapeau, lunettes...) : monture et verres ensemble
             cle = 'Accessory_' + acc.group(1)
         elif 'CLOTH' in nom:
