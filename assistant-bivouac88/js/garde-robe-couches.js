@@ -23,6 +23,8 @@ function maillages(racine) {
   const liste = [];
   racine.traverse(o => {
     if (!o.isMesh || !o.geometry.attributes.normal) return;
+    // pieds fournis avec des sandales (peau) : ni gonflés ni rentrés
+    if ((Array.isArray(o.material) ? o.material : [o.material]).some(m => /SKIN/.test(m.name))) return;
     const g = o.geometry;
     if (!g.userData.posOrigine) {
       g.userData.posOrigine = g.attributes.position.array.slice();
