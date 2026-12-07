@@ -1,5 +1,5 @@
 {
-  "version": 9,
+  "version": 10,
   "base": "niamh-base.vrm",
   "tenues": [
     {
@@ -135,6 +135,22 @@
         "archere-shoes-2.vrm": 1,
         "archere-glasses.vrm": 0
       }
+    },
+    {
+      "nom": "Robe du réveillon",
+      "fichier": "reveillon.json",
+      "libelles": {
+        "reveillon-tops.vrm": "Robe bordeaux à jupon noir",
+        "reveillon-onepiece.vrm": "Dentelle à roses, collier et diadème",
+        "reveillon-tops-2.vrm": "Nœuds et rose",
+        "reveillon-shoes.vrm": "Escarpins à rubans"
+      },
+      "couches": {
+        "reveillon-onepiece.vrm": 1,
+        "reveillon-tops.vrm": 2,
+        "reveillon-tops-2.vrm": 3,
+        "reveillon-shoes.vrm": 1
+      }
     }
   ],
   "par_saison": {
@@ -156,13 +172,15 @@
     "Hauts": [
       "robe-capuche-onepiece.vrm",
       "aventuriere-onepiece.vrm",
-      "chemise-feuilles-tops.vrm"
+      "chemise-feuilles-tops.vrm",
+      "reveillon-onepiece.vrm"
     ],
     "Robes": [
       "robe-longue-robe.vrm",
       "sorciere-tops.vrm",
       "fee-tops.vrm",
-      "archere-onepiece.vrm"
+      "archere-onepiece.vrm",
+      "reveillon-tops.vrm"
     ],
     "Bas, jupes et salopettes": [
       "robe-capuche-tops-2.vrm",
@@ -178,13 +196,15 @@
       "fee-shoes.vrm",
       "fee-shoes-2.vrm",
       "archere-shoes.vrm",
-      "archere-shoes-2.vrm"
+      "archere-shoes-2.vrm",
+      "reveillon-shoes.vrm"
     ],
     "Bijoux et ceintures": [
       "robe-longue-bijoux.vrm",
       "sorciere-onepiece.vrm",
       "fee-onepiece.vrm",
-      "salopette-tshirt-tops.vrm"
+      "salopette-tshirt-tops.vrm",
+      "reveillon-tops-2.vrm"
     ]
   }
 }
