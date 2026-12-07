@@ -37,6 +37,12 @@
   details.rayon > .contenu { padding: 0 10px 8px; max-height: 40vh; overflow-y: auto; }
   details.plus > summary { cursor: pointer; color: var(--discret); margin: 18px 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
   .ligne { display: flex; gap: 6px; } .ligne input { flex: 1; min-width: 0; }
+  .grille { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .grille button { text-align: left; padding: 6px 8px; font-size: 13px; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .grille .mienne { display: flex; } .grille .mienne button:first-child { flex: 1; min-width: 0; border-radius: 6px 0 0 6px; overflow: hidden; text-overflow: ellipsis; }
+  .grille .mienne button.suppr { border-radius: 0 6px 6px 0; border-left: 0; padding: 6px 7px; color: var(--discret); }
+  #mesTenues:empty::before { content: 'Aucune pour l’instant : compose, nomme, puis « Sauvegarder ».'; color: var(--discret); font-size: 12px; grid-column: 1 / -1; }
+  input[type=text] { font: inherit; color: var(--papier); background: #261f19; border: 1px solid var(--trait); border-radius: 6px; padding: 6px 10px; }
   .nuancier { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: -2px 0 10px 26px; }
   .nuancier:empty { display: none; }
   .nuancier input[type=color] { width: 34px; height: 26px; padding: 0; border: 1px solid var(--trait);
@@ -62,12 +68,14 @@
 <div id="scene"></div>
 <aside id="panneau">
   <h1>La garde-robe de Niamh</h1>
-  <h2>Partir d'une tenue</h2>
-  <select id="tenue"></select>
-  <h2>Composer par rayon</h2>
+  <h2>Tenues toutes prêtes</h2>
+  <div class="grille" id="tenues"></div>
+  <h2>Mes tenues</h2>
+  <div class="grille" id="mesTenues"></div>
+  <h2>Composer par rayon <button id="toutRetirer" style="float:right;margin-top:-6px;text-transform:none;letter-spacing:0;font-size:12px;padding:3px 8px">Tout retirer</button></h2>
   <div id="pieces"></div>
   <h2>Ma tenue</h2>
-  <div class="ligne"><input id="nomTenue" type="text" placeholder="Nom (ex. Printemps)"><button id="exporter" title="Télécharge la tenue (pièces + couleurs) pour l'envoyer à Claude">Télécharger</button></div>
+  <div class="ligne"><input id="nomTenue" type="text" placeholder="Nom (ex. Printemps)"><button id="sauver" title="Ajoute la tenue (pièces + couleurs) à « Mes tenues »">Sauvegarder</button><button id="exporter" title="Télécharge la tenue (pièces + couleurs) pour l'envoyer à Claude">⇩</button></div>
   <p class="aide" id="poids"></p>
 
   <details class="plus">
@@ -166,6 +174,8 @@ async function mettre(piece) {
   etat.textContent = `On enfile : ${piece.libelle}…`;
   const g = await loader.loadAsync(DOSSIER + piece.fichier + VERSION);
   const p = g.userData.vrm;
+  // décochée pendant le téléchargement (changement de tenue rapide) : on jette
+  if (!toutesPieces.get(piece.fichier)?.c.checked || portees.has(piece.fichier)) { etat.textContent = ''; return; }
   VRMUtils.combineSkeletons(g.scene);
   p.scene.traverse(o => { o.frustumCulled = false; });
   scene.add(p.scene);
@@ -347,7 +357,7 @@ function habiller(dt) {
 }
 
 const zonePieces = document.getElementById('pieces');
-const choixTenue = document.getElementById('tenue');
+const zoneTenues = document.getElementById('tenues');
 const tenues = [];
 const toutesPieces = new Map(); // fichier -> { piece, case, tenue }
 for (const [i, tenue] of catalogue.tenues.entries()) {
@@ -375,10 +385,11 @@ for (const [i, tenue] of catalogue.tenues.entries()) {
     ko += piece.ko;
   }
   tenues.push({ cases, ko });
-  const o = document.createElement('option');
-  o.value = i;
-  o.textContent = tenue.nom;
-  choixTenue.appendChild(o);
+  const bt = document.createElement('button');
+  bt.textContent = tenue.nom.replace(/\s*\(.*\)$/, '');
+  bt.title = tenue.nom;
+  bt.onclick = () => { marquer(bt); porterTenue(i); };
+  zoneTenues.appendChild(bt);
 }
 // Rangement par sorte de vêtement (garde-robe.json « categories ») ; ce qui
 // n'y figure pas va dans « Autres ».
@@ -423,19 +434,75 @@ function majPoids() {
   document.getElementById('poids').textContent =
     `Vêtements portés : ${ko} Ko (corps ≈ 2,7 Mo, chargé une fois).`;
 }
-async function porterTenue(i) {
-  for (const t of tenues) {
-    for (const [c, piece] of t.cases) if (c.checked) { c.checked = false; enlever(piece); }
-  }
-  for (const [c] of tenues[i].cases) c.checked = true;
-  majPoids();
-  for (const [, piece] of tenues[i].cases) await mettre(piece);
+function marquer(bouton) {
+  document.querySelectorAll('#tenues button, #mesTenues button').forEach(b => b.classList.toggle('actif', b === bouton));
 }
-document.getElementById('exporter').onclick = () => {
+function toutRetirer() {
+  for (const { piece, c } of toutesPieces.values()) if (c.checked) { c.checked = false; enlever(piece); }
+  majPoids();
+}
+// Habille avec une liste de pièces ; couleurs = celles de la tenue sauvegardée
+// (absentes = couleurs d'origine), ou undefined pour garder les réglages.
+async function porterListe(fichiers, couleurs) {
+  toutRetirer();
+  const liste = fichiers.filter(f => toutesPieces.has(f));
+  if (couleurs) {
+    for (const f of liste) { if (couleurs[f]) mesCouleurs[f] = couleurs[f]; else delete mesCouleurs[f]; }
+    localStorage.setItem(CLE_COULEURS, JSON.stringify(mesCouleurs));
+  }
+  for (const f of liste) toutesPieces.get(f).c.checked = true;
+  majPoids();
+  for (const f of liste) await mettre(toutesPieces.get(f).piece);
+}
+async function porterTenue(i) {
+  await porterListe(tenues[i].cases.map(([, piece]) => piece.fichier));
+}
+document.getElementById('toutRetirer').onclick = () => { marquer(null); toutRetirer(); };
+
+// --- Mes tenues : sauvegardées dans ce navigateur, un clic pour les remettre ---
+const CLE_TENUES = 'niamh-garde-robe-mes-tenues';
+let mesTenues = JSON.parse(localStorage.getItem(CLE_TENUES) || '[]');
+const zoneMiennes = document.getElementById('mesTenues');
+function tenueActuelle() {
   const nom = document.getElementById('nomTenue').value.trim() || 'Ma tenue';
   const pieces = [...toutesPieces.values()].filter(x => x.c.checked).map(x => x.piece.fichier);
   const couleurs = Object.fromEntries(pieces.filter(f => mesCouleurs[f]).map(f => [f, mesCouleurs[f]]));
-  const donnees = { nom, pieces, couleurs, cree_le: new Date().toISOString() };
+  return { nom, pieces, couleurs, cree_le: new Date().toISOString() };
+}
+function afficherMiennes() {
+  zoneMiennes.innerHTML = '';
+  mesTenues.forEach((t, k) => {
+    const bloc = document.createElement('div');
+    bloc.className = 'mienne';
+    const b = document.createElement('button');
+    b.textContent = t.nom; b.title = t.nom;
+    b.onclick = () => { marquer(b); document.getElementById('nomTenue').value = t.nom; porterListe(t.pieces, t.couleurs || {}); };
+    const x = document.createElement('button');
+    x.className = 'suppr'; x.textContent = '×'; x.title = 'Supprimer cette tenue';
+    x.onclick = () => {
+      if (!confirm(`Supprimer « ${t.nom} » ?`)) return;
+      mesTenues.splice(k, 1);
+      localStorage.setItem(CLE_TENUES, JSON.stringify(mesTenues));
+      afficherMiennes();
+    };
+    bloc.append(b, x);
+    zoneMiennes.appendChild(bloc);
+  });
+}
+document.getElementById('sauver').onclick = e => {
+  const t = tenueActuelle();
+  if (!t.pieces.length) return;
+  const k = mesTenues.findIndex(x => x.nom === t.nom);
+  if (k >= 0) mesTenues[k] = t; else mesTenues.push(t);
+  localStorage.setItem(CLE_TENUES, JSON.stringify(mesTenues));
+  afficherMiennes();
+  e.target.textContent = 'Sauvée ✓';
+  setTimeout(() => { e.target.textContent = 'Sauvegarder'; }, 1500);
+};
+afficherMiennes();
+document.getElementById('exporter').onclick = () => {
+  const donnees = tenueActuelle();
+  const nom = donnees.nom;
   const lien = document.createElement('a');
   lien.href = URL.createObjectURL(new Blob([JSON.stringify(donnees, null, 2)], { type: 'application/json' }));
   lien.download = 'tenue-niamh-' + nom.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.json';
@@ -448,9 +515,8 @@ document.getElementById('copier').onclick = async e => {
   catch { prompt('Copie ce texte et colle-le dans le fil :', texte); }
   setTimeout(() => { e.target.textContent = 'Copier mes couleurs'; }, 2500);
 };
-choixTenue.onchange = () => porterTenue(Number(choixTenue.value));
 const tenueDemandee = Math.min(Number(new URLSearchParams(location.search).get('tenue')) || 0, tenues.length - 1);
-choixTenue.value = tenueDemandee;
+marquer(zoneTenues.children[tenueDemandee]);
 await porterTenue(tenueDemandee);
 
 // --- Regard ---
