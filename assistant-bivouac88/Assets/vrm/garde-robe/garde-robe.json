@@ -1,5 +1,5 @@
 {
-  "version": 10,
+  "version": 11,
   "base": "niamh-base.vrm",
   "tenues": [
     {
@@ -151,6 +151,26 @@
         "reveillon-tops-2.vrm": 3,
         "reveillon-shoes.vrm": 1
       }
+    },
+    {
+      "nom": "Balade en ville",
+      "fichier": "balade.json",
+      "libelles": {
+        "balade-tops.vrm": "Blouse parchemin et col roulé",
+        "balade-bottoms.vrm": "Jupe sauge à sangles",
+        "balade-onepiece.vrm": "Sangles de cuisse et chaîne fleurie",
+        "balade-tops-2.vrm": "Pochette de ceinture",
+        "balade-shoes.vrm": "Jambières côtelées",
+        "balade-shoes-2.vrm": "Sandales de bois"
+      },
+      "couches": {
+        "balade-tops.vrm": 1,
+        "balade-bottoms.vrm": 1,
+        "balade-onepiece.vrm": 2,
+        "balade-tops-2.vrm": 3,
+        "balade-shoes.vrm": 1,
+        "balade-shoes-2.vrm": 2
+      }
     }
   ],
   "par_saison": {
@@ -173,7 +193,8 @@
       "robe-capuche-onepiece.vrm",
       "aventuriere-onepiece.vrm",
       "chemise-feuilles-tops.vrm",
-      "reveillon-onepiece.vrm"
+      "reveillon-onepiece.vrm",
+      "balade-tops.vrm"
     ],
     "Robes": [
       "robe-longue-robe.vrm",
@@ -187,7 +208,8 @@
       "aventuriere-bottoms.vrm",
       "chemise-feuilles-bottoms.vrm",
       "salopette-onepiece.vrm",
-      "salopette-tshirt-onepiece.vrm"
+      "salopette-tshirt-onepiece.vrm",
+      "balade-bottoms.vrm"
     ],
     "Chaussures": [
       "robe-capuche-shoes.vrm",
@@ -197,14 +219,18 @@
       "fee-shoes-2.vrm",
       "archere-shoes.vrm",
       "archere-shoes-2.vrm",
-      "reveillon-shoes.vrm"
+      "reveillon-shoes.vrm",
+      "balade-shoes.vrm",
+      "balade-shoes-2.vrm"
     ],
     "Bijoux et ceintures": [
       "robe-longue-bijoux.vrm",
       "sorciere-onepiece.vrm",
       "fee-onepiece.vrm",
       "salopette-tshirt-tops.vrm",
-      "reveillon-tops-2.vrm"
+      "reveillon-tops-2.vrm",
+      "balade-onepiece.vrm",
+      "balade-tops-2.vrm"
     ]
   }
 }
