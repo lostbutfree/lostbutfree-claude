@@ -3,13 +3,6 @@
   "talon": 0.0356,
   "pieces": [
     {
-      "fichier": "aventuriere-tops.vrm",
-      "type": "tops",
-      "article": "N00_007_03_Tops",
-      "ko": 260,
-      "talon": 0
-    },
-    {
       "fichier": "aventuriere-onepiece.vrm",
       "type": "onepiece",
       "article": "N00_010_01_Onepiece",

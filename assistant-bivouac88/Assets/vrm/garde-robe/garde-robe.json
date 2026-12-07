@@ -36,14 +36,12 @@
       "nom": "Aventurière (voyage)",
       "fichier": "aventuriere.json",
       "libelles": {
-        "aventuriere-tops.vrm": "Bandana",
         "aventuriere-onepiece.vrm": "Haut court",
         "aventuriere-tops-2.vrm": "Veste et ceinture",
         "aventuriere-bottoms.vrm": "Pantalon",
         "aventuriere-shoes.vrm": "Bottes"
       },
       "couches": {
-        "aventuriere-tops.vrm": 3,
         "aventuriere-onepiece.vrm": 1,
         "aventuriere-tops-2.vrm": 2,
         "aventuriere-bottoms.vrm": 1,
