@@ -180,7 +180,7 @@ async function mettre(piece) {
   p.scene.traverse(o => { o.frustumCulled = false; });
   scene.add(p.scene);
   portees.set(piece.fichier, {
-    vrm: p, talon: piece.talon || 0, talonExport: piece.talonExport || 0, chaussures: piece.type === 'shoes' && !(catalogue.pieds_visibles || []).includes(piece.fichier),
+    vrm: p, talon: piece.talon || 0, talonExport: piece.talonExport || 0, chaussures: (piece.type === 'shoes' && !(catalogue.pieds_visibles || []).includes(piece.fichier)) || (catalogue.couvre_pieds || []).includes(piece.fichier),
     reposBassin: new THREE.Vector3().fromArray(p.humanoid.normalizedRestPose.hips.position),
     couche: piece.couche ?? 1,
   });
