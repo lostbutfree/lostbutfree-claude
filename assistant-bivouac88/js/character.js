@@ -806,7 +806,7 @@ async function chargerTenue(saison) {
       talon: piece.talon || 0,
       talonExport: infos.talon || 0,
       chaussures: piece.type === 'shoes',
-      couche: (tenue.couches && tenue.couches[piece.fichier]) || 1,
+      couche: (tenue.couches && tenue.couches[piece.fichier]) ?? 1,
       reposBassin: new THREE.Vector3().fromArray(v.humanoid.normalizedRestPose.hips.position),
     };
   }));

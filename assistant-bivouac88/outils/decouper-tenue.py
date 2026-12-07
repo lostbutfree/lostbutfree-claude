@@ -97,15 +97,20 @@ def decouper(chemin_tenue, chemin_base, sortie, prefixe):
     groupes = {}
     for prim in j['meshes'][i_corps]['primitives']:
         nom = j['materials'][prim['material']]['name']
-        if 'CLOTH' not in nom: continue
-        m = re.match(r'(N\d+_\d+_\d+_[A-Za-z]+)', nom)
-        cle = m.group(1) if m else nom
+        acc = re.match(r'Accessory_([A-Za-z]+?)(Low|High|Hi)?(Frame|Lens)?_\d+', nom)
+        if acc:  # accessoires VRoid (chapeau, lunettes...) : monture et verres ensemble
+            cle = 'Accessory_' + acc.group(1)
+        elif 'CLOTH' in nom:
+            m = re.match(r'(N\d+_\d+_\d+_[A-Za-z]+)', nom)
+            cle = m.group(1) if m else nom
+        else:
+            continue
         groupes.setdefault(cle, []).append(prim)
 
     os.makedirs(sortie, exist_ok=True)
     liste = []
     for cle, prims in groupes.items():
-        type_piece = re.sub(r'^N\d+_\d+_\d+_', '', cle).lower()
+        type_piece = re.sub(r'^(N\d+_\d+_\d+_|Accessory_)', '', cle).lower()
         nom_fichier = f'{prefixe}-{type_piece}.vrm'
         n = sum(1 for p in liste if p['type'] == type_piece)
         if n: nom_fichier = f'{prefixe}-{type_piece}-{n + 1}.vrm'

@@ -1,0 +1,20 @@
+{
+  "tenue": "chemise-feuilles",
+  "talon": 0.0,
+  "pieces": [
+    {
+      "fichier": "chemise-feuilles-bottoms.vrm",
+      "type": "bottoms",
+      "article": "N00_001_02_Bottoms",
+      "ko": 142,
+      "talon": 0
+    },
+    {
+      "fichier": "chemise-feuilles-tops.vrm",
+      "type": "tops",
+      "article": "N00_007_01_Tops",
+      "ko": 228,
+      "talon": 0
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "tenue": "archere",
+  "talon": 0.0279,
+  "pieces": [
+    {
+      "fichier": "archere-glasses.vrm",
+      "type": "glasses",
+      "article": "Accessory_Glasses",
+      "ko": 238,
+      "talon": 0
+    },
+    {
+      "fichier": "archere-onepiece.vrm",
+      "type": "onepiece",
+      "article": "N00_010_01_Onepiece",
+      "ko": 1468,
+      "talon": 0
+    },
+    {
+      "fichier": "archere-shoes.vrm",
+      "type": "shoes",
+      "article": "N00_003_01_Shoes",
+      "ko": 100,
+      "talon": 0.0279
+    },
+    {
+      "fichier": "archere-shoes-2.vrm",
+      "type": "shoes",
+      "article": "N00_002_01_Shoes",
+      "ko": 83,
+      "talon": 0.0279
+    },
+    {
+      "fichier": "archere-tops.vrm",
+      "type": "tops",
+      "article": "N00_007_01_Tops",
+      "ko": 588,
+      "talon": 0
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "tenue": "fee",
+  "talon": 0.0279,
+  "pieces": [
+    {
+      "fichier": "fee-strawhat.vrm",
+      "type": "strawhat",
+      "article": "Accessory_StrawHat",
+      "ko": 266,
+      "talon": 0
+    },
+    {
+      "fichier": "fee-onepiece.vrm",
+      "type": "onepiece",
+      "article": "N00_010_01_Onepiece",
+      "ko": 105,
+      "talon": 0
+    },
+    {
+      "fichier": "fee-shoes.vrm",
+      "type": "shoes",
+      "article": "N00_003_01_Shoes",
+      "ko": 86,
+      "talon": 0.0279
+    },
+    {
+      "fichier": "fee-shoes-2.vrm",
+      "type": "shoes",
+      "article": "N00_002_01_Shoes",
+      "ko": 77,
+      "talon": 0.0279
+    },
+    {
+      "fichier": "fee-tops.vrm",
+      "type": "tops",
+      "article": "N00_002_03_Tops",
+      "ko": 316,
+      "talon": 0
+    }
+  ]
+}

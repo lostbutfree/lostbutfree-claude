@@ -1,0 +1,34 @@
+{
+  "tenue": "reveillon",
+  "talon": 0.0222,
+  "pieces": [
+    {
+      "fichier": "reveillon-tops.vrm",
+      "type": "tops",
+      "article": "N00_002_01_Tops",
+      "ko": 1522,
+      "talon": 0
+    },
+    {
+      "fichier": "reveillon-shoes.vrm",
+      "type": "shoes",
+      "article": "N00_008_01_Shoes",
+      "ko": 281,
+      "talon": 0.0222
+    },
+    {
+      "fichier": "reveillon-onepiece.vrm",
+      "type": "onepiece",
+      "article": "N00_010_01_Onepiece",
+      "ko": 578,
+      "talon": 0
+    },
+    {
+      "fichier": "reveillon-tops-2.vrm",
+      "type": "tops",
+      "article": "N00_007_01_Tops",
+      "ko": 194,
+      "talon": 0
+    }
+  ]
+}

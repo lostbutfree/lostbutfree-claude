@@ -1,0 +1,48 @@
+{
+  "tenue": "balade",
+  "talon": 0.0275,
+  "pieces": [
+    {
+      "fichier": "balade-tops.vrm",
+      "type": "tops",
+      "article": "N00_002_01_Tops",
+      "ko": 591,
+      "talon": 0
+    },
+    {
+      "fichier": "balade-onepiece.vrm",
+      "type": "onepiece",
+      "article": "N00_010_01_Onepiece",
+      "ko": 254,
+      "talon": 0
+    },
+    {
+      "fichier": "balade-bottoms.vrm",
+      "type": "bottoms",
+      "article": "N00_003_01_Bottoms",
+      "ko": 327,
+      "talon": 0
+    },
+    {
+      "fichier": "balade-tops-2.vrm",
+      "type": "tops",
+      "article": "N00_007_03_Tops",
+      "ko": 157,
+      "talon": 0
+    },
+    {
+      "fichier": "balade-shoes.vrm",
+      "type": "shoes",
+      "article": "N00_008_01_Shoes",
+      "ko": 286,
+      "talon": 0.0275
+    },
+    {
+      "fichier": "balade-shoes-2.vrm",
+      "type": "shoes",
+      "article": "N00_002_01_Shoes",
+      "ko": 149,
+      "talon": 0.0275
+    }
+  ]
+}
