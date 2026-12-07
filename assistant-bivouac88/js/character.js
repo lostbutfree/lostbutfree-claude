@@ -61,6 +61,19 @@ const MODE_VRM_RENDU = !new URLSearchParams(window.location.search).has('ancienn
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, MODE_VRM_RENDU && window.innerWidth < 768 ? 3 : 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 container.appendChild(renderer.domElement);
+// Nouvelle Niamh : invisible tant qu'elle n'est pas habillée et animée
+// (sinon on la voit en pose T, en sous-vêtements). Filet de sécurité :
+// elle apparaît quoi qu'il arrive au bout de 20 s.
+if (MODE_VRM_RENDU) {
+  renderer.domElement.style.opacity = '0';
+  renderer.domElement.style.transition = 'opacity 0.6s ease';
+  setTimeout(() => apparaitre(), 20000);
+}
+function apparaitre() {
+  if (renderer.domElement.style.opacity === '1') return;
+  renderer.domElement.style.opacity = '1';
+  document.dispatchEvent(new CustomEvent('b88:niamh-visible'));
+}
 
 Object.assign(renderer.domElement.style, {
   width: '100%',
@@ -777,8 +790,9 @@ async function changerTenueVrm(saison) {
   document.dispatchEvent(new CustomEvent('b88:saison', { detail: { saison } }));
 }
 
-async function habillerPour(saison) {
-  const demande = ++habits.demande;
+// Télécharge et prépare les pièces d'une tenue (sans toucher à Niamh) :
+// peut partir avant même que son corps soit arrivé.
+async function chargerTenue(saison) {
   const cat = await catalogueGardeRobe;
   const version = '?v=' + (cat.version || 1);
   const choix = (cat.par_saison && (cat.par_saison[saison] || cat.par_saison.defaut)) || cat.tenues[0].fichier;
@@ -796,6 +810,12 @@ async function habillerPour(saison) {
       reposBassin: new THREE.Vector3().fromArray(v.humanoid.normalizedRestPose.hips.position),
     };
   }));
+  return { tenue, pieces };
+}
+
+async function habillerPour(saison, dejaCharge = null) {
+  const demande = ++habits.demande;
+  const { tenue, pieces } = await (dejaCharge || chargerTenue(saison));
   if (demande !== habits.demande) { // une autre tenue a été demandée entre-temps
     for (const p of pieces) window.__VRMUtils.deepDispose(p.vrm.scene);
     return;
@@ -845,15 +865,29 @@ function habiller(dt) {
 // lèvres quand une réplique s'affiche (window.characterParler).
 const EXPRESSIONS_ANIMATION = {
   'Angry': 'angry',
-  'Happy': 'happy', 'Happy.001': 'happy', 'Excited': 'happy', 'Clapping': 'happy',
-  'Blow_a_Kiss': 'happy', 'Thankfull': 'happy', 'Jump': 'happy', 'Jump.001': 'happy',
-  'Terrified': 'surprised', 'Hit To Side Of Body': 'surprised', 'Wall_Crash': 'surprised',
+  'Happy': 'happy', 'Happy.001': 'happy', 'Excited': 'malicieux', 'Clapping': 'happy',
+  'Blow_a_Kiss': 'clin_oeil', 'Thankfull': 'happy', 'Jump': 'happy', 'Jump.001': 'happy',
+  'Terrified': 'ecarquilles', 'Hit To Side Of Body': 'surprised', 'Wall_Crash': 'surprised',
   'Falling Flat Impac': 'surprised', 'Fall_to_Roll': 'surprised',
-  'Loser.': 'sad', 'Rejected': 'sad',
+  'Loser.': 'sad', 'Rejected': 'moue',
   'Sleeping': 'relaxed', 'Laying_Position': 'relaxed', 'Pose chill main tete': 'relaxed',
   'Fishing': 'relaxed', 'Sitting_Pose': 'relaxed',
 };
 const EXPRESSIONS = ['neutral', 'happy', 'angry', 'sad', 'relaxed', 'surprised'];
+// Expressions en plus, composées avec les morceaux de visage de VRoid
+// gardés dans niamh-base.vrm (outils/alleger-visage.py).
+const EXPRESSIONS_PERSO = {
+  clin_oeil: { Fcl_EYE_Close_R: 1, Fcl_MTH_Fun: 0.6, Fcl_BRW_Fun: 0.5 },
+  malicieux: { Fcl_BRW_Angry: 0.35, Fcl_MTH_SkinFung_R: 1, Fcl_MTH_Fun: 0.5, Fcl_EYE_Joy_R: 0.4 },
+  moue: { Fcl_MTH_Sorrow: 0.6, Fcl_MTH_Small: 0.8, Fcl_BRW_Angry: 0.5 },
+  ecarquilles: { Fcl_EYE_Spread: 1, Fcl_BRW_Surprised: 0.8, Fcl_MTH_Small: 0.5 },
+};
+let visagesPerso = []; // morceaux du visage qui portent ces formes
+function trouverVisages(racine) {
+  const liste = [];
+  racine.traverse(o => { if (o.morphTargetDictionary && 'Fcl_MTH_Fun' in o.morphTargetDictionary) liste.push(o); });
+  return liste;
+}
 const VOYELLES = ['aa', 'ih', 'ou', 'ee', 'oh'];
 function expressionDe(nom) {
   if (EXPRESSIONS_ANIMATION[nom]) return EXPRESSIONS_ANIMATION[nom];
@@ -862,7 +896,7 @@ function expressionDe(nom) {
 }
 const visage = {
   expression: 'neutral',
-  poids: Object.fromEntries(EXPRESSIONS.map(e => [e, 0])),
+  poids: Object.fromEntries([...EXPRESSIONS, ...Object.keys(EXPRESSIONS_PERSO)].map(e => [e, 0])),
   bouche: Object.fromEntries(VOYELLES.map(v => [v, 0])),
   voyelle: null, prochaineVoyelle: 0, parleJusqua: 0,
   prochainClin: 2, clin: -1, temps: 0,
@@ -871,7 +905,7 @@ const cibleRegard = new THREE.Object3D();
 scene.add(cibleRegard);
 
 window.characterExpression = (nom) => {
-  if (EXPRESSIONS.includes(nom)) visage.expression = nom;
+  if (EXPRESSIONS.includes(nom) || EXPRESSIONS_PERSO[nom]) visage.expression = nom;
 };
 window.characterParler = (texte) => {
   const duree = Math.min(4, 0.6 + String(texte || '').length * 0.035);
@@ -913,6 +947,17 @@ function animerVisage(dt) {
     cibleRegard.position.set(posX, posY + (window.__charHeight || 45) * 0.9, 600);
   }
   vrm.update(dt);
+  // Expressions en plus : posées après celles de VRM (qui réécrivent les formes)
+  for (const [nom, formes] of Object.entries(EXPRESSIONS_PERSO)) {
+    v.poids[nom] += ((nom === v.expression ? 1 : 0) - v.poids[nom]) * Math.min(1, dt * 8);
+    if (v.poids[nom] < 0.001) continue;
+    for (const maille of visagesPerso) {
+      for (const [forme, valeur] of Object.entries(formes)) {
+        const i = maille.morphTargetDictionary[forme];
+        if (i !== undefined) maille.morphTargetInfluences[i] = Math.max(maille.morphTargetInfluences[i], valeur * v.poids[nom]);
+      }
+    }
+  }
   habiller(dt);
 }
 
@@ -932,6 +977,17 @@ async function preparerChargeur() {
   const { VRMLoaderPlugin, VRMUtils } = await import('../lib/three-vrm-3.6.1.module.min.js');
   loader.register(parser => new VRMLoaderPlugin(parser));
   window.__VRMUtils = VRMUtils;
+}
+
+const chargeurPret = preparerChargeur();
+// Tout part en même temps que le corps : la tenue du jour et les premières
+// animations. Niamh n'apparaît qu'une fois habillée et en mouvement.
+const premiereTenue = MODE_VRM ? chargeurPret.then(() => chargerTenue(saisonActuelle)) : null;
+premiereTenue?.catch(() => {});
+if (MODE_VRM) {
+  catalogueCharge.then(() => {
+    for (const nom of PRECHARGER) if (catalogue.has(nom)) chargerClip(nom);
+  });
 }
 
 // Prépare un VRM fraîchement chargé (allègement, regard, pas de disparition
@@ -957,8 +1013,8 @@ function preparerVrm(gltf, regard = true) {
   return nouveau;
 }
 
-preparerChargeur().then(() => loader.load(
-  MODE_VRM ? DOSSIER_GARDE_ROBE + 'niamh-base.vrm' : MODELE_SAISON,
+chargeurPret.then(() => loader.load(
+  MODE_VRM ? DOSSIER_GARDE_ROBE + 'niamh-base.vrm?v=5' : MODELE_SAISON, // ?v= : à changer quand le corps change
 
   async (gltf) => {
     if (MODE_VRM) vrm = preparerVrm(gltf);
@@ -1002,7 +1058,7 @@ preparerChargeur().then(() => loader.load(
       habits.groupe = new THREE.Group();
       runner.add(habits.groupe);
       ajusterRessorts();
-      habillerPour(saisonActuelle).catch(e => console.error('[character] tenue impossible :', e));
+      visagesPerso = trouverVisages(model);
       signalerVrmPret();
       document.dispatchEvent(new CustomEvent('b88:saison', { detail: { saison: saisonActuelle } }));
     } else {
@@ -1017,6 +1073,13 @@ preparerChargeur().then(() => loader.load(
       if (catalogue.has(nom)) chargerClip(nom);
     }
     playAnimation('Angry');
+    if (MODE_VRM) {
+      await habillerPour(saisonActuelle, premiereTenue).catch(e => console.error('[character] tenue impossible :', e));
+      await chargerClip('Angry');
+      // l'animation démarre en fondu depuis la pose T : on laisse passer ce fondu
+      await new Promise(r => setTimeout(r, 400));
+      apparaitre();
+    }
 
     window.characterAnimations = [...catalogue.keys()];
     console.info('[character] animations disponibles :', window.characterAnimations);
