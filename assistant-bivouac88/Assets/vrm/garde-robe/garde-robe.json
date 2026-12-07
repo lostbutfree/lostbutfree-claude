@@ -1,5 +1,5 @@
 {
-  "version": 6,
+  "version": 7,
   "base": "niamh-base.vrm",
   "tenues": [
     {
@@ -80,6 +80,24 @@
       "couches": {
         "chemise-feuilles-tops.vrm": 2,
         "chemise-feuilles-bottoms.vrm": 1
+      }
+    },
+    {
+      "nom": "Chapeau pointu (magicienne des bois)",
+      "fichier": "sorciere.json",
+      "libelles": {
+        "sorciere-witchhat.vrm": "Chapeau pointu",
+        "sorciere-glasses.vrm": "Lunettes",
+        "sorciere-tops.vrm": "Robe",
+        "sorciere-shoes.vrm": "Sandales à lianes",
+        "sorciere-onepiece.vrm": "Collier"
+      },
+      "couches": {
+        "sorciere-tops.vrm": 2,
+        "sorciere-onepiece.vrm": 1,
+        "sorciere-shoes.vrm": 1,
+        "sorciere-witchhat.vrm": 3,
+        "sorciere-glasses.vrm": 3
       }
     }
   ],

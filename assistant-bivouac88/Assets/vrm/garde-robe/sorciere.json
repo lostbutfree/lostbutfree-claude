@@ -1,0 +1,41 @@
+{
+  "tenue": "sorciere",
+  "talon": 0.0298,
+  "pieces": [
+    {
+      "fichier": "sorciere-witchhat.vrm",
+      "type": "witchhat",
+      "article": "Accessory_WitchHat",
+      "ko": 219,
+      "talon": 0
+    },
+    {
+      "fichier": "sorciere-glasses.vrm",
+      "type": "glasses",
+      "article": "Accessory_Glasses",
+      "ko": 87,
+      "talon": 0
+    },
+    {
+      "fichier": "sorciere-tops.vrm",
+      "type": "tops",
+      "article": "N00_002_03_Tops",
+      "ko": 126,
+      "talon": 0
+    },
+    {
+      "fichier": "sorciere-shoes.vrm",
+      "type": "shoes",
+      "article": "N00_008_01_Shoes",
+      "ko": 127,
+      "talon": 0.0298
+    },
+    {
+      "fichier": "sorciere-onepiece.vrm",
+      "type": "onepiece",
+      "article": "N00_010_01_Onepiece",
+      "ko": 59,
+      "talon": 0
+    }
+  ]
+}
