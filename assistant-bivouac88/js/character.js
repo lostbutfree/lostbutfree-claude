@@ -807,7 +807,8 @@ async function chargerTenue(saison) {
       talonExport: infos.talon || 0,
       // jambières, rubans, chaussettes : le pied reste visible (les sandales
       // apportent leurs propres pieds, voir outils/ajouter-pieds.py)
-      chaussures: piece.type === 'shoes' && !(cat.pieds_visibles || []).includes(piece.fichier),
+      // + vêtements qui couvrent le pied comme un collant (combinaison de l'archère)
+      chaussures: (piece.type === 'shoes' && !(cat.pieds_visibles || []).includes(piece.fichier)) || (cat.couvre_pieds || []).includes(piece.fichier),
       couche: (tenue.couches && tenue.couches[piece.fichier]) ?? 1,
       reposBassin: new THREE.Vector3().fromArray(v.humanoid.normalizedRestPose.hips.position),
     };

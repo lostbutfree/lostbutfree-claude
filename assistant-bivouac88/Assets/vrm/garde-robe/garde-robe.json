@@ -1,5 +1,5 @@
 {
-  "version": 13,
+  "version": 14,
   "base": "niamh-base.vrm",
   "tenues": [
     {
@@ -238,5 +238,8 @@
     "archere-shoes-2.vrm",
     "fee-shoes-2.vrm",
     "fee-shoes.vrm"
+  ],
+  "couvre_pieds": [
+    "archere-onepiece.vrm"
   ]
 }
