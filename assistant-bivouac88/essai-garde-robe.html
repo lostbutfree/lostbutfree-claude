@@ -26,7 +26,17 @@
   select { width: 100%; }
   label.case { display: flex; gap: 8px; align-items: center; margin: 6px 0; cursor: pointer; }
   #pieces label.case small { color: var(--discret); margin-left: auto; }
-  #pieces h3 { font-size: 12px; font-weight: 600; color: var(--accent); margin: 14px 0 4px; }
+  details.rayon { border: 1px solid var(--trait); border-radius: 8px; margin: 0 0 6px; background: #211b16; }
+  details.rayon > summary { list-style: none; cursor: pointer; padding: 8px 10px; display: flex; gap: 8px; align-items: baseline; }
+  details.rayon > summary::-webkit-details-marker { display: none; }
+  details.rayon > summary::before { content: '▸'; color: var(--accent); }
+  details.rayon[open] > summary::before { content: '▾'; }
+  details.rayon > summary b { font-weight: 600; white-space: nowrap; }
+  details.rayon > summary .porte { color: var(--discret); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; text-align: right; }
+  details.rayon > summary .porte.oui { color: var(--accent); }
+  details.rayon > .contenu { padding: 0 10px 8px; max-height: 40vh; overflow-y: auto; }
+  details.plus > summary { cursor: pointer; color: var(--discret); margin: 18px 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+  .ligne { display: flex; gap: 6px; } .ligne input { flex: 1; min-width: 0; }
   .nuancier { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: -2px 0 10px 26px; }
   .nuancier:empty { display: none; }
   .nuancier input[type=color] { width: 34px; height: 26px; padding: 0; border: 1px solid var(--trait);
@@ -52,32 +62,28 @@
 <div id="scene"></div>
 <aside id="panneau">
   <h1>La garde-robe de Niamh</h1>
-  <p class="aide">Page d'essai (site de test seulement). Un corps de base, et des vêtements qu'on lui met ou qu'on lui enlève, pièce par pièce. Fais-la tourner à la souris, zoome à la molette.</p>
-
   <h2>Partir d'une tenue</h2>
   <select id="tenue"></select>
-  <h2>Composer (pièce par pièce)</h2>
-  <p class="aide">Toutes les pièces, rangées par sorte. Coche ce que tu veux, d'où que ça vienne. Clique sur une pastille pour changer la couleur d'une zone (↺ = couleurs d'origine).</p>
+  <h2>Composer par rayon</h2>
   <div id="pieces"></div>
   <h2>Ma tenue</h2>
-  <input id="nomTenue" type="text" placeholder="Nom de la tenue (ex. Printemps)" style="width:100%;margin-bottom:6px">
-  <div class="boutons"><button id="exporter">Télécharger ma tenue (pour Claude)</button><button id="copier">Copier mes couleurs</button></div>
-  <p class="aide">Le fichier contient les pièces cochées et leurs couleurs. Envoie-le dans le fil : j'en fais une vraie tenue du site.</p>
+  <div class="ligne"><input id="nomTenue" type="text" placeholder="Nom (ex. Printemps)"><button id="exporter" title="Télécharge la tenue (pièces + couleurs) pour l'envoyer à Claude">Télécharger</button></div>
   <p class="aide" id="poids"></p>
 
-  <h2>Expressions du visage</h2>
-  <div class="boutons" id="expressions"></div>
-
-  <h2>Elle parle</h2>
-  <div class="boutons"><button id="parler">Faire parler 3 s</button></div>
-
-  <h2>Animation (celles de l'ancienne Niamh)</h2>
-  <select id="animation"></select>
-
-  <h2>Réglages</h2>
-  <label class="case"><input type="checkbox" id="clignement" checked> Cligne des yeux toute seule</label>
-  <label class="case"><input type="checkbox" id="regard" checked> Suit la souris du regard</label>
-  <label class="case"><input type="checkbox" id="ralenti"> Ralenti (x0,3)</label>
+  <details class="plus">
+    <summary>Plus : visage, animations, réglages</summary>
+    <h2>Expressions du visage</h2>
+    <div class="boutons" id="expressions"></div>
+    <h2>Elle parle</h2>
+    <div class="boutons"><button id="parler">Faire parler 3 s</button><button id="copier">Copier mes couleurs</button></div>
+    <h2>Animation</h2>
+    <select id="animation"></select>
+    <h2>Réglages</h2>
+    <label class="case"><input type="checkbox" id="clignement" checked> Cligne des yeux toute seule</label>
+    <label class="case"><input type="checkbox" id="regard" checked> Suit la souris du regard</label>
+    <label class="case"><input type="checkbox" id="ralenti"> Ralenti (x0,3)</label>
+    <p class="aide">Fais-la tourner à la souris, zoome à la molette. Pastilles de couleur sous chaque pièce portée (↺ = couleurs d'origine).</p>
+  </details>
 </aside>
 <div id="etat">Chargement…</div>
 
@@ -377,19 +383,26 @@ for (const [i, tenue] of catalogue.tenues.entries()) {
 // Rangement par sorte de vêtement (garde-robe.json « categories ») ; ce qui
 // n'y figure pas va dans « Autres ».
 const rangees = new Set();
+const rayons = [];
 const categories = Object.entries(catalogue.categories || {});
 categories.push(['Autres', [...toutesPieces.keys()].filter(f => !Object.values(catalogue.categories || {}).flat().includes(f))]);
 for (const [nom, fichiers] of categories) {
   const presents = fichiers.filter(f => toutesPieces.has(f) && !rangees.has(f));
   if (!presents.length) continue;
-  const bloc = document.createElement('div');
-  const titre = document.createElement('h3');
-  titre.textContent = nom;
-  bloc.appendChild(titre);
+  const bloc = document.createElement('details');
+  bloc.className = 'rayon';
+  bloc.innerHTML = '<summary><b></b><span class="porte"></span></summary><div class="contenu"></div>';
+  bloc.querySelector('b').textContent = nom;
+  const contenu = bloc.querySelector('.contenu');
+  // un seul rayon ouvert à la fois : pas besoin de faire défiler
+  bloc.addEventListener('toggle', () => {
+    if (bloc.open) zonePieces.querySelectorAll('details.rayon').forEach(d => { if (d !== bloc) d.open = false; });
+  });
+  rayons.push({ bloc, fichiers: presents });
   for (const f of presents) {
     const { piece } = toutesPieces.get(f);
-    bloc.appendChild(piece.etiquette);
-    bloc.appendChild(piece.nuancier);
+    contenu.appendChild(piece.etiquette);
+    contenu.appendChild(piece.nuancier);
     rangees.add(f);
   }
   zonePieces.appendChild(bloc);
@@ -397,10 +410,18 @@ for (const [nom, fichiers] of categories) {
 // Le menu habille d'un coup avec une tenue complète ; ensuite chaque pièce
 // de n'importe quelle tenue peut être ajoutée ou enlevée (mélange libre).
 function majPoids() {
+  // résumé de chaque rayon : ce qui est porté, lisible sans l'ouvrir
+  for (const { bloc, fichiers } of rayons) {
+    const portes = fichiers.map(f => toutesPieces.get(f)).filter(x => x.c.checked).map(x => x.piece.libelle);
+    const zone = bloc.querySelector('.porte');
+    zone.textContent = portes.length ? portes.join(', ') : 'rien';
+    zone.classList.toggle('oui', portes.length > 0);
+    zone.title = zone.textContent;
+  }
   let ko = 0;
   for (const t of tenues) for (const [c, piece] of t.cases) if (c.checked) ko += piece.ko;
   document.getElementById('poids').textContent =
-    `Le corps (≈ 2,7 Mo) est chargé une seule fois. Vêtements portés : ${ko} Ko.`;
+    `Vêtements portés : ${ko} Ko (corps ≈ 2,7 Mo, chargé une fois).`;
 }
 async function porterTenue(i) {
   for (const t of tenues) {
