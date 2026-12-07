@@ -1,0 +1,13 @@
+{
+  "tenue": "salopette",
+  "talon": 0.0,
+  "pieces": [
+    {
+      "fichier": "salopette-onepiece.vrm",
+      "type": "onepiece",
+      "article": "N00_010_01_Onepiece",
+      "ko": 173,
+      "talon": 0
+    }
+  ]
+}

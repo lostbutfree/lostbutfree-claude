@@ -1,0 +1,20 @@
+{
+  "tenue": "salopette-tshirt",
+  "talon": 0.0,
+  "pieces": [
+    {
+      "fichier": "salopette-tshirt-onepiece.vrm",
+      "type": "onepiece",
+      "article": "N00_010_01_Onepiece",
+      "ko": 285,
+      "talon": 0
+    },
+    {
+      "fichier": "salopette-tshirt-tops.vrm",
+      "type": "tops",
+      "article": "N00_007_03_Tops",
+      "ko": 61,
+      "talon": 0
+    }
+  ]
+}

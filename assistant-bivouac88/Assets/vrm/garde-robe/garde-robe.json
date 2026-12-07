@@ -1,5 +1,5 @@
 {
-  "version": 5,
+  "version": 6,
   "base": "niamh-base.vrm",
   "tenues": [
     {
@@ -46,6 +46,40 @@
         "aventuriere-tops-2.vrm": 2,
         "aventuriere-bottoms.vrm": 1,
         "aventuriere-shoes.vrm": 1
+      }
+    },
+    {
+      "nom": "Salopette",
+      "fichier": "salopette.json",
+      "libelles": {
+        "salopette-onepiece.vrm": "Salopette"
+      },
+      "couches": {
+        "salopette-onepiece.vrm": 1
+      }
+    },
+    {
+      "nom": "Salopette, t-shirt et ceinture",
+      "fichier": "salopette-tshirt.json",
+      "libelles": {
+        "salopette-tshirt-onepiece.vrm": "Salopette et t-shirt",
+        "salopette-tshirt-tops.vrm": "Ceinture à pochettes"
+      },
+      "couches": {
+        "salopette-tshirt-onepiece.vrm": 1,
+        "salopette-tshirt-tops.vrm": 2
+      }
+    },
+    {
+      "nom": "Chemise à feuilles (été)",
+      "fichier": "chemise-feuilles.json",
+      "libelles": {
+        "chemise-feuilles-tops.vrm": "Chemise à feuilles",
+        "chemise-feuilles-bottoms.vrm": "Short à feuilles"
+      },
+      "couches": {
+        "chemise-feuilles-tops.vrm": 2,
+        "chemise-feuilles-bottoms.vrm": 1
       }
     }
   ],
