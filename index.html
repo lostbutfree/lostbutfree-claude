@@ -1064,10 +1064,34 @@
     .hub-visionneuse .v-prec { left: 8px; top: 50%; transform: translateY(-50%); }
     .hub-visionneuse .v-suiv { right: 8px; top: 50%; transform: translateY(-50%); }
   </style>
+  <link rel="stylesheet" href="./ambiance.css">
+  <style>
+    /* ---- Montée en qualité (ambiance.css) : réglages propres au hub ---- */
+    .ambiance .hub-page { position: relative; z-index: 1; }
+    .ambiance .hub-kicker.orne { margin-bottom: clamp(12px, .5vw + 10px, 16px); }
+    .ambiance .hub-card.panneau { display: flex; flex-direction: column; min-height: 250px; transition: transform .35s cubic-bezier(.2,.7,.2,1), box-shadow .35s ease; }
+    .ambiance .hub-card.panneau:hover { transform: translateY(-5px); box-shadow: 0 22px 46px -18px rgba(0,0,0,.75), 0 0 30px -8px var(--or-doux); }
+    .ambiance .hub-card .hub-card-tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: clamp(14px, 1.2vw + 9px, 22px); }
+    .ambiance .hub-card .hub-card-number { margin: 0; color: var(--or); font-family: var(--titre-orne); font-weight: 600; letter-spacing: .18em; }
+    .ambiance .hub-card h3 { font-size: clamp(22px, .4vw + 20px, 25px); }
+    .ambiance .hub-card .hub-card-suite { display: inline-flex; align-self: flex-start; align-items: center; gap: 8px; margin-top: auto; padding-top: 18px; color: var(--or); font-family: var(--titre-orne); font-size: 11px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; opacity: .8; transition: gap .3s ease, opacity .3s ease; }
+    .ambiance .hub-card:hover .hub-card-suite { gap: 13px; opacity: 1; }
+    .ambiance .hub-direct.panneau { border-left: 1px solid var(--or-trait); }
+    .ambiance .hub-compte-titre { font-family: var(--titre-orne); font-weight: 600; letter-spacing: .2em; }
+    .ambiance .hub-compte-titre strong { color: var(--or); }
+    .ambiance .hub-compte-cases .hub-chiffre { position: relative; border-color: var(--or-trait); background: linear-gradient(180deg, color-mix(in srgb, var(--or) 10%, transparent), color-mix(in srgb, #000 18%, transparent)); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--or) 25%, transparent); }
+    [data-theme="light"] .ambiance .hub-compte-cases .hub-chiffre { background: linear-gradient(180deg, color-mix(in srgb, var(--or) 10%, transparent), color-mix(in srgb, #fff 25%, transparent)); }
+    .ambiance .hub-compte-cases .hub-chiffre b { font-size: clamp(26px, 2vw + 18px, 38px); }
+    .ambiance .hub-suite li { position: relative; border-color: var(--or-trait); background: color-mix(in srgb, var(--carte) 55%, transparent); }
+    .ambiance .hub-suivre-duo { border-top-color: var(--or-trait); }
+    .ambiance .hub-suivre-duo .hub-livre { border-left-color: var(--or-trait); }
+    .ambiance .hub-suivre-lien { border-color: var(--or-trait); color: var(--or); font-family: var(--titre-orne); letter-spacing: .14em; background: color-mix(in srgb, var(--or) 6%, transparent); }
+    .ambiance .hub-suivre-lien:hover { background: var(--or); color: #17120d; }
+  </style>
   <script src="./commun.js"></script>
 </head>
 
-<body data-page="hub">
+<body data-page="hub" class="ambiance">
   <div class="hub-page">
     <!-- Navigation du site : les liens pointent vers les pages publiques existantes -->
     <nav class="hub-nav" aria-label="Navigation principale">
@@ -1120,8 +1144,8 @@
     <main class="hub-main">
       <!-- ================= Projet en cours : Bivouac88 ================= -->
       <section class="hub-content" id="projet" data-niamh="projet">
-        <div class="hub-section-heading">
-          <p class="hub-kicker">Premier chapitre</p>
+        <div class="hub-section-heading apparait">
+          <p class="hub-kicker orne">Premier chapitre</p>
           <h2>Bivouac<span class="hub-88">88</span></h2>
           <p>
             Le carnet de route numérique d'un tour d'Europe à vélo.
@@ -1131,7 +1155,7 @@
         </div>
 
         <!-- Chiffres en direct : alimentés par l'API, affichés seulement s'ils arrivent -->
-        <div class="hub-direct" data-niamh="direct" id="hub-direct" hidden>
+        <div class="hub-direct panneau apparait" data-niamh="direct" id="hub-direct" hidden>
           <div class="hub-compte" id="hub-compte" hidden aria-label="Compte à rebours avant le départ">
             <p class="hub-compte-titre"><span>Départ dans</span><strong id="hub-compte-date"></strong></p>
             <div class="hub-compte-cases">
@@ -1164,36 +1188,39 @@
 
 <div class="hub-cards" data-niamh="cartes">
 
-  <a class="hub-card" id="voyage" href="bivouac88/resume.html">
-    <span class="hub-card-number">L'AVENTURE</span>
+  <a class="hub-card panneau apparait" style="--retard:0.00s" id="voyage" href="bivouac88/resume.html">
+    <span class="hub-card-tete"><span class="hub-card-number">L'AVENTURE</span><span class="medaillon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 19.5 9 9l4 6 2.5-3.5 6 8"/><circle cx="16.5" cy="6" r="2.2"/></svg></span></span>
     <h3>Le voyage</h3>
     <p>
       Un itinéraire qui se construit au fil des kilomètres, des découvertes,
       des rencontres et des détours. Pas besoin que tout soit prévu à l'avance
     </p>
+    <span class="hub-card-suite" aria-hidden="true">Ouvrir <span>→</span></span>
   </a>
 
-  <a class="hub-card" id="suivi" href="bivouac88/etapes.html">
-    <span class="hub-card-number">LE PARCOURS</span>
+  <a class="hub-card panneau apparait" style="--retard:0.12s" id="suivi" href="bivouac88/etapes.html">
+    <span class="hub-card-tete"><span class="hub-card-number">LE PARCOURS</span><span class="medaillon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21c0-4 7-3.5 7-8s-6-3.5-6-7"/><path d="M14 3v7"/><path d="M14 3h6l-1.6 2L20 7h-6"/><circle cx="5" cy="21" r=".9" fill="currentColor"/></svg></span></span>
     <h3>Les étapes</h3>
     <p>
       Les journées de route, les distances, le dénivelé et la progression :
       garder une trace concrète du chemin parcouru
     </p>
+    <span class="hub-card-suite" aria-hidden="true">Ouvrir <span>→</span></span>
   </a>
 
-  <a class="hub-card" id="outils" href="bivouac88/journal.html">
-    <span class="hub-card-number">LE JOURNAL</span>
+  <a class="hub-card panneau apparait" style="--retard:0.24s" id="outils" href="bivouac88/journal.html">
+    <span class="hub-card-tete"><span class="hub-card-number">LE JOURNAL</span><span class="medaillon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10 5 7 4.5 3.5 5v13.5c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"/><path d="M12 6.5V20"/></svg></span></span>
     <h3>Le journal de bord</h3>
     <p>
       Le quotidien de la route en photos et en mots : les anecdotes, les rencontres,
       et les bons coins repérés en chemin pour boire, dormir ou réparer
     </p>
+    <span class="hub-card-suite" aria-hidden="true">Ouvrir <span>→</span></span>
   </a>
 </div>
 
         <div class="hub-guided-wrapper">
-      <button class="hub-guided-button" type="button" id="hub-visite">
+      <button class="hub-guided-button reflet" type="button" id="hub-visite">
       <span class="hub-guided-icon" aria-hidden="true">▶</span>
       <span>VISITE GUIDÉE</span>
       <span class="hub-guided-arrow" aria-hidden="true">→</span>
@@ -1203,8 +1230,8 @@
       </section>
 
       <section class="hub-content" id="esprit" data-niamh="esprit">
-        <div class="hub-section-heading">
-          <p class="hub-kicker">Lost but Free</p>
+        <div class="hub-section-heading apparait">
+          <p class="hub-kicker orne">Lost but Free</p>
           <h2>Partir, et voir ce qui vient</h2>
           <p>
             Travailler depuis la route, pêcher, jouer à la pétanque dans un village
@@ -1219,8 +1246,8 @@
            Pour ajouter un projet ou une envie : une ligne dans le tableau
            SUITE du script en bas de page. Rien d'autre à toucher. -->
       <section class="hub-content" id="suite" data-niamh="suite">
-        <div class="hub-section-heading">
-          <p class="hub-kicker">La suite</p>
+        <div class="hub-section-heading apparait">
+          <p class="hub-kicker orne">La suite</p>
           <h2>Ce qui n'est pas encore écrit</h2>
           <p>
             Bivouac88 est le premier projet de Lost but Free, pas le dernier.
@@ -1235,8 +1262,8 @@
            des pages publiées du journal. Une photo retirée là-bas disparaît ici.
            Section cachée tant qu'il n'y a aucune photo. -->
       <section class="hub-content" id="galerie" data-niamh="galerie" hidden>
-        <div class="hub-section-heading">
-          <p class="hub-kicker">Carnet d'images</p>
+        <div class="hub-section-heading apparait">
+          <p class="hub-kicker orne">Carnet d'images</p>
           <h2>La route en images</h2>
           <p>Les photos des étapes et du journal, des plus récentes aux plus anciennes.</p>
         </div>
@@ -1262,6 +1289,17 @@
         <p>De passage par ici ? Laisse ton mot sur la carte.</p>
         <a class="hub-suivre-lien" href="livre-dor/carte-vivante.html" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg><span>Livre d'or</span></a>
       </section>
+      </div>
+
+      <!-- Horizon de fin de page : montagnes en trois plans, soleil bas -->
+      <div class="horizon" aria-hidden="true">
+        <svg viewBox="0 0 1440 170" preserveAspectRatio="none">
+          <defs><radialGradient id="h-halo"><stop offset="0" stop-color="var(--or)" stop-opacity=".55"/><stop offset=".22" stop-color="var(--or)" stop-opacity=".35"/><stop offset=".24" stop-color="var(--or)" stop-opacity=".12"/><stop offset="1" stop-color="var(--or)" stop-opacity="0"/></radialGradient></defs>
+          <ellipse cx="1060" cy="96" rx="120" ry="110" fill="url(#h-halo)"/>
+          <path class="h-loin" d="M0 120 L90 88 L170 104 L260 62 L340 96 L420 78 L520 110 L610 70 L700 98 L790 56 L880 92 L960 80 L1060 108 L1150 66 L1240 96 L1330 76 L1440 100 V170 H0Z"/>
+          <path class="h-milieu" d="M0 140 L70 122 L150 132 L240 104 L320 128 L410 116 L500 138 L590 112 L690 130 L780 100 L870 126 L960 118 L1050 136 L1140 108 L1230 128 L1330 114 L1440 132 V170 H0Z"/>
+          <path class="h-pres" d="M0 170 V150 l18-14 8 6 10-18 10 18 8-5 14 13 L110 156 l14-10 6 4 9-16 9 16 7-4 12 10 L220 160 l20-8 30 6 L320 148 l9-14 9 14 6-3 10 9 L400 158 l40-6 L520 160 l12-12 7 5 10-19 10 19 7-5 12 12 L640 162 l60-8 L780 160 l10-9 6 4 9-17 9 17 6-4 10 9 L900 158 l50-4 L1030 162 l11-11 7 4 10-20 10 20 7-4 11 11 L1150 160 l40-6 L1260 158 l9-12 7 4 9-16 9 16 7-4 9 12 L1440 152 V170Z"/>
+        </svg>
       </div>
     </main>
   </div>
@@ -1502,6 +1540,7 @@
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setMenu(false); });
 
   </script>
+  <script src="./ambiance.js"></script>
   <script type="module" src="./assistant-bivouac88/js/widget.js"></script>
   <!-- Cloudflare Web Analytics -->
 <script type='module' src='https://static.cloudflareinsights.com/beacon.min.js'
