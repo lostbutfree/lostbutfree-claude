@@ -155,6 +155,23 @@ async function initDialogue(character) {
 
       bubbleLeft = Math.max(margin, Math.min(bubbleLeft, window.innerWidth - dialogueWidth - margin));
       formLeft = Math.max(margin, Math.min(formLeft, window.innerWidth - dialogueWidth - margin));
+      // Jamais hors de l'écran en hauteur non plus (bulle et champ de réponse),
+      // quel que soit le côté choisi par la scène.
+      const basMax = window.innerHeight - margin;
+      if (bubbleTop + bubbleHeight > basMax) bubbleTop = basMax - bubbleHeight;
+      bubbleTop = Math.max(margin, bubbleTop);
+      if (formTop + formHeight > basMax) formTop = basMax - formHeight;
+      formTop = Math.max(margin, formTop);
+      // Le champ ne recouvre pas la bulle : il passe juste en dessous.
+      if (formTop < bubbleTop + bubbleHeight + 6 && formTop + formHeight > bubbleTop) {
+        if (bubbleTop + bubbleHeight + 8 + formHeight <= basMax) {
+          formTop = bubbleTop + bubbleHeight + 8;
+        } else {
+          // Plus de place dessous : le champ reste en bas, la bulle remonte.
+          formTop = basMax - formHeight;
+          bubbleTop = Math.max(margin, formTop - bubbleHeight - 8);
+        }
+      }
 
       bubble.style.width = `${dialogueWidth}px`;
       bubble.style.left = `${bubbleLeft}px`;

@@ -161,7 +161,7 @@
     {
       "id": 4,
       "name": "Shy Etape",
-      "enabled": true,
+      "enabled": false,
       "priority": 0,
       "pages": [
         "etapes"
