@@ -378,8 +378,8 @@
       position: relative;
       isolation: isolate;
       display: flex;
-      min-height: min(690px, calc(var(--hauteur-ecran, 100vh) * .76));
-      padding: clamp(58px, 6vw + 36px, 100px) clamp(16px, 2vw + 8px, 24px) clamp(64px, 7vw + 38px, 110px);
+      min-height: min(600px, calc(var(--hauteur-ecran, 100vh) * .66));
+      padding: clamp(58px, 6vw + 36px, 100px) clamp(16px, 2vw + 8px, 24px) clamp(44px, 4vw + 30px, 72px);
       flex-direction: column;
       align-items: center;
       justify-content: center;
@@ -1064,19 +1064,6 @@
         </div>
       </section>
 
-      <section class="hub-content" id="esprit" data-niamh="esprit">
-        <div class="hub-section-heading">
-          <p class="hub-kicker">Lost but Free</p>
-          <h2>Partir, et voir ce qui vient</h2>
-          <p>
-            Travailler depuis la route, pêcher, jouer à la pétanque dans un village
-            dont je n'ai jamais entendu le nom, partager des expériences avec les gens
-            rencontrés en chemin. Lost but Free n'est pas un programme :
-            c'est une façon d'avancer, qui peut s'exprimer de bien des manières.
-          </p>
-        </div>
-      </section>
-
       <!-- ================= Projet en cours : Bivouac88 ================= -->
       <section class="hub-content" id="projet" data-niamh="projet">
         <div class="hub-section-heading">
@@ -1161,43 +1148,6 @@
         </div>
       </section>
 
-      <section class="hub-story" aria-label="L'esprit du voyage">
-        <div class="hub-story-inner">
-          <div class="hub-story-copy">
-            <p class="hub-kicker">Lost but Free</p>
-            <h2>Avancer librement, garder une trace</h2>
-            <p>
-              Bivouac88 n'est pas seulement une carte ou un compteur de kilomètres<br>
-              C'est le point de rencontre entre le voyage vécu sur la route et les traces
-              qu'il laisse : étapes, lieux, images, anecdotes et souvenirs
-            </p>
-            <p>
-              Le site évoluera avec l'aventure et les contenus rapportés du terrain
-            </p>
-          </div>
-          <aside class="hub-story-note">
-            <p>Un voyage à vélo, sans scénario imposé<br>
-              La route décide du lendemain.</p>
-          </aside>
-        </div>
-      </section>
-
-      <!-- ================= Ce qui vient ensuite =================
-           Pour ajouter un projet ou une envie : une ligne dans le tableau
-           SUITE du script en bas de page. Rien d'autre à toucher. -->
-      <section class="hub-content" id="suite" data-niamh="suite">
-        <div class="hub-section-heading">
-          <p class="hub-kicker">La suite</p>
-          <h2>Ce qui n'est pas encore écrit</h2>
-          <p>
-            Bivouac88 est le premier projet de Lost but Free, pas le dernier.
-            La suite s'écrira en chemin : elle apparaîtra ici le jour où elle sera réelle.
-          </p>
-        </div>
-        <ul class="hub-suite" id="hub-suite"></ul>
-      </section>
-
-
       <!-- ================= Galerie : la route en images =================
            Construite en bas de page à partir des photos des étapes faites et
            des pages publiées du journal. Une photo retirée là-bas disparaît ici.
@@ -1227,6 +1177,35 @@
       <section class="hub-suivre hub-livre" aria-label="Livre d'or">
         <p>De passage par ici ? Laisse ton mot sur la carte.</p>
         <a class="hub-suivre-lien" href="livre-dor/carte-vivante.html" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg><span>Livre d'or</span></a>
+      </section>
+
+      <!-- ================= L'esprit Lost but Free, puis la suite ================= -->
+      <section class="hub-content" id="esprit" data-niamh="esprit">
+        <div class="hub-section-heading">
+          <p class="hub-kicker">Lost but Free</p>
+          <h2>Partir, et voir ce qui vient</h2>
+          <p>
+            Travailler depuis la route, pêcher, jouer à la pétanque dans un village
+            dont je n'ai jamais entendu le nom, partager des expériences avec les gens
+            rencontrés en chemin. Lost but Free n'est pas un programme :
+            c'est une façon d'avancer, qui peut s'exprimer de bien des manières.
+          </p>
+        </div>
+      </section>
+
+      <!-- ================= Ce qui vient ensuite =================
+           Pour ajouter un projet ou une envie : une ligne dans le tableau
+           SUITE du script en bas de page. Rien d'autre à toucher. -->
+      <section class="hub-content" id="suite" data-niamh="suite">
+        <div class="hub-section-heading">
+          <p class="hub-kicker">La suite</p>
+          <h2>Ce qui n'est pas encore écrit</h2>
+          <p>
+            Bivouac88 est le premier projet de Lost but Free, pas le dernier.
+            La suite s'écrira en chemin : elle apparaîtra ici le jour où elle sera réelle.
+          </p>
+        </div>
+        <ul class="hub-suite" id="hub-suite"></ul>
       </section>
     </main>
   </div>
