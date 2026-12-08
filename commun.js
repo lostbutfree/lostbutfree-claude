@@ -462,9 +462,6 @@ var marque = el('div', insta ? 'marque marque--insta' : 'marque');
 
   function themeChoisi() {    try { return localStorage.getItem('theme'); } catch (e) { return null; }
   }
-  function themeSysteme() {
-    return (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark';
-  }
   function themeActuel() {
     return document.documentElement.getAttribute('data-theme') || 'dark';
   }
@@ -483,7 +480,9 @@ var marque = el('div', insta ? 'marque marque--insta' : 'marque');
   }
 
   // Appliqué tout de suite, avant l'affichage
-document.documentElement.setAttribute('data-theme', themeChoisi() || themeSysteme());
+// Sombre par défaut pour tout le monde (choix de Tito, 08/12/2026 : c'est l'univers du
+// site). Le mode jour reste disponible avec le bouton, et ce choix est retenu.
+document.documentElement.setAttribute('data-theme', themeChoisi() || 'dark');
 if (/Instagram/.test(navigator.userAgent)) document.documentElement.classList.add('insta');
   document.addEventListener('DOMContentLoaded', function () {
     var b = document.getElementById('btn-theme');
@@ -682,12 +681,6 @@ f.appendChild(version);
     var zone = document.querySelector('main') || document.body;
     new MutationObserver(preparer).observe(zone, { childList: true, subtree: true });
   });
-  // Suit le thème du système tant que la personne n'a rien choisi
-  if (window.matchMedia) {
-    window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', function (e) {
-      if (!themeChoisi()) appliquer(e.matches ? 'light' : 'dark', false);
-    });
-  }
 })();
 
 // ---- Hors ligne ----
