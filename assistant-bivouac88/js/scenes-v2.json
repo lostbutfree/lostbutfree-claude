@@ -274,7 +274,7 @@
       },
       "steps": [
         {
-          "animation": "Male Laying Pose",
+          "animation": "Pose couche vers gauche",
           "at": "A",
           "duration": null,
           "pause": 0,
@@ -771,7 +771,7 @@
       },
       "steps": [
         {
-          "animation": "Sitting_Pose",
+          "animation": "Assi jambes croise",
           "at": "A",
           "duration": null,
           "pause": 0,
@@ -933,7 +933,7 @@
       },
       "steps": [
         {
-          "animation": "Sitting move legth",
+          "animation": "Assi jambes croise gauche",
           "at": "A",
           "duration": null,
           "pause": 0,

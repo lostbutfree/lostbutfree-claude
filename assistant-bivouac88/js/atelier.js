@@ -23,7 +23,6 @@ import { OBJETS, GROUPES_OBJETS, svgObjet } from './objets.js';
 // Constantes
 // ---------------------------------------------------------------
 const PAGES = [
-  { id: 'hub', nom: 'Accueil', url: '../index.html' },
   { id: 'resume', nom: 'Résumé', url: '../bivouac88/resume.html' },
   { id: 'etapes', nom: 'Étapes', url: '../bivouac88/etapes.html' },
   { id: 'etape', nom: "Fiche d'une étape", url: '../bivouac88/etape.html' },
@@ -150,7 +149,7 @@ const prefs = lire(CLE_PREFS, {});
 const params = new URLSearchParams(location.search);
 const etat = {
   vue: 'scenes',
-  page: PAGES.some((p) => p.id === params.get('page')) ? params.get('page') : (prefs.page || 'hub'),
+  page: PAGES.some((p) => p.id === params.get('page')) ? params.get('page') : (PAGES.some((p) => p.id === prefs.page) ? prefs.page : 'resume'),
   appareil: prefs.appareil === 'mobile' ? 'mobile' : 'pc',
   tenue: prefs.tenue || '',
   filtre: prefs.filtre || 'page',

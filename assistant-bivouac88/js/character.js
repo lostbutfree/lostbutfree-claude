@@ -187,7 +187,7 @@ const VITESSE = {
 // fichier d'origine, dans l'historique git, commit d84a090) par
 // outils/decouper-glb.mjs ; les animations Mixamo ajoutées ensuite, par
 // outils/cuire-mixamo.cjs.
-const PRECHARGER = ['Angry', 'Standing', 'Running'];
+const PRECHARGER = ['Standing', 'Angry', 'Running'];
 
 // Pour essayer un FBX Mixamo brut sans le cuire : le déposer dans
 // Assets/animations/ et ajouter une ligne ici.
@@ -295,7 +295,27 @@ const catalogueGardeRobe = MODE_VRM
 // --- Gestion des animations ---
 let currentName = null;
 
+// Poses refusées par Tito (08/12) : jambes écartées ou genoux levés face
+// au visiteur, en jupe on verrait sa culotte. Sur les pages du site (et
+// dans l'aperçu de l'Atelier), elles sont remplacées par une pose sage.
+// Le studio photo (sans data-page) les garde.
+const POSES_REFUSEES = {
+  'Male Laying Pose': 'Pose couche vers gauche',
+  'Laying_Position': 'Pose couche vers gauche',
+  'Sitting_Pose': 'Assi jambes croise',
+  'Sitting move legth': 'Assi jambes croise gauche',
+  'Flying Bicycle Kick': 'Jump',
+  'Situps': 'Standing',
+  'Cycle_Crunch': 'Standing',
+  'Kip Up': 'Standing',
+  'Breakdance Freeze Var 3': 'Standing',
+  'Breakdance Ending 1': 'Standing',
+};
+const PUDEUR = !!document.body.dataset.page;
+window.characterPosesRefusees = PUDEUR ? Object.keys(POSES_REFUSEES) : [];
+
 function playAnimation(name) {
+  if (PUDEUR && POSES_REFUSEES[name]) name = POSES_REFUSEES[name];
   if (!actions[name]) {
     if (!catalogue.has(name)) {
       console.warn('[character] animation introuvable :', name);
@@ -971,13 +991,23 @@ window.characterParler = (texte) => {
   const duree = Math.min(4, 0.6 + String(texte || '').length * 0.035);
   visage.parleJusqua = visage.temps + duree;
 };
+// Bouche pilotée par le texte qui s'écrit (parole.js) : 'aa', 'ih', 'ou',
+// 'ee', 'oh', null (fermée) ou 'garde' (la forme reste, consonne).
+window.characterBouche = (forme) => {
+  const v = visage;
+  v.pilotee = v.temps + 0.35;
+  v.parleJusqua = v.temps + 0.35;
+  if (forme === 'garde') return;
+  v.voyelle = VOYELLES.includes(forme) ? forme : null;
+  v.ouverture = 0.55 + Math.random() * 0.3;
+};
 
 function animerVisage(dt, fige = false) {
   const v = visage;
   v.temps += dt;
   // image figée (studio photo) : le visage change encore d'expression,
   // mais ne cligne plus des yeux et ne parle plus
-  if (fige) { v.clin = -1; v.prochainClin = v.temps + 1; v.parleJusqua = 0; }
+  if (fige) { v.clin = -1; v.prochainClin = v.temps + 1; v.parleJusqua = 0; v.pilotee = 0; }
   const gestion = vrm.expressionManager;
   for (const nom of EXPRESSIONS) {
     v.poids[nom] += ((nom === v.expression ? 1 : 0) - v.poids[nom]) * Math.min(1, dt * 8);
@@ -994,25 +1024,35 @@ function animerVisage(dt, fige = false) {
   if (currentName === 'Sleeping') fermeture = 1;
   gestion.setValue('blink', Math.max(fermeture * (1 - v.poids.happy * 0.7), currentName === 'Sleeping' ? 1 : 0));
   // Bouche qui parle
-  if (v.temps < v.parleJusqua && v.temps > v.prochaineVoyelle) {
+  const pilotee = v.temps < (v.pilotee || 0);
+  if (!pilotee && v.temps < v.parleJusqua && v.temps > v.prochaineVoyelle) {
     v.voyelle = Math.random() < 0.15 ? null : VOYELLES[Math.floor(Math.random() * VOYELLES.length)];
     v.prochaineVoyelle = v.temps + 0.08 + Math.random() * 0.1;
   }
   if (v.temps >= v.parleJusqua) v.voyelle = null;
   for (const voy of VOYELLES) {
-    v.bouche[voy] += ((voy === v.voyelle ? 0.7 : 0) - v.bouche[voy]) * Math.min(1, dt * 18);
+    v.bouche[voy] += ((voy === v.voyelle ? (pilotee ? v.ouverture : 0.7) : 0) - v.bouche[voy]) * Math.min(1, dt * 22);
     gestion.setValue(voy, v.bouche[voy]);
   }
-  // Regard : la souris si elle est sur la page, sinon droit devant
-  // (le studio photo peut le fixer : objectif, gauche, droite, ciel, sol)
-  const decalage = REGARDS[regardFixe];
+  // Regard : quand elle parle, elle regarde le visiteur dans les yeux
+  // (jusqu'à un instant après la fin de sa phrase) ; sinon elle suit la
+  // souris si elle est sur la page, sinon droit devant. Le studio photo
+  // peut le fixer : objectif, gauche, droite, ciel, sol.
+  const decalage = REGARDS[regardFixe] || (v.temps < v.parleJusqua + 0.8 ? REGARDS.objectif : null);
+  const voulu = v.regardVoulu || (v.regardVoulu = new THREE.Vector3());
+  let viser = true;
   if (decalage && runner) {
     const t = (window.__charHeight || 45) * 4;
-    cibleRegard.position.set(posX + decalage[0] * t, posY + (window.__charHeight || 45) * 0.9 + decalage[1] * t, 600);
+    voulu.set(posX + decalage[0] * t, posY + (window.__charHeight || 45) * 0.9 + decalage[1] * t, 600);
   } else if (Number.isFinite(lastMouseX) && lastMouseX >= 0) {
-    cibleRegard.position.set(lastMouseX, height - lastMouseY, 600);
+    voulu.set(lastMouseX, height - lastMouseY, 600);
   } else if (runner) {
-    cibleRegard.position.set(posX, posY + (window.__charHeight || 45) * 0.9, 600);
+    voulu.set(posX, posY + (window.__charHeight || 45) * 0.9, 600);
+  } else viser = false;
+  // Les yeux glissent vers leur cible au lieu de sauter (sauf image figée)
+  if (viser) {
+    if (fige || !v.regardPret) { cibleRegard.position.copy(voulu); v.regardPret = true; }
+    else cibleRegard.position.lerp(voulu, Math.min(1, dt * 9));
   }
   vrm.update(dt);
   // Expressions en plus : posées après celles de VRM (qui réécrivent les formes)
@@ -1140,16 +1180,18 @@ chargeurPret.then(() => loader.load(
     for (const nom of PRECHARGER) {
       if (catalogue.has(nom)) chargerClip(nom);
     }
-    playAnimation('Angry');
+    // Elle apparaît au repos, souriante (plus « en colère » comme l'ancienne)
+    const ANIM_ARRIVEE = catalogue.has('Standing') ? 'Standing' : 'Angry';
+    playAnimation(ANIM_ARRIVEE);
     if (MODE_VRM) {
       await habillerPour(saisonActuelle, premiereTenue).catch(e => console.error('[character] tenue impossible :', e));
-      await chargerClip('Angry');
+      await chargerClip(ANIM_ARRIVEE);
       // l'animation démarre en fondu depuis la pose T : on laisse passer ce fondu
       await new Promise(r => setTimeout(r, 400));
       apparaitre();
     }
 
-    window.characterAnimations = [...catalogue.keys()];
+    window.characterAnimations = [...catalogue.keys()].filter(n => !(PUDEUR && POSES_REFUSEES[n]));
     console.info('[character] animations disponibles :', window.characterAnimations);
     document.dispatchEvent(new CustomEvent('b88:animations-ready', {
       detail: { animations: window.characterAnimations }
@@ -1162,6 +1204,49 @@ chargeurPret.then(() => loader.load(
   }
 ));
 
+// --- Jamais coupée par l'écran (décision de Tito, 08/12) ---
+// Sur les pages du site, on mesure à chaque image où sont sa tête, ses
+// mains et ses pieds ; si un bout sort de la fenêtre, elle glisse
+// doucement vers l'intérieur (et revient à sa place quand ce n'est plus
+// nécessaire). Pas dans le studio photo, qui cadre comme il veut.
+const garde = { x: 0, y: 0 };
+const GARDE_ACTIVE = !!document.body.dataset.page && new URLSearchParams(location.search).get('edit') !== 'bivouac88admin';
+const GARDE_MARGE = 8;
+const OS_GARDE = ['head', 'leftHand', 'rightHand', 'leftFoot', 'rightFoot', 'leftToes', 'rightToes',
+  'leftLowerArm', 'rightLowerArm', 'leftLowerLeg', 'rightLowerLeg', 'hips'];
+const pointGarde = new THREE.Vector3();
+function gardeEcran(dt) {
+  if (!GARDE_ACTIVE || !runner) return;
+  runner.updateWorldMatrix(true, true);
+  const echelle = personnage.scale.x * runner.scale.x;
+  let gauche = Infinity, droite = -Infinity, bas = Infinity, haut = -Infinity;
+  for (const nom of OS_GARDE) {
+    const os = vrm.humanoid.getRawBoneNode(nom);
+    if (!os) continue;
+    os.getWorldPosition(pointGarde);
+    // marge autour de chaque os : cheveux, mains, semelles
+    const r = (nom === 'head' ? 0.2 : nom.endsWith('Toes') || nom.endsWith('Foot') ? 0.1 : 0.07) * echelle;
+    gauche = Math.min(gauche, pointGarde.x - r);
+    droite = Math.max(droite, pointGarde.x + r);
+    bas = Math.min(bas, pointGarde.y - r);
+    haut = Math.max(haut, pointGarde.y + r);
+  }
+  if (!Number.isFinite(gauche)) return;
+  // la mesure inclut le décalage actuel : on raisonne sans lui
+  gauche -= garde.x; droite -= garde.x; bas -= garde.y; haut -= garde.y;
+  let cx = 0, cy = 0;
+  if (droite - gauche > width - 2 * GARDE_MARGE) cx = width / 2 - (gauche + droite) / 2;
+  else if (gauche < GARDE_MARGE) cx = GARDE_MARGE - gauche;
+  else if (droite > width - GARDE_MARGE) cx = width - GARDE_MARGE - droite;
+  if (bas < GARDE_MARGE) cy = GARDE_MARGE - bas;
+  else if (haut > height - GARDE_MARGE) cy = height - GARDE_MARGE - haut;
+  const k = garde.pret ? Math.min(1, dt * 6) : 1;
+  garde.pret = true;
+  garde.x += (cx - garde.x) * k;
+  garde.y += (cy - garde.y) * k;
+  runner.position.set(posX + garde.x, posY + garde.y, 0);
+}
+
 // --- Boucle d'animation ---
 const clock = new THREE.Clock();
 let enPause = false; // studio photo : figer Niamh sur une image
@@ -1169,7 +1254,8 @@ function tick() {
   requestAnimationFrame(tick);
   const dt = Math.min(clock.getDelta(), 0.1);
   if (mixer && !enPause) mixer.update(dt);
-  if (runner) runner.position.set(posX, posY, 0);
+  if (runner) runner.position.set(posX + garde.x, posY + garde.y, 0);
+  if (vrm) gardeEcran(dt);
   if (vrm) animerVisage(dt, enPause);
   updatePointerEvents();
   renderer.render(scene, camera);
@@ -1185,6 +1271,7 @@ window.characterPlay = (name) => {
 // Pose figée : l'animation est chargée, lancée puis arrêtée sur l'image
 // demandée (en secondes). Sert aux poses de l'Atelier de Niamh.
 window.characterPlayAt = async (name, secondes = 0) => {
+  if (PUDEUR && POSES_REFUSEES[name]) name = POSES_REFUSEES[name];
   if (!catalogue.has(name) && !actions[name]) {
     console.warn('[character] animation introuvable :', name);
     return;
@@ -1391,7 +1478,7 @@ const rect = renderer.domElement.getBoundingClientRect();
 const mx = event.clientX;
 const my = event.clientY;
 
-  if (!isOverCharacter(mx, my)) return;
+  if (window.B88_NIAMH_CACHEE || !isOverCharacter(mx, my)) return;
 
   // Le clic concerne le personnage : on évite
   // qu'il soit transmis à l'élément situé dessous.

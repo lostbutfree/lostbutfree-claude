@@ -314,6 +314,7 @@ const triggerCleanups = [];
   const COTE_QUEUE = { haut: 'bas', bas: 'haut', gauche: 'droite', droite: 'gauche' };
 
   function direBulle(texte, secondes, style) {
+    if (window.B88_NIAMH_CACHEE) return; // le visiteur l'a cachée
     const st = style && typeof style === 'object' ? style : {};
     const forme = st.forme || 'classique';
     const cote = COTE_QUEUE[st.cote] ? st.cote : 'haut';
@@ -332,8 +333,13 @@ const triggerCleanups = [];
 
     bulle.className = `b88-bulle b88-scene-bulle forme-${forme} queue-${queue} queue-${COTE_QUEUE[cote]}`;
     bulle.style.setProperty('--queue-pos', queuePos * 100 + '%');
-    bulle.textContent = texte;
     bulle.hidden = false;
+    // Le texte s'écrit au rythme de sa bouche (parole.js)
+    bulle.textContent = texte;
+    const cetteBulle = bulle;
+    import('./parole.js').then(({ ecrire }) => {
+      if (bulle === cetteBulle && !cetteBulle.hidden) ecrire(cetteBulle, texte);
+    }).catch(() => {});
 
     const suivre = () => {
       if (!bulle || bulle.hidden) return;
@@ -466,7 +472,7 @@ const triggerCleanups = [];
   function cacherBulle() {
     clearTimeout(bulleMinuteur);
     cancelAnimationFrame(bulleSuivi);
-    if (bulle) bulle.hidden = true;
+    if (bulle) { bulle.hidden = true; import('./parole.js').then(({ arreter }) => arreter(bulle)).catch(() => {}); }
   }
 
   // Poses enregistrées dans l'Atelier (scenes-v2.json, « poses ») :

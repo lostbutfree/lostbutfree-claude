@@ -1,5 +1,7 @@
 import { loadKnowledge } from "./knowledge.js";
 import { createEngine } from "./engine.js";
+import { ecrire, arreter } from "./parole.js";
+import { cacherNiamh } from "./discretion.js";
 
 function loadCompromise() {
   if (typeof window.frCompromise === "function") return;
@@ -54,6 +56,7 @@ async function initDialogue(character) {
       <button class="b88-dialogue-close" type="button" aria-label="Fermer">×</button>
       <div class="b88-dialogue-text"></div>
       <div class="b88-dialogue-choices"></div>
+      <button class="b88-dialogue-cacher" type="button">Cacher Niamh</button>
     </div>
     <form class="b88-dialogue-form">
       <input type="text" placeholder="Écris-moi quelque chose..." maxlength="300" aria-label="Ton message">
@@ -70,6 +73,8 @@ async function initDialogue(character) {
   const form = dialogue.querySelector(".b88-dialogue-form");
   const input = form.querySelector("input");
   const closeButton = dialogue.querySelector(".b88-dialogue-close");
+
+  const cacherBouton = dialogue.querySelector(".b88-dialogue-cacher");
 
   let opened = false;
 
@@ -120,9 +125,16 @@ async function initDialogue(character) {
         // Nouvelle Niamh : au-dessus de sa tête, plus sur son corps.
         const hautTete = window.characterGetHeadTop?.();
         bubbleTop = (Number.isFinite(hautTete) ? Math.max(margin, Math.min(bounds.top, hautTete)) : bounds.top) - bubbleHeight - gap;
-        bubbleTop = Math.max(margin, bubbleTop);
         formLeft = bubbleLeft;
         formTop = bounds.bottom + gap;
+        // Ses pieds touchent le bas de l'écran : le champ de réponse passerait
+        // dessous, hors de vue. On le glisse sous la bulle, qui remonte d'autant.
+        if (formTop + formHeight > window.innerHeight - margin) {
+          bubbleTop -= formHeight + 8;
+          bubbleTop = Math.max(margin, bubbleTop);
+          formTop = bubbleTop + bubbleHeight + 8;
+        }
+        bubbleTop = Math.max(margin, bubbleTop);
       } else if (dialogueSide === "bottom") {
         bubbleLeft = (bounds.left + bounds.right) / 2 - dialogueWidth / 2;
         bubbleTop = bounds.bottom + gap;
@@ -161,14 +173,16 @@ async function initDialogue(character) {
   // --- Affichage des messages ---
 
   function showBubble(message) {
-    text.textContent = message;
-    if (typeof window.characterParler === "function") window.characterParler(message);
+    // Le texte s'écrit au rythme de sa bouche ; elle regarde le visiteur
+    // pendant qu'elle parle (parole.js + character.js).
+    ecrire(text, message);
     dialogue.classList.add("active");
     bubble.classList.add("visible");
   }
 
   function hideDialogue() {
     opened = false;
+    arreter(text);
     dialogue.classList.remove("active");
     bubble.classList.remove("visible");
     choices.replaceChildren();
@@ -457,6 +471,7 @@ async function initDialogue(character) {
   function remarqueAttente() {
     const visiteEnCours = window.B88TourState && window.B88TourState.active;
     if (window.B88_ATELIER) return; // aperçu de l'Atelier : pas de remarque
+    if (window.B88_NIAMH_CACHEE) return;
     if (opened || !engine || visiteEnCours || document.hidden || attenteDejaFaite()) {
       relancerAttente();
       return;
@@ -481,7 +496,20 @@ async function initDialogue(character) {
 
   closeButton.addEventListener("click", hideDialogue);
 
+  // « Cacher Niamh » : elle le dit avec le sourire, puis s'efface. Une
+  // petite pastille en bas à droite la fait revenir (discretion.js).
+  cacherBouton.addEventListener("click", () => {
+    choices.replaceChildren();
+    showBubble("D'accord, je me fais discrète. La petite feuille en bas à droite me fera revenir.");
+    jouerHumeur("Blow_a_Kiss");
+    setTimeout(() => {
+      hideDialogue();
+      cacherNiamh();
+    }, 3800);
+  });
+
   document.addEventListener("b88:character-click", () => {
+    if (window.B88_NIAMH_CACHEE) return;
     if (opened) {
       hideDialogue();
     } else {
