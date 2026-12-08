@@ -124,3 +124,20 @@ if (!response.ok) {
   console.info('[Bivouaciste] Administrateur authentifié.');
   return true;
 }
+
+// Outils réservés à Tito (studio photo, garde-robe) : le Worker n'accepte de
+// revenir que sur les pages du site. Sans session, on passe donc par le
+// résumé avec ?edit=bivouac88admin&outil=… ; admin-loader.js renvoie ensuite
+// ici, dans le même onglet, avec la session.
+export async function authenticateTool() {
+  const recu = new URLSearchParams(window.location.hash.slice(1)).get('b88_admin_token');
+  if (!recu && !sessionStorage.getItem(B88_TOKEN_KEY)) {
+    sessionStorage.removeItem(B88_LOGIN_KEY);
+    const cible = new URL('../bivouac88/resume.html', window.location.href);
+    cible.searchParams.set('edit', 'bivouac88admin');
+    cible.searchParams.set('outil', window.location.pathname.split('/').pop());
+    window.location.replace(cible.href);
+    return false;
+  }
+  return authenticateAdmin();
+}
