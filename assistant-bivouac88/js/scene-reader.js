@@ -1381,11 +1381,12 @@ const attachAll = () => {
   // - le soir (21 h - 6 h chez le visiteur) : assise sur une souche, au
   //   coin du feu. Testable avec ?repos=peche ou ?repos=soir.
   function decorDuRepos() {
+    // EN PAUSE (Tito, 08/12) : la souche, le feu et la mare dessinés en 2D
+    // faisaient « dessin d'enfant » à côté d'elle. Ils reviendront avec de
+    // vrais accessoires 3D. D'ici là, seulement en test avec ?repos=.
     const force = new URLSearchParams(location.search).get('repos');
-    if (force === 'aucun') return null;
-    if (force === 'peche' || (!force && currentPage() === 'meteo')) return 'peche';
-    const h = new Date().getHours();
-    if (force === 'soir' || (!force && (h >= 21 || h < 6))) return 'soir';
+    if (force === 'peche') return 'peche';
+    if (force === 'soir') return 'soir';
     return null;
   }
   let decorRepos = null;

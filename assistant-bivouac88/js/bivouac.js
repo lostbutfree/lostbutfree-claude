@@ -286,6 +286,5 @@ function campTente(dxPorte, ancre = 'fixe') {
     { type: 'sapin', dx: dxPorte - 0.42, taille: 1.25, ancre },
     { type: 'sapin', dx: dxPorte + 0.42, taille: 0.85, ancre },
     { type: 'tente', dx: dxPorte, ancre },
-    { type: 'feu', dx: dxPorte - 0.78, taille: 0.9, ancre, devant: false },
   ];
 }

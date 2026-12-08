@@ -1347,10 +1347,19 @@ window.characterOpacite = (valeur, duree = 0.5) => {
 // --- Boucle d'animation ---
 const clock = new THREE.Clock();
 let enPause = false; // studio photo : figer Niamh sur une image
+const SUR_PLACE = new Set(['Running', 'Fast_Run']);
 function tick() {
   requestAnimationFrame(tick);
   const dt = Math.min(clock.getDelta(), 0.1);
   if (mixer && !enPause) mixer.update(dt);
+  // Courses jouées sur place : l'animation Mixamo avance d'elle-même puis
+  // revient en arrière à chaque boucle (Niamh « sautait »). Le bassin
+  // reste au-dessus de ses pieds ; c'est le code qui la déplace.
+  if (vrm && SUR_PLACE.has(currentName)) {
+    const bassin = vrm.humanoid.getNormalizedBoneNode('hips');
+    bassin.position.x = reposBassinCorps.x;
+    bassin.position.z = reposBassinCorps.z;
+  }
   if (runner) runner.position.set(posX + garde.x, posY + garde.y, 0);
   if (vrm) gardeEcran(dt);
   if (vrm) animerVisage(dt, enPause);
