@@ -360,6 +360,7 @@
         transform: translateX(-50%);
         width: min(520px, calc(100vw - 30px));
         max-height: calc(100vh - 50px);
+        max-height: calc(100svh - 50px);
         overflow-y: auto;
         padding: 22px;
         border-radius: 13px;

@@ -44,6 +44,7 @@
   max-width: calc(100vw - 32px);
   height: 510px;
   max-height: calc(100vh - 130px);
+  max-height: calc(100svh - 130px);
   display: flex;
   flex-direction: column;
   background: #fff;
@@ -220,7 +221,9 @@
     bottom: 82px;
     width: calc(100vw - 16px);
     height: min(520px, calc(100vh - 105px));
+    height: min(520px, calc(100svh - 105px));
     max-height: calc(100vh - 105px);
+    max-height: calc(100svh - 105px);
   }
 }
 
