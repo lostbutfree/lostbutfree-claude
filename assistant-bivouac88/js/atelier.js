@@ -280,7 +280,9 @@ function urlApercu() {
   const page = PAGES.find((p) => p.id === etat.page) || PAGES[0];
   const u = new URL(page.url, location.href);
   u.searchParams.set('atelier', '1');
-  if (etat.tenue) u.searchParams.set('saison', etat.tenue);
+  // ancienne préférence (une saison) : gardée ; une tenue de la garde-robe
+  // (« g:… ») est enfilée sans recharger, voir porterTenueAtelier
+  if (etat.tenue && !etat.tenue.startsWith('g:')) u.searchParams.set('saison', etat.tenue);
   return u.href;
 }
 function chargerApercu() {
@@ -324,6 +326,8 @@ function attendreNiamh(essais = 150) {
     d.addEventListener('b88:scene-etape', (ev) => surEtapeJouee(ev.detail));
     d.addEventListener('b88:scene-ended', () => finLecture());
     w.b88SetPoses?.(clone(data.poses));
+    remplirTenues(w);
+    porterTenueAtelier();
     rendreInspecteur();
     appliquerSelection();
     return;
@@ -1346,8 +1350,38 @@ $('btn-copier').onclick = async () => {
 // ---------------------------------------------------------------
 $('choix-page').append(...PAGES.map((p) => h('option', { value: p.id, selected: p.id === etat.page }, p.nom)));
 $('choix-page').onchange = (e) => { etat.page = e.target.value; garderPrefs(); arreter(false); rendreListe(); chargerApercu(); };
+// Tenues : les mêmes que la garde-robe et le studio photo (tenues de Niamh,
+// d'origine, « Mes tenues »), enfilées dans l'aperçu sans le recharger.
+let choixGardeRobe = new Map(); // 'g:…' -> { nom, pieces, couleurs }
+async function remplirTenues(w) {
+  const gr = await w.characterGardeRobe?.();
+  if (!gr) return;
+  choixGardeRobe = new Map();
+  const groupe = (titre, liste, prefixe) => h('optgroup', { label: titre }, ...liste.map((t) => {
+    const id = `g:${prefixe}:${t.nom}`;
+    choixGardeRobe.set(id, t);
+    return h('option', { value: id, selected: id === etat.tenue }, t.nom);
+  }));
+  $('choix-tenue').replaceChildren(
+    h('option', { value: '', selected: !etat.tenue }, 'Selon la date'),
+    groupe('Tenues de Niamh', gr.composees || [], 'c'),
+    groupe("Tenues d'origine", gr.tenues, 'o'),
+    ...(gr.mesTenues.length ? [groupe('Mes tenues', gr.mesTenues, 'm')] : []),
+    h('optgroup', { label: 'Saisons (recharge)' }, ...TENUES.slice(1).map(([v, t]) => h('option', { value: v, selected: v === etat.tenue }, t))));
+}
+function porterTenueAtelier() {
+  const t = choixGardeRobe.get(etat.tenue);
+  if (t) win()?.characterHabiller?.(t.pieces, t.couleurs || {}, t.nom);
+}
 $('choix-tenue').append(...TENUES.map(([v, t]) => h('option', { value: v, selected: v === etat.tenue }, t)));
-$('choix-tenue').onchange = (e) => { etat.tenue = e.target.value; garderPrefs(); chargerApercu(); };
+$('choix-tenue').onchange = (e) => {
+  const avant = etat.tenue;
+  etat.tenue = e.target.value; garderPrefs();
+  if (etat.tenue.startsWith('g:')) {
+    if (avant && !avant.startsWith('g:')) chargerApercu(); // quitter une saison forcée
+    else porterTenueAtelier();
+  } else chargerApercu();
+};
 document.querySelectorAll('#choix-appareil button').forEach((b) => {
   b.classList.toggle('actif', b.dataset.appareil === etat.appareil);
   b.onclick = () => {

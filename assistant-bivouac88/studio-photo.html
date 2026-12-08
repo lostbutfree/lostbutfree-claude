@@ -14,13 +14,15 @@
   html, body { margin: 0; height: 100%; overflow: hidden; background: var(--fond); color: var(--papier);
     font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
 
-  /* Le cadre Instagram (4:5) : c'est la zone à capturer. */
+  /* Le cadre (4:5 par défaut, voir « Format ») : c'est la zone à capturer. */
+  :root { --rw: 4; --rh: 5; }
   #scene { position: fixed; top: 50%; transform: translateY(-50%); left: 24px;
-    height: min(94vh, calc((100vw - 380px) * 1.25)); aspect-ratio: 4 / 5;
+    height: min(94vh, calc((100vw - 380px) * var(--rh) / var(--rw))); aspect-ratio: var(--rw) / var(--rh);
     overflow: hidden; border-radius: 4px; background: #222; cursor: grab; touch-action: none; }
   #scene.glisse { cursor: grabbing; }
   #fond { position: absolute; inset: 0; }
   #fond svg, #fond img { width: 100%; height: 100%; display: block; object-fit: cover; }
+  #scene.damier, .fonds button.damier { background: repeating-conic-gradient(#3a332d 0 25%, #2a2420 0 50%) 0 0 / 24px 24px; }
   #ombre { position: absolute; width: 30%; height: 3.5%; border-radius: 50%;
     background: radial-gradient(closest-side, rgba(0,0,0,.45), transparent); pointer-events: none; transform: translate(-50%, -50%); }
   #grille { position: absolute; inset: 0; pointer-events: none;
@@ -31,7 +33,32 @@
 
   /* Panneau de réglages, au-dessus de Niamh. */
   #panneau { position: fixed; top: 0; right: 0; bottom: 0; width: 340px; z-index: 10001;
-    background: var(--carte); border-left: 1px solid var(--trait); overflow-y: auto; padding: 16px 16px 40px; }
+    background: var(--carte); border-left: 1px solid var(--trait); overflow-y: auto; padding: 16px 16px 0;
+    display: flex; flex-direction: column; }
+  #reglages { flex: 1; }
+  /* Mêmes menus repliables que la garde-robe : un seul ouvert à la fois */
+  details.rayon { border: 1px solid var(--trait); border-radius: 8px; margin: 0 0 6px; background: #211b16; }
+  details.rayon > summary { list-style: none; cursor: pointer; padding: 8px 10px; display: flex; gap: 8px; align-items: baseline; }
+  details.rayon > summary::-webkit-details-marker { display: none; }
+  details.rayon > summary::before { content: '▸'; color: var(--accent); }
+  details.rayon[open] > summary::before { content: '▾'; }
+  details.rayon > summary b { font-weight: 600; white-space: nowrap; }
+  details.rayon > summary .porte { color: var(--accent); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; text-align: right; }
+  details.rayon > .contenu { padding: 0 10px 10px; }
+  .grille { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .grille.trois { grid-template-columns: 1fr 1fr 1fr; }
+  .grille button { text-align: left; padding: 6px 8px; font-size: 13px; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .grille.trois button { text-align: center; font-size: 12px; padding: 6px 4px; }
+  .grille button.actif, .formats button.actif { border-color: var(--accent); color: var(--accent); }
+  .grille:empty::before { content: attr(data-vide); color: var(--discret); font-size: 12px; grid-column: 1 / -1; }
+  .formats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .formats button { padding: 6px 2px; font-size: 12px; line-height: 1.2; }
+  .formats small { display: block; color: var(--discret); font-size: 10px; }
+  /* Toujours visibles en bas du panneau */
+  #actions { position: sticky; bottom: 0; background: var(--carte); border-top: 1px solid var(--trait);
+    margin: 10px -16px 0; padding: 10px 16px 12px; }
+  #actions .ligne { margin-top: 6px; }
+  a.lien { color: var(--accent); font-size: 12px; }
   h1 { font-size: 18px; margin: 0 0 4px; }
   h2 { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); margin: 20px 0 8px; }
   p.aide { color: var(--discret); font-size: 12px; margin: 0 0 8px; }
@@ -66,54 +93,95 @@
   <div id="ombre"></div>
   <div id="grille"></div>
 </div>
-<div id="legende-cadre">Cadre Instagram 4:5 : capture uniquement ce rectangle.</div>
+<div id="legende-cadre"></div>
 <div id="chargement">Niamh arrive…</div>
 <div id="sortie">Échap pour revenir aux réglages</div>
 
 <aside id="panneau">
   <h1>Studio photo de Niamh</h1>
-  <p class="aide">Glisse Niamh avec la souris, molette pour la taille. Choisis un fond, une pose, fige l'image, puis passe en mode capture.</p>
+  <p class="aide">Glisse Niamh avec la souris, molette pour la taille. Habille-la, choisis son visage, une pose et un fond, puis télécharge.</p>
 
-  <h2>Fond</h2>
-  <div class="fonds" id="liste-fonds"></div>
-  <div class="ligne" style="margin-top:8px">
-    <button id="btn-photo">Ma photo…</button>
-    <input type="color" id="couleur" value="#e6dccb" title="Fond uni" style="height:34px;padding:2px">
+  <div id="reglages">
+  <details class="rayon" open data-rayon="tenue">
+    <summary><b>Tenue</b><span class="porte" id="r-tenue"></span></summary>
+    <div class="contenu">
+      <label>Du jour</label>
+      <div class="grille"><button id="tenue-saison" title="La tenue que le site lui met aujourd'hui">Selon la date</button></div>
+      <label>Tenues de Niamh</label>
+      <div class="grille" id="tenues-composees" data-vide="Chargement…"></div>
+      <label>Tenues d'origine</label>
+      <div class="grille" id="tenues-pretes" data-vide="Chargement…"></div>
+      <label>Mes tenues</label>
+      <div class="grille" id="mes-tenues" data-vide="Aucune : compose-les dans la garde-robe."></div>
+      <p class="aide" style="margin-top:8px">Les tenues sauvegardées dans la <a class="lien" href="essai-garde-robe.html" target="_blank">garde-robe ↗</a> apparaissent ici (avec leurs couleurs). <a class="lien" href="#" id="relire-tenues">Relire</a></p>
+    </div>
+  </details>
+
+  <details class="rayon" data-rayon="visage">
+    <summary><b>Visage</b><span class="porte" id="r-visage"></span></summary>
+    <div class="contenu">
+      <label>Expression</label>
+      <div class="grille trois" id="expressions"></div>
+      <label>Regard</label>
+      <div class="grille trois" id="regards"></div>
+    </div>
+  </details>
+
+  <details class="rayon" data-rayon="pose">
+    <summary><b>Pose ou animation</b><span class="porte" id="r-pose"></span></summary>
+    <div class="contenu">
+      <label>Poses fixes</label>
+      <div class="poses" id="poses"></div>
+      <label>Toutes les animations</label>
+      <select id="animation"></select>
+      <div class="ligne" style="margin-top:8px">
+        <button id="btn-pause" class="principal">Figer</button>
+        <button id="btn-rejouer">Rejouer</button>
+      </div>
+      <label>Image précise <span class="valeur" id="v-temps">0,00 s</span></label>
+      <input type="range" id="temps" min="0" max="1" step="0.01" value="0">
+    </div>
+  </details>
+
+  <details class="rayon" data-rayon="fond">
+    <summary><b>Fond</b><span class="porte" id="r-fond"></span></summary>
+    <div class="contenu">
+      <div class="fonds" id="liste-fonds"></div>
+      <div class="ligne" style="margin-top:8px">
+        <button id="btn-photo">Ma photo…</button>
+        <input type="color" id="couleur" value="#e6dccb" title="Fond uni" style="height:34px;padding:2px">
+      </div>
+      <input type="file" id="fichier" accept="image/*" hidden>
+    </div>
+  </details>
+
+  <details class="rayon" data-rayon="cadrage">
+    <summary><b>Cadrage et format</b><span class="porte" id="r-format"></span></summary>
+    <div class="contenu">
+      <label>Format</label>
+      <div class="formats" id="formats"></div>
+      <label>Taille <span class="valeur" id="v-taille"></span></label>
+      <input type="range" id="taille" min="0.5" max="6" step="0.05" value="2.8">
+      <label>Rotation <span class="valeur" id="v-rotation">0°</span></label>
+      <input type="range" id="rotation" min="-180" max="180" step="1" value="0">
+      <label><input type="checkbox" id="ombre-ok" checked style="width:auto"> Ombre au sol</label>
+      <div class="ligne" style="margin-top:8px">
+        <button id="btn-centrer">Centrer</button>
+        <button id="btn-grille">Grille</button>
+      </div>
+      <button id="btn-capture" style="margin-top:8px">Mode capture (Échap pour revenir)</button>
+    </div>
+  </details>
   </div>
-  <input type="file" id="fichier" accept="image/*" hidden>
 
-  <h2>Tenue</h2>
-  <select id="tenue"></select>
-  <p class="aide">Changer de tenue recharge la page (la pose et le fond sont gardés).</p>
-
-  <h2>Pose ou animation</h2>
-  <label>Poses fixes</label>
-  <div class="poses" id="poses"></div>
-  <label>Toutes les animations</label>
-  <select id="animation"></select>
-  <div class="ligne" style="margin-top:8px">
-    <button id="btn-pause" class="principal">Figer</button>
-    <button id="btn-rejouer">Rejouer</button>
+  <div id="actions">
+    <button id="btn-export" class="principal">Télécharger</button>
+    <div class="ligne">
+      <button id="btn-copier" title="Copie l'image, à coller directement dans Metricool, Canva, un message…">Copier l'image</button>
+      <button id="btn-planche" title="Une image avec Niamh dans chaque tenue toute prête et chaque tenue à toi, même pose, même fond">Planche des tenues</button>
+    </div>
+    <p class="aide" id="aide-export" style="margin:6px 0 0"></p>
   </div>
-  <label>Image précise <span class="valeur" id="v-temps">0,00 s</span></label>
-  <input type="range" id="temps" min="0" max="1" step="0.01" value="0">
-
-  <h2>Cadrage</h2>
-  <label>Taille <span class="valeur" id="v-taille"></span></label>
-  <input type="range" id="taille" min="0.5" max="6" step="0.05" value="2.8">
-  <label>Rotation <span class="valeur" id="v-rotation">0°</span></label>
-  <input type="range" id="rotation" min="-180" max="180" step="1" value="0">
-  <label><input type="checkbox" id="ombre-ok" checked style="width:auto"> Ombre au sol</label>
-  <div class="ligne" style="margin-top:8px">
-    <button id="btn-centrer">Centrer</button>
-    <button id="btn-grille">Grille</button>
-  </div>
-
-  <h2>Capture</h2>
-  <button id="btn-export" class="principal">Télécharger en 1080×1350</button>
-  <p class="aide">L'image est prête pour Instagram, à la bonne taille, sans capture d'écran.</p>
-  <button id="btn-capture">Mode capture</button>
-  <p class="aide">Ou : cache tout sauf le cadre pour une capture d'écran, puis Échap.</p>
 </aside>
 
 <script type="module">
@@ -222,11 +290,21 @@ let etat = {};
 try { etat = JSON.parse(sessionStorage.getItem('studio-niamh') || '{}'); } catch (e) { etat = {}; }
 const garder = () => { try { sessionStorage.setItem('studio-niamh', JSON.stringify(etat)); } catch (e) {} };
 
+// Menus repliables : un seul ouvert à la fois (comme la garde-robe)
+document.querySelectorAll('details.rayon').forEach((d) => d.addEventListener('toggle', () => {
+  if (d.open) document.querySelectorAll('details.rayon').forEach((x) => { if (x !== d) x.open = false; });
+}));
+const resume = (id, texte) => { $(id).textContent = texte; $(id).title = texte; };
+
 let photoPerso = null;
 function poserFond(i) {
   etat.fond = i; garder();
-  document.querySelectorAll('.fonds button').forEach((b) => b.classList.toggle('actif', Number(b.dataset.i) === i));
-  if (i === 'photo' && photoPerso) $('fond').innerHTML = `<img src="${photoPerso}" alt="">`;
+  document.querySelectorAll('.fonds button').forEach((b) => b.classList.toggle('actif', b.dataset.i === String(i)));
+  scene.classList.toggle('damier', i === 'transparent');
+  if ($('aide-export') && typeof majAide === 'function') majAide();
+  resume('r-fond', i === 'photo' ? 'Ma photo' : i === 'uni' ? 'Uni' : i === 'site' ? 'Forêt du site' : i === 'transparent' ? 'Transparent' : FONDS[i].nom);
+  if (i === 'transparent') $('fond').innerHTML = '';
+  else if (i === 'photo' && photoPerso) $('fond').innerHTML = `<img src="${photoPerso}" alt="">`;
   else if (i === 'uni') $('fond').innerHTML = `<div style="width:100%;height:100%;background:${etat.couleur || '#e6dccb'}"></div>`;
   else if (i === 'site') $('fond').innerHTML = `<img src="../images/accueil-foret.webp" alt="">`;
   else $('fond').innerHTML = FONDS[i].svg();
@@ -242,6 +320,10 @@ $('liste-fonds').insertAdjacentHTML('beforeend', '<div class="saison-titre">Bonu
 const bSite = document.createElement('button'); bSite.dataset.i = 'site';
 bSite.innerHTML = '<img src="../images/accueil-foret.webp" alt=""><span>Forêt du site</span>'; bSite.onclick = () => poserFond('site');
 $('liste-fonds').appendChild(bSite);
+const bVide = document.createElement('button'); bVide.dataset.i = 'transparent'; bVide.className = 'damier';
+bVide.title = 'Fond transparent : Niamh seule, à poser où tu veux (PNG détouré)';
+bVide.innerHTML = '<span>Transparent</span>'; bVide.onclick = () => poserFond('transparent');
+$('liste-fonds').appendChild(bVide);
 $('btn-photo').onclick = () => $('fichier').click();
 $('fichier').onchange = (e) => {
   const f = e.target.files[0]; if (!f) return;
@@ -250,7 +332,36 @@ $('fichier').onchange = (e) => {
   lecteur.readAsDataURL(f);
 };
 $('couleur').oninput = (e) => { etat.couleur = e.target.value; poserFond('uni'); };
-poserFond(Number.isInteger(etat.fond) ? etat.fond : (etat.fond === 'site' || etat.fond === 'uni' ? etat.fond : 0));
+poserFond(Number.isInteger(etat.fond) ? etat.fond : (['site', 'uni', 'transparent'].includes(etat.fond) ? etat.fond : 0));
+
+// Formats : le cadre et l'image téléchargée suivent
+const FORMATS = [
+  { id: 'post', nom: 'Post', detail: '4:5', w: 1080, h: 1350 },
+  { id: 'carre', nom: 'Carré', detail: '1:1', w: 1080, h: 1080 },
+  { id: 'story', nom: 'Story', detail: '9:16', w: 1080, h: 1920 },
+  { id: 'large', nom: 'Large', detail: '16:9', w: 1920, h: 1080 },
+];
+const format = () => FORMATS.find((f) => f.id === etat.format) || FORMATS[0];
+function majAide() {
+  $('aide-export').textContent = etat.fond === 'transparent' ? 'PNG détouré : fond transparent, Niamh seule.' : 'Image prête à publier, à la bonne taille.';
+}
+function poserFormat(id) {
+  etat.format = id; garder();
+  const f = format();
+  document.documentElement.style.setProperty('--rw', f.w);
+  document.documentElement.style.setProperty('--rh', f.h);
+  document.querySelectorAll('#formats button').forEach((b) => b.classList.toggle('actif', b.dataset.id === f.id));
+  resume('r-format', `${f.nom} ${f.detail}`);
+  $('legende-cadre').textContent = `Cadre ${f.nom.toLowerCase()} ${f.detail} : seul ce rectangle est gardé.`;
+  $('btn-export').textContent = `Télécharger en ${f.w}×${f.h}`;
+  majAide();
+  requestAnimationFrame(() => placer?.());
+}
+for (const f of FORMATS) {
+  const b = document.createElement('button'); b.dataset.id = f.id;
+  b.innerHTML = `${f.nom}<small>${f.detail}</small>`; b.onclick = () => poserFormat(f.id);
+  $('formats').appendChild(b);
+}
 
 // Export en 1080×1350 : fond + ombre + Niamh en haute définition.
 const chargerImage = (src) => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
@@ -259,13 +370,17 @@ function couvrir(g, img, W, H) {
   const w = img.naturalWidth * r, h = img.naturalHeight * r;
   g.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
 }
-async function exporter() {
-  const W = 1080, H = 1350;
+// L'image finale (format choisi) : fond + ombre + Niamh en haute définition
+async function rendreImage(W = format().w, H = format().h) {
   const toile = document.createElement('canvas'); toile.width = W; toile.height = H;
   const g = toile.getContext('2d');
   const fond = $('fond').firstElementChild;
-  if (fond.tagName.toLowerCase() === 'svg') {
-    const url = URL.createObjectURL(new Blob([fond.outerHTML], { type: 'image/svg+xml' }));
+  if (etat.fond === 'transparent' || !fond) {
+    // rien : PNG détouré
+  } else if (fond.tagName.toLowerCase() === 'svg') {
+    // taille explicite : le décor se recadre comme à l'écran (slice)
+    const code = fond.outerHTML.replace('<svg ', `<svg width="${W}" height="${H}" `);
+    const url = URL.createObjectURL(new Blob([code], { type: 'image/svg+xml' }));
     g.drawImage(await chargerImage(url), 0, 0, W, H); URL.revokeObjectURL(url);
   } else if (fond.tagName === 'IMG') {
     couvrir(g, await chargerImage(fond.src), W, H);
@@ -287,11 +402,63 @@ async function exporter() {
   const niamh = await chargerImage(window.characterSnapshot(ratio));
   const rx = niamh.naturalWidth / innerWidth, ry = niamh.naturalHeight / innerHeight;
   g.drawImage(niamh, cadre.left * rx, cadre.top * ry, cadre.width * rx, cadre.height * ry, 0, 0, W, H);
-  const lien = document.createElement('a');
-  lien.download = 'niamh-' + new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-') + '.png';
-  lien.href = toile.toDataURL('image/png'); lien.click();
+  return toile;
 }
-$('btn-export').onclick = () => exporter().catch((e) => alert('Export impossible : ' + e.message));
+const nomFichier = (quoi) => `niamh-${quoi}-` + new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-') + '.png';
+function telecharger(toile, nom) {
+  const lien = document.createElement('a');
+  lien.download = nom; lien.href = toile.toDataURL('image/png'); lien.click();
+}
+function signaler(bouton, texte) {
+  const avant = bouton.textContent; bouton.textContent = texte; bouton.disabled = true;
+  return () => { bouton.textContent = avant; bouton.disabled = false; };
+}
+$('btn-export').onclick = async () => {
+  try { telecharger(await rendreImage(), nomFichier(format().id)); }
+  catch (e) { alert('Export impossible : ' + e.message); }
+};
+$('btn-copier').onclick = async (ev) => {
+  const fin = signaler(ev.target, 'Copie…');
+  try {
+    const toile = await rendreImage();
+    const blob = await new Promise((ok) => toile.toBlob(ok, 'image/png'));
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+    ev.target.textContent = 'Copiée ✓';
+  } catch (e) { ev.target.textContent = 'Copie refusée'; }
+  setTimeout(fin, 1500);
+};
+
+// Planche : Niamh dans chaque tenue (même pose, même fond, même format),
+// avec le nom sous chaque case. Pour un post « la garde-robe de Niamh ».
+$('btn-planche').onclick = async (ev) => {
+  const { tenues, composees, mesTenues } = await window.characterGardeRobe();
+  const liste = [...composees, ...tenues.map((t) => ({ nom: t.nom, pieces: t.pieces, couleurs: {} })), ...mesTenues];
+  if (!liste.length) return;
+  const fin = signaler(ev.target, 'Planche…');
+  const avant = etat.tenue;
+  try {
+    const f = format();
+    const tw = Math.round(f.w / 2), th = Math.round(f.h / 2), bande = Math.round(tw * 0.1);
+    const col = Math.ceil(Math.sqrt(liste.length * th / tw)) || 1, lig = Math.ceil(liste.length / col);
+    const planche = document.createElement('canvas');
+    planche.width = col * tw; planche.height = lig * (th + bande);
+    const g = planche.getContext('2d');
+    if (etat.fond !== 'transparent') { g.fillStyle = '#1b1612'; g.fillRect(0, 0, planche.width, planche.height); }
+    for (const [i, t] of liste.entries()) {
+      ev.target.textContent = `Planche… ${i + 1}/${liste.length}`;
+      await window.characterHabiller(t.pieces, t.couleurs || {}, t.nom);
+      await new Promise((ok) => setTimeout(ok, 700)); // tissus et cheveux en place
+      const x = (i % col) * tw, y = Math.floor(i / col) * (th + bande);
+      g.drawImage(await rendreImage(tw, th), x, y);
+      g.fillStyle = '#f2ebd9'; g.font = `600 ${Math.round(bande * 0.45)}px system-ui, sans-serif`;
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(t.nom, x + tw / 2, y + th + bande / 2);
+    }
+    telecharger(planche, nomFichier('planche'));
+  } catch (e) { alert('Planche impossible : ' + e.message); }
+  await porterTenue(avant);
+  fin();
+};
 
 // Mode capture et grille
 $('btn-capture').onclick = () => document.body.classList.add('capture');
@@ -300,11 +467,10 @@ $('btn-grille').onclick = () => { $('grille').hidden = !$('grille').hidden; };
 
 // ---------- Niamh ----------
 // Taille 1 = environ 270 px de haut à l'écran.
-const HAUTEUR_BASE = 270;
+let HAUTEUR_BASE = 270; // remplacée par la vraie hauteur une fois Niamh chargée
 // Les pieds de Niamh tombent un peu au-dessus de son point d'ancrage.
-const DECALAGE_PIEDS = 22;
+let DECALAGE_PIEDS = 22;
 let cadre = scene.getBoundingClientRect();
-etat.taille ??= 0.7 * cadre.height / HAUTEUR_BASE;
 etat.rel ??= { x: 0.5, y: 0.08 }; // position des pieds dans le cadre (0..1, y depuis le bas)
 etat.rotation ??= 0;
 
@@ -318,8 +484,12 @@ function placer() {
   ombre.style.top = ((1 - etat.rel.y) * cadre.height - DECALAGE_PIEDS * etat.taille) + 'px';
   ombre.style.width = (0.45 * etat.taille * HAUTEUR_BASE / cadre.width * 100) + '%';
   ombre.hidden = !$('ombre-ok').checked;
+  // Niamh n'est visible que dans le cadre : ce qu'on voit = ce qu'on télécharge
+  if (window.characterCanvas) window.characterCanvas.style.clipPath =
+    `inset(${cadre.top}px ${innerWidth - cadre.right}px ${innerHeight - cadre.bottom}px ${cadre.left}px round 4px)`;
 }
 addEventListener('resize', placer);
+poserFormat(etat.format || 'post');
 $('ombre-ok').onchange = placer;
 
 function appliquerTaille() {
@@ -342,8 +512,62 @@ scene.addEventListener('pointermove', (e) => {
 });
 scene.addEventListener('pointerup', () => { glisse = null; scene.classList.remove('glisse'); garder(); });
 
-// Tenues : la page se recharge avec ?saison=…
-const TENUES = { printemps: 'Printemps', ete: 'Été', automne: 'Automne', hiver: 'Hiver', samhain: 'Samhain', fin_annee: "Fin d'année", nouvel_an: 'Nouvel An' };
+// Tenues : celles de la garde-robe (toutes prêtes + « Mes tenues »),
+// enfilées sans recharger la page. etat.tenue = null : tenue du jour.
+async function porterTenue(t, auDemarrage = false) {
+  etat.tenue = t || null; garder();
+  resume('r-tenue', t ? t.nom : 'Selon la date');
+  document.querySelectorAll('#tenues-pretes button, #mes-tenues button, #tenues-composees button, #tenue-saison').forEach((b) => b.classList.toggle('actif', t ? b.dataset.nom === t.nom : b.id === 'tenue-saison'));
+  if (auDemarrage && !t) return; // elle arrive déjà avec la tenue du jour
+  await window.characterHabiller(t ? t.pieces : null, t?.couleurs || {}, t?.nom);
+}
+async function afficherTenues() {
+  const { tenues, composees, mesTenues } = await window.characterGardeRobe();
+  const bouton = (t, zone) => {
+    const b = document.createElement('button'); b.textContent = t.nom; b.title = t.titre || t.nom; b.dataset.nom = t.nom;
+    b.onclick = () => porterTenue({ nom: t.nom, pieces: t.pieces, couleurs: t.couleurs || {} });
+    zone.appendChild(b);
+  };
+  $('tenues-pretes').innerHTML = ''; $('mes-tenues').innerHTML = ''; $('tenues-composees').innerHTML = '';
+  for (const t of composees) bouton(t, $('tenues-composees'));
+  for (const t of tenues) bouton(t, $('tenues-pretes'));
+  for (const t of mesTenues) bouton(t, $('mes-tenues'));
+  document.querySelectorAll('#tenues-pretes button, #mes-tenues button, #tenues-composees button').forEach((b) => b.classList.toggle('actif', b.dataset.nom === etat.tenue?.nom));
+}
+$('tenue-saison').onclick = () => porterTenue(null);
+$('relire-tenues').onclick = (e) => { e.preventDefault(); afficherTenues(); };
+addEventListener('focus', () => { if (window.characterGardeRobe) afficherTenues(); }); // retour depuis la garde-robe
+
+// Visage : expression (ou celle de l'animation) et regard
+const EXPRESSIONS = [['auto', 'Auto'], ['neutral', 'Neutre'], ['happy', 'Joyeuse'], ['relaxed', 'Sereine'], ['surprised', 'Surprise'],
+  ['sad', 'Triste'], ['angry', 'Fâchée'], ['clin_oeil', "Clin d'œil"], ['malicieux', 'Malicieuse'], ['moue', 'Moue'], ['ecarquilles', 'Ébahie']];
+const REGARDS = [['souris', 'Ta souris'], ['objectif', "L'objectif"], ['gauche', 'À gauche'], ['droite', 'À droite'], ['ciel', 'Le ciel'], ['sol', 'Le sol']];
+function choisirExpression(id) {
+  etat.expression = id; garder();
+  window.characterExpression(id); // auto : celle qui va avec l'animation
+  document.querySelectorAll('#expressions button').forEach((b) => b.classList.toggle('actif', b.dataset.id === id));
+  majVisage();
+}
+function choisirRegard(id) {
+  etat.regard = id; garder();
+  window.characterRegard(id);
+  document.querySelectorAll('#regards button').forEach((b) => b.classList.toggle('actif', b.dataset.id === id));
+  majVisage();
+}
+function majVisage() {
+  const e = EXPRESSIONS.find(([id]) => id === etat.expression)?.[1] || 'Auto';
+  const r = REGARDS.find(([id]) => id === etat.regard)?.[1] || 'Ta souris';
+  resume('r-visage', `${e} · ${r.toLowerCase()}`);
+}
+for (const [id, nom] of EXPRESSIONS) {
+  const b = document.createElement('button'); b.dataset.id = id; b.textContent = nom;
+  b.title = id === 'auto' ? "L'expression qui va avec l'animation" : nom;
+  b.onclick = () => choisirExpression(id); $('expressions').appendChild(b);
+}
+for (const [id, nom] of REGARDS) {
+  const b = document.createElement('button'); b.dataset.id = id; b.textContent = nom;
+  b.onclick = () => choisirRegard(id); $('regards').appendChild(b);
+}
 
 // Animations
 let enPause = false, nomEnCours = '';
@@ -351,6 +575,8 @@ function jouer(nom) {
   nomEnCours = nom; etat.animation = nom; garder();
   enPause = false; window.characterPause(false); $('btn-pause').textContent = 'Figer';
   window.characterPlay(nom);
+  if (etat.expression && etat.expression !== 'auto') window.characterExpression(etat.expression);
+  resume('r-pose', nom);
   $('animation').value = nom;
   document.querySelectorAll('.poses button').forEach((b) => b.classList.toggle('actif', b.textContent === nom));
   const duree = window.characterAnimationDuration(nom) || 1;
@@ -373,6 +599,9 @@ await import('./js/character.js?studio=2');
 
 async function pret(noms) {
   $('chargement').remove();
+  HAUTEUR_BASE = window.characterHauteurPx || 270;
+  if (window.characterModeVrm) DECALAGE_PIEDS = 0; // la nouvelle Niamh a les pieds sur son ancrage
+  etat.taille ??= 0.8 * cadre.height / HAUTEUR_BASE;
   let catalogue = [];
   try { catalogue = await (await fetch('Assets/animations/animations.json')).json(); } catch (err) {}
   const poses = catalogue.filter((a) => a.duree < 0.1).map((a) => a.nom);
@@ -380,9 +609,10 @@ async function pret(noms) {
   $('poses').innerHTML = '';
   for (const n of poses) { const b = document.createElement('button'); b.textContent = n; b.onclick = () => jouer(n); $('poses').appendChild(b); }
 
-  const actuelle = window.characterSaison();
-  $('tenue').innerHTML = window.characterSaisons().map((s) => `<option value="${s}" ${s === actuelle ? 'selected' : ''}>${TENUES[s] || s}</option>`).join('');
-  $('tenue').onchange = (ev) => { const u = new URL(location.href); u.searchParams.set('saison', ev.target.value); location.href = u.href; };
+  afficherTenues();
+  porterTenue(etat.tenue, true);
+  choisirExpression(etat.expression || 'auto');
+  choisirRegard(etat.regard || 'objectif');
 
   appliquerTaille();
   window.characterRotate(0, etat.rotation, 0); $('rotation').value = etat.rotation; $('v-rotation').textContent = etat.rotation + '°';

@@ -1,5 +1,5 @@
 {
-  "version": 14,
+  "version": 15,
   "base": "niamh-base.vrm",
   "tenues": [
     {
@@ -174,7 +174,10 @@
     }
   ],
   "par_saison": {
-    "defaut": "robe-capuche.json"
+    "defaut": "robe-capuche.json",
+    "printemps": "Printemps",
+    "samhain": "Hallo",
+    "nouvel_an": "Réveillon"
   },
   "categories": {
     "Chapeaux et lunettes": [
@@ -241,5 +244,56 @@
   ],
   "couvre_pieds": [
     "archere-onepiece.vrm"
+  ],
+  "composees": [
+    {
+      "nom": "Printemps",
+      "pieces": [
+        "archere-glasses.vrm",
+        "archere-onepiece.vrm",
+        "balade-onepiece.vrm"
+      ],
+      "couleurs": {}
+    },
+    {
+      "nom": "Hallo",
+      "pieces": [
+        "sorciere-witchhat.vrm",
+        "sorciere-shoes.vrm",
+        "fee-onepiece.vrm",
+        "fee-tops.vrm"
+      ],
+      "couleurs": {
+        "sorciere-witchhat.vrm": {
+          "0": "#2b1f33"
+        },
+        "sorciere-shoes.vrm": {
+          "0": "#2a1a14"
+        },
+        "fee-onepiece.vrm": {
+          "0": "#f58a20"
+        },
+        "fee-tops.vrm": {
+          "0": "#3b2350",
+          "1": "#f07a1a",
+          "2": "#1c1220",
+          "3": "#221a24"
+        }
+      }
+    },
+    {
+      "nom": "Réveillon",
+      "pieces": [
+        "robe-capuche-shoes.vrm",
+        "reveillon-tops.vrm",
+        "reveillon-onepiece.vrm",
+        "reveillon-tops-2.vrm"
+      ],
+      "couleurs": {
+        "robe-capuche-shoes.vrm": {
+          "0": "#181511"
+        }
+      }
+    }
   ]
 }

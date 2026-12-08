@@ -36,6 +36,8 @@ const CONFIG = {
 // couvrait un tiers de l'écran. La zone cliquable suit la même échelle.
 const ECHELLE = window.innerWidth < 768 ? 0.6 : 1;
 window.characterScale = ECHELLE;
+// Hauteur à l'écran à la taille 1 (studio photo)
+window.characterHauteurPx = new URLSearchParams(location.search).has('ancienne') ? 270 : CONFIG.vrmHauteurPx;
 
 // --- Canvas pleine page ---
 const container = document.createElement('div');
@@ -61,6 +63,7 @@ const MODE_VRM_RENDU = !new URLSearchParams(window.location.search).has('ancienn
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, MODE_VRM_RENDU && window.innerWidth < 768 ? 3 : 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 container.appendChild(renderer.domElement);
+window.characterCanvas = renderer.domElement; // studio photo : rogné au cadre
 // Nouvelle Niamh : invisible tant qu'elle n'est pas habillée et animée
 // (sinon on la voit en pose T, en sous-vêtements). Filet de sécurité :
 // elle apparaît quoi qu'il arrive au bout de 20 s.
@@ -790,21 +793,37 @@ async function changerTenueVrm(saison) {
   document.dispatchEvent(new CustomEvent('b88:saison', { detail: { saison } }));
 }
 
-// Télécharge et prépare les pièces d'une tenue (sans toucher à Niamh) :
+// Toutes les pièces du catalogue : fichier -> { piece, tenue, talonExport }
+// (une tenue composée peut prendre ses pièces dans plusieurs tenues).
+let indexPieces = null;
+function indexerPieces() {
+  return indexPieces ||= (async () => {
+    const cat = await catalogueGardeRobe;
+    const index = new Map();
+    const tenues = await Promise.all(cat.tenues.map(async tenue => {
+      const infos = await (await fetch(DOSSIER_GARDE_ROBE + tenue.fichier, { cache: 'no-cache' })).json();
+      for (const piece of infos.pieces) index.set(piece.fichier, { piece, tenue, talonExport: infos.talon || 0 });
+      return { nom: tenue.nom.replace(/\s*\(.*\)$/, ''), titre: tenue.nom, fichier: tenue.fichier, pieces: infos.pieces.map(p => p.fichier) };
+    }));
+    // tenues composées par Tito (pièces de plusieurs tenues + couleurs)
+    const composees = (cat.composees || []).map(t => ({ ...t, titre: t.nom + ' (tenue composée)' }));
+    return { index, tenues, composees };
+  })();
+}
+
+// Télécharge et prépare une liste de pièces (sans toucher à Niamh) :
 // peut partir avant même que son corps soit arrivé.
-async function chargerTenue(saison) {
+async function chargerPieces(entrees) {
   const cat = await catalogueGardeRobe;
   const version = '?v=' + (cat.version || 1);
-  const choix = (cat.par_saison && (cat.par_saison[saison] || cat.par_saison.defaut)) || cat.tenues[0].fichier;
-  const tenue = cat.tenues.find(t => t.fichier === choix) || cat.tenues[0];
-  const infos = await (await fetch(DOSSIER_GARDE_ROBE + tenue.fichier, { cache: 'no-cache' })).json();
-  const pieces = await Promise.all(infos.pieces.map(async piece => {
+  return Promise.all(entrees.map(async ({ piece, tenue, talonExport }) => {
     const gltf = await loader.loadAsync(DOSSIER_GARDE_ROBE + piece.fichier + version);
     const v = preparerVrm(gltf, false);
     return {
+      fichier: piece.fichier,
       vrm: v,
       talon: piece.talon || 0,
-      talonExport: infos.talon || 0,
+      talonExport,
       // jambières, rubans, chaussettes : le pied reste visible (les sandales
       // apportent leurs propres pieds, voir outils/ajouter-pieds.py)
       // + vêtements qui couvrent le pied comme un collant (combinaison de l'archère)
@@ -813,15 +832,34 @@ async function chargerTenue(saison) {
       reposBassin: new THREE.Vector3().fromArray(v.humanoid.normalizedRestPose.hips.position),
     };
   }));
+}
+
+// La tenue de la saison (garde-robe.json « par_saison »)
+async function chargerTenue(saison) {
+  const cat = await catalogueGardeRobe;
+  const choix = (cat.par_saison && (cat.par_saison[saison] || cat.par_saison.defaut)) || cat.tenues[0].fichier;
+  // par_saison peut nommer une tenue composée (garde-robe.json « composees »)
+  const composee = (cat.composees || []).find(t => t.nom === choix);
+  if (composee) return { ...(await chargerListe(composee.pieces, composee.nom)), couleurs: composee.couleurs };
+  const tenue = cat.tenues.find(t => t.fichier === choix) || cat.tenues[0];
+  const infos = await (await fetch(DOSSIER_GARDE_ROBE + tenue.fichier, { cache: 'no-cache' })).json();
+  const pieces = await chargerPieces(infos.pieces.map(piece => ({ piece, tenue, talonExport: infos.talon || 0 })));
   return { tenue, pieces };
+}
+
+// N'importe quelle liste de pièces, de n'importe quelles tenues
+async function chargerListe(fichiers, nom) {
+  const { index } = await indexerPieces();
+  const entrees = fichiers.map(f => index.get(f)).filter(Boolean);
+  return { tenue: { nom }, pieces: await chargerPieces(entrees) };
 }
 
 async function habillerPour(saison, dejaCharge = null) {
   const demande = ++habits.demande;
-  const { tenue, pieces } = await (dejaCharge || chargerTenue(saison));
+  const { tenue, pieces, couleurs } = await (dejaCharge || chargerTenue(saison));
   if (demande !== habits.demande) { // une autre tenue a été demandée entre-temps
     for (const p of pieces) window.__VRMUtils.deepDispose(p.vrm.scene);
-    return;
+    return false;
   }
   for (const p of habits.pieces) {
     p.vrm.scene.removeFromParent();
@@ -842,7 +880,12 @@ async function habillerPour(saison, dejaCharge = null) {
   // talons : VRoid remonte le corps d'autant (model, lui, reste posé au sol)
   habits.racineCorps.position.y = habits.talon * personnage.scale.y;
   ajusterRessorts();
+  if (couleurs) {
+    const { teindrePiece } = await import('./garde-robe-couleurs.js');
+    for (const p of pieces) teindrePiece(p.vrm.scene, couleurs[p.fichier]);
+  }
   console.info('[character] tenue :', tenue.nom, `(${saison})`);
+  return true;
 }
 
 function habiller(dt) {
@@ -907,17 +950,25 @@ const visage = {
 const cibleRegard = new THREE.Object3D();
 scene.add(cibleRegard);
 
+const REGARDS = { objectif: [0, 0], gauche: [-1, 0.1], droite: [1, 0.1], ciel: [0.2, 1], sol: [0.1, -0.9] };
+let regardFixe = null;
+window.characterRegard = (mode) => { regardFixe = REGARDS[mode] ? mode : null; };
+window.characterExpressions = () => [...EXPRESSIONS, ...Object.keys(EXPRESSIONS_PERSO)];
 window.characterExpression = (nom) => {
-  if (EXPRESSIONS.includes(nom) || EXPRESSIONS_PERSO[nom]) visage.expression = nom;
+  if (nom === 'auto') visage.expression = expressionDe(currentName); // celle de l'animation
+  else if (EXPRESSIONS.includes(nom) || EXPRESSIONS_PERSO[nom]) visage.expression = nom;
 };
 window.characterParler = (texte) => {
   const duree = Math.min(4, 0.6 + String(texte || '').length * 0.035);
   visage.parleJusqua = visage.temps + duree;
 };
 
-function animerVisage(dt) {
+function animerVisage(dt, fige = false) {
   const v = visage;
   v.temps += dt;
+  // image figée (studio photo) : le visage change encore d'expression,
+  // mais ne cligne plus des yeux et ne parle plus
+  if (fige) { v.clin = -1; v.prochainClin = v.temps + 1; v.parleJusqua = 0; }
   const gestion = vrm.expressionManager;
   for (const nom of EXPRESSIONS) {
     v.poids[nom] += ((nom === v.expression ? 1 : 0) - v.poids[nom]) * Math.min(1, dt * 8);
@@ -944,7 +995,12 @@ function animerVisage(dt) {
     gestion.setValue(voy, v.bouche[voy]);
   }
   // Regard : la souris si elle est sur la page, sinon droit devant
-  if (Number.isFinite(lastMouseX) && lastMouseX >= 0) {
+  // (le studio photo peut le fixer : objectif, gauche, droite, ciel, sol)
+  const decalage = REGARDS[regardFixe];
+  if (decalage && runner) {
+    const t = (window.__charHeight || 45) * 4;
+    cibleRegard.position.set(posX + decalage[0] * t, posY + (window.__charHeight || 45) * 0.9 + decalage[1] * t, 600);
+  } else if (Number.isFinite(lastMouseX) && lastMouseX >= 0) {
     cibleRegard.position.set(lastMouseX, height - lastMouseY, 600);
   } else if (runner) {
     cibleRegard.position.set(posX, posY + (window.__charHeight || 45) * 0.9, 600);
@@ -1105,7 +1161,7 @@ function tick() {
   const dt = Math.min(clock.getDelta(), 0.1);
   if (mixer && !enPause) mixer.update(dt);
   if (runner) runner.position.set(posX, posY, 0);
-  if (vrm) animerVisage(enPause ? 0 : dt);
+  if (vrm) animerVisage(dt, enPause);
   updatePointerEvents();
   renderer.render(scene, camera);
 }
@@ -1159,6 +1215,26 @@ window.characterSetSaison = (nom) => {
   if (MODE_VRM) changerTenueVrm(nom);
   else appliquerSaison(nom);
 };
+
+// Garde-robe (studio photo, Atelier) : habiller Niamh avec n'importe quelles
+// pièces et couleurs, sans recharger la page.
+//   characterHabiller(['robe-capuche-onepiece.vrm', …], { fichier: { 0: '#4a8c5c' } }, 'Ma tenue')
+//   characterHabiller(null) : revient à la tenue de la saison
+window.characterHabiller = async (fichiers, couleurs = {}, nom = 'Tenue perso') => {
+  if (!MODE_VRM) return false;
+  await chargeurPret;
+  if (!fichiers) { await vrmPret; return habillerPour(saisonActuelle); }
+  const charge = chargerListe(fichiers, nom).then(r => ({ ...r, couleurs: couleurs || {} }));
+  await vrmPret;
+  return habillerPour(nom, charge);
+};
+// Le catalogue : tenues toutes prêtes (avec leurs pièces) + celles de « Mes tenues »
+window.characterGardeRobe = async () => {
+  const { tenues, composees } = await indexerPieces();
+  const { mesTenues } = await import('./garde-robe-couleurs.js');
+  return { tenues, composees, mesTenues: mesTenues() };
+};
+window.characterTenuePortee = () => habits.pieces.map(p => p.fichier);
 
 window.characterMoveTo = (x, y) => {
   posX = x;
