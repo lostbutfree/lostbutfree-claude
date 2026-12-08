@@ -3,22 +3,30 @@
 //
 // Le choix est retenu dans le navigateur (localStorage). Quand elle est
 // cachée, la page ne charge même pas le personnage 3D (admin-loader.js) :
-// seule une petite pastille « Niamh » reste dans le coin pour la rappeler.
+// seule une petite pastille « Niamh · Assistante » reste dans le coin.
+//
+// Sans choix du visiteur (décision de Tito, 08/12/2026) : cachée au départ
+// sur téléphone (place et poids de la 3D), visible au départ sur PC.
 
 const CLE = 'b88-niamh-cachee';
 
 export function estCachee() {
   try {
-    return localStorage.getItem(CLE) === '1';
-  } catch (e) {
-    return false;
-  }
+    const choix = localStorage.getItem(CLE);
+    if (choix === '1') return true;
+    if (choix === '0') return false;
+  } catch (e) { /* stockage bloqué : on applique la règle par défaut */ }
+  return surTelephone();
+}
+
+function surTelephone() {
+  return !!(window.matchMedia && window.matchMedia('(max-width: 767px)').matches);
 }
 
 function retenir(cachee) {
   try {
-    if (cachee) localStorage.setItem(CLE, '1');
-    else localStorage.removeItem(CLE);
+    // '0' = rappelée exprès : elle reste visible, même sur téléphone.
+    localStorage.setItem(CLE, cachee ? '1' : '0');
   } catch (e) { /* stockage bloqué : le choix vaut pour cette page */ }
 }
 
@@ -29,9 +37,9 @@ export function montrerRappel(onRappel) {
   pastille = document.createElement('button');
   pastille.type = 'button';
   pastille.className = 'b88-niamh-rappel';
-  pastille.setAttribute('aria-label', 'Faire revenir Niamh');
-  pastille.title = 'Faire revenir Niamh';
-  pastille.innerHTML = '<span aria-hidden="true">🌿</span> Niamh';
+  pastille.setAttribute('aria-label', 'Afficher Niamh, l’assistante du site');
+  pastille.title = 'Afficher Niamh';
+  pastille.innerHTML = '<span class="b88-rappel-feuille" aria-hidden="true">🌿</span> Niamh<span class="b88-rappel-role" aria-hidden="true">Assistante</span>';
   pastille.addEventListener('click', () => {
     retenir(false);
     window.B88_NIAMH_CACHEE = false;
