@@ -315,19 +315,9 @@ const POSES_REFUSEES = {
 };
 const PUDEUR = !!document.body.dataset.page;
 
-// Place réservée au bas des pages du site : la fin de la page (pied de
-// page, liens) peut toujours remonter au-dessus d'elle, surtout sur
-// téléphone où elle couvre toute la largeur du bas. Retirée si on la cache.
-if (PUDEUR && !window.B88_ATELIER && !new URLSearchParams(location.search).has('edit')) {
-  const place = document.createElement('div');
-  place.id = 'b88-niamh-place';
-  place.setAttribute('aria-hidden', 'true');
-  const hauteur = () => Math.round((Number(window.characterHauteurPx) || 330) * ECHELLE * 0.85) + 16;
-  place.style.cssText = 'height:' + hauteur() + 'px;pointer-events:none';
-  document.body.appendChild(place);
-  document.addEventListener('b88:niamh-cachee', () => { place.style.display = 'none'; });
-  document.addEventListener('b88:niamh-revenue', () => { place.style.display = ''; });
-}
+// Plus de place réservée sous le pied de page (Tito 08/12 : on pouvait
+// défiler dans le vide de toute sa hauteur). C'est elle qui s'efface
+// quand le pied de page passe derrière elle (ZONES_EVITEES plus bas).
 window.characterPosesRefusees = PUDEUR ? Object.keys(POSES_REFUSEES) : [];
 
 function playAnimation(name) {
@@ -1243,8 +1233,9 @@ const pointGarde = new THREE.Vector3();
 
 // --- Ne pas gêner la vue (décision de Tito, 08/12) ---
 // Zones devant lesquelles elle ne reste pas : les cartes et le panneau de
-// filtres. Une page peut en ajouter avec l'attribut data-niamh-evite.
-const ZONES_EVITEES = '.leaflet-container, #panneau, [data-niamh-evite]';
+// filtres, et les liens du pied de page. Une page peut en ajouter avec
+// l'attribut data-niamh-evite.
+const ZONES_EVITEES = '.leaflet-container, #panneau, [data-niamh-evite], .pied a, .pied-version';
 const EVITE_MARGE = 10;
 const evite = { t: 0, dx: 0, cache: false };
 let canvasCache = false;

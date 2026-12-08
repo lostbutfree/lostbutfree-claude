@@ -180,7 +180,15 @@
 .ambiance .horizon .h-milieu { fill: color-mix(in srgb, var(--or) 5%, var(--carte)); }
 .ambiance .horizon .h-pres { fill: color-mix(in srgb, #000 22%, var(--fond)); }
 [data-theme="light"] .ambiance .horizon .h-pres { fill: color-mix(in srgb, #3a2a18 18%, var(--fond)); }
-.ambiance .horizon .h-soleil { fill: var(--or); opacity: .5; }
+/* Teinte de saison (ambiance.js pose data-saison sur <body>) */
+.ambiance .horizon .h-neige { fill: #e9eef4; opacity: 0; transition: opacity 1s; }
+.ambiance[data-saison="hiver"] .horizon .h-neige { opacity: .55; }
+[data-theme="light"] .ambiance[data-saison="hiver"] .horizon .h-neige { fill: #f8fbfe; opacity: .9; }
+.ambiance[data-saison="printemps"] .horizon .h-loin { fill: color-mix(in srgb, #7fa36a 14%, var(--fond)); }
+.ambiance[data-saison="printemps"] .horizon .h-milieu { fill: color-mix(in srgb, #6d9460 10%, var(--carte)); }
+.ambiance[data-saison="ete"] .horizon .h-loin { fill: color-mix(in srgb, #c9a24a 14%, var(--fond)); }
+.ambiance[data-saison="hiver"] .horizon .h-loin { fill: color-mix(in srgb, #8fa3b8 16%, var(--fond)); }
+.ambiance[data-saison="hiver"] .horizon .h-milieu { fill: color-mix(in srgb, #8fa3b8 8%, var(--carte)); }
 
 /* ---------- Pages Bivouac88 : éléments communs ---------- */
 .ambiance .titre-page { letter-spacing: -.005em; }
