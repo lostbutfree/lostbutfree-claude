@@ -65,6 +65,7 @@
 </script>
 </head>
 <body>
+<div id="verrou" style="position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;background:#15110e;color:#b5a892;font:15px system-ui,sans-serif">Connexion…</div>
 <div id="scene"></div>
 <aside id="panneau">
   <h1>La garde-robe de Niamh</h1>
@@ -104,6 +105,10 @@
 <div id="etat">Chargement…</div>
 
 <script type="module">
+// Réservé à Tito : connexion GitHub (même verrou que l'Atelier et le panel admin).
+import { authenticateAdmin } from './js/admin-auth.js';
+if (!(await authenticateAdmin())) throw new Error('Outil verrouillé');
+document.getElementById('verrou').remove();
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
