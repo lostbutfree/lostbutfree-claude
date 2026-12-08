@@ -1,5 +1,5 @@
 {
-  "version": 15,
+  "version": 16,
   "base": "niamh-base.vrm",
   "tenues": [
     {
@@ -177,7 +177,11 @@
     "defaut": "robe-capuche.json",
     "printemps": "Printemps",
     "samhain": "Hallo",
-    "nouvel_an": "Réveillon"
+    "nouvel_an": "Réveillon",
+    "ete": "Été",
+    "hiver": "Hiver",
+    "automne": "Automne",
+    "fin_annee": "Hiver"
   },
   "categories": {
     "Chapeaux et lunettes": [
@@ -256,6 +260,48 @@
       "couleurs": {}
     },
     {
+      "nom": "Été",
+      "pieces": [
+        "robe-capuche-tops.vrm",
+        "robe-capuche-onepiece.vrm",
+        "robe-capuche-tops-2.vrm",
+        "robe-capuche-shoes.vrm"
+      ],
+      "couleurs": {
+        "robe-capuche-onepiece.vrm": {
+          "0": "#1d3a08"
+        },
+        "robe-capuche-shoes.vrm": {
+          "0": "#181511"
+        }
+      }
+    },
+    {
+      "nom": "Automne",
+      "pieces": [
+        "aventuriere-onepiece.vrm",
+        "aventuriere-shoes.vrm",
+        "balade-onepiece.vrm",
+        "balade-bottoms.vrm",
+        "balade-tops-2.vrm"
+      ],
+      "couleurs": {
+        "aventuriere-onepiece.vrm": {
+          "1": "#3e3328"
+        }
+      }
+    },
+    {
+      "nom": "Hiver",
+      "pieces": [
+        "robe-longue-robe.vrm",
+        "robe-longue-capuche.vrm",
+        "robe-longue-bijoux.vrm",
+        "aventuriere-shoes.vrm"
+      ],
+      "couleurs": {}
+    },
+    {
       "nom": "Hallo",
       "pieces": [
         "sorciere-witchhat.vrm",
@@ -277,7 +323,8 @@
           "0": "#3b2350",
           "1": "#f07a1a",
           "2": "#1c1220",
-          "3": "#221a24"
+          "3": "#221a24",
+          "3/#498b5b": "#f07a1a"
         }
       }
     },
