@@ -344,8 +344,9 @@ body.pause .couche-nuages, body.pause .sc, body.pause #fond-meteo::after { anima
 @media (max-width: 900px) { .hero-meteo .temp { font-size: 54px; } }
 @media (min-width: 900px) { #peche-regles .p-regles { columns: 2; column-gap: 32px; } #peche-regles .p-regles > * { break-inside: avoid; } }
 </style>
+<link rel="stylesheet" href="../../ambiance.css">
 </head>
-<body data-page="meteo">
+<body data-page="meteo" class="ambiance" data-vie="non">
 <div id="fond-meteo" data-fond=""></div>
 <svg id="ciel-svg" xmlns="http://www.w3.org/2000/svg"></svg>
 <div id="astre"></div>
@@ -1734,5 +1735,6 @@ var SOUS_GROUPES = {
   });
 })();
 </script>
+<script src="../../ambiance.js"></script>
 </body>
 </html>
