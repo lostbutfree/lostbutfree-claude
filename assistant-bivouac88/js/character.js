@@ -1240,6 +1240,53 @@ const GARDE_MARGE = 8;
 const OS_GARDE = ['head', 'leftHand', 'rightHand', 'leftFoot', 'rightFoot', 'leftToes', 'rightToes',
   'leftLowerArm', 'rightLowerArm', 'leftLowerLeg', 'rightLowerLeg', 'hips'];
 const pointGarde = new THREE.Vector3();
+
+// --- Ne pas gêner la vue (décision de Tito, 08/12) ---
+// Zones devant lesquelles elle ne reste pas : les cartes et le panneau de
+// filtres. Une page peut en ajouter avec l'attribut data-niamh-evite.
+const ZONES_EVITEES = '.leaflet-container, #panneau, [data-niamh-evite]';
+const EVITE_MARGE = 10;
+const evite = { t: 0, dx: 0, cache: false };
+let canvasCache = false;
+function cacherCanvas(oui) {
+  if (oui === canvasCache) return;
+  canvasCache = oui;
+  const c = renderer.domElement;
+  c.style.transition = 'opacity .35s';
+  c.style.opacity = oui ? '0' : '';
+}
+function evitement(gauche, droite, bas, haut) {
+  // Pas pendant la visite guidée ni quand elle parle : là, on la regarde.
+  const occupee = document.querySelector('.b88-tour-overlay, .b88-dialogue.active');
+  const maintenant = performance.now();
+  if (maintenant - evite.t > 150) {
+    evite.t = maintenant;
+    evite.dx = 0; evite.cache = false;
+    if (!occupee) {
+      // Rectangle de Niamh à l'écran (y depuis le haut)
+      const nHaut = height - haut, nBas = height - bas, larg = droite - gauche;
+      const genants = [];
+      document.querySelectorAll(ZONES_EVITEES).forEach((el) => {
+        const r = el.getBoundingClientRect();
+        if (!r.width || !r.height) return;
+        if (r.right <= gauche || r.left >= droite || r.bottom <= nHaut || r.top >= nBas) return;
+        genants.push(r);
+      });
+      if (genants.length) {
+        const g = Math.min(...genants.map((r) => r.left));
+        const d = Math.max(...genants.map((r) => r.right));
+        const versDroite = d + EVITE_MARGE + larg <= width - GARDE_MARGE ? d + EVITE_MARGE - gauche : null;
+        const versGauche = g - EVITE_MARGE - larg >= GARDE_MARGE ? g - EVITE_MARGE - droite : null;
+        if (versDroite === null && versGauche === null) evite.cache = true;
+        else if (versGauche === null || (versDroite !== null && Math.abs(versDroite) <= Math.abs(versGauche))) evite.dx = versDroite;
+        else evite.dx = versGauche;
+      }
+    }
+  }
+  cacherCanvas(evite.cache);
+  return evite;
+}
+
 function gardeEcran(dt) {
   if (!GARDE_ACTIVE || !runner) return;
   runner.updateWorldMatrix(true, true);
@@ -1259,10 +1306,14 @@ function gardeEcran(dt) {
   if (!Number.isFinite(gauche)) return;
   // la mesure inclut le décalage actuel : on raisonne sans lui
   gauche -= garde.x; droite -= garde.x; bas -= garde.y; haut -= garde.y;
-  let cx = 0, cy = 0;
-  if (droite - gauche > width - 2 * GARDE_MARGE) cx = width / 2 - (gauche + droite) / 2;
-  else if (gauche < GARDE_MARGE) cx = GARDE_MARGE - gauche;
-  else if (droite > width - GARDE_MARGE) cx = width - GARDE_MARGE - droite;
+  // Elle ne se met pas devant une carte ou les filtres : elle s'écarte sur
+  // le côté libre, ou s'efface s'il n'y a pas la place (décision Tito 08/12).
+  const ev = evitement(gauche, droite, bas, haut);
+  gauche += ev.dx; droite += ev.dx;
+  let cx = ev.dx, cy = 0;
+  if (droite - gauche > width - 2 * GARDE_MARGE) cx += width / 2 - (gauche + droite) / 2;
+  else if (gauche < GARDE_MARGE) cx += GARDE_MARGE - gauche;
+  else if (droite > width - GARDE_MARGE) cx += width - GARDE_MARGE - droite;
   if (bas < GARDE_MARGE) cy = GARDE_MARGE - bas;
   else if (haut > height - GARDE_MARGE) cy = height - GARDE_MARGE - haut;
   const k = garde.pret ? Math.min(1, dt * 6) : 1;
@@ -1616,7 +1667,7 @@ const rect = renderer.domElement.getBoundingClientRect();
 const mx = event.clientX;
 const my = event.clientY;
 
-  if (window.B88_NIAMH_CACHEE || !isOverCharacter(mx, my)) return;
+  if (window.B88_NIAMH_CACHEE || canvasCache || !isOverCharacter(mx, my)) return;
 
   // Le clic concerne le personnage : on évite
   // qu'il soit transmis à l'élément situé dessous.
