@@ -1344,13 +1344,16 @@ const attachAll = () => {
   }
 
   // Son coin de repos a un petit décor 3D (bivouac.js, decor3d.js) :
-  // - page Météo & pêche : elle pêche au bord d'une mare ;
+  // - (page Météo & pêche : la pêche au bord d'une mare est en pause,
+  //   seulement avec ?repos=peche) ;
   // - le soir (21 h - 6 h chez le visiteur) : assise sur une souche, au
   //   coin du feu. Testable avec ?repos=peche, ?repos=soir ou ?repos=aucun.
   function decorDuRepos() {
     const force = new URLSearchParams(location.search).get('repos');
     if (force === 'aucun') return null;
-    if (force === 'peche' || (!force && currentPage() === 'meteo')) return 'peche';
+    // Pêche automatique sur la page Météo retirée (Tito, 08/12 : la canne
+    // ne suit pas le geste et la mare bouge) ; reste testable avec ?repos=peche.
+    if (force === 'peche') return 'peche';
     const h = new Date().getHours();
     if (force === 'soir' || (!force && (h >= 21 || h < 6))) return 'soir';
     return null;
