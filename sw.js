@@ -20,7 +20,7 @@
    À CHANGER quand la liste PRECACHE change : VERSION (n'importe quelle
    nouvelle valeur). Pour le reste, les mises à jour arrivent seules.
    ===================================================================== */
-var VERSION = 'v1.3-lbf7';
+var VERSION = 'v1.3-lbf8';
 
 var PORTEE = self.registration.scope;              // .../ (prod) ou .../<dépôt de dev>/ (dev)
 var PREFIXE = 'b88|' + new URL(PORTEE).pathname + '|';
@@ -37,7 +37,7 @@ PLAFONDS[DONNEES] = 300;
 var PRECACHE = [
   './', 'index.html', 'bivouac88/resume.html', 'bivouac88/etapes.html', 'bivouac88/etape.html', 'bivouac88/stats.html', 'bivouac88/carte-poi.html',
   'bivouac88/journal.html', 'bivouac88/peche/meteo.html',
-  'style.css', 'commun.js', 'site.webmanifest', 'bivouac88/site.webmanifest',
+  'style.css', 'commun.js', 'ambiance.css', 'ambiance.js', 'site.webmanifest', 'bivouac88/site.webmanifest',
   'lib/leaflet.min.css', 'lib/leaflet.min.js', 'lib/MarkerCluster.min.css',
   'lib/MarkerCluster.Default.min.css', 'lib/leaflet.markercluster.min.js',
   'bivouac88/journal/journal-3d.css', 'bivouac88/journal/journal-3d.js',

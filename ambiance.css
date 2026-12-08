@@ -1,0 +1,208 @@
+/* =====================================================================
+   ambiance.css — montée en qualité visuelle du site (chantier 2026-12-08)
+
+   Idée : un « dégradé d'intensité ». Le livre d'or reste le sommet
+   (carte vivante, 3D, MMORPG). Le reste du site monte d'un cran avec
+   le même vocabulaire, en plus calme :
+   - titres de section ornés (filets dorés + petite boussole, Cinzel),
+   - panneaux « page de carnet » : grain de papier, lueur dorée en haut,
+     double filet intérieur, coins ornés qui s'allument au survol,
+   - un peu de vie : quelques particules de saison (ambiance.js),
+     apparition douce des blocs au défilement,
+   - un horizon de montagnes pour fermer la page.
+
+   Chargé APRÈS style.css et le <style> de la page. Une page l'active en
+   ajoutant la classe « ambiance » sur <body> : rien ne change ailleurs.
+   ===================================================================== */
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&display=swap');
+
+:root {
+  --titre-orne: 'Cinzel', 'Fraunces', Georgia, serif;
+  --or: #e9b35a;                                   /* doré, un ton plus chaud que l'accent */
+  --or-trait: rgba(233, 179, 90, .42);
+  --or-doux: rgba(233, 179, 90, .14);
+  --panneau-fond: linear-gradient(180deg, #1e1813 0%, #17130f 100%);
+  --panneau-ombre: 0 1px 0 rgba(255, 220, 160, .05) inset, 0 18px 40px -18px rgba(0, 0, 0, .7);
+  --grain-opacite: .07;
+}
+[data-theme="light"] {
+  --or: #a8691a;
+  --or-trait: rgba(168, 105, 26, .45);
+  --or-doux: rgba(168, 105, 26, .12);
+  --panneau-fond: linear-gradient(180deg, #e9e1cd 0%, #ddd3bc 100%);
+  --panneau-ombre: 0 1px 0 rgba(255, 255, 255, .5) inset, 0 16px 34px -20px rgba(60, 40, 15, .45);
+  --grain-opacite: .12;
+}
+
+/* ---------- Grain de papier (bruit SVG, 1 Ko, aucune image à charger) ---------- */
+.ambiance {
+  --grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .55  0 0 0 0 .42  0 0 0 0 .28  0 0 0 1 0'/></filter><rect width='160' height='160' filter='url(%23g)'/></svg>");
+}
+
+/* ---------- Titre de section orné ----------
+   <p class="orne">Premier chapitre</p> → ——— ◈ Premier chapitre ◈ ———  */
+.ambiance .orne {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  color: var(--or);
+  font-family: var(--titre-orne);
+  font-size: clamp(11px, .25vw + 10px, 13px);
+  font-weight: 600;
+  letter-spacing: .24em;
+  text-transform: uppercase;
+}
+.ambiance .orne::before,
+.ambiance .orne::after {
+  content: "";
+  flex: 0 1 clamp(40px, 8vw, 110px);
+  height: 9px;
+  background:
+    radial-gradient(circle, var(--or) 0 2.2px, transparent 2.6px) right center / 9px 9px no-repeat,
+    linear-gradient(90deg, transparent, var(--or-trait)) left center / calc(100% - 12px) 1px no-repeat;
+}
+.ambiance .orne::after { transform: scaleX(-1); }
+
+/* ---------- Panneau « page de carnet » ---------- */
+.ambiance .panneau {
+  position: relative;
+  isolation: isolate;
+  border: 1px solid var(--or-trait);
+  border-radius: 6px;
+  background:
+    radial-gradient(110% 70% at 50% 0%, var(--or-doux), transparent 62%),
+    var(--panneau-fond);
+  box-shadow: var(--panneau-ombre);
+}
+/* grain posé par-dessus le fond, sous le contenu */
+.ambiance .panneau::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background-image: var(--grain);
+  opacity: var(--grain-opacite);
+  mix-blend-mode: overlay;
+  pointer-events: none;
+}
+/* Coins ornés : deux équerres dorées, discrètes, qui s'allongent au survol */
+.ambiance .panneau > .coins,
+.ambiance .avec-coins > .coins {
+  position: absolute;
+  z-index: 2;
+  inset: -2px;
+  pointer-events: none;
+  border-radius: inherit;
+}
+.ambiance .panneau > .coins::before,
+.ambiance .panneau > .coins::after,
+.ambiance .avec-coins > .coins::before,
+.ambiance .avec-coins > .coins::after {
+  content: "";
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--or);
+  opacity: .8;
+  transition: width .35s ease, height .35s ease, opacity .35s ease;
+}
+.ambiance .panneau > .coins::before, .ambiance .avec-coins > .coins::before { top: 0; left: 0; border-right: 0; border-bottom: 0; border-top-left-radius: 7px; }
+.ambiance .panneau > .coins::after, .ambiance .avec-coins > .coins::after { right: 0; bottom: 0; border-left: 0; border-top: 0; border-bottom-right-radius: 7px; }
+.ambiance a.panneau:hover > .coins::before,
+.ambiance a.panneau:hover > .coins::after,
+.ambiance a.panneau:focus-visible > .coins::before,
+.ambiance a.panneau:focus-visible > .coins::after { width: 42px; height: 42px; opacity: 1; }
+
+/* Médaillon d'icône gravée (cartes du hub, etc.) */
+.ambiance .medaillon {
+  display: inline-grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 1px solid var(--or-trait);
+  background: radial-gradient(circle at 50% 35%, var(--or-doux), transparent 70%);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--fond) 50%, transparent), inset 0 0 0 4px color-mix(in srgb, var(--or) 18%, transparent);
+  color: var(--or);
+  transition: transform .4s ease, box-shadow .4s ease;
+}
+.ambiance .medaillon svg { width: 22px; height: 22px; }
+.ambiance a:hover .medaillon { transform: rotate(-8deg) scale(1.06); box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--fond) 50%, transparent), inset 0 0 0 4px var(--or-trait), 0 0 18px var(--or-doux); }
+
+/* Bouton principal : un reflet doré passe au survol */
+.ambiance .reflet { position: relative; overflow: hidden; }
+.ambiance .reflet::after {
+  content: "";
+  position: absolute;
+  top: 0; bottom: 0; left: -60%;
+  width: 40%;
+  background: linear-gradient(100deg, transparent, rgba(255, 245, 220, .45), transparent);
+  transform: skewX(-18deg);
+  transition: left .7s ease;
+  pointer-events: none;
+}
+.ambiance .reflet:hover::after,
+.ambiance .reflet:focus-visible::after { left: 120%; }
+
+/* ---------- Apparition douce au défilement (ambiance.js ajoute .vu) ---------- */
+.ambiance.js-apparition .apparait {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity .8s ease, transform .8s cubic-bezier(.2, .7, .2, 1);
+  transition-delay: var(--retard, 0s);
+}
+.ambiance.js-apparition .apparait.vu { opacity: 1; transform: none; }
+
+/* ---------- Particules de saison (canvas posé par ambiance.js) ---------- */
+#ambiance-vie {
+  position: fixed;
+  inset: 0;
+  z-index: 0;            /* au-dessus des courbes de niveau, sous le contenu (main = 1) */
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* ---------- Horizon de fin de page ---------- */
+.ambiance .horizon {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: clamp(90px, 12vw, 170px);
+  margin-top: clamp(10px, 3vw, 40px);
+  pointer-events: none;
+}
+.ambiance .horizon svg { display: block; width: 100%; height: 100%; }
+.ambiance .horizon .h-loin { fill: color-mix(in srgb, var(--or) 10%, var(--fond)); }
+.ambiance .horizon .h-milieu { fill: color-mix(in srgb, var(--or) 5%, var(--carte)); }
+.ambiance .horizon .h-pres { fill: color-mix(in srgb, #000 22%, var(--fond)); }
+[data-theme="light"] .ambiance .horizon .h-pres { fill: color-mix(in srgb, #3a2a18 18%, var(--fond)); }
+.ambiance .horizon .h-soleil { fill: var(--or); opacity: .5; }
+
+/* ---------- Pages Bivouac88 : éléments communs ---------- */
+.ambiance .titre-page { letter-spacing: -.005em; }
+.ambiance .titre-page::after {
+  content: "";
+  display: block;
+  width: clamp(120px, 18vw, 200px);
+  height: 9px;
+  margin-top: 10px;
+  background:
+    radial-gradient(circle, var(--or) 0 2.2px, transparent 2.6px) left center / 9px 9px no-repeat,
+    linear-gradient(90deg, var(--or-trait), transparent) 14px center / calc(100% - 14px) 1px no-repeat;
+}
+/* Petites étiquettes en capitales : Cinzel doré plutôt que la machine à écrire */
+.ambiance .etiquette-ornee {
+  font-family: var(--titre-orne) !important;
+  font-weight: 600 !important;
+  letter-spacing: .16em !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ambiance.js-apparition .apparait { opacity: 1; transform: none; transition: none; }
+  .ambiance .reflet::after { display: none; }
+  .ambiance .panneau > .coins::before, .ambiance .panneau > .coins::after { transition: none; }
+}
