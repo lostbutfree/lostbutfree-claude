@@ -105,13 +105,6 @@ import { estCachee, montrerRappel } from './discretion.js';
     // Forme de la bulle du dialogue choisie dans l'Atelier.
     window.B88_BULLE = data.avatar?.bulle || null;
 
-    // Décor des scènes (arbres, chaises…), dessiné sans fichier.
-    try {
-      window.B88_OBJETS = await import('./objets.js');
-    } catch (erreur) {
-      console.warn('[Bivouaciste] Objets de décor indisponibles :', erreur);
-    }
-
     // Charger les modules du Bivouaciste.
     await import('./character.js');
     await import('./dialogue.js');

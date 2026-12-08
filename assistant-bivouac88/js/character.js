@@ -5,6 +5,7 @@ import { FBXLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/j
 import { accrocher, EMPLACEMENTS, poserJupe, retirerJupe, JUPES } from './accessoires.js';
 import { tenueDemandee } from './saison.js';
 import { ajusterCouches } from './garde-robe-couches.js';
+import { installerDecor } from './decor3d.js';
 
 const CONFIG = {
   // Niamh seule (maillage, squelette, textures), sans aucune animation.
@@ -87,8 +88,9 @@ Object.assign(renderer.domElement.style, {
 
 const scene = new THREE.Scene();
 
+// Profondeur : de quoi poser du décor 3D loin derrière elle (decor3d.js).
 const camera = new THREE.OrthographicCamera(
-  0, 1, 1, 0, -1000, 1000
+  0, 1, 1, 0, -1000, 4000
 );
 
 camera.position.set(0, 0, 500);
@@ -1076,6 +1078,15 @@ dracoLoader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5
 const loader = new GLTFLoader();
 loader.setDRACOLoader(dracoLoader);
 
+// Décor 3D (tente, feu, arbres…) dans la même scène qu'elle
+const decor3d = installerDecor({
+  scene,
+  loader,
+  // 1 mètre à l'écran, en pixels (Niamh mesure ~1,55 m)
+  pxParMetre: () => (personnage ? personnage.scale.x * (runner ? runner.scale.x : 1) : CONFIG.vrmHauteurPx * ECHELLE / 1.55),
+  pieds: () => ({ x: posX + garde.x, y: posY + garde.y }),
+});
+
 let vrm = null;
 let signalerVrmPret;
 const vrmPret = new Promise(resolve => { signalerVrmPret = resolve; });
@@ -1316,7 +1327,12 @@ function animerCanne(dt) {
   canne.g.quaternion.setFromUnitVectors(_haut, _dir);
   const scion = canne.g.position.clone().addScaledVector(_dir, LONGUEUR_CANNE);
   // le bouchon flotte devant elle, au sol de la scène, et dandine un peu
-  const flotte = new THREE.Vector3(scion.x + _dir.x * 0.5, 0.13 + Math.sin(tempsCanne * 2.3) * 0.012, scion.z + _dir.z * 0.5);
+  // Il tombe au centre de la mare si elle est posée (decor3d.js), sinon
+  // un peu devant le scion.
+  const flotte = window.__ciblePeche
+    ? personnage.worldToLocal(window.__ciblePeche.clone())
+    : new THREE.Vector3(scion.x + _dir.x * 0.5, 0.13, scion.z + _dir.z * 0.5);
+  flotte.y += 0.02 + Math.sin(tempsCanne * 2.3) * 0.012;
   canne.bouchon.position.copy(flotte);
   const pos = canne.fil.geometry.attributes.position;
   pos.setXYZ(0, scion.x, scion.y, scion.z);
@@ -1364,6 +1380,7 @@ function tick() {
   if (vrm) gardeEcran(dt);
   if (vrm) animerVisage(dt, enPause);
   if (vrm) animerCanne(dt);
+  decor3d.animer(dt);
   updatePointerEvents();
   renderer.render(scene, camera);
 }

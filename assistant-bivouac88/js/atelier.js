@@ -17,7 +17,13 @@
 // l'export.
 
 import { authenticateAdmin } from './admin-auth.js';
-import { OBJETS, GROUPES_OBJETS, svgObjet } from './objets.js';
+import { chargerCatalogue, vignette } from './decor-catalogue.js';
+
+// Catalogue des objets de décor 3D (Assets/decor/decor.json)
+let CATALOGUE = null;
+const ficheObjet = (type) => CATALOGUE?.parId.get(type) || null;
+const imgObjet = (type) => `<img src="${vignette(type)}" alt="" loading="lazy" draggable="false">`;
+chargerCatalogue().then((c) => { CATALOGUE = c; try { rendreInspecteur(); } catch { /* pas encore prêt */ } }).catch(() => {});
 
 // ---------------------------------------------------------------
 // Constantes
@@ -430,11 +436,15 @@ function capturerPoint(x, yBas) {
 let glisse = null;
 // L'objet de décor sous le pointeur (ceux de devant d'abord).
 function objetSous(p) {
-  const d = docApercu(); if (!d) return null;
-  const els = [...d.querySelectorAll('#b88-objets-devant .b88-objet'), ...d.querySelectorAll('#b88-objets-derriere .b88-objet')].reverse();
-  const el = els.find((e) => { const r = e.getBoundingClientRect(); return p.x >= r.left && p.x <= r.right && p.y >= r.top && p.y <= r.bottom; });
-  if (!el) return null;
-  return (sceneCourante()?.objets || []).find((o) => String(o.id) === el.dataset.id) || null;
+  const w = win(); if (!w?.characterDecorBoite) return null;
+  const s = sceneCourante(); if (!s) return null;
+  const ici = objetsVisibles(s, etat.etape);
+  // ceux de devant d'abord, puis du dernier posé au premier
+  const ordre = [...ici.filter((o) => o.devant), ...ici.filter((o) => !o.devant)].reverse();
+  return ordre.find((o) => {
+    const r = w.characterDecorBoite('obj-' + o.id);
+    return r && p.x >= r.left && p.x <= r.right && p.y >= r.top && p.y <= r.bottom;
+  }) || null;
 }
 function placerObjetIci(o, x, yBas) {
   const placement = capturerPoint(x, yBas);
@@ -714,7 +724,7 @@ function rendreFrise() {
       Number(st.pause) > 0 ? h('span', {}, '⏸ ' + secondes(st.pause)) : null,
       h('span', {}, pt?.zone ? '📍 ' + pt.zone.replace(/-/g, ' ') : pt?.selector ? '📍 bloc' : '📍 écran'),
       h('span', {}, telephone),
-      objetsVisibles(s, i).length ? h('span', { title: objetsVisibles(s, i).map((o) => OBJETS[o.type]?.nom).join(', ') }, '🌲 ' + objetsVisibles(s, i).length) : null),
+      objetsVisibles(s, i).length ? h('span', { title: objetsVisibles(s, i).map((o) => ficheObjet(o.type)?.nom || o.type).join(', ') }, '🌲 ' + objetsVisibles(s, i).length) : null),
     st.say?.trim() ? h('div', { class: 'dit', title: st.say }, '💬 ' + st.say) : null);
     ol.append(li);
   });
@@ -1127,14 +1137,16 @@ function objetsVisibles(s, i) {
 }
 function ajouterObjet(s, type) {
   const w = win();
+  const fiche = ficheObjet(type);
   s.objets ||= [];
-  const o = { id: 'o' + Date.now().toString(36), type, taille: 1, devant: false, miroir: false, de: etat.etape, a: null };
+  const o = { id: 'o' + Date.now().toString(36), type, taille: 1, devant: false, miroir: false, rotY: 0, de: etat.etape, a: null };
   if (w) {
     const pos = w.characterGetPosition();
+    const ppm = Number(w.characterDecorEchelle?.()) || 200;
     // Un objet de plus = un peu plus loin, en alternant droite et gauche.
     const deja = objetsVisibles(s, etat.etape).length;
     const sens = deja % 2 === 0 ? 1 : -1;
-    const ecart = (90 + 70 * Math.floor(deja / 2) + (OBJETS[type].hauteur * OBJETS[type].vb[0] / OBJETS[type].vb[1]) / 2) * (Number(w.characterScale) || 1);
+    const ecart = (0.45 + 0.35 * Math.floor(deja / 2) + (fiche?.largeur_m || 0.5) / 2) * ppm;
     let x = pos.x + sens * ecart;
     if (x < 20 || x > w.innerWidth - 20) x = pos.x - sens * ecart;
     placerObjetIci(o, x, pos.y);
@@ -1142,18 +1154,30 @@ function ajouterObjet(s, type) {
   s.objets.push(o);
   etat.objetId = o.id;
   changer(); rendreFrise(); rendreInspecteur(); appliquerSelection();
-  toast(`${OBJETS[type].nom} ajouté : glisse-le sur la page pour le placer`);
+  toast(`${fiche?.nom || type} ajouté : glisse-le sur la page pour le placer`);
 }
 function blocDecor(s, st, maj) {
-  const bloc = h('div', { class: 'bloc' }, h('h3', {}, 'Décor', h('small', {}, 'arbres, chaises, feu…')));
+  const bloc = h('div', { class: 'bloc' }, h('h3', {}, 'Décor 3D', h('small', {}, 'arbres, tente, feu, rochers…')));
   const palette = h('div', { class: 'palette' });
-  for (const g of GROUPES_OBJETS) {
-    palette.append(h('div', { class: 'palette-titre' }, g));
-    for (const [type, o] of Object.entries(OBJETS).filter(([, o]) => o.groupe === g)) {
-      palette.append(h('button', { class: 'vignette', title: 'Ajouter : ' + o.nom, onclick: () => ajouterObjet(s, type), html: svgObjet(type) }));
+  const recherche = h('input', { type: 'search', placeholder: 'Chercher un objet…', value: etat.rechercheDecor || '' });
+  const groupes = ['Tous', ...(CATALOGUE?.groupes || [])];
+  const choixGroupe = selectEl(groupes.map((g) => [g, g]), etat.groupeDecor || 'Bivouac', (v) => { etat.groupeDecor = v; remplir(); });
+  function remplir() {
+    palette.replaceChildren();
+    if (!CATALOGUE) { palette.append(h('p', { class: 'aide' }, 'Chargement du catalogue…')); return; }
+    const q = (etat.rechercheDecor || '').trim().toLowerCase();
+    const g = etat.groupeDecor || 'Bivouac';
+    const liste = CATALOGUE.objets.filter((o) => (q ? o.nom.toLowerCase().includes(q) || o.id.toLowerCase().includes(q) : g === 'Tous' || o.groupe === g));
+    for (const o of liste) {
+      palette.append(h('button', { class: 'vignette', title: 'Ajouter : ' + o.nom, onclick: () => ajouterObjet(s, o.id), html: imgObjet(o.id) + `<span>${o.nom}</span>` }));
     }
+    if (!liste.length) palette.append(h('p', { class: 'aide' }, 'Rien trouvé.'));
   }
-  const ouvrir = h('details', { class: 'avance', open: etat.paletteOuverte !== false }, h('summary', {}, '+ Ajouter un objet'), h('div', {}, palette));
+  recherche.addEventListener('input', () => { etat.rechercheDecor = recherche.value; remplir(); });
+  remplir();
+  const ouvrir = h('details', { class: 'avance', open: etat.paletteOuverte !== false }, h('summary', {}, '+ Ajouter un objet'),
+    h('div', {}, h('div', { class: 'ligne' }, recherche, choixGroupe), palette,
+      h('p', { class: 'aide' }, 'Modèles libres (CC0) : Kenney, Quaternius.')));
   ouvrir.addEventListener('toggle', () => { etat.paletteOuverte = ouvrir.open; });
   bloc.append(ouvrir);
   const ici = objetsVisibles(s, etat.etape);
@@ -1161,17 +1185,19 @@ function blocDecor(s, st, maj) {
   if (!ici.length) bloc.append(h('p', { class: 'aide' }, 'Aucun objet à cette étape.' + (ailleurs ? ` (${ailleurs} ailleurs dans la scène)` : '')));
   const etapes = s.steps.map((_, i) => [i, 'étape ' + (i + 1)]);
   for (const o of ici) {
-    const def = OBJETS[o.type];
-    const ct = curseur({ min: 0.2, max: 3, step: 0.05, valeur: Number(o.taille) || 1, format: (v) => '×' + v.toFixed(2), oninput: (v) => { o.taille = v; changer(); } });
+    const def = ficheObjet(o.type);
+    const ct = curseur({ min: 0.2, max: 3, step: 0.05, valeur: Number(o.taille) || 1, format: (v) => '×' + v.toFixed(2), oninput: (v) => { o.taille = v; changer(); appliquerSelection(); } });
+    const cr = curseur({ min: -180, max: 180, step: 5, valeur: Number(o.rotY) || 0, format: (v) => v + '°', oninput: (v) => { o.rotY = v; changer(); appliquerSelection(); } });
     const devant = h('input', { type: 'checkbox', checked: !!o.devant });
     devant.onchange = () => { o.devant = devant.checked; changer(); appliquerSelection(); };
     const miroir = h('input', { type: 'checkbox', checked: !!o.miroir });
     miroir.onchange = () => { o.miroir = miroir.checked; changer(); appliquerSelection(); };
     bloc.append(h('div', { class: 'objet-ligne' + (String(o.id) === String(etat.objetId) ? ' actif' : ''), onclick: () => { etat.objetId = o.id; } },
-      h('div', { class: 'objet-tete' }, h('span', { class: 'objet-icone', html: svgObjet(o.type) }), h('b', {}, def?.nom || o.type),
+      h('div', { class: 'objet-tete' }, h('span', { class: 'objet-icone', html: imgObjet(o.type) }), h('b', {}, def?.nom || o.type),
         h('button', { class: 'icone', title: 'Dupliquer', onclick: () => { const c = { ...clone(o), id: 'o' + Date.now().toString(36) }; s.objets.push(c); changer(); rendreInspecteur(); appliquerSelection(); } }, '⧉'),
         h('button', { class: 'icone danger', title: 'Retirer', onclick: () => { s.objets = s.objets.filter((x) => x !== o); changer(); rendreFrise(); rendreInspecteur(); appliquerSelection(); } }, '✕')),
       h('div', { class: 'champ' }, h('label', {}, 'Taille ', ct.v), ct.i),
+      h('div', { class: 'champ' }, h('label', {}, 'Rotation ', cr.v), cr.i),
       h('div', { class: 'ligne' }, h('label', { class: 'ligne' }, devant, 'devant Niamh'), h('label', { class: 'ligne' }, miroir, 'retourné')),
       h('div', { class: 'ligne' }, 'De',
         selectEl(etapes, Number(o.de) || 0, (v) => { o.de = Number(v); if (o.a !== null && o.a < o.de) o.a = o.de; maj(); appliquerSelection(); }),
@@ -1301,8 +1327,8 @@ function verifier() {
       if (!s.points[st.at]) ici('pas d’endroit (pose-la sur la page)', i);
     });
     (s.objets || []).forEach((o) => {
-      if (!OBJETS[o.type]) ici(`objet inconnu « ${o.type} »`);
-      else if (!o.at) ici(`objet « ${OBJETS[o.type].nom} » sans place`);
+      if (CATALOGUE && !ficheObjet(o.type)) ici(`objet inconnu « ${o.type} »`);
+      else if (!o.at) ici(`objet « ${ficheObjet(o.type)?.nom || o.type} » sans place`);
     });
   }
   return pb;

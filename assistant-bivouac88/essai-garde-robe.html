@@ -57,7 +57,7 @@
 <script type="importmap">
 {
   "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/+esm",
     "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
     "@pixiv/three-vrm": "https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.6.1/lib/three-vrm.module.min.js"
   }
@@ -81,6 +81,12 @@
   <p class="aide" id="poids"></p>
 
   <details class="plus">
+    <summary>Décor 3D</summary>
+    <div id="decor-3d" style="margin-top:8px"></div>
+    <p class="aide">Les mêmes objets que dans l'Atelier et le studio photo (décor partagé avec le studio).</p>
+  </details>
+
+  <details class="plus">
     <summary>Plus : visage, animations, réglages</summary>
     <h2>Expressions du visage</h2>
     <div class="boutons" id="expressions"></div>
@@ -100,6 +106,8 @@
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { installerDecor } from './js/decor3d.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
 import { ajusterCouches } from './js/garde-robe-couches.js';
@@ -131,6 +139,14 @@ const sol = new THREE.Mesh(new THREE.CircleGeometry(0.7, 48),
   new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.25 }));
 sol.rotation.x = -Math.PI / 2;
 scene.add(sol);
+
+// Décor 3D (même catalogue que l'Atelier) : ici 1 unité = 1 m, pieds en 0.
+const chargeurDecor = new GLTFLoader();
+const draco = new DRACOLoader();
+draco.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.6/');
+chargeurDecor.setDRACOLoader(draco);
+const decor3d = installerDecor({ scene, loader: chargeurDecor, pxParMetre: () => 1, pieds: () => ({ x: 0, y: 0 }) });
+import('./js/decor-panneau.js').then(({ monterPanneauDecor }) => monterPanneauDecor(document.getElementById('decor-3d'), { nom: 'garde-robe', options: { incline: false } }));
 
 function redimensionner() {
   const { clientWidth: l, clientHeight: h } = conteneur;
@@ -593,6 +609,7 @@ const caseRalenti = document.getElementById('ralenti');
 
 renderer.setAnimationLoop(() => {
   const dt = Math.min(horloge.getDelta(), 0.1) * (caseRalenti.checked ? 0.3 : 1);
+  decor3d.animer(dt);
   const t = horloge.elapsedTime;
 
   source?.mixer.update(dt);

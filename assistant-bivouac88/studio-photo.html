@@ -143,6 +143,14 @@
     </div>
   </details>
 
+  <details class="rayon" data-rayon="decor">
+    <summary><b>Décor 3D</b><span class="porte" id="r-decor"></span></summary>
+    <div class="contenu">
+      <div id="decor-3d"></div>
+      <p class="aide" style="margin-top:8px">Les mêmes objets que dans l'Atelier. Ton décor est gardé, et partagé avec la <a class="lien" href="essai-garde-robe.html" target="_blank">garde-robe ↗</a>.</p>
+    </div>
+  </details>
+
   <details class="rayon" data-rayon="fond">
     <summary><b>Fond</b><span class="porte" id="r-fond"></span></summary>
     <div class="contenu">
@@ -611,6 +619,7 @@ async function pret(noms) {
 
   afficherTenues();
   porterTenue(etat.tenue, true);
+  import('./js/decor-panneau.js').then(({ monterPanneauDecor }) => monterPanneauDecor($('decor-3d'), { nom: 'studio' })).catch((e) => console.warn('[studio] décor', e));
   choisirExpression(etat.expression || 'auto');
   choisirRegard(etat.regard || 'objectif');
 

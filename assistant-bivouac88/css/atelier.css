@@ -194,10 +194,13 @@ body[data-vue="repliques"] .lecture, body[data-vue="repliques"] .nom-scene { dis
 .rotations button.actif { border-color: var(--accent); color: var(--accent); }
 
 /* Décor : palette d'objets et réglages */
-.palette { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.palette { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; max-height: 320px; overflow-y: auto; margin-top: 6px; }
 .palette-titre { grid-column: 1 / -1; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--discret); margin-top: 4px; }
 .vignette { aspect-ratio: 1; padding: 5px; display: grid; place-items: center; background: #2b241d; }
 .vignette svg { width: 100%; height: 100%; }
+.palette .vignette { aspect-ratio: auto; grid-template-rows: auto auto; gap: 2px; padding: 4px; }
+.vignette img { width: 100%; aspect-ratio: 1; object-fit: contain; }
+.vignette span { font-size: 9.5px; line-height: 1.15; color: var(--discret); text-align: center; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .vignette:hover { border-color: var(--accent); }
 .objet-ligne { border: 1px solid var(--trait); border-radius: 6px; padding: 8px; display: grid; gap: 6px; }
 .objet-ligne.actif { border-color: var(--accent); }
@@ -206,3 +209,4 @@ body[data-vue="repliques"] .lecture, body[data-vue="repliques"] .nom-scene { dis
 .objet-tete b { flex: 1; }
 .objet-icone { width: 26px; height: 26px; display: inline-grid; }
 .objet-icone svg { width: 100%; height: 100%; }
+.objet-icone img { width: 100%; height: 100%; object-fit: contain; }
