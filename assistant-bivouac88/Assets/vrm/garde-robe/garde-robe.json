@@ -1,5 +1,5 @@
 {
-  "version": 16,
+  "version": 17,
   "base": "niamh-base.vrm",
   "tenues": [
     {
@@ -30,6 +30,16 @@
         "robe-longue-robe.vrm": 1,
         "robe-longue-capuche.vrm": 2,
         "robe-longue-bijoux.vrm": 3
+      }
+    },
+    {
+      "nom": "Robe de givre (hiver)",
+      "fichier": "robe-givre.json",
+      "libelles": {
+        "robe-longue-robe-hiver.vrm": "Robe longue brodée de givre"
+      },
+      "couches": {
+        "robe-longue-robe-hiver.vrm": 1
       }
     },
     {
@@ -205,6 +215,7 @@
     ],
     "Robes": [
       "robe-longue-robe.vrm",
+      "robe-longue-robe-hiver.vrm",
       "sorciere-tops.vrm",
       "fee-tops.vrm",
       "archere-onepiece.vrm",
@@ -257,7 +268,11 @@
         "archere-onepiece.vrm",
         "balade-onepiece.vrm"
       ],
-      "couleurs": {}
+      "couleurs": {
+        "archere-onepiece.vrm": {
+          "0": "#a87882"
+        }
+      }
     },
     {
       "nom": "Été",
@@ -269,10 +284,16 @@
       ],
       "couleurs": {
         "robe-capuche-onepiece.vrm": {
-          "0": "#1d3a08"
+          "0": "#c99a3c"
+        },
+        "robe-capuche-tops-2.vrm": {
+          "0": "#c99a3c"
+        },
+        "robe-capuche-tops.vrm": {
+          "0": "#e4d6b2"
         },
         "robe-capuche-shoes.vrm": {
-          "0": "#181511"
+          "0": "#8a5a32"
         }
       }
     },
@@ -287,19 +308,30 @@
       ],
       "couleurs": {
         "aventuriere-onepiece.vrm": {
-          "1": "#3e3328"
+          "1": "#8e3b22"
+        },
+        "balade-bottoms.vrm": {
+          "0/#a0be92": "#c08a2c"
         }
       }
     },
     {
       "nom": "Hiver",
       "pieces": [
-        "robe-longue-robe.vrm",
+        "robe-longue-robe-hiver.vrm",
         "robe-longue-capuche.vrm",
         "robe-longue-bijoux.vrm",
         "aventuriere-shoes.vrm"
       ],
-      "couleurs": {}
+      "couleurs": {
+        "robe-longue-capuche.vrm": {
+          "0": "#cdd5de"
+        },
+        "robe-longue-bijoux.vrm": {
+          "0": "#c9ced8",
+          "2": "#9cc3d8"
+        }
+      }
     },
     {
       "nom": "Hallo",

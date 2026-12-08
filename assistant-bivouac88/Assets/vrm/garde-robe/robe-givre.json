@@ -1,0 +1,13 @@
+{
+  "tenue": "robe-givre",
+  "talon": 0,
+  "pieces": [
+    {
+      "fichier": "robe-longue-robe-hiver.vrm",
+      "type": "tops",
+      "article": "N00_007_01_Tops",
+      "ko": 414,
+      "talon": 0
+    }
+  ]
+}
