@@ -45,9 +45,9 @@ const container = document.createElement('div');
 container.id = 'b88-character';
 Object.assign(container.style, {
   position: 'fixed',
+  // inset seul (pas 100vh) : dans Instagram ou Safari, 100vh compte aussi
+  // la place des barres du navigateur et ses pieds passeraient dessous.
   inset: '0',
-  width: '100vw',
-  height: '100vh',
   pointerEvents: 'none',
   zIndex: '9999',
 });
@@ -314,6 +314,20 @@ const POSES_REFUSEES = {
   'Breakdance Ending 1': 'Standing',
 };
 const PUDEUR = !!document.body.dataset.page;
+
+// Place réservée au bas des pages du site : la fin de la page (pied de
+// page, liens) peut toujours remonter au-dessus d'elle, surtout sur
+// téléphone où elle couvre toute la largeur du bas. Retirée si on la cache.
+if (PUDEUR && !window.B88_ATELIER && !new URLSearchParams(location.search).has('edit')) {
+  const place = document.createElement('div');
+  place.id = 'b88-niamh-place';
+  place.setAttribute('aria-hidden', 'true');
+  const hauteur = () => Math.round((Number(window.characterHauteurPx) || 330) * ECHELLE * 0.85) + 16;
+  place.style.cssText = 'height:' + hauteur() + 'px;pointer-events:none';
+  document.body.appendChild(place);
+  document.addEventListener('b88:niamh-cachee', () => { place.style.display = 'none'; });
+  document.addEventListener('b88:niamh-revenue', () => { place.style.display = ''; });
+}
 window.characterPosesRefusees = PUDEUR ? Object.keys(POSES_REFUSEES) : [];
 
 function playAnimation(name) {

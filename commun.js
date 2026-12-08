@@ -389,15 +389,35 @@ var LUNE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wi
   }
 
   // ---- Bouton Partager (un seul code pour toutes les pages) ----
+  // Dans le navigateur d'Instagram (Android), ni le partage du système ni
+  // le presse-papiers moderne ne sont toujours là : copie à l'ancienne.
+  function copierALAncienne(texte) {
+    try {
+      var zone = document.createElement('textarea');
+      zone.value = texte;
+      zone.setAttribute('readonly', '');
+      zone.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+      document.body.appendChild(zone);
+      zone.select();
+      zone.setSelectionRange(0, texte.length);
+      var ok = document.execCommand('copy');
+      zone.remove();
+      return ok;
+    } catch (e) { return false; }
+  }
   function partager(btn) {
     var url = location.href;
+    function copie(ok) {
+      btn.textContent = ok ? 'Lien copié ✓' : 'Copie impossible';
+      setTimeout(function () { btn.textContent = 'Partager'; }, 2000);
+    }
     if (navigator.share) {
       navigator.share({ title: 'Bivouac88', url: url }).catch(function () {});
-    } else if (navigator.clipboard) {
-      navigator.clipboard.writeText(url).then(function () {
-        btn.textContent = 'Lien copié ✓';
-        setTimeout(function () { btn.textContent = 'Partager'; }, 2000);
-      }).catch(function () {});
+    } else if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(url).then(function () { copie(true); })
+        .catch(function () { copie(copierALAncienne(url)); });
+    } else {
+      copie(copierALAncienne(url));
     }
   }
 
