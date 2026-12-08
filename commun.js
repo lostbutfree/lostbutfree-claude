@@ -506,13 +506,13 @@ if (/Instagram/.test(navigator.userAgent)) document.documentElement.classList.ad
    if (!document.querySelector('.menu-site') && document.body.dataset.page !== 'hub') {
    var PAGES = [
       // Retour au hub Lost but Free (racine du site)
-      { id: 'hub',       nom: 'Hub',             url: '', racine: true },
-      { id: 'resume',    nom: 'Résumé',          url: 'resume.html' },
+      { id: 'hub',       nom: 'Lost but Free',   url: '', racine: true, boussole: true },
+      { id: 'resume',    nom: 'Aperçu',          url: 'resume.html' },
       { id: 'etapes',    nom: 'Étapes',          url: 'etapes.html' },
-        { id: 'stats',     nom: 'Stats',           url: 'stats.html' },
-        { id: 'journal',   nom: 'Journal de bord', url: 'journal.html' },
+        { id: 'stats',     nom: 'Compteur',        url: 'stats.html' },
+        { id: 'journal',   nom: 'Carnet',          url: 'journal.html' },
         { id: 'meteo',     nom: 'Météo & pêche',   url: 'peche/meteo.html' },
-        { id: 'carte-poi', nom: "Points d'intérêt", url: 'carte-poi.html' }
+        { id: 'carte-poi', nom: 'Spots',           url: 'carte-poi.html' }
       ];
       // Les liens partent toujours du dossier bivouac88/, d'où que l'on soit
       var segment = location.pathname.split('/').pop().replace(/\.html$/, '') || 'index';
@@ -526,7 +526,21 @@ if (/Instagram/.test(navigator.userAgent)) document.documentElement.classList.ad
         var li = document.createElement('li');
         var a = document.createElement('a');
         a.href = (p.racine ? dossier : projet) + p.url;
-        a.textContent = p.nom;
+        if (p.boussole) {
+          // Retour au hub : la boussole de la présentation, sans texte
+          a.className = 'menu-site__boussole';
+          a.setAttribute('aria-label', p.nom);
+          a.title = p.nom;
+          a.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+            '<circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="1.1" opacity=".6"/>' +
+            '<path d="M12 2.2 L13.6 12 L12 10.6 L10.4 12 Z" fill="currentColor"/>' +
+            '<path d="M12 21.8 L13.6 12 L12 13.4 L10.4 12 Z" fill="currentColor" opacity=".45"/>' +
+            '<path d="M2.2 12 L12 10.4 L10.6 12 L12 13.6 Z" fill="currentColor" opacity=".45"/>' +
+            '<path d="M21.8 12 L12 10.4 L13.4 12 L12 13.6 Z" fill="currentColor" opacity=".45"/>' +
+            '<circle cx="12" cy="12" r="1.1" fill="currentColor"/></svg>';
+        } else {
+          a.textContent = p.nom;
+        }
         if (actif) a.setAttribute('aria-current', 'page');
         li.appendChild(a);
         ul.appendChild(li);
