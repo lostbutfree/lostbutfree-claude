@@ -148,7 +148,6 @@ export function decorSoir(hauteurSouche) {
     { id: 'feu-de-camp', dx: -0.95, dz: -0.35, teinte: '#b4aaa2' },
     { id: 'k-resource-wood', dx: -1.6, dz: -0.6, rotY: 30, teinte: '#94847a' },
     { id: 'Mushroom_Common', dx: -0.35, dz: -0.05 },
-    { id: 'Pine_1', dx: -2.1, dz: -2.6, hauteur: 2.1 },
     { id: 'Grass_Wispy_Short', dx: -0.5, dz: -0.2 },
   ];
 }
