@@ -161,7 +161,7 @@
 
     // Journal : visite sans Niamh (elle ne se charge pas sur cette page)
     'journal.html': {
-      suivante: { url: 'bivouac88/peche/meteo.html', nom: 'Météo & pêche' },
+      suivante: { url: 'bivouac88/peche/meteo.html', nom: 'Météo-pêche' },
       etapes: [
         {
           target: '[data-niamh="banniere"]',

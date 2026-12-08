@@ -511,7 +511,7 @@ if (/Instagram/.test(navigator.userAgent)) document.documentElement.classList.ad
       { id: 'etapes',    nom: 'Étapes',          url: 'etapes.html' },
         { id: 'stats',     nom: 'Compteur',        url: 'stats.html' },
         { id: 'journal',   nom: 'Carnet',          url: 'journal.html' },
-        { id: 'meteo',     nom: 'Météo & pêche',   url: 'peche/meteo.html' },
+        { id: 'meteo',     nom: 'Météo-pêche',     url: 'peche/meteo.html' },
         { id: 'carte-poi', nom: 'Spots',           url: 'carte-poi.html' }
       ];
       // Les liens partent toujours du dossier bivouac88/, d'où que l'on soit
