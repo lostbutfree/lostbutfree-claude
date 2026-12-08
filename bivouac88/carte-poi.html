@@ -254,6 +254,16 @@ main { padding-bottom: 80px; }
     max-height: 56%;
   }
   #panneau.replie { max-height: none; bottom: 10px; }
+  /* Une seule liste, une catégorie par ligne (plus de chips en vrac) */
+  .panneau-entete { padding: 10px 12px 9px; }
+  .panneau-corps { padding: 10px 12px 12px; }
+  .rangee { margin-bottom: 7px; }
+  .rangee button { padding: 7px 6px; }
+  #liste { flex-direction: column; flex-wrap: nowrap; gap: 4px; }
+  #liste label { justify-content: flex-start; padding: 5px 10px 5px 5px; border-radius: 10px; }
+  #liste .nom-cat { max-width: none; flex: 1; }
+  #pied-panneau { margin-top: 8px; padding-top: 8px; }
+  #etat { display: none; }
   .leaflet-top.leaflet-right { margin-top: 10px; }
   .leaflet-top.leaflet-right .leaflet-control { margin: 0 10px 0 0; }
 }
@@ -290,7 +300,7 @@ main { padding-bottom: 80px; }
           <input type="search" id="rech-lieu" placeholder="Lieu…" aria-label="Rechercher un lieu par nom">
           <button type="button" id="effacer-recherche" aria-label="Effacer la recherche" style="display:none">×</button>
         </div>
-        <button type="button" id="tout-toggle">✓ Tout</button>
+        <button type="button" id="tout-toggle">Tout afficher</button>
       </div>
       <div id="aucun-resultat" class="intro" style="display:none">Aucun lieu ne correspond à la recherche.</div>
       <div class="rangee">
@@ -344,12 +354,8 @@ new ResizeObserver(function () { carte.invalidateSize(); }).observe(cadre);
       toggle.setAttribute('aria-expanded', String(!replie));
       toggle.setAttribute('aria-label', replie ? 'Déplier le panneau' : 'Replier le panneau');
     }
-    // Téléphone (Instagram compris) : la carte d'abord, les filtres repliés
-    // en bas ; un toucher sur la flèche les déplie.
-    if (window.matchMedia && window.matchMedia('(max-width: 767px)').matches) {
-      panneau.classList.add('replie');
-      majToggle(true);
-    }
+    // La carte arrive vide : les filtres restent ouverts (y compris sur
+    // téléphone), c'est par eux que le visiteur commence.
     toggle.addEventListener('click', function () {
       var replie = panneau.classList.toggle('replie');
       majToggle(replie);
@@ -372,7 +378,7 @@ function appliquerPosition(pos) {
     fillColor: '#3b82f6',
     fillOpacity: 0.9,
     weight: 2
-  }).addTo(carte).bindTooltip('Vous êtes ici', {
+  }).addTo(carte).bindTooltip('Tu es ici', {
     direction: 'top',
     offset: [0, -8]
   });
@@ -421,7 +427,7 @@ function appliquerPosition(pos) {
     onAdd: function () {
       const b = L.DomUtil.create('button', 'btn-plein');
       b.type = 'button';
-      b.textContent = 'Vous êtes ici';
+      b.textContent = 'Autour de moi';
       b.style.display = '';
       L.DomEvent.disableClickPropagation(b);
       L.DomEvent.on(b, 'click', function () {
@@ -432,11 +438,16 @@ function appliquerPosition(pos) {
     }
   });
   const boutonPosition = new BoutonPosition().addTo(carte);
-  B88.geo(document.getElementById('consentement-gps'), appliquerPosition);
+  // La position n'est plus demandée à l'arrivée : seulement si le visiteur
+  // l'a déjà acceptée (sans fenêtre), ou quand il touche « Autour de moi ».
+  B88.geo(null, appliquerPosition);
 boutonPosition._b.addEventListener('click', function () {
   B88.geo(
     document.getElementById('consentement-gps'),
-    appliquerPosition,
+    function (pos) {
+      appliquerPosition(pos);
+      if (pos) carte.setView([pos.lat, pos.lon], 15);
+    },
     true
   );
 });
@@ -502,7 +513,7 @@ const TEINTES = {
       label.style.setProperty('--teinte', c.couleur); // habillage visuel uniquement : la puce chip prend la teinte de sa catégorie
       const cb = document.createElement('input');
       cb.type = 'checkbox';
-      cb.checked = true;
+      cb.checked = c.actif;
       cb.addEventListener('change', function () { c.actif = cb.checked; actualiser(); });
       const pastille = document.createElement('span');
       pastille.className = 'pin';
@@ -579,10 +590,10 @@ document.getElementById('tri-nb').addEventListener('click', function () {
     categoriesAffichees().forEach(function (n) { cats[n].actif = valeur; cats[n].cb.checked = valeur; });
     actualiser();
   }
-  var toutCoche = true;
+  var toutCoche = false;
 document.getElementById('tout-toggle').addEventListener('click', function () {
   toutCoche = !toutCoche;
-  this.textContent = toutCoche ? '✓ Tout' : '✗ Tout';
+  this.textContent = toutCoche ? 'Tout masquer' : 'Tout afficher';
   cocherTout(toutCoche);
 });
 
@@ -652,7 +663,9 @@ document.getElementById('tout-toggle').addEventListener('click', function () {
       }
       return p.m;
     }));
-    etat.textContent = retenus.length.toLocaleString('fr-FR') + ' lieu(x) sélectionné(s)';
+    etat.textContent = retenus.length
+      ? retenus.length.toLocaleString('fr-FR') + ' lieu(x) sélectionné(s)'
+      : 'Choisis une catégorie dans les filtres';
     // Compteur du panneau, purement un reflet de ce qui est déjà affiché
     var compteurEl = document.getElementById('compteur-panneau');
     if (compteurEl) {
@@ -704,7 +717,10 @@ B88.cache('b88-poi-v1', chargerTout, function (data, estFrais) {
   }
   // Réinitialise avant chaque rendu pour éviter les doublons au refresh
   points.length = 0;
-  Object.keys(cats).forEach(function (k) { delete cats[k]; });
+  // La carte arrive vide : on garde seulement les catégories déjà choisies
+  // par le visiteur (si les données fraîches remplacent celles du cache).
+  const dejaChoisies = {};
+  Object.keys(cats).forEach(function (k) { if (cats[k].actif) dejaChoisies[k] = 1; delete cats[k]; });
   liste.innerHTML = '';
   couche.clearLayers();
 
@@ -713,7 +729,7 @@ B88.cache('b88-poi-v1', chargerTout, function (data, estFrais) {
   }
   data.lignes.forEach(function (l) {
     var cat = String(l[2] == null ? '' : l[2]).trim() || SANS_TYPE;
-    if (!cats[cat]) cats[cat] = { n: 0, actif: true, groupe: String(l[1] == null ? '' : l[1]) };
+    if (!cats[cat]) cats[cat] = { n: 0, actif: !!dejaChoisies[cat], groupe: String(l[1] == null ? '' : l[1]) };
     cats[cat].n++;
     points.push({ nom: String(l[0] == null ? '' : l[0]), groupes: l[1], lat: l[3], lon: l[4], id: l[5], cat: cat });
   });

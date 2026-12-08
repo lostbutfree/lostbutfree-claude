@@ -258,14 +258,14 @@ fenetre.className = 'b88-geo-dialog';
 
 var titre = document.createElement('h2');
 titre.id = 'b88-geo-titre';
-titre.textContent = 'Votre position';
+titre.textContent = 'Ta position';
 
 var texte = document.createElement('p');
 texte.textContent =
-  'Pour personnaliser la carte et la météo, Bivouac88 peut utiliser votre position. ' +
+  'Pour te montrer la carte et la météo autour de toi, Bivouac88 peut utiliser ta position. ' +
   'Les coordonnées sont transmises à Open-Meteo pour les prévisions. ' +
   'OpenStreetMap peut déduire la zone affichée sur la carte. ' +
-  'Bivouac88 ne reçoit ni ne conserve vos coordonnées. Votre choix est mémorisé 30 jours.';
+  'Bivouac88 ne reçoit ni ne conserve tes coordonnées. Ton choix est gardé 30 jours.';
 
 var accepter = document.createElement('button');
 accepter.type = 'button';
@@ -303,6 +303,15 @@ accepter.focus();
 // le pied de page de toutes les pages.
 var VERSION = 'v1.1';
 
+// Badge d'état du voyage (résumé, étapes, stats) : « Préparatifs » tant que
+// la date de départ n'est pas passée, « En route » ensuite.
+function badgeVoyage(el, depart) {
+  if (!el) return;
+  var cible = depart ? new Date(depart).getTime() : NaN;
+  var avant = !isNaN(cible) && cible > Date.now();
+  el.innerHTML = '<i></i>' + (avant ? 'Préparatifs' : 'En route');
+}
+
 window.B88 = Object.freeze({
   API: API_URL,
   VERSION: VERSION,
@@ -321,6 +330,7 @@ window.B88 = Object.freeze({
   creerRevelateur: creerRevelateur,
   chargerAvecCache: chargerAvecCache,
   carteCalme: carteCalme,
+  badgeVoyage: badgeVoyage,
   // Bouton Partager : utilisé par l'en-tête commun et par le hub (index.html)
   partager: partager
 });
@@ -495,6 +505,8 @@ if (/Instagram/.test(navigator.userAgent)) document.documentElement.classList.ad
     // ---- Menu commun ----
    if (!document.querySelector('.menu-site') && document.body.dataset.page !== 'hub') {
    var PAGES = [
+      // Retour au hub Lost but Free (racine du site)
+      { id: 'hub',       nom: 'Hub',             url: '', racine: true },
       { id: 'resume',    nom: 'Résumé',          url: 'resume.html' },
       { id: 'etapes',    nom: 'Étapes',          url: 'etapes.html' },
         { id: 'stats',     nom: 'Stats',           url: 'stats.html' },
@@ -513,7 +525,7 @@ if (/Instagram/.test(navigator.userAgent)) document.documentElement.classList.ad
         if (actif) nomCourant = p.nom;
         var li = document.createElement('li');
         var a = document.createElement('a');
-        a.href = projet + p.url;
+        a.href = (p.racine ? dossier : projet) + p.url;
         a.textContent = p.nom;
         if (actif) a.setAttribute('aria-current', 'page');
         li.appendChild(a);

@@ -701,6 +701,7 @@ function afficherVilles(etapes) {
 
   function rendre(d) {
     compte(d.depart);
+    B88.badgeVoyage($('badge-enroute'), d.depart);
     generation++;
     afficherStats(d.totaux, d.etapes);
     afficherJournal(d.etapes);

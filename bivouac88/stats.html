@@ -816,6 +816,7 @@
     afficher: function (d, estCache) {
       if (!estCache) vider();
       afficherStats(d.totaux, d.etapes);
+      B88.badgeVoyage($('badge-enroute'), d.depart);
       message('');
     },
     messageErreur: function (affiche) {
