@@ -79,6 +79,18 @@ def main(tenue, piece):
         ext.pop(k)
     mat.pop('normalTexture', None); mat.pop('emissiveTexture', None)
     i_mat = len(pj['materials']); pj['materials'].append(mat)
+    # les os de la tenue d'origine ne sont pas forcément rangés comme ceux de
+    # la pièce (ex. pieds pris dans une autre tenue) : on les relie par leur nom
+    noms_piece = {pj['nodes'][nd].get('name'): k for k, nd in enumerate(pj['skins'][0]['joints'])}
+    vers_piece = np.array([noms_piece.get(j['nodes'][nd].get('name'), -1) for nd in joints])
+    jt = vers_piece[A['JOINTS_0'][garde].astype(np.int64)]
+    wt = A['WEIGHTS_0'][garde].astype(np.float32) * (jt >= 0)
+    wt /= np.maximum(wt.sum(1, keepdims=True), 1e-6)
+    A = dict(A)
+    A['JOINTS_0'] = np.zeros((len(A['POSITION']), 4), np.uint16)
+    A['JOINTS_0'][garde] = np.maximum(jt, 0)
+    A['WEIGHTS_0'] = np.zeros((len(A['POSITION']), 4), np.float32)
+    A['WEIGHTS_0'][garde] = wt
     np_ = {'material': i_mat, 'attributes': {}, 'indices': w.accesseur(nouv.astype(np.uint32), 'SCALAR', 5125, 34963)}
     for nom, arr in A.items():
         a = j['accessors'][prim['attributes'][nom]]

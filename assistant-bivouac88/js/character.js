@@ -829,6 +829,7 @@ async function chargerPieces(entrees) {
       // + vêtements qui couvrent le pied comme un collant (combinaison de l'archère)
       chaussures: (piece.type === 'shoes' && !(cat.pieds_visibles || []).includes(piece.fichier)) || (cat.couvre_pieds || []).includes(piece.fichier),
       couche: (tenue.couches && tenue.couches[piece.fichier]) ?? 1,
+      couvrePieds: (cat.couvre_pieds || []).includes(piece.fichier),
       reposBassin: new THREE.Vector3().fromArray(v.humanoid.normalizedRestPose.hips.position),
     };
   }));
@@ -850,7 +851,11 @@ async function chargerTenue(saison) {
 // N'importe quelle liste de pièces, de n'importe quelles tenues
 async function chargerListe(fichiers, nom) {
   const { index } = await indexerPieces();
-  const entrees = fichiers.map(f => index.get(f)).filter(Boolean);
+  const cat = await catalogueGardeRobe;
+  // pièces qui vont ensemble (sandale + ses brides) : l'une entraîne l'autre
+  const paires = Object.entries(cat.paires || {});
+  const liste = [...new Set(fichiers.flatMap(f => [f, ...paires.filter(p => p.includes(f)).flat()]))];
+  const entrees = liste.map(f => index.get(f)).filter(Boolean);
   return { tenue: { nom }, pieces: await chargerPieces(entrees) };
 }
 
@@ -874,6 +879,10 @@ async function habillerPour(saison, dejaCharge = null) {
   ajusterCouches(pieces.map(p => ({ racine: p.vrm.scene, couche: p.couche, talonExport: p.talonExport })));
   // Pieds nus rentrés dans les chaussures (sinon les orteils traversent)
   const chausse = pieces.some(p => p.chaussures);
+  // sous une combinaison qui couvre le pied, les pieds fournis avec les
+  // sandales passeraient au travers : on les cache
+  const couvert = pieces.some(p => p.couvrePieds);
+  for (const p of pieces) p.vrm.scene.traverse(o => { if (o.isMesh && /Pieds_SKIN/.test([].concat(o.material)[0]?.name)) o.visible = !couvert; });
   for (const cote of ['leftFoot', 'rightFoot']) {
     vrm.humanoid.getRawBoneNode(cote)?.scale.setScalar(chausse ? 0.3 : 1);
   }

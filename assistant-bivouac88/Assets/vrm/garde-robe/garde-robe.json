@@ -1,5 +1,5 @@
 {
-  "version": 18,
+  "version": 19,
   "base": "niamh-base.vrm",
   "tenues": [
     {
@@ -254,8 +254,7 @@
   "pieds_visibles": [
     "balade-shoes.vrm",
     "archere-shoes-2.vrm",
-    "fee-shoes-2.vrm",
-    "fee-shoes.vrm"
+    "fee-shoes-2.vrm"
   ],
   "couvre_pieds": [
     "archere-onepiece.vrm"
@@ -368,5 +367,9 @@
         }
       }
     }
-  ]
+  ],
+  "paires": {
+    "fee-shoes.vrm": "fee-shoes-2.vrm",
+    "archere-shoes.vrm": "archere-shoes-2.vrm"
+  }
 }

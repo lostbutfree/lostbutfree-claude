@@ -239,6 +239,9 @@ function preparerCouleurs(piece, racine) {
 // Vêtements les uns sur les autres : voir js/garde-robe-couches.js
 function reajuster() {
   ajusterCouches([...portees.values()].map(p => ({ racine: p.vrm.scene, couche: p.couche, talonExport: p.talonExport })));
+  // sous une combinaison qui couvre le pied, les pieds des sandales sont cachés
+  const couvert = [...portees.keys()].some(f => (catalogue.couvre_pieds || []).includes(f));
+  for (const p of portees.values()) p.vrm.scene.traverse(o => { if (o.isMesh && /Pieds_SKIN/.test([].concat(o.material)[0]?.name)) o.visible = !couvert; });
 }
 
 function enlever(piece) {
@@ -298,7 +301,13 @@ for (const [i, tenue] of catalogue.tenues.entries()) {
     piece.nuancier = document.createElement('div');
     piece.nuancier.className = 'nuancier';
     const c = l.querySelector('input');
-    c.onchange = () => { (c.checked ? mettre(piece) : enlever(piece)); majPoids(); };
+    c.onchange = () => {
+      (c.checked ? mettre(piece) : enlever(piece));
+      // sandale + ses brides (garde-robe.json « paires ») : toujours ensemble
+      const avec = toutesPieces.get((catalogue.paires || {})[piece.fichier]);
+      if (avec && avec.c.checked !== c.checked) { avec.c.checked = c.checked; (c.checked ? mettre(avec.piece) : enlever(avec.piece)); }
+      majPoids();
+    };
     piece.etiquette = l;
     cases.push([c, piece]);
     toutesPieces.set(piece.fichier, { piece, c, tenue });
@@ -329,6 +338,9 @@ const rayons = [];
 const categories = Object.entries(catalogue.categories || {});
 categories.push(['Autres', [...toutesPieces.keys()].filter(f => !Object.values(catalogue.categories || {}).flat().includes(f))]);
 for (const [nom, fichiers] of categories) {
+  // la 2e pièce d'une paire suit la 1re : pas de case à part
+  const suiveuses = Object.values(catalogue.paires || {});
+  for (const f of suiveuses) rangees.add(f);
   const presents = fichiers.filter(f => toutesPieces.has(f) && !rangees.has(f));
   if (!presents.length) continue;
   const bloc = document.createElement('details');
@@ -376,7 +388,8 @@ function toutRetirer() {
 // (absentes = couleurs d'origine), ou undefined pour garder les réglages.
 async function porterListe(fichiers, couleurs) {
   toutRetirer();
-  const liste = fichiers.filter(f => toutesPieces.has(f));
+  const paires = Object.entries(catalogue.paires || {});
+  const liste = [...new Set(fichiers.flatMap(f => [f, ...paires.filter(p => p.includes(f)).flat()]))].filter(f => toutesPieces.has(f));
   if (couleurs) {
     for (const f of liste) { if (couleurs[f]) mesCouleurs[f] = couleurs[f]; else delete mesCouleurs[f]; }
     localStorage.setItem(CLE_COULEURS, JSON.stringify(mesCouleurs));
