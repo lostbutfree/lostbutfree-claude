@@ -208,12 +208,14 @@ function preparerCouleurs(piece, racine) {
     entree.title = zones.length > 1 ? `Zone ${i + 1}` : 'Couleur';
     const base = enHex((zone.px = lirePixels(zone.texture)).principale);
     entree.value = choix[i] || base;
-    if (choix[i]) teindre(zone, choix[i]);
+    // couleurs secondaires d'une tenue composée (« 3/#498b5b ») : gardées
+    const autres = () => Object.entries(mesCouleurs[piece.fichier] || {}).filter(([k]) => k.startsWith(i + '/')).map(([k, v]) => [k.slice(k.indexOf('/') + 1), v]);
+    if (choix[i] || autres().length) teindre(zone, choix[i] || null, autres());
     let attente = 0;
     entree.oninput = () => {
       cancelAnimationFrame(attente);
       attente = requestAnimationFrame(() => {
-        teindre(zone, entree.value);
+        teindre(zone, entree.value, autres());
         (mesCouleurs[piece.fichier] ||= {})[i] = entree.value;
         localStorage.setItem(CLE_COULEURS, JSON.stringify(mesCouleurs));
       });

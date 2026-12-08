@@ -46,16 +46,13 @@ export function lirePixels(texture) {
   return { canvas: c, ctx, origine: new Uint8ClampedArray(donnees.data), donnees, principale: [med(r), med(g), med(b)] };
 }
 
-export function teindre(zone, hex) {
-  const px = zone.px || (zone.px = lirePixels(zone.texture));
-  const [cr, cg, cb] = deHex(hex);
-  const [pr, pg, pb] = px.principale;
+// Une passe de teinture : les pixels proches de « source » (en teinte, pas
+// en clarté) prennent la couleur « cible », plis et ombres gardés.
+function passe(src, dst, [pr, pg, pb], [cr, cg, cb]) {
   const lumP = Math.max(0.04, 0.299 * pr + 0.587 * pg + 0.114 * pb);
-  const src = px.origine, dst = px.donnees.data;
   for (let i = 0; i < src.length; i += 4) {
     const r = src[i] / 255, g = src[i + 1] / 255, b = src[i + 2] / 255;
     const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-    // proche de la couleur principale (en teinte, pas en clarté) ?
     const k = lum / lumP;
     const ecart = Math.hypot(r - pr * k, g - pg * k, b - pb * k);
     const poids = Math.min(1, Math.max(0, 1 - (ecart - 0.06) / 0.14));
@@ -65,6 +62,16 @@ export function teindre(zone, hex) {
     dst[i + 2] = (b * (1 - poids) + cb * f * poids) * 255;
     dst[i + 3] = src[i + 3];
   }
+}
+
+// hex = couleur du tissu principal (ou null) ; autres = [[sourceHex, hex], …]
+// pour repeindre aussi une couleur secondaire précise (ex. un liseré vert)
+export function teindre(zone, hex, autres = []) {
+  const px = zone.px || (zone.px = lirePixels(zone.texture));
+  const dst = px.donnees.data;
+  dst.set(px.origine);
+  if (hex) passe(px.origine, dst, px.principale, deHex(hex));
+  for (const [source, cible] of autres) passe(new Uint8ClampedArray(dst), dst, deHex(source), deHex(cible));
   px.ctx.putImageData(px.donnees, 0, 0);
   if (!zone.nouvelle) {
     const t = zone.nouvelle = new zone.texture.constructor(px.canvas);
@@ -94,10 +101,14 @@ export function revenirOrigine(zone) {
   zone.nouvelle.dispose(); zone.nouvelle = null;
 }
 
-// Repeint une pièce entière : choix = { indexDeZone: '#rrggbb' }
+// Repeint une pièce entière : choix = { indexDeZone: '#rrggbb' }, plus
+// éventuellement { 'indexDeZone/#source': '#rrggbb' } pour une couleur secondaire
 export function teindrePiece(racine, choix) {
   if (!choix) return;
-  zonesDe(racine).forEach((zone, i) => { if (choix[i]) teindre(zone, choix[i]); });
+  zonesDe(racine).forEach((zone, i) => {
+    const autres = Object.entries(choix).filter(([k]) => k.startsWith(i + '/')).map(([k, v]) => [k.slice(k.indexOf('/') + 1), v]);
+    if (choix[i] || autres.length) teindre(zone, choix[i] || null, autres);
+  });
 }
 
 // Tenues sauvegardées dans « Mes tenues » (garde-robe), même navigateur
