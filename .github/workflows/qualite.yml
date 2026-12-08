@@ -1,0 +1,67 @@
+name: Bilan qualité
+
+# Lighthouse (l'outil d'audit de Chrome) : vitesse, accessibilité, bonnes
+# pratiques, référencement, sur téléphone et sur PC.
+# - À chaque PR : bilan de la version proposée, en commentaire sur la PR.
+# - Chaque lundi matin (et à la demande) : bilan du site EN LIGNE
+#   (lostbutfree.github.io), publié dans une fiche « Issues » mise à jour.
+# N'échoue jamais : c'est un bilan, pas un barrage.
+on:
+  pull_request:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: qualite-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bilan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Installer Lighthouse
+        run: npm install --no-save --no-package-lock lighthouse@12
+      - name: Bilan de la PR (site lancé en local)
+        if: github.event_name == 'pull_request'
+        run: |
+          python3 -m http.server 8080 >/dev/null 2>&1 &
+          sleep 2
+          BASE=http://localhost:8080/ TITRE="Bilan qualité de cette PR" node .github/scripts/qualite.cjs
+      - name: Bilan du site en ligne
+        if: github.event_name != 'pull_request'
+        run: BASE=https://lostbutfree.github.io/ TITRE="Bilan qualité du site en ligne" node .github/scripts/qualite.cjs
+      - name: Commenter la PR
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: bash .github/scripts/commenter-pr.sh robot-qualite rapport-qualite.md
+      - name: Mettre à jour la fiche du bilan hebdomadaire
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          TITRE="📊 Bilan qualité du site en ligne"
+          CORPS="$(cat rapport-qualite.md)
+
+          _Mis à jour le $(TZ=Europe/Brussels date '+%d/%m/%Y à %Hh%M') par le robot « Bilan qualité »._"
+          NUM=$(gh api "repos/$REPO/issues?state=open&per_page=100" --jq "[.[] | select(.title == \"$TITRE\") | .number][0] // empty")
+          if [ -n "$NUM" ]; then
+            gh api -X PATCH "repos/$REPO/issues/$NUM" -f body="$CORPS" >/dev/null
+            gh api "repos/$REPO/issues/$NUM/comments" -f body="Nouveau bilan du $(TZ=Europe/Brussels date '+%d/%m/%Y') : la fiche ci-dessus est à jour." >/dev/null
+          else
+            gh api "repos/$REPO/issues" -f title="$TITRE" -f body="$CORPS" >/dev/null
+          fi

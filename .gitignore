@@ -1,1 +1,5 @@
 shots/
+node_modules/
+captures/
+rapport-*.md
+lh-*.json

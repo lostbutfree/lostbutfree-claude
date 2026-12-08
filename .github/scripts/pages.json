@@ -1,0 +1,11 @@
+[
+  { "nom": "Hub", "chemin": "index.html" },
+  { "nom": "Aperçu", "chemin": "bivouac88/resume.html" },
+  { "nom": "Étapes", "chemin": "bivouac88/etapes.html" },
+  { "nom": "Étape 1", "chemin": "bivouac88/etape.html?n=1" },
+  { "nom": "Compteur", "chemin": "bivouac88/stats.html" },
+  { "nom": "Carnet", "chemin": "bivouac88/journal.html" },
+  { "nom": "Météo-pêche", "chemin": "bivouac88/peche/meteo.html" },
+  { "nom": "Spots", "chemin": "bivouac88/carte-poi.html" },
+  { "nom": "Livre d'or", "chemin": "livre-dor/carte-vivante.html" }
+]
