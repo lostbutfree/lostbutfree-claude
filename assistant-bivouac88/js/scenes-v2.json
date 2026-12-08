@@ -241,7 +241,7 @@
     {
       "id": 5,
       "name": "Chill Resume",
-      "enabled": true,
+      "enabled": false,
       "priority": 0,
       "pages": [
         "resume"
