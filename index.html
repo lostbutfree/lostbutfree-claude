@@ -725,25 +725,30 @@
     .hub-hero .hub-moi::before { top: -1px; left: -1px; border-right: 0; border-bottom: 0; border-top-left-radius: 6px; }
     .hub-hero .hub-moi::after { right: -1px; bottom: -1px; border-left: 0; border-top: 0; border-bottom-right-radius: 6px; }
     .hub-hero .hub-moi p { margin: 0; }
+    /* Une ligne du texte = un bloc ; si elle doit passer à la ligne sur
+       petit écran, elle se coupe en deux moitiés équilibrées */
+    .hub-hero .hub-moi p > span { display: block; text-wrap: balance; }
     .hub-hero .hub-moi p + p { margin-top: .95em; }
     .hub-hero .hub-moi .hub-moi-salut {
       color: #f2ebd9;
       font-size: 1.14em;
       font-style: italic;
     }
-    .hub-hero .hub-moi .hub-moi-salut::after {
-      content: "✦";
+    .hub-hero .hub-moi .hub-moi-boussole {
       display: block;
-      margin: .55em auto 0;
-      font-size: .62em;
-      font-style: normal;
+      width: 28px;
+      height: 28px;
+      margin: .6em auto .8em;
       color: var(--accent, #e58e26);
-      opacity: .8;
+      opacity: .85;
     }
-    /* Sur téléphone, les lignes coupées en deux sont laides : le texte coule
-       en paragraphes, sans retours à la ligne forcés */
+    .hub-hero .hub-moi .hub-moi-boussole + p { margin-top: 0; }
+
+    /* Sans ponctuation de fin, chaque ligne compte : on garde les retours
+       à la ligne partout, un peu plus petit sur téléphone */
     @media (max-width: 640px) {
-      .hub-hero .hub-moi br { display: none; }
+      .hub-hero .hub-moi { font-size: 14px; line-height: 1.6; padding-left: 16px; padding-right: 16px; }
+      .hub-hero .hub-moi p > span + span { margin-top: .25em; }
     }
     .hub-hero .hub-moi .hub-moi-chute {
       margin-top: 1.3em;
@@ -1096,23 +1101,19 @@
 
       <!-- Présentation de Tito (texte validé le 08/12/2026) -->
       <div class="hub-moi" id="moi">
-        <p class="hub-moi-salut">Moi, c'est Antoni… Tito, pour les intimes.</p>
-        <p>
-          Une jeunesse qui a beaucoup bougé, dans tous les sens.<br>
-          Quatorze ans de restauration, à vivre au rythme des autres.<br>
-          Longtemps, j'ai fait avec ce qui m'arrivait, au fur et à mesure.
-        </p>
-        <p>
-          Aujourd'hui, je dors sous tente dans le jardin d'un ami,<br>
-          et je vends tout ce que je possède encore.<br>
-          Bientôt, je pars à vélo&nbsp;!<br>
-          Sans point de chute, sans billet retour…
-        </p>
-        <p>
-          Pour une fois, c'est moi qui choisis la route.<br>
-          Où elle m'emmène&nbsp;? Je ne sais pas.
-        </p>
-        <p class="hub-moi-chute">Perdu, mais libre de l'être&nbsp;!</p>
+        <p class="hub-moi-salut"><span>Moi, c'est Antoni</span><span>Tito, pour les intimes</span></p>
+        <svg class="hub-moi-boussole" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width=".9" opacity=".55"/>
+          <path d="M12 2.2 L13.6 12 L12 10.6 L10.4 12 Z" fill="currentColor"/>
+          <path d="M12 21.8 L13.6 12 L12 13.4 L10.4 12 Z" fill="currentColor" opacity=".45"/>
+          <path d="M2.2 12 L12 10.4 L10.6 12 L12 13.6 Z" fill="currentColor" opacity=".45"/>
+          <path d="M21.8 12 L12 10.4 L13.4 12 L12 13.6 Z" fill="currentColor" opacity=".45"/>
+          <circle cx="12" cy="12" r="1.1" fill="currentColor"/>
+        </svg>
+        <p><span>Une jeunesse qui a beaucoup bougé, dans tous les sens</span><span>Quatorze ans de restauration, à vivre au rythme des autres</span><span>Longtemps, j'ai fait avec ce qui m'arrivait, au fur et à mesure</span></p>
+        <p><span>Aujourd'hui, je dors sous tente dans le jardin d'un ami</span><span>Bientôt, je pars à vélo</span><span>Sans point de chute, sans billet retour</span></p>
+        <p><span>Pour une fois, c'est moi qui choisis la route</span><span>Où elle m'emmène, je ne sais pas</span></p>
+        <p class="hub-moi-chute"><span>Perdu, mais libre de l'être</span></p>
       </div>
     </header>
 
