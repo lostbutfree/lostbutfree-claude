@@ -32,7 +32,7 @@
   var VISITES = {
 
     'index.html': {
-      suivante: { url: 'bivouac88/resume.html', nom: 'Résumé' },
+      suivante: { url: 'bivouac88/resume.html', nom: 'Aperçu' },
       etapes: [
         {
           target: '.hub-hero',
@@ -108,7 +108,7 @@
     },
 
     'etapes.html': {
-      suivante: { url: 'bivouac88/stats.html', nom: 'Stats' },
+      suivante: { url: 'bivouac88/stats.html', nom: 'Compteur' },
       etapes: [
         {
           target: '#recap-piste',
@@ -134,7 +134,7 @@
     },
 
     'stats.html': {
-      suivante: { url: 'bivouac88/journal.html', nom: 'Journal de bord' },
+      suivante: { url: 'bivouac88/journal.html', nom: 'Carnet' },
       etapes: [
         {
           target: '#hero-stats',
@@ -198,7 +198,7 @@
     },
 
     'meteo.html': {
-      suivante: { url: 'bivouac88/carte-poi.html', nom: 'Points d’intérêt' },
+      suivante: { url: 'bivouac88/carte-poi.html', nom: 'Spots' },
       etapes: [
         {
           target: '.onglets',

@@ -422,6 +422,12 @@ html { scroll-padding-top: calc(var(--hauteur-menu) + 8px); }
 .menu-site__liens a:hover::after,
 .menu-site__liens a[aria-current="page"]::after { transform: scaleX(1); }
 .menu-site__liens a[aria-current="page"] { color: var(--accent); }
+/* Retour au hub : boussole seule, discrète */
+.menu-site__liens a.menu-site__boussole { padding: 9px 12px; color: var(--accent); opacity: .8; }
+.menu-site__liens a.menu-site__boussole:hover { opacity: 1; }
+.menu-site__liens a.menu-site__boussole::after { display: none; }
+.menu-site__boussole svg { width: 22px; height: 22px; display: block; transition: transform .6s cubic-bezier(0.16, 1, 0.3, 1); }
+.menu-site__boussole:hover svg { transform: rotate(45deg); }
 
 /* Éléments réservés au mobile */
 .menu-site__page,
@@ -503,6 +509,7 @@ html { scroll-padding-top: calc(var(--hauteur-menu) + 8px); }
     font-size: 14px;
   }
   .menu-site__liens li:last-child a { border-bottom: 0; }
+  .menu-site__liens a.menu-site__boussole { padding: 14px 4px; }
   .menu-site__liens a::after { display: none; }
   .menu-site__liens a:hover { background: none; }
   .menu-site__liens a[aria-current="page"]::before {
