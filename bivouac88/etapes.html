@@ -617,6 +617,7 @@ function rendre(d, tout) {
     toutesEtapes = d.etapes;
     totalJours = (d.totaux && d.totaux.jours) || d.etapes.length;
     afficherJournal(d.etapes, tout);
+    B88.badgeVoyage($('recap-badge'), d.depart);
     d.etapes.forEach(function (e) { if (e.fait) loadComments(e.jour); });
   }
 

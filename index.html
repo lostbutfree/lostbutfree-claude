@@ -708,6 +708,20 @@
       color: var(--discret, #9c907b);
     }
 
+    /* ---- Compte à rebours avant le départ (remplace les chiffres à zéro) ---- */
+    .hub-compte-titre {
+      display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+      margin: 0 0 12px;
+      font-family: var(--mono, monospace);
+      font-size: clamp(10px, .3vw + 9px, 11.5px);
+      letter-spacing: .12em; text-transform: uppercase;
+      color: var(--discret, #9c907b);
+    }
+    .hub-compte-titre strong { color: var(--accent, #e58e26); font-weight: 600; letter-spacing: .06em; }
+    .hub-direct-chiffres[hidden], .hub-compte[hidden] { display: none; }
+    .hub-compte-cases { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(8px, 1vw + 4px, 16px); }
+    .hub-compte-cases .hub-chiffre { text-align: center; padding: 10px 4px; border: 1px solid var(--trait-subtil, #251e18); border-radius: 5px; background: color-mix(in srgb, var(--accent, #e58e26) 7%, transparent); }
+
     .hub-direct-prochaine {
       display: flex;
       align-items: baseline;
@@ -983,7 +997,7 @@
         </div>
         <a class="hub-nav-don" data-don href="#">Soutenir</a>
         <button class="hub-nav-partage" type="button" id="btn-partage-hub" title="Partager">Partager</button>
-        <a class="hub-nav-insta" href="https://www.instagram.com/lostbutfree420" target="_blank" rel="noopener noreferrer" aria-label="Lost but Free sur Instagram" title="Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none"/></svg></a>
+        <a class="hub-nav-insta" href="https://www.instagram.com/lostbutfree88" target="_blank" rel="noopener noreferrer" aria-label="Lost but Free sur Instagram" title="Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none"/></svg></a>
         <button class="hub-nav-theme" type="button" id="btn-theme" aria-label="Changer de thème" title="Thème"></button>
         <button class="hub-burger" type="button" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="menu-principal">
           <span></span><span></span><span></span>
@@ -1031,7 +1045,16 @@
 
         <!-- Chiffres en direct : alimentés par l'API, affichés seulement s'ils arrivent -->
         <div class="hub-direct" data-niamh="direct" id="hub-direct" hidden>
-          <div class="hub-direct-chiffres">
+          <div class="hub-compte" id="hub-compte" hidden aria-label="Compte à rebours avant le départ">
+            <p class="hub-compte-titre"><span>Départ dans</span><strong id="hub-compte-date"></strong></p>
+            <div class="hub-compte-cases">
+              <div class="hub-chiffre"><b id="hub-c-j">–</b><small>jours</small></div>
+              <div class="hub-chiffre"><b id="hub-c-h">–</b><small>heures</small></div>
+              <div class="hub-chiffre"><b id="hub-c-m">–</b><small>min</small></div>
+              <div class="hub-chiffre"><b id="hub-c-s">–</b><small>sec</small></div>
+            </div>
+          </div>
+          <div class="hub-direct-chiffres" id="hub-chiffres">
             <div class="hub-chiffre">
               <b id="hub-km">–</b>
               <small>km parcourus</small>
@@ -1152,7 +1175,7 @@
 
       <section class="hub-suivre" data-niamh="instagram" aria-label="Suivre Lost but Free">
         <p>La route se raconte aussi au jour le jour.</p>
-        <a class="hub-suivre-lien" href="https://www.instagram.com/lostbutfree420" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none"/></svg><span>@lostbutfree420</span></a>
+        <a class="hub-suivre-lien" href="https://www.instagram.com/lostbutfree88" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none"/></svg><span>@lostbutfree88</span></a>
       </section>
 
       <section class="hub-suivre hub-livre" aria-label="Livre d'or">
@@ -1226,6 +1249,27 @@
       const bloc = document.getElementById('hub-direct');
       if (!bloc) return;
 
+      let minuteurHub = null;
+      function compteHub(depart) {
+        clearInterval(minuteurHub);
+        const bloc = document.getElementById('hub-compte');
+        const chiffres = document.getElementById('hub-chiffres');
+        const cible = depart ? new Date(depart).getTime() : NaN;
+        if (isNaN(cible) || cible <= Date.now()) { bloc.hidden = true; chiffres.hidden = false; return; }
+        document.getElementById('hub-compte-date').textContent =
+          new Date(cible).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+        const ids = ['hub-c-j', 'hub-c-h', 'hub-c-m', 'hub-c-s'];
+        function maj() {
+          const reste = Math.floor((cible - Date.now()) / 1000);
+          if (reste <= 0) { compteHub(null); return; }
+          const v = [Math.floor(reste / 86400), Math.floor(reste % 86400 / 3600), Math.floor(reste % 3600 / 60), reste % 60];
+          ids.forEach((id, i) => { document.getElementById(id).textContent = i ? String(v[i]).padStart(2, '0') : v[i]; });
+        }
+        bloc.hidden = false; chiffres.hidden = true;
+        maj();
+        minuteurHub = setInterval(maj, 1000);
+      }
+
       function afficher(d) {
         hubPublic.publier(d);
         const t = d.totaux || {};
@@ -1235,6 +1279,9 @@
         document.getElementById('hub-avancement').textContent =
           Math.round(Number(t.avancement) || 0) + ' %';
         bloc.hidden = false;
+
+        // Avant le départ : un compte à rebours plutôt que des compteurs à zéro
+        compteHub(d.depart);
 
         // La prochaine étape seulement : la première non faite, rien après elle
         const etapes = Array.isArray(d.etapes) ? d.etapes : [];

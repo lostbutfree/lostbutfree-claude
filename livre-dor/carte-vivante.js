@@ -837,6 +837,7 @@
       : (n === 1 ? '1 message' : n + ' messages') + ' · ' + (villes.length === 1 ? '1 ville' : villes.length + ' villes') + ' · ' + (np === 1 ? '1 pays' : np + ' pays');
     // Carte encore vide : une invitation à poser le tout premier ping.
     document.getElementById('invitation').hidden = messages.length > 0;
+    document.body.classList.toggle('carte-vide', messages.length === 0);
     Passages.maj();
   }
 

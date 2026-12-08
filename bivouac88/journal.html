@@ -1968,12 +1968,16 @@ function demarrerCarnet() {
       noterPage();
     };
 
-    // À l'ouverture de la couverture, on rejoint la page du signet.
-    if (repriseQ > 1) {
-      cf.addEventListener('click', function () {
-        setTimeout(function () { if (cur() === 1) aller(repriseQ); }, DUR + 60);
-      });
-    }
+    // À l'ouverture de la couverture : la page du signet si on revient,
+    // sinon directement la première entrée du journal (un seul appui pour
+    // lire). La page de garde et l'ex-libris restent une page en arrière.
+    cf.addEventListener('click', function () {
+      setTimeout(function () {
+        if (cur() !== 1) return;
+        if (repriseQ > 1) aller(repriseQ);
+        else if (chaps.length) aller(chaps[0].q, chaps[0].cote);
+      }, DUR + 60);
+    });
 
     render();
     etat();
