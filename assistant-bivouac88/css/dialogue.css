@@ -220,19 +220,48 @@
 .b88-niamh-rappel {
   position: fixed;
   right: 14px;
-  bottom: 14px;
+  bottom: calc(14px + env(safe-area-inset-bottom));
   z-index: 10001;
-  padding: 7px 12px;
-  border: 1px solid #d9a15d;
-  border-radius: 18px;
-  background: #fff7e9;
-  color: #4a3a26;
-  font: 600 12px/1 system-ui, sans-serif;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.15);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px 8px 11px;
+  border: 1px solid var(--or-trait, rgba(233, 179, 90, .42));
+  border-radius: 6px;
+  background: var(--panneau-fond, #1e1813);
+  color: var(--lbf-or, #e9b35a);
+  font: 600 12px/1 var(--titre-orne, 'Cinzel', Georgia, serif);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  box-shadow: var(--panneau-ombre, 0 6px 16px rgba(0, 0, 0, .35));
   cursor: pointer;
   animation: b88-bubble-in 0.4s ease-out;
+  transition: border-color .2s ease, transform .2s ease;
+}
+.b88-niamh-rappel .b88-rappel-feuille { font-size: 13px; letter-spacing: 0; }
+/* « Assistante » : plus petit, séparé par un point doré */
+.b88-niamh-rappel .b88-rappel-role {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--serif, Georgia, serif);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 12.5px;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--papier-doux, #ded2bd);
+}
+.b88-niamh-rappel .b88-rappel-role::before {
+  content: "";
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: .6;
 }
 
 .b88-niamh-rappel:hover {
-  background: #f7e4c8;
+  border-color: var(--lbf-or, #e9b35a);
+  transform: translateY(-1px);
 }
