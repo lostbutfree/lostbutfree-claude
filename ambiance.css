@@ -488,3 +488,78 @@
   .ambiance .hub-nav .hub-nav-links a:focus-visible { color: var(--lbf-or); border-color: var(--lbf-or); background: color-mix(in srgb, var(--lbf-or) 10%, transparent); }
 }
 @media (prefers-reduced-motion: reduce) { .ambiance .hub-nav-don::after { display: none; } }
+
+/* =====================================================================
+   MODE JOUR — « carnet en plein jour » (chantier 2026-12-08)
+   Le sombre fait briller l'or sur la nuit ; le jour ne peut pas copier ça.
+   Ici : un papier crème posé sur une table kraft plus foncée (les cases
+   ressortent), une encre brun foncé (plus de gris), le doré devient un
+   bronze sépia qui garde du caractère, et de vraies ombres portées
+   remplacent les lueurs. Page pilote : Aperçu (body.charte-jour).
+   ===================================================================== */
+html[data-theme="light"]:has(body.charte-jour) { --fond: #cdbb98; background: #cdbb98; }
+[data-theme="light"] body.charte-jour {
+  --fond: #cdbb98;            /* la table, kraft */
+  --carte: #f5eddc;           /* le papier */
+  --carte-hover: #efe5cf;
+  --carte-prochaine: #f8f1e2;
+  --trait: #c4ad86;
+  --trait-subtil: #dccbab;
+  --trait-actif: #9c7f55;
+  --papier: #24180e;          /* encre */
+  --papier-doux: #3f2d1d;
+  --discret: #5f4b36;
+  --discret-sombre: #8a7458;
+  --accent: #b8600c;          /* orange brûlé, lisible sur crème */
+  --accent-hover: #9c4f07;
+  --accent-fond: rgba(184, 96, 12, .1);
+  --accent-trait: rgba(184, 96, 12, .4);
+  --lueur: rgba(255, 248, 230, .55);   /* soleil, pas de l'or */
+  --opacite-texture: .2;
+  --fond-carte-leaflet: #ece2cc;
+  --lbf-or: #7f4c0f;          /* bronze */
+  --or-trait: rgba(127, 76, 15, .38);
+  --or-doux: rgba(255, 252, 240, .9);  /* la lueur du panneau devient un reflet de papier */
+  --panneau-fond: linear-gradient(180deg, #f8f1e3 0%, #f0e6d1 100%);
+  --panneau-ombre: 0 1px 0 rgba(255, 255, 255, .8) inset, 0 1px 2px rgba(70, 45, 15, .18), 0 14px 30px -14px rgba(70, 45, 15, .45);
+  --grain-opacite: .1;
+}
+[data-theme="light"] body.charte-jour::before { filter: sepia(1) saturate(.6) brightness(.55); }
+
+/* Cases et cartes : du papier posé sur la table */
+[data-theme="light"] .charte-jour :is(.carte-stat, .fiche, .stat-boite, .meteo-carte, .graphique, .recap-piste, .etape, .record, .fil-boite) {
+  background: var(--panneau-fond);
+  border-color: var(--trait);
+  box-shadow: var(--panneau-ombre);
+}
+[data-theme="light"] .charte-jour :is(.carte-stat, .stat-boite) small,
+[data-theme="light"] .charte-jour .carte-stat .sous,
+[data-theme="light"] .charte-jour [class*="sous"] { color: var(--discret); }
+
+/* Badges et pastilles : encre bronze sur papier, plus de couleur délavée */
+[data-theme="light"] .charte-jour :is(.badge-statut, .recap-badge, .badge) {
+  color: var(--lbf-or);
+  border-color: var(--or-trait);
+  background: rgba(127, 76, 15, .07);
+}
+/* Boutons : le plein reste orange brûlé, le contour devient encre bronze */
+[data-theme="light"] .charte-jour :is(.btn-partage, .bouton-theme) { background: rgba(255, 250, 238, .6); }
+[data-theme="light"] .charte-jour .btn-don { color: #fff8ec; text-shadow: 0 1px 0 rgba(90, 40, 0, .35); }
+
+/* Carte : un cadre de papier, pas de fond terne */
+[data-theme="light"] .charte-jour .leaflet-container { background: var(--fond-carte-leaflet); }
+
+/* Aperçu (pilote) : compte à rebours en cartes de papier, encart « en quelques mots » en note épinglée */
+[data-theme="light"] .charte-jour .flip-carte {
+  background: linear-gradient(180deg, #fffaf0, #efe4cd);
+  border-color: var(--trait);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .9) inset, 0 4px 10px -4px rgba(70, 45, 15, .35);
+}
+[data-theme="light"] .charte-jour .flip-carte::before { background: linear-gradient(180deg, rgba(255, 255, 255, .5), transparent); }
+[data-theme="light"] .charte-jour .equivalences {
+  background: rgba(127, 76, 15, .045);
+  border-color: var(--or-trait);
+}
+[data-theme="light"] .charte-jour .anneau-fond { stroke: #e6d8bd; }
+[data-theme="light"] .charte-jour .anneau-bezel { stroke: var(--trait-actif); }
+[data-theme="light"] .charte-jour .anneau-avance { filter: none; }
