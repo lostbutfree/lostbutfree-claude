@@ -1,5 +1,5 @@
 {
-  "version": 17,
+  "version": 18,
   "base": "niamh-base.vrm",
   "tenues": [
     {
@@ -284,16 +284,10 @@
       ],
       "couleurs": {
         "robe-capuche-onepiece.vrm": {
-          "0": "#c99a3c"
-        },
-        "robe-capuche-tops-2.vrm": {
-          "0": "#c99a3c"
-        },
-        "robe-capuche-tops.vrm": {
-          "0": "#e4d6b2"
+          "0": "#1d3a08"
         },
         "robe-capuche-shoes.vrm": {
-          "0": "#8a5a32"
+          "0": "#181511"
         }
       }
     },
