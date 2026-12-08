@@ -610,3 +610,54 @@ html[data-theme="light"]:has(body.charte-jour) { --fond: #cdbb98; background: #c
   background-image: linear-gradient(90deg, transparent, var(--or-trait), transparent);
   box-shadow: 0 1px 0 rgba(255, 255, 255, .7) inset, 0 6px 16px -8px rgba(70, 45, 15, .4);
 }
+
+/* ---------- Mode jour : le hub ----------
+   La forêt de nuit devient une forêt au matin (images/accueil-foret-jour.svg,
+   même dessin, couleurs du jour), le titre passe à l'encre, et la page
+   « Qui je suis » devient une vraie page de papier posée sur la forêt. */
+[data-theme="light"] .charte-jour .hub-hero {
+  background:
+    linear-gradient(180deg, rgba(255, 250, 238, .1), rgba(205, 187, 152, .35)),
+    url("images/accueil-foret-jour.webp") center 58% / cover no-repeat;
+}
+[data-theme="light"] .charte-jour .hub-hero h1 { color: #24180e; text-shadow: 0 2px 18px rgba(255, 248, 230, .7); }
+[data-theme="light"] .charte-jour .hub-hero h1 span,
+[data-theme="light"] .charte-jour .hub-88 { color: var(--accent); }
+[data-theme="light"] .charte-jour .hub-hero > p:not(.hub-eyebrow) { color: #3f2d1d; text-shadow: 0 1px 10px rgba(255, 248, 230, .8); }
+[data-theme="light"] .charte-jour .hub-eyebrow { color: #3f2d1d; }
+[data-theme="light"] .charte-jour .hub-hero .hub-moi {
+  color: var(--papier-doux);
+  background: radial-gradient(120% 80% at 50% 0%, rgba(255, 252, 240, .9), transparent 60%), rgba(247, 240, 226, .88);
+  border-color: var(--or-trait);
+  box-shadow: inset 0 0 0 6px rgba(247, 240, 226, .6), inset 0 0 0 7px rgba(127, 76, 15, .16), 0 18px 40px -12px rgba(70, 45, 15, .45);
+}
+[data-theme="light"] .charte-jour .hub-hero .hub-moi .hub-moi-salut { color: var(--papier); }
+[data-theme="light"] .charte-jour .hub-hero .hub-moi::before,
+[data-theme="light"] .charte-jour .hub-hero .hub-moi::after { border-color: var(--lbf-or); }
+/* Horizon en mode jour : des montagnes vertes et bleutées au loin, pas des
+   bandes de papier (le papier crème ressemblait à de la neige). */
+[data-theme="light"] .charte-jour .horizon .h-loin { fill: color-mix(in srgb, #7d8a8a 30%, var(--fond)); }
+[data-theme="light"] .charte-jour .horizon .h-milieu { fill: color-mix(in srgb, #6d7652 40%, var(--fond)); }
+[data-theme="light"] .charte-jour .horizon .h-pres { fill: color-mix(in srgb, #3d4231 70%, var(--fond)); }
+[data-theme="light"] .charte-jour[data-saison="hiver"] .horizon .h-neige { fill: #fbfcfd; opacity: .95; }
+/* Hub : les cartes « Bientôt… peut-être » et les deux encarts du bas sur papier */
+
+[data-theme="light"] .charte-jour .hub-suite li { background: color-mix(in srgb, var(--carte) 70%, transparent); border-color: var(--or-trait); }
+[data-theme="light"] .charte-jour .hub-suite .hub-suite-filigrane { color: var(--lbf-or); }
+
+/* ---------- Mode jour : Spots ----------
+   Le panneau des filtres sur papier ; champs et boutons en papier clair
+   (sur le fond kraft ils semblaient grisés, comme désactivés). */
+[data-theme="light"] .charte-jour #panneau { background: color-mix(in srgb, var(--carte) 94%, transparent); box-shadow: 0 16px 40px -12px rgba(70, 45, 15, .45); }
+[data-theme="light"] .charte-jour .rangee input[type=search],
+[data-theme="light"] .charte-jour .rangee button:not(#tout-toggle),
+[data-theme="light"] .charte-jour #liste label { background: #fffaf0; border-color: rgba(127, 76, 15, .28); color: var(--papier-doux); }
+[data-theme="light"] .charte-jour #liste li:not(:has(input:checked)) label { opacity: .8; }
+[data-theme="light"] .charte-jour #liste li:has(input:checked) label { color: var(--papier); background: color-mix(in srgb, var(--teinte) 22%, #fffaf0); }
+[data-theme="light"] .charte-jour .nb-cat { background: rgba(127, 76, 15, .12); color: var(--papier-doux); }
+
+/* ---------- Mode jour : Météo-pêche ---------- */
+[data-theme="light"] .charte-jour #poissons-mois :is(.pm-chip, .pm-nav),
+[data-theme="light"] .charte-jour .eau-types button { background: #fffaf0; border-color: rgba(127, 76, 15, .28); color: var(--papier-doux); }
+[data-theme="light"] .charte-jour #poissons-mois .pm-chip[aria-pressed="true"],
+[data-theme="light"] .charte-jour .eau-types button[aria-pressed="true"] { color: #fffaf0; background: var(--accent); border-color: var(--accent); }
