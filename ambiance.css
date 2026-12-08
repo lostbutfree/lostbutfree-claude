@@ -433,3 +433,58 @@
   .ambiance .reflet::after, .ambiance .btn-don::after { display: none; }
   .ambiance .panneau > .coins::before, .ambiance .panneau > .coins::after { transition: none; }
 }
+
+/* ---------- Hub : barre du haut (onglets, Soutenir, Partager, Instagram, thème)
+   dans la même famille que l'en-tête des pages Bivouac88 ---------- */
+.ambiance .hub-nav-don,
+.ambiance .hub-nav-partage {
+  font-family: var(--titre-orne);
+  font-size: 11px;
+  letter-spacing: .14em;
+  border-radius: 5px;
+}
+.ambiance .hub-nav-don {
+  position: relative;
+  overflow: hidden;
+  border-color: color-mix(in srgb, #fff 10%, var(--accent));
+  background: linear-gradient(180deg, color-mix(in srgb, #fff 14%, var(--accent)), var(--accent));
+  box-shadow: inset 0 1px 0 rgba(255, 240, 210, .35), 0 6px 18px -8px var(--accent);
+}
+.ambiance .hub-nav-don::after {
+  content: "";
+  position: absolute; top: 0; bottom: 0; left: -60%; width: 40%;
+  background: linear-gradient(100deg, transparent, rgba(255, 245, 220, .5), transparent);
+  transform: skewX(-18deg);
+  transition: left .7s ease;
+  pointer-events: none;
+}
+.ambiance .hub-nav-don:hover::after { left: 120%; }
+.ambiance .hub-nav-partage,
+.ambiance .hub-nav-insta,
+.ambiance .hub-nav-theme,
+.ambiance .hub-burger {
+  border-color: var(--or-trait);
+  color: var(--lbf-or);
+  background: color-mix(in srgb, var(--lbf-or) 6%, transparent);
+  border-radius: 5px;
+}
+.ambiance .hub-nav-partage:hover,
+.ambiance .hub-nav-insta:hover,
+.ambiance .hub-nav-theme:hover { border-color: var(--lbf-or); color: var(--lbf-or); background: color-mix(in srgb, var(--lbf-or) 12%, transparent); }
+.ambiance .hub-nav .hub-nav-links a {
+  font-family: var(--titre-orne);
+  font-weight: 600;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  font-size: 11px;
+}
+@media (min-width: 1366px) {
+  .ambiance .hub-nav .hub-nav-links a {
+    border-radius: 5px;
+    border-color: color-mix(in srgb, var(--lbf-or) 22%, transparent);
+    background: color-mix(in srgb, var(--lbf-or) 4%, transparent);
+  }
+  .ambiance .hub-nav .hub-nav-links a:hover,
+  .ambiance .hub-nav .hub-nav-links a:focus-visible { color: var(--lbf-or); border-color: var(--lbf-or); background: color-mix(in srgb, var(--lbf-or) 10%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) { .ambiance .hub-nav-don::after { display: none; } }

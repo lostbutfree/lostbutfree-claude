@@ -1,0 +1,51 @@
+name: Tests du site
+
+# À chaque PR : ouvre toutes les pages sur PC et sur téléphone et signale ce qui
+# casse (erreur JavaScript, fichier introuvable, page qui déborde de l'écran).
+# Le résultat apparaît en vert ou en rouge sur la PR, avec un commentaire en français.
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Installer le navigateur de test
+        run: |
+          npm install --no-save --no-package-lock playwright@1
+          npx playwright install --with-deps chromium
+      - name: Lancer le site en local
+        run: |
+          python3 -m http.server 8080 >/dev/null 2>&1 &
+          sleep 2
+      - name: Tester toutes les pages
+        id: tests
+        run: BASE=http://localhost:8080/ node .github/scripts/tests-site.cjs
+      - name: Garder les captures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: captures-des-pages
+          path: captures/
+          retention-days: 14
+      - name: Commenter la PR
+        if: always() && github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: bash .github/scripts/commenter-pr.sh robot-tests rapport-tests.md
