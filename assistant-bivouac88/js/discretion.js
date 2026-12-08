@@ -42,18 +42,31 @@ export function montrerRappel(onRappel) {
   document.body.appendChild(pastille);
 }
 
-// Cache Niamh tout de suite (en fondu) et montre la pastille.
-export function cacherNiamh() {
+// Cache Niamh : sa tente apparaît, elle y entre et disparaît (bivouac.js),
+// puis la pastille la rappelle ; elle ressort alors de la tente.
+export async function cacherNiamh() {
   retenir(true);
   window.B88_NIAMH_CACHEE = true;
-  const scene = document.getElementById('b88-character');
-  if (scene) {
-    scene.style.transition = 'opacity 0.6s';
-    scene.style.opacity = '0';
-  }
   document.dispatchEvent(new CustomEvent('b88:niamh-cachee'));
-  montrerRappel(() => {
-    if (scene) scene.style.opacity = '1';
+  let bivouac = null;
+  try {
+    bivouac = await import('./bivouac.js');
+  } catch (e) { /* pas de décor : simple fondu */ }
+  const parTente = bivouac ? await bivouac.rentrerSousLaTente().catch(() => false) : false;
+  if (!parTente) {
+    if (window.characterOpacite) window.characterOpacite(0, 0.6);
+    else {
+      const scene = document.getElementById('b88-character');
+      if (scene) { scene.style.transition = 'opacity 0.6s'; scene.style.opacity = '0'; }
+    }
+  }
+  montrerRappel(async () => {
+    if (bivouac && parTente) await bivouac.sortirDeLaTente().catch(() => {});
+    else if (window.characterOpacite) window.characterOpacite(1, 0.6);
+    else {
+      const scene = document.getElementById('b88-character');
+      if (scene) scene.style.opacity = '1';
+    }
     document.dispatchEvent(new CustomEvent('b88:niamh-revenue'));
   });
 }

@@ -1247,6 +1247,103 @@ function gardeEcran(dt) {
   runner.position.set(posX + garde.x, posY + garde.y, 0);
 }
 
+// --- Canne à pêche (page Météo & pêche, bivouac.js) ---
+// Une vraie petite canne en 3D, tenue à deux mains pendant l'animation
+// « Fishing » : elle part de la main la plus basse, passe par l'autre et
+// file vers l'avant ; le fil tombe du scion jusqu'au bouchon, devant elle.
+let canne = null;
+let canneVoulue = false;
+const LONGUEUR_CANNE = 1.15; // mètres (Niamh mesure ~1,55 m)
+function fabriquerCanne() {
+  const g = new THREE.Group();
+  const brin = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.004, 0.011, LONGUEUR_CANNE, 8),
+    new THREE.MeshStandardMaterial({ color: 0x3b2a1a, roughness: 0.6 })
+  );
+  brin.position.y = LONGUEUR_CANNE / 2;
+  g.add(brin);
+  const poignee = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.016, 0.016, 0.26, 10),
+    new THREE.MeshStandardMaterial({ color: 0xc9a06a, roughness: 0.9 })
+  );
+  poignee.position.y = 0.05;
+  g.add(poignee);
+  const moulinet = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.035, 0.035, 0.03, 14),
+    new THREE.MeshStandardMaterial({ color: 0x9aa3ab, metalness: 0.6, roughness: 0.4 })
+  );
+  moulinet.rotation.z = Math.PI / 2;
+  moulinet.position.set(0.03, 0.2, 0);
+  g.add(moulinet);
+  const fil = new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
+    new THREE.LineBasicMaterial({ color: 0xf2efe6, transparent: true, opacity: 0.85 })
+  );
+  fil.frustumCulled = false;
+  const bouchon = new THREE.Mesh(
+    new THREE.SphereGeometry(0.03, 12, 8),
+    new THREE.MeshStandardMaterial({ color: 0xd9412b, roughness: 0.5 })
+  );
+  return { g, fil, bouchon };
+}
+window.characterCanne = (oui) => { canneVoulue = !!oui; };
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _dir = new THREE.Vector3(), _haut = new THREE.Vector3(0, 1, 0);
+let tempsCanne = 0;
+function animerCanne(dt) {
+  const visible = canneVoulue && currentName === 'Fishing' && vrm && personnage;
+  if (!visible) {
+    if (canne) canne.g.visible = canne.fil.visible = canne.bouchon.visible = false;
+    return;
+  }
+  if (!canne) {
+    canne = fabriquerCanne();
+    personnage.add(canne.g, canne.fil, canne.bouchon);
+  }
+  tempsCanne += dt;
+  const md = vrm.humanoid.getRawBoneNode('rightHand');
+  const mg = vrm.humanoid.getRawBoneNode('leftHand');
+  if (!md || !mg) return;
+  personnage.updateWorldMatrix(true, true);
+  personnage.worldToLocal(md.getWorldPosition(_a));
+  personnage.worldToLocal(mg.getWorldPosition(_b));
+  const bas = _a.y < _b.y ? _a : _b;
+  const haut = bas === _a ? _b : _a;
+  // l'axe des deux mains, penché vers l'avant (vers l'eau)
+  _dir.subVectors(haut, bas);
+  if (_dir.lengthSq() < 1e-6) _dir.set(0, 1, 0);
+  _dir.normalize().multiplyScalar(0.7).add(new THREE.Vector3(0, 0.25, 0.75)).normalize();
+  canne.g.position.copy(bas).addScaledVector(_dir, -0.12);
+  canne.g.quaternion.setFromUnitVectors(_haut, _dir);
+  const scion = canne.g.position.clone().addScaledVector(_dir, LONGUEUR_CANNE);
+  // le bouchon flotte devant elle, au sol de la scène, et dandine un peu
+  const flotte = new THREE.Vector3(scion.x + _dir.x * 0.5, 0.13 + Math.sin(tempsCanne * 2.3) * 0.012, scion.z + _dir.z * 0.5);
+  canne.bouchon.position.copy(flotte);
+  const pos = canne.fil.geometry.attributes.position;
+  pos.setXYZ(0, scion.x, scion.y, scion.z);
+  pos.setXYZ(1, flotte.x, flotte.y + 0.03, flotte.z);
+  pos.needsUpdate = true;
+  canne.g.visible = canne.fil.visible = canne.bouchon.visible = true;
+  // repère du bouchon à l'écran, pour poser la mare (bivouac.js)
+  canne.bouchon.getWorldPosition(_a);
+  window.__bouchonEcran = { x: _a.x, y: height - _a.y };
+}
+
+// Repères à l'écran pour le décor du bivouac (bivouac.js)
+// Pieds : x à l'écran, y depuis le BAS de la fenêtre (comme characterMoveTo).
+window.characterPieds = () => ({ x: posX + garde.x, y: posY + garde.y });
+// Un os (nom VRM : hips, head, leftFoot…) à l'écran, y depuis le HAUT.
+window.characterOsEcran = (nom) => {
+  const os = vrm?.humanoid.getRawBoneNode(nom);
+  if (!os) return null;
+  os.getWorldPosition(_b);
+  return { x: _b.x, y: height - _b.y };
+};
+// Fondu de Niamh (elle entre dans sa tente…)
+window.characterOpacite = (valeur, duree = 0.5) => {
+  container.style.transition = `opacity ${duree}s`;
+  container.style.opacity = String(valeur);
+};
+
 // --- Boucle d'animation ---
 const clock = new THREE.Clock();
 let enPause = false; // studio photo : figer Niamh sur une image
@@ -1257,6 +1354,7 @@ function tick() {
   if (runner) runner.position.set(posX + garde.x, posY + garde.y, 0);
   if (vrm) gardeEcran(dt);
   if (vrm) animerVisage(dt, enPause);
+  if (vrm) animerCanne(dt);
   updatePointerEvents();
   renderer.render(scene, camera);
 }

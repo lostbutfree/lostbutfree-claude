@@ -262,6 +262,18 @@ const triggerCleanups = [];
     cancelCurrentScene();
   });
 
+  // « Cacher Niamh » (discretion.js) : plus aucune scène tant qu'elle est
+  // cachée ; à son retour, elle reprend sa place de repos.
+  document.addEventListener('b88:niamh-cachee', () => {
+    sceneInterrompue = null;
+    cancelCurrentScene();
+    clearPositionUpdater();
+    demonterDecorRepos();
+  });
+  document.addEventListener('b88:niamh-revenue', () => {
+    setTimeout(() => { if (!tourActive) niamhAuRepos(); }, 0);
+  });
+
   document.addEventListener('b88:dialogue-close', () => {
     dialogueOuvert = false;
 
@@ -628,6 +640,7 @@ const triggerCleanups = [];
 // Pendant la visite, seules les scènes de visite sont autorisées.
 // Hors visite, les scènes de visite restent inactives.
 if (!preview && dialogueOuvert) return;
+if (!preview && window.B88_NIAMH_CACHEE) return;
 if (!preview && tourActive !== isTourScene(scene)) return;
 if (!preview && !reprise && !canRun(scene)) return;
 
@@ -657,6 +670,7 @@ if (!preview && !reprise && !canRun(scene)) return;
 
     // Le décor d'une scène précédente (gardé avec sa dernière pose) s'en va.
     cacherObjets();
+    if (scene.id !== 'auto-repos') demonterDecorRepos();
 
     clearPositionUpdater();
 
@@ -1330,7 +1344,7 @@ const attachAll = () => {
     return versMoteur(borner(x, demiLargeur(), L - demiLargeur()), pieds);
   }
 
-  function sceneAuto(id, eventName, calc, animation) {
+  function sceneAuto(id, eventName, calc, animation, rotationY = 0) {
     const scene = {
       id,
       name: id,
@@ -1348,7 +1362,7 @@ const attachAll = () => {
         duration: null,
         pause: 0,
         move: { type: 'instant' },
-        rotation: { x: 0, y: 0, z: 0 },
+        rotation: { x: 0, y: rotationY, z: 0 },
         bubble: { x: 0, y: 0 },
         form: { x: 0, y: 0 }
       }],
@@ -1362,15 +1376,59 @@ const attachAll = () => {
     return scene;
   }
 
-  function niamhAuRepos() {
-    if (tourActive || aUneSceneEnregistree('load')) return;
+  // Son coin de repos peut avoir un petit décor (bivouac.js) :
+  // - page Météo & pêche : elle pêche au bord d'une mare ;
+  // - le soir (21 h - 6 h chez le visiteur) : assise sur une souche, au
+  //   coin du feu. Testable avec ?repos=peche ou ?repos=soir.
+  function decorDuRepos() {
+    const force = new URLSearchParams(location.search).get('repos');
+    if (force === 'aucun') return null;
+    if (force === 'peche' || (!force && currentPage() === 'meteo')) return 'peche';
+    const h = new Date().getHours();
+    if (force === 'soir' || (!force && (h >= 21 || h < 6))) return 'soir';
+    return null;
+  }
+  let decorRepos = null;
+  function demonterDecorRepos() {
+    if (!decorRepos) return;
+    decorRepos = null;
+    window.characterCanne?.(false);
+    import('./bivouac.js').then(b => b.demonter('repos')).catch(() => {});
+  }
 
-    runScene(sceneAuto(
-      'auto-repos',
-      null,
-      () => ({ x: Math.max(DOCK_DROITE_PX, window.innerWidth - DOCK_DROITE_PX), y: DOCK_BAS_PX }),
-      POSE_REPOS
-    ));
+  function niamhAuRepos() {
+    if (tourActive || aUneSceneEnregistree('load') || window.B88_NIAMH_CACHEE) return;
+
+    const decor = decorDuRepos();
+    const placeRepos = () => ({ x: Math.max(DOCK_DROITE_PX, window.innerWidth - DOCK_DROITE_PX), y: DOCK_BAS_PX });
+    // Elle pêche tournée vers sa gauche ; au feu, un peu tournée vers lui.
+    const pose = decor === 'peche' ? 'Fishing' : decor === 'soir' ? 'Assi jambes croise' : POSE_REPOS;
+    const rotation = decor === 'peche' ? -45 : decor === 'soir' ? -25 : 0;
+    runScene(sceneAuto('auto-repos', null, placeRepos, pose, rotation));
+
+    if (!decor) { demonterDecorRepos(); return; }
+    decorRepos = decor;
+    import('./bivouac.js').then(async (b) => {
+      if (decorRepos !== decor) return;
+      if (decor === 'peche') {
+        window.characterCanne?.(true);
+        b.monter('repos', [{ type: 'mare', ancre: 'bouchon' }]);
+        return;
+      }
+      // Au feu : la souche est taillée à la hauteur de ses hanches assises
+      // (mesurée une fois la pose prise).
+      await new Promise(r => setTimeout(r, 700));
+      if (decorRepos !== decor) return;
+      const H = b.hauteurNiamh();
+      const hanches = window.characterOsEcran?.('hips');
+      const pieds = window.characterPieds?.();
+      const sol = pieds ? window.innerHeight - pieds.y : null;
+      const hauteurSouche = hanches && sol ? Math.max(H * 0.15, sol - hanches.y - H * 0.03) : H * 0.28;
+      b.monter('repos', [
+        { type: 'souche', dx: 0.02, hauteurPx: hauteurSouche, taille: 1.1 },
+        { type: 'feu', dx: -0.62, taille: 0.95 },
+      ]);
+    }).catch(() => {});
   }
 
   function installerNiamhAuto() {
