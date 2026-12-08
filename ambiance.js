@@ -28,6 +28,16 @@
     });
   }
   coins();
+
+  // ---- 1 bis. Mode jour : soleil et ombre de feuillage sur la page ----
+  // (affiché seulement en mode clair, par ambiance.css ; rien en sombre)
+  if (corps.classList.contains('charte-jour')) {
+    var lumiere = document.createElement('div');
+    lumiere.className = 'jour-lumiere';
+    lumiere.setAttribute('aria-hidden', 'true');
+    lumiere.innerHTML = '<i></i><i></i>';
+    corps.appendChild(lumiere);
+  }
   window.B88Ambiance = { coins: coins };
 
   // ---- 2. Apparition au défilement ----
@@ -77,7 +87,9 @@
   // Peu d'éléments : c'est une ambiance, pas une animation.
   function combien() {
     var base = { automne: 18, hiver: 38, printemps: 18, ete: 24 }[saison];
-    return Math.round(base * Math.min(1, Math.max(0.45, L / 1400)));
+    // Mode jour : moitié moins d'éléments, sinon ils font des taches sur le papier.
+    var jour = clair() && document.body.classList.contains('charte-jour') ? .5 : 1;
+    return Math.round(base * jour * Math.min(1, Math.max(0.45, L / 1400)));
   }
 
   var COULEURS_FEUILLES = ['#c8742a', '#a4541c', '#d99a3a', '#8a5a2b', '#b86b2e'];
