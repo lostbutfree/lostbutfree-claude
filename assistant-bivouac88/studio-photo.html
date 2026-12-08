@@ -195,8 +195,8 @@
 
 <script type="module">
 // Réservé à Tito : connexion GitHub (même verrou que l'Atelier et le panel admin).
-import { authenticateAdmin } from './js/admin-auth.js';
-if (!(await authenticateAdmin())) throw new Error('Outil verrouillé');
+import { authenticateTool } from './js/admin-auth.js';
+if (!(await authenticateTool())) throw new Error('Outil verrouillé');
 document.getElementById('verrou').remove();
 // ---------- Fonds de saison (dessinés ici, sans fichier) ----------
 function hasard(graine) { let s = graine; return () => (s = (s * 16807) % 2147483647) / 2147483647; }

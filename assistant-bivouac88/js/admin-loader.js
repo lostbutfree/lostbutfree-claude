@@ -7,6 +7,8 @@
 import { authenticateAdmin, showAdminError } from './admin-auth.js';
 import { estCachee, montrerRappel } from './discretion.js';
 
+const OUTILS = ['studio-photo.html', 'essai-garde-robe.html'];
+
 (async function () {
   try {
     const isAdmin =
@@ -19,6 +21,15 @@ import { estCachee, montrerRappel } from './discretion.js';
     if (isAdmin) {
       const authorized = await authenticateAdmin();
       if (!authorized) return;
+
+      // Outil demandé (studio photo, garde-robe) : on y retourne, connecté.
+      // La connexion GitHub ne revient que sur les pages du site, d'où ce détour.
+      const outil = params.get('outil');
+      if (OUTILS.includes(outil)) {
+        const racineOutil = window.B88?.racine || '';
+        window.location.replace(new URL(racineOutil + 'assistant-bivouac88/' + outil, window.location.href).href);
+        return;
+      }
 
       // Le nouvel Atelier remplace le panneau flottant.
       if (params.get('ancien') !== '1') {

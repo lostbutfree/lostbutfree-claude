@@ -106,8 +106,8 @@
 
 <script type="module">
 // Réservé à Tito : connexion GitHub (même verrou que l'Atelier et le panel admin).
-import { authenticateAdmin } from './js/admin-auth.js';
-if (!(await authenticateAdmin())) throw new Error('Outil verrouillé');
+import { authenticateTool } from './js/admin-auth.js';
+if (!(await authenticateTool())) throw new Error('Outil verrouillé');
 document.getElementById('verrou').remove();
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
