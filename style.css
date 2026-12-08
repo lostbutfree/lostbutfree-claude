@@ -292,24 +292,11 @@ h1.titre-page {
 }
 .pied a:hover { color: var(--accent); text-decoration-color: var(--accent); }
 
-/* Numéro de version : discret, dans le coin du pied de page.
+/* Numéro de version : discret, entre parenthèses après « Made with ♥ by Tito ».
    La seule ligne à changer est `VERSION` en tête de commun.js. */
-.pied { position: relative; }
 .pied-version {
-  display: block;
-  margin-top: 10px;
-  font-size: 9.5px;
-  letter-spacing: 0.16em;
-  opacity: 0.38;
+  opacity: 0.45;
   cursor: default;
-}
-@media (min-width: 768px) {
-  .pied-version {
-    position: absolute;
-    right: 0;
-    bottom: 0;
-    margin: 0;
-  }
 }
 
 /* Lien d'évitement : invisible à la souris, premier arrêt au clavier.

@@ -628,10 +628,11 @@ if (credit) {
 }
 
 f.appendChild(document.createElement('br'));
-f.appendChild(document.createTextNode('Made with ♥ by Tito'));
+f.appendChild(document.createTextNode('Made with ♥ by Tito '));
 
-// Numéro de version, discret, dans le coin du pied de page
-var version = el('span', 'pied-version', VERSION);
+// Numéro de version, discret, entre parenthèses à la suite de la ligne
+// (plus dans le coin : Niamh se poussait inutilement pour lui, Tito 08/12)
+var version = el('span', 'pied-version', '(' + VERSION + ')');
 version.title = 'Version du site';
 f.appendChild(version);
 

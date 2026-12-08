@@ -1235,7 +1235,7 @@ const pointGarde = new THREE.Vector3();
 // Zones devant lesquelles elle ne reste pas : les cartes et le panneau de
 // filtres, et les liens du pied de page. Une page peut en ajouter avec
 // l'attribut data-niamh-evite.
-const ZONES_EVITEES = '.leaflet-container, #panneau, [data-niamh-evite], .pied a, .pied-version';
+const ZONES_EVITEES = '.leaflet-container, #panneau, [data-niamh-evite], .pied a';
 const EVITE_MARGE = 10;
 const evite = { t: 0, dx: 0, cache: false };
 let canvasCache = false;
