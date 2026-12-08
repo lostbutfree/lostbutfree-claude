@@ -50,9 +50,7 @@
     }, 4000);
   }
 
-  // ---- 3. Particules de saison ----
-  if (reduit || params.get('vie') === '0') return;
-
+  // ---- 3. Saison (teinte de l'horizon) et particules ----
   var DEBUTS = [[3, 20, 'printemps'], [6, 21, 'ete'], [9, 22, 'automne'], [12, 21, 'hiver']];
   function saisonDuJour(d) {
     var j = (d.getMonth() + 1) * 100 + d.getDate(), s = 'hiver';
@@ -61,6 +59,8 @@
   }
   var saison = params.get('saison');
   if (['printemps', 'ete', 'automne', 'hiver'].indexOf(saison) < 0) saison = saisonDuJour(new Date());
+  corps.setAttribute('data-saison', saison);
+  if (reduit || params.get('vie') === '0') return;
 
   var toile = document.createElement('canvas');
   toile.id = 'ambiance-vie';
@@ -74,7 +74,7 @@
 
   // Peu d'éléments : c'est une ambiance, pas une animation.
   function combien() {
-    var base = { automne: 18, hiver: 38, printemps: 16, ete: 18 }[saison];
+    var base = { automne: 18, hiver: 38, printemps: 18, ete: 24 }[saison];
     return Math.round(base * Math.min(1, Math.max(0.45, L / 1400)));
   }
 
@@ -90,7 +90,7 @@
       p.taille = hasard(1, 2.8); p.vy = hasard(.2, .6); p.vx = hasard(-.1, .1);
       p.balance = hasard(.3, 1); p.alpha = hasard(.3, .8);
     } else if (saison === 'printemps') {
-      p.taille = hasard(3, 5.5); p.vy = hasard(.12, .3); p.vx = hasard(.1, .35);
+      p.taille = hasard(4.5, 7.5); p.vy = hasard(.12, .3); p.vx = hasard(.1, .35);
       p.ang = hasard(0, 6.28); p.vang = hasard(-.015, .015); p.balance = hasard(.5, 1.2);
       p.coul = Math.random() < .6 ? '#f3d6dc' : '#fbeed6'; p.alpha = hasard(.35, .7);
     } else { // été : lucioles
@@ -169,7 +169,7 @@
       } else {
         ctx.save();
         ctx.translate(p.x, p.y); ctx.rotate(p.ang);
-        ctx.globalAlpha = p.alpha * (c ? .9 : .6);
+        ctx.globalAlpha = p.alpha * (c ? .95 : .8);
         ctx.fillStyle = c ? '#d9a3ae' : p.coul;
         ctx.beginPath(); ctx.ellipse(0, 0, p.taille, p.taille * .55, 0, 0, 6.29); ctx.fill();
         ctx.restore();
