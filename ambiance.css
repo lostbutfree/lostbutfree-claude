@@ -14,7 +14,7 @@
    Chargé APRÈS style.css et le <style> de la page. Une page l'active en
    ajoutant la classe « ambiance » sur <body> : rien ne change ailleurs.
    ===================================================================== */
-@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&display=swap');
+/* Polices : chargées par un <link> dans le <head> de chaque page (plus rapide qu'un @import). */
 
 :root {
   --titre-orne: 'Cinzel', 'Fraunces', Georgia, serif;

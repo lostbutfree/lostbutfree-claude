@@ -19,7 +19,7 @@
    - html.insta (ajoutée par commun.js) est réservée aux vrais bugs du
      navigateur Instagram, jamais à la mise en page.
    ============================================================ */
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&display=swap');
+/* Polices : chargées par un <link> dans le <head> de chaque page (plus rapide qu'un @import). */
 :root {
   --fond: #12100e;
   --carte: #1b1612;

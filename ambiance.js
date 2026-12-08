@@ -197,7 +197,15 @@
   window.addEventListener('resize', dimensionner);
   document.addEventListener('visibilitychange', function () {
     actif = !document.hidden;
-    if (actif) { dernier = 0; requestAnimationFrame(image); }
+    if (actif && lance) { dernier = 0; requestAnimationFrame(image); }
   });
-  requestAnimationFrame(image);
+  // Les particules attendent que la page soit chargée : le contenu d'abord.
+  var lance = false;
+  function lancer() {
+    if (lance) return;
+    lance = true;
+    requestAnimationFrame(image);
+  }
+  if (document.readyState === 'complete') setTimeout(lancer, 600);
+  else window.addEventListener('load', function () { setTimeout(lancer, 600); }, { once: true });
 })();
