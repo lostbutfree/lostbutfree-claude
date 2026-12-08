@@ -672,6 +672,28 @@
       color: #f2ebd9;
     }
 
+    /* ---- Qui je suis (sous le grand titre) ---- */
+    .hub-moi { max-width: 640px; margin: 0 auto; text-align: left; }
+    .hub-moi .hub-kicker { text-align: center; }
+    .hub-moi-texte {
+      margin: 0;
+      padding: clamp(20px, 1.5vw + 14px, 30px) clamp(20px, 2vw + 12px, 34px);
+      border-left: 2px solid var(--accent, #e58e26);
+      background: var(--carte, #1b1612);
+      border-radius: 0 5px 5px 0;
+      font-family: var(--serif, Georgia, serif);
+      font-size: clamp(15.5px, .4vw + 14px, 18px);
+      line-height: 1.7;
+      color: var(--papier-doux, #ded2bd);
+    }
+    .hub-moi-texte p { margin: 0; }
+    .hub-moi-texte p + p { margin-top: 1.1em; }
+    .hub-moi-texte .hub-moi-chute {
+      color: var(--accent, #e58e26);
+      font-weight: 600;
+      font-style: italic;
+    }
+
     /* ---- Chiffres en direct du projet en cours ---- */
     .hub-direct {
       margin-bottom: clamp(24px, 2vw + 16px, 38px);
@@ -1018,6 +1040,30 @@
     </header>
 
     <main class="hub-main">
+      <!-- ================= Qui je suis (texte de Tito, 08/12/2026) ================= -->
+      <section class="hub-content" id="moi">
+        <div class="hub-moi">
+          <p class="hub-kicker">Qui je suis</p>
+          <div class="hub-moi-texte">
+            <p>Moi, c'est Antoni… Tito, pour les intimes.</p>
+            <p>
+              Une jeunesse qui a beaucoup bougé, dans tous les sens.<br>
+              Quatorze ans de restauration, à vivre au rythme des autres.<br>
+              Longtemps, j'ai fait avec ce qui m'arrivait, au fur et à mesure.
+            </p>
+            <p>
+              Aujourd'hui, je dors sous tente dans le jardin d'un ami et je vends tout ce que je possède encore.<br>
+              Bientôt, je pars à vélo&nbsp;!<br>
+              Sans point de chute, sans billet retour…
+            </p>
+            <p>
+              Pour une fois, c'est moi qui choisis la route. Où elle m'emmène&nbsp;? Je ne sais pas.<br>
+              <span class="hub-moi-chute">Perdu, mais libre de l'être&nbsp;!</span>
+            </p>
+          </div>
+        </div>
+      </section>
+
       <section class="hub-content" id="esprit" data-niamh="esprit">
         <div class="hub-section-heading">
           <p class="hub-kicker">Lost but Free</p>
