@@ -197,3 +197,42 @@
     font-size: 12px;
   }
 }
+
+/* --- « Cacher Niamh » et la pastille qui la rappelle (discretion.js) --- */
+
+.b88-dialogue-cacher {
+  display: block;
+  margin: 8px 0 0 auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #8a6a45;
+  font-size: 10px;
+  text-decoration: underline;
+  cursor: pointer;
+  opacity: 0.75;
+}
+
+.b88-dialogue-cacher:hover {
+  opacity: 1;
+}
+
+.b88-niamh-rappel {
+  position: fixed;
+  right: 14px;
+  bottom: 14px;
+  z-index: 10001;
+  padding: 7px 12px;
+  border: 1px solid #d9a15d;
+  border-radius: 18px;
+  background: #fff7e9;
+  color: #4a3a26;
+  font: 600 12px/1 system-ui, sans-serif;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.15);
+  cursor: pointer;
+  animation: b88-bubble-in 0.4s ease-out;
+}
+
+.b88-niamh-rappel:hover {
+  background: #f7e4c8;
+}
