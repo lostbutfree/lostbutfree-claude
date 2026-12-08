@@ -60,7 +60,9 @@
   var saison = params.get('saison');
   if (['printemps', 'ete', 'automne', 'hiver'].indexOf(saison) < 0) saison = saisonDuJour(new Date());
   corps.setAttribute('data-saison', saison);
-  if (reduit || params.get('vie') === '0') return;
+  // Pas de particules sur une page qui a son propre ciel (Météo-pêche :
+  // la vraie météo, pas la saison) : <body data-vie="non">.
+  if (reduit || params.get('vie') === '0' || corps.dataset.vie === 'non') return;
 
   var toile = document.createElement('canvas');
   toile.id = 'ambiance-vie';

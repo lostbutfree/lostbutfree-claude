@@ -209,6 +209,122 @@
   letter-spacing: .16em !important;
 }
 
+
+/* =====================================================================
+   Pages Bivouac88 (étape 2, 08/12) : même habillage que l'Aperçu.
+   Les classes visées n'existent que sur ces pages ; rien ne change tant
+   qu'une page n'a pas <body class="ambiance">.
+   ===================================================================== */
+.ambiance { --or-faible: color-mix(in srgb, var(--or) 22%, var(--trait)); }
+
+/* Grands cadres « héros » (Compteur, fiche d'une étape) */
+.ambiance .hero-stats,
+.ambiance .fiche {
+  border-radius: 8px;
+  border-color: var(--or-trait);
+  box-shadow: var(--panneau-ombre);
+}
+.ambiance .hero-stats {
+  background:
+    radial-gradient(circle at var(--sx, 30%) var(--sy, 20%), var(--lueur), transparent 55%),
+    radial-gradient(110% 60% at 50% 0%, var(--or-doux), transparent 60%),
+    var(--panneau-fond);
+}
+.ambiance .fiche { background: radial-gradient(110% 40% at 50% 0%, var(--or-doux), transparent 60%), var(--panneau-fond); }
+
+/* Cadres ordinaires : angles de carnet, filet doré léger, fond qui descend */
+.ambiance .recap-piste,
+.ambiance .record,
+.ambiance .fil-boite,
+.ambiance .graphique,
+.ambiance .carte-stat,
+.ambiance .meteo-carte,
+.ambiance .bouton-lien,
+.ambiance[data-page="etapes"] .etape {
+  border-radius: 6px;
+  border-color: var(--or-faible);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--or) 6%, var(--carte)), var(--carte));
+}
+.ambiance[data-page="etapes"] .etape.fait,
+.ambiance[data-page="etapes"] .etape.prochaine { border-color: var(--or-trait); }
+.ambiance .record:hover,
+.ambiance .meteo-carte:hover,
+.ambiance .bouton-lien:hover,
+.ambiance[data-page="etapes"] .etape:hover {
+  border-color: var(--or-trait);
+  box-shadow: 0 14px 30px -14px rgba(0, 0, 0, .55), 0 0 24px -10px var(--or-doux);
+}
+.ambiance .onglet { border-radius: 5px; border-color: var(--or-faible); }
+.ambiance .onglet.actif { border-color: var(--or-trait); color: var(--or); }
+
+/* Titres de section : point doré, filet doré qui s'efface */
+.ambiance h2.titre-section {
+  border-bottom: 0;
+  background: linear-gradient(90deg, var(--or-trait), transparent 85%) left bottom / 100% 1px no-repeat;
+}
+.ambiance h2.titre-section::before {
+  content: "";
+  flex: 0 0 auto;
+  align-self: center;
+  width: 7px;
+  height: 7px;
+  margin-right: -2px;
+  border-radius: 50%;
+  background: var(--or);
+  box-shadow: 0 0 0 3px var(--or-doux);
+}
+.ambiance h2.titre-section { justify-content: flex-start; }
+.ambiance h2.titre-section small { margin-left: auto; }
+
+/* Petites étiquettes en capitales : Cinzel doré. Jamais sur une étiquette
+   avec des chiffres : le « 1 » de Cinzel ressemble à un I romain. */
+.ambiance .record small,
+.ambiance .carte-stat small,
+.ambiance .meteo-carte small,
+.ambiance .section-titre,
+.ambiance .anneau-label,
+.ambiance .badge-enroute,
+.ambiance .recap-badge {
+  font-family: var(--titre-orne);
+  font-weight: 600;
+  letter-spacing: .15em;
+}
+.ambiance .section-titre { color: var(--or); }
+.ambiance .anneau-label { color: var(--or); }
+.ambiance .anneau-bezel { stroke: var(--or-trait); }
+.ambiance .anneau-tick { stroke: var(--or); }
+.ambiance .equivalences { border-radius: 6px; border-color: var(--or-trait); }
+
+/* Sceau des étapes secrètes : une boussole gravée, double anneau doré */
+.ambiance .mystere-sceau {
+  border: 1px solid var(--or-trait);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--fond) 55%, transparent), inset 0 0 0 4px color-mix(in srgb, var(--or) 16%, transparent);
+  background: radial-gradient(circle at 50% 35%, var(--or-doux), transparent 70%);
+}
+.ambiance .mystere-sceau svg { stroke: var(--or); fill: var(--or); stroke-width: 0; opacity: .8; }
+.ambiance .mystere-sceau svg circle { fill: none; stroke-width: 1.2; }
+.ambiance .mystere-contenu > :not(.mystere-sceau):not(.mystere-sous) { font-family: var(--titre-orne); font-weight: 600; letter-spacing: .14em; }
+
+/* ---------- Météo-pêche ---------- */
+.ambiance .carte-bloc { border-radius: 6px; border-color: var(--or-faible); }
+.ambiance[data-page="meteo"] .panneau h3 { font-family: var(--titre-orne); font-weight: 600; letter-spacing: .15em; color: var(--or); }
+.ambiance #poissons-mois .pm-carte { border-radius: 6px; border-color: var(--or-faible); }
+.ambiance #poissons-mois .pm-carte:hover { border-color: var(--or-trait); box-shadow: 0 0 22px -10px var(--or-doux); }
+.ambiance #poissons-mois .pm-photo { border-radius: 4px; }
+.ambiance[data-page="meteo"] .chip,
+.ambiance[data-page="meteo"] .onglets button { border-radius: 5px; }
+.ambiance[data-page="meteo"] .onglets-groupe { border-radius: 7px; border-color: var(--or-faible); }
+.ambiance #carte { border-radius: 6px; }
+
+/* ---------- Spots ---------- */
+.ambiance #app { border-radius: 8px; border-color: var(--or-trait); outline: 1px solid color-mix(in srgb, var(--or) 16%, transparent); outline-offset: 4px; }
+.ambiance #app:has(#cadre.plein) { outline: 0; }
+.ambiance #panneau { border-radius: 6px; border-color: var(--or-trait); }
+.ambiance .panneau-entete strong { font-family: var(--titre-orne); font-weight: 600; letter-spacing: .14em; text-transform: uppercase; font-size: 12px; color: var(--or); }
+.ambiance[data-page="poi"] .leaflet-bar { border-radius: 6px; border-color: var(--or-faible); }
+.ambiance[data-page="poi"] .leaflet-popup-content-wrapper { border-radius: 6px; }
+.ambiance .btn-plein { border-radius: 6px; }
+
 @media (prefers-reduced-motion: reduce) {
   .ambiance.js-apparition .apparait { opacity: 1; transform: none; transition: none; }
   .ambiance .reflet::after { display: none; }

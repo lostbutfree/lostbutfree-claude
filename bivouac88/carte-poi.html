@@ -268,8 +268,9 @@ main { padding-bottom: 80px; }
   .leaflet-top.leaflet-right .leaflet-control { margin: 0 10px 0 0; }
 }
 </style>
+<link rel="stylesheet" href="../ambiance.css">
 </head>
-<body data-page="poi">
+<body data-page="poi" class="ambiance">
 <main data-credit="Données : OpenStreetMap">
 <noscript><p class="erreur" style="display:block">JavaScript est nécessaire pour afficher la carte.</p></noscript>
 <button id="btn-theme" class="bouton-theme" type="button" aria-label="Changer de thème" title="Thème"></button>
@@ -773,5 +774,6 @@ document.addEventListener('DOMContentLoaded', function () {
   marque.appendChild(a);
 });
 </script>
+<script src="../ambiance.js"></script>
 </body>
 </html>
