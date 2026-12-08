@@ -110,7 +110,21 @@ const OUTILS = ['studio-photo.html', 'essai-garde-robe.html'];
       montrerRappel(() => demarrer().catch(erreur => console.error('[Bivouaciste] Erreur de chargement :', erreur)));
       return;
     }
+    // La page d'abord, Niamh ensuite : sa 3D est lourde, on attend que la page
+    // soit chargée et que le navigateur souffle (bilan qualité du 08/12/2026).
+    if (!isAdmin && !dansAtelier) await apresLaPage();
     await demarrer();
+
+    function apresLaPage() {
+      return new Promise(resoudre => {
+        const ensuite = () => {
+          if ('requestIdleCallback' in window) requestIdleCallback(() => resoudre(), { timeout: 1500 });
+          else setTimeout(resoudre, 300);
+        };
+        if (document.readyState === 'complete') ensuite();
+        else window.addEventListener('load', ensuite, { once: true });
+      });
+    }
 
     async function demarrer() {
     // Forme de la bulle du dialogue choisie dans l'Atelier.
