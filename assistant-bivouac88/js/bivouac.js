@@ -145,10 +145,12 @@ export function decorPeche() {
 export function decorSoir(hauteurSouche) {
   return [
     { id: 'k-tree-trunk', dx: 0.02, dz: -0.08, hauteur: hauteurSouche, echelleXZ: 0.95, teinte: '#94847a' },
-    { id: 'feu-de-camp', dx: -0.95, dz: -0.35, teinte: '#b4aaa2' },
-    { id: 'k-resource-wood', dx: -1.6, dz: -0.6, rotY: 30, teinte: '#94847a' },
-    { id: 'Mushroom_Common', dx: -0.35, dz: -0.05 },
-    { id: 'Grass_Wispy_Short', dx: -0.5, dz: -0.2 },
+    // Scène resserrée (Tito 08/12) : feu plus près d'elle, bûche contre le
+    // feu, herbe en fond entre elle et le feu, pour donner de la profondeur.
+    { id: 'feu-de-camp', dx: -0.7, dz: -0.3, teinte: '#b4aaa2' },
+    { id: 'k-resource-wood', dx: -1.08, dz: -0.42, rotY: 30, teinte: '#94847a' },
+    { id: 'Grass_Wispy_Short', dx: -0.4, dz: -0.62 },
+    { id: 'Mushroom_Common', dx: -0.24, dz: -0.02 },
   ];
 }
 
