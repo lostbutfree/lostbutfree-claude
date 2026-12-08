@@ -672,26 +672,39 @@
       color: #f2ebd9;
     }
 
-    /* ---- Qui je suis (sous le grand titre) ---- */
-    .hub-moi { max-width: 640px; margin: 0 auto; text-align: left; }
-    .hub-moi .hub-kicker { text-align: center; }
-    .hub-moi-texte {
-      margin: 0;
-      padding: clamp(20px, 1.5vw + 14px, 30px) clamp(20px, 2vw + 12px, 34px);
-      border-left: 2px solid var(--accent, #e58e26);
-      background: var(--carte, #1b1612);
-      border-radius: 0 5px 5px 0;
+    /* ---- Qui je suis : dans le haut de page, entre le manifeste et le bouton ---- */
+    .hub-hero .hub-moi {
+      width: 100%;
+      max-width: 700px;
+      margin: clamp(26px, 2vw + 18px, 40px) auto 0;
+      padding-top: clamp(22px, 1.5vw + 16px, 32px);
+      border-top: 1px solid rgba(229, 142, 38, .35);
+      text-align: center;
       font-family: var(--serif, Georgia, serif);
-      font-size: clamp(15.5px, .4vw + 14px, 18px);
-      line-height: 1.7;
-      color: var(--papier-doux, #ded2bd);
+      font-size: clamp(14.5px, .35vw + 13.5px, 17px);
+      line-height: 1.75;
+      color: rgba(242, 235, 217, .86);
+      text-shadow: 0 2px 12px rgba(0, 0, 0, .6);
     }
-    .hub-moi-texte p { margin: 0; }
-    .hub-moi-texte p + p { margin-top: 1.1em; }
-    .hub-moi-texte .hub-moi-chute {
-      color: var(--accent, #e58e26);
-      font-weight: 600;
+    .hub-hero .hub-moi p { margin: 0; }
+    .hub-hero .hub-moi p + p { margin-top: .95em; }
+    .hub-hero .hub-moi .hub-moi-salut {
+      color: #f2ebd9;
+      font-size: 1.12em;
       font-style: italic;
+    }
+    /* Sur téléphone, les lignes coupées en deux sont laides : le texte coule
+       en paragraphes, sans retours à la ligne forcés */
+    @media (max-width: 640px) {
+      .hub-hero .hub-moi { padding-left: 6px; padding-right: 6px; }
+      .hub-hero .hub-moi br { display: none; }
+    }
+    .hub-hero .hub-moi .hub-moi-chute {
+      margin-top: 1.2em;
+      color: var(--accent, #e58e26);
+      font-size: 1.18em;
+      font-style: italic;
+      font-weight: 600;
     }
 
     /* ---- Chiffres en direct du projet en cours ---- */
@@ -1032,38 +1045,32 @@
       <p class="hub-manifeste">
         Une fuite en avant vers un avenir incertain, libre de le découvrir
       </p>
-      <p>
-        Plusieurs années de route à vélo,
-        et des projets qui naissent en chemin
-      </p>
+
+      <!-- Présentation de Tito (texte validé le 08/12/2026) -->
+      <div class="hub-moi" id="moi">
+        <p class="hub-moi-salut">Moi, c'est Antoni… Tito, pour les intimes.</p>
+        <p>
+          Une jeunesse qui a beaucoup bougé, dans tous les sens.<br>
+          Quatorze ans de restauration, à vivre au rythme des autres.<br>
+          Longtemps, j'ai fait avec ce qui m'arrivait, au fur et à mesure.
+        </p>
+        <p>
+          Aujourd'hui, je dors sous tente dans le jardin d'un ami
+          et je vends tout ce que je possède encore.<br>
+          Bientôt, je pars à vélo&nbsp;!<br>
+          Sans point de chute, sans billet retour…
+        </p>
+        <p>
+          Pour une fois, c'est moi qui choisis la route.<br>
+          Où elle m'emmène&nbsp;? Je ne sais pas.
+        </p>
+        <p class="hub-moi-chute">Perdu, mais libre de l'être&nbsp;!</p>
+      </div>
+
       <a class="hub-button" href="#projet">Découvrir Bivouac88</a>
     </header>
 
     <main class="hub-main">
-      <!-- ================= Qui je suis (texte de Tito, 08/12/2026) ================= -->
-      <section class="hub-content" id="moi">
-        <div class="hub-moi">
-          <p class="hub-kicker">Qui je suis</p>
-          <div class="hub-moi-texte">
-            <p>Moi, c'est Antoni… Tito, pour les intimes.</p>
-            <p>
-              Une jeunesse qui a beaucoup bougé, dans tous les sens.<br>
-              Quatorze ans de restauration, à vivre au rythme des autres.<br>
-              Longtemps, j'ai fait avec ce qui m'arrivait, au fur et à mesure.
-            </p>
-            <p>
-              Aujourd'hui, je dors sous tente dans le jardin d'un ami et je vends tout ce que je possède encore.<br>
-              Bientôt, je pars à vélo&nbsp;!<br>
-              Sans point de chute, sans billet retour…
-            </p>
-            <p>
-              Pour une fois, c'est moi qui choisis la route. Où elle m'emmène&nbsp;? Je ne sais pas.<br>
-              <span class="hub-moi-chute">Perdu, mais libre de l'être&nbsp;!</span>
-            </p>
-          </div>
-        </div>
-      </section>
-
       <!-- ================= Projet en cours : Bivouac88 ================= -->
       <section class="hub-content" id="projet" data-niamh="projet">
         <div class="hub-section-heading">
@@ -1148,6 +1155,34 @@
         </div>
       </section>
 
+      <section class="hub-content" id="esprit" data-niamh="esprit">
+        <div class="hub-section-heading">
+          <p class="hub-kicker">Lost but Free</p>
+          <h2>Partir, et voir ce qui vient</h2>
+          <p>
+            Travailler depuis la route, pêcher, jouer à la pétanque dans un village
+            dont je n'ai jamais entendu le nom, partager des expériences avec les gens
+            rencontrés en chemin. Lost but Free n'est pas un programme :
+            c'est une façon d'avancer, qui peut s'exprimer de bien des manières.
+          </p>
+        </div>
+      </section>
+
+      <!-- ================= Ce qui vient ensuite =================
+           Pour ajouter un projet ou une envie : une ligne dans le tableau
+           SUITE du script en bas de page. Rien d'autre à toucher. -->
+      <section class="hub-content" id="suite" data-niamh="suite">
+        <div class="hub-section-heading">
+          <p class="hub-kicker">La suite</p>
+          <h2>Ce qui n'est pas encore écrit</h2>
+          <p>
+            Bivouac88 est le premier projet de Lost but Free, pas le dernier.
+            La suite s'écrira en chemin : elle apparaîtra ici le jour où elle sera réelle.
+          </p>
+        </div>
+        <ul class="hub-suite" id="hub-suite"></ul>
+      </section>
+
       <!-- ================= Galerie : la route en images =================
            Construite en bas de page à partir des photos des étapes faites et
            des pages publiées du journal. Une photo retirée là-bas disparaît ici.
@@ -1177,35 +1212,6 @@
       <section class="hub-suivre hub-livre" aria-label="Livre d'or">
         <p>De passage par ici ? Laisse ton mot sur la carte.</p>
         <a class="hub-suivre-lien" href="livre-dor/carte-vivante.html" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg><span>Livre d'or</span></a>
-      </section>
-
-      <!-- ================= L'esprit Lost but Free, puis la suite ================= -->
-      <section class="hub-content" id="esprit" data-niamh="esprit">
-        <div class="hub-section-heading">
-          <p class="hub-kicker">Lost but Free</p>
-          <h2>Partir, et voir ce qui vient</h2>
-          <p>
-            Travailler depuis la route, pêcher, jouer à la pétanque dans un village
-            dont je n'ai jamais entendu le nom, partager des expériences avec les gens
-            rencontrés en chemin. Lost but Free n'est pas un programme :
-            c'est une façon d'avancer, qui peut s'exprimer de bien des manières.
-          </p>
-        </div>
-      </section>
-
-      <!-- ================= Ce qui vient ensuite =================
-           Pour ajouter un projet ou une envie : une ligne dans le tableau
-           SUITE du script en bas de page. Rien d'autre à toucher. -->
-      <section class="hub-content" id="suite" data-niamh="suite">
-        <div class="hub-section-heading">
-          <p class="hub-kicker">La suite</p>
-          <h2>Ce qui n'est pas encore écrit</h2>
-          <p>
-            Bivouac88 est le premier projet de Lost but Free, pas le dernier.
-            La suite s'écrira en chemin : elle apparaîtra ici le jour où elle sera réelle.
-          </p>
-        </div>
-        <ul class="hub-suite" id="hub-suite"></ul>
       </section>
     </main>
   </div>
