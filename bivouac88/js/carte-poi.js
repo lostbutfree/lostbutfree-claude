@@ -4,7 +4,7 @@
   const SANS_TYPE = '(Sans type)';
 
   const carte = L.map('carte', { preferCanvas: true });
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  const fond = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
   }).addTo(carte);
@@ -454,9 +454,18 @@ document.getElementById('tout-toggle').addEventListener('click', function () {
       chargerCarres(carres);
     }).catch(function () {});
   }
+  // On attend la page ET le fond de carte : les 95 fichiers de lieux ne
+  // doivent pas ralentir les premières tuiles (c'est elles que le visiteur
+  // regarde, et que Lighthouse compte comme « Affichage »). Au plus 4 s
+  // d'attente pour les tuiles (hors ligne, elles n'arrivent jamais).
   function apresAffichage(fn) {
-    function go() { (window.requestIdleCallback || setTimeout)(fn, { timeout: 1500 }); }
-    if (document.readyState === 'complete') go(); else window.addEventListener('load', go, { once: true });
+    var page = new Promise(function (ok) {
+      if (document.readyState === 'complete') ok(); else window.addEventListener('load', ok, { once: true });
+    });
+    var tuiles = new Promise(function (ok) { fond.once('load', ok); setTimeout(ok, 4000); });
+    Promise.all([page, tuiles]).then(function () {
+      (window.requestIdleCallback || setTimeout)(fn, { timeout: 1500 });
+    });
   }
   apresAffichage(demarrer);
 
