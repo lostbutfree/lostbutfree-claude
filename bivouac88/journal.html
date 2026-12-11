@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
   <!-- Politique de sécurité (CSP) : seules les ressources de ce site, Google Fonts et les images https sont autorisées -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://cdn.jsdelivr.net https://www.gstatic.com https://bivouac88-auth.antonista04.workers.dev blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://cdn.jsdelivr.net https://www.gstatic.com https://bivouac88-auth.antonista04.workers.dev blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <link rel="canonical" href="https://lostbutfree.github.io/bivouac88/journal.html">
@@ -16,7 +16,7 @@
   <link rel="manifest" href="site.webmanifest">
   <meta name="theme-color" content="#e58e26">
   <meta name="description" content="Le journal de bord du Tour d'Europe à vélo de Bivouac88 : préparatifs, route et coulisses.">
-  <meta property="og:title" content="Journal de bord · Bivouac88">
+  <meta property="og:title" content="Carnet · Bivouac88, journal de bord">
   <meta property="og:description" content="Préparatifs, route et coulisses du Tour d'Europe à vélo.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Lost but Free">
@@ -27,16 +27,12 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Journal de bord · Bivouac88">
+  <meta name="twitter:title" content="Carnet · Bivouac88, journal de bord">
   <meta name="twitter:description" content="Préparatifs, route et coulisses du Tour d'Europe à vélo.">
   <meta name="twitter:image" content="https://lostbutfree.github.io/images/og-bivouac88.png">
   <script src="../commun.js"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <!-- Polices en un seul appel, chargé tôt (avant : @import en chaîne dans style.css puis ambiance.css) -->
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&display=swap">
   <link rel="stylesheet" href="../style.css">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Cinzel:wght@600;700&display=swap">
   <style>
 /* =====================================================================
    JOURNAL DE BORD · Bivouac88
@@ -67,7 +63,7 @@ body.page-journal::before {
   background-image:
     radial-gradient(ellipse 85% 60% at 50% 16%, rgba(255, 190, 110, 0.14), transparent 70%),
     radial-gradient(ellipse 130% 110% at 50% 45%, transparent 50%, rgba(0, 0, 0, var(--vignette)) 100%),
-    url("../images/bois.jpg");
+    url("../images/bois.webp");
   background-size: auto, auto, 640px 640px;
   background-repeat: no-repeat, no-repeat, repeat;
 }
@@ -1362,7 +1358,7 @@ html.carnet-js .carnet:not(.livre-actif) > .carnet-attente::before {
 <body class="page-journal ambiance-entete" data-page="journal">
   <main>
   <div class="ligne-haut" data-niamh="banniere">
-    <div id="entete-site"></div>
+    <div id="entete-site"></div><script>window.B88haut && B88haut()</script>
   </div>
   <div id="erreur"></div>
 
@@ -1379,7 +1375,7 @@ html.carnet-js .carnet:not(.livre-actif) > .carnet-attente::before {
     <!-- Couverture (titre, image et texte à personnaliser plus tard) -->
     <header class="couverture" data-niamh="couverture">
       <div class="couverture-cadre">
-        <img class="couverture-emblem" src="../images/logo-velo-boussole-512.png" alt="" width="512" height="512" decoding="async">
+        <img class="couverture-emblem" src="../images/logo-velo-boussole-400.webp" alt="" width="400" height="400" decoding="async">
         <h1 class="couverture-titre">Journal de bord</h1>
         <p class="couverture-sous">Préparatifs, route, coulisses</p>
 <span class="couverture-ornement" aria-hidden="true">✦</span>

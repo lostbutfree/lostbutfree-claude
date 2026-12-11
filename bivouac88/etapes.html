@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://bivouac88-auth.antonista04.workers.dev https://cdn.jsdelivr.net https://www.gstatic.com blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://bivouac88-auth.antonista04.workers.dev https://cdn.jsdelivr.net https://www.gstatic.com blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <link rel="canonical" href="https://lostbutfree.github.io/bivouac88/etapes.html">
@@ -30,10 +30,7 @@
   <meta name="twitter:description" content="Toutes les étapes du Tour d'Europe à vélo : trajets, distances, dénivelés.">
   <meta name="twitter:image" content="https://lostbutfree.github.io/images/og-bivouac88.png">
   <script src="../commun.js"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <!-- Polices en un seul appel, chargé tôt (avant : @import en chaîne dans style.css puis ambiance.css) -->
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&display=swap">
   <link rel="stylesheet" href="../style.css">
 <style>
 :root { --largeur: 1700px; }
@@ -372,7 +369,7 @@
 <body data-page="etapes" class="ambiance charte-jour">
   <main>
   <div class="ligne-haut" data-niamh="banniere">
-    <div id="entete-site"></div>
+    <div id="entete-site"></div><script>window.B88haut && B88haut()</script>
   </div>
   <h1 class="titre-page">Toutes les étapes</h1>
   <p class="sous-titre-page" id="compteur-page" data-niamh="compteur">chargement…</p>
