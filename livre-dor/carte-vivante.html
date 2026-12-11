@@ -4,11 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://nominatim.openstreetmap.org; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#12100e">
 <title>Livre d'or · Lost but Free</title>
 <meta name="description" content="Le livre d'or de Lost but Free : une carte vivante où chaque passant laisse un mot depuis sa ville.">
 <link rel="icon" href="../images/lbf-favicon.ico">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&display=swap">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Lost but Free">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="Livre d'or · Lost but Free">
+<meta property="og:description" content="Une carte vivante où chaque passant laisse un mot depuis sa ville. Pose ton ping !">
+<meta property="og:url" content="https://lostbutfree.github.io/livre-dor/carte-vivante.html">
+<meta property="og:image" content="https://lostbutfree.github.io/images/og-lost-but-free.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="carte-vivante.css">
 </head>
 <body class="theme-emeraude">
@@ -143,9 +154,9 @@
   <p class="aide">Données réelles : altitudes et fonds marins (tuiles Terrarium : SRTM, ETOPO1, GMTED), fleuves, lacs et noms (Natural Earth, domaine public).</p>
 </details>
 
-<script src="../lib/d3-array.min.js"></script>
-<script src="../lib/d3-geo.min.js"></script>
-<script src="../lib/topojson-client.min.js"></script>
-<script src="carte-vivante.js"></script>
+<script src="../lib/d3-array.min.js" defer></script>
+<script src="../lib/d3-geo.min.js" defer></script>
+<script src="../lib/topojson-client.min.js" defer></script>
+<script src="carte-vivante.js" defer></script>
 </body>
 </html>

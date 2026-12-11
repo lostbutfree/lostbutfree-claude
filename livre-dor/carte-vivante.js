@@ -370,8 +370,17 @@
     if (avant) avant();
   }
 
+  // Appareil lent (vieux téléphone) : chaque image du survol de caméra
+  // coûte trop cher (> 50 ms, moins de 20 images/s), l'animation saccaderait et bloquerait la
+  // page. Après deux images lentes, on saute directement à l'arrivée.
+  var imagesLentes = 0;
   function allerVers(cible, duree, fini) {
     arreterAnimation();
+    if (imagesLentes >= 2) {
+      vue = cible; dessiner('complet');
+      if (fini) fini();
+      return;
+    }
     var depart = vue || cible, t0 = performance.now();
     animation = { fini: fini };
     var interpCentre = d3.geoInterpolate([depart.lon, depart.lat], [cible.lon, cible.lat]);
@@ -385,7 +394,13 @@
         k: Math.exp(Math.log(depart.k) + (Math.log(cible.k) - Math.log(depart.k)) * e) * (1 - bosse),
         x: depart.x + (cible.x - depart.x) * e, y: depart.y + (cible.y - depart.y) * e
       };
+      var debut = performance.now();
       dessiner(t < 1 ? 'rapide' : 'complet');
+      if (t < 1 && performance.now() - debut > 50 && ++imagesLentes >= 2) {
+        vue = cible; dessiner('complet');
+        animation = null; if (fini) fini();
+        return;
+      }
       if (t < 1) animation.id = requestAnimationFrame(pas);
       else { animation = null; if (fini) fini(); }
     }
@@ -470,6 +485,7 @@
     }
     ctx.restore(); // clip sphère
 
+    plateau.classList.add('pret');
     placerPings();
   }
 
@@ -1635,8 +1651,14 @@
   brancherReglages();
   Accroche.afficher();
   Accroche.charger();
+  // Le plateau prend sa taille tout de suite (sinon la carte « saute » quand
+  // elle arrive), et le gros travail ne démarre qu'après le premier affichage
+  // du titre et de l'accroche.
+  mesurer();
   var json = function (u) { return fetch(u).then(function (r) { return r.json(); }); };
-  Promise.all([json('pays.json'), json('details.json'), json('etiquettes.json'), chargerRasters(), chargerLivre()]).then(function (res) {
+  var apresPremierAffichage = function (fn) { requestAnimationFrame(function () { setTimeout(fn, 0); }); };
+  var donnees = Promise.all([json('pays.json'), json('details.json'), json('etiquettes.json'), chargerRasters(), chargerLivre()]);
+  apresPremierAffichage(function () { donnees.then(function (res) {
     remplirDepart();
     var t = res[0];
     details = res[1]; etiquettes = res[2];
@@ -1670,5 +1692,5 @@
       });
     };
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(lancer); else lancer();
-  });
+  }); });
 })();

@@ -439,7 +439,8 @@ var marque = el('div', insta ? 'marque marque--insta' : 'marque');
     logo.href = projet + 'resume.html';
     logo.setAttribute('aria-label', 'Bivouac88 · accueil');
     var img = document.createElement('img');
-    img.src = dossier + 'images/apple-touch-icon.png';
+    img.src = dossier + 'images/logo-entete.webp';
+    img.fetchPriority = 'high';
     img.alt = '';
     img.width = 90;
     img.height = 90;
@@ -484,7 +485,14 @@ var marque = el('div', insta ? 'marque marque--insta' : 'marque');
 // site). Le mode jour reste disponible avec le bouton, et ce choix est retenu.
 document.documentElement.setAttribute('data-theme', themeChoisi() || 'dark');
 if (/Instagram/.test(navigator.userAgent)) document.documentElement.classList.add('insta');
-  document.addEventListener('DOMContentLoaded', function () {
+  // Haut de page (bouton de thème, en-tête, menu). Chaque page l'appelle juste
+  // après <div id="entete-site"> pour qu'il soit là dès le premier affichage :
+  // ajouté plus tard, il poussait toute la page vers le bas (décalage visible,
+  // mauvaise note « CLS » dans Lighthouse). Sinon, rattrapage au DOMContentLoaded.
+  var hautMonte = false;
+  function monterHaut() {
+    if (hautMonte || !document.body) return;
+    hautMonte = true;
     var b = document.getElementById('btn-theme');
     if (!b) { // une nouvelle page n'a pas besoin d'ajouter le bouton à la main
       b = el('button', 'bouton-theme');
@@ -499,8 +507,6 @@ if (/Instagram/.test(navigator.userAgent)) document.documentElement.classList.ad
     // ---- En-tête commun (si la page contient <div id="entete-site">) ----
     var hote = document.getElementById('entete-site');
     if (hote) hote.replaceWith(construireEntete());
-    // ---- Liens de don ----    
-     document.querySelectorAll('a[data-don]').forEach(lienDon);
     // ---- Menu commun ----
    if (!document.querySelector('.menu-site') && document.body.dataset.page !== 'hub') {
    var PAGES = [
@@ -586,6 +592,13 @@ if (/Instagram/.test(navigator.userAgent)) document.documentElement.classList.ad
       menuDefile();
     }
 
+  }
+  window.B88haut = monterHaut;
+
+  document.addEventListener('DOMContentLoaded', function () {
+    monterHaut();
+    // ---- Liens de don ----
+    document.querySelectorAll('a[data-don]').forEach(lienDon);
     // Pied de page commun (ajouté seulement s'il n'y en a pas déjà un dans la page)
     if (!document.querySelector('.pied')) {
       var f = el('footer', 'pied');
@@ -597,7 +610,7 @@ var marque = el('a');
 marque.href = dossier + 'index.html';
 
 var logo = document.createElement('img');
-logo.src = dossier + 'images/lost_but_free.webp';
+logo.src = dossier + 'images/lost_but_free-40.webp';
 logo.alt = '';
 logo.height = 20;
 logo.loading = 'lazy';

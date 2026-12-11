@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://bivouac88-auth.antonista04.workers.dev https://cdn.jsdelivr.net https://www.gstatic.com blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://bivouac88-auth.antonista04.workers.dev https://cdn.jsdelivr.net https://www.gstatic.com blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <link rel="canonical" href="https://lostbutfree.github.io/bivouac88/stats.html">
@@ -15,7 +15,7 @@
 <link rel="manifest" href="site.webmanifest">
   <meta name="theme-color" content="#e58e26">
   <meta name="description" content="Toutes les statistiques du Tour d'Europe à vélo de Bivouac88 : kilomètres, dénivelé, temps de roulage et météo.">
-  <meta property="og:title" content="Stats · Bivouac88">
+  <meta property="og:title" content="Compteur · Bivouac88">
   <meta property="og:description" content="Kilomètres, dénivelé, temps de roulage et météo du Tour d'Europe à vélo.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Lost but Free">
@@ -26,14 +26,11 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Stats · Bivouac88">
+  <meta name="twitter:title" content="Compteur · Bivouac88">
   <meta name="twitter:description" content="Kilomètres, dénivelé, temps de roulage et météo du Tour d'Europe à vélo.">
   <meta name="twitter:image" content="https://lostbutfree.github.io/images/og-bivouac88.png">
   <script src="../commun.js"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <!-- Polices en un seul appel, chargé tôt (avant : @import en chaîne dans style.css puis ambiance.css) -->
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&display=swap">
   <link rel="stylesheet" href="../style.css">
   <style>
     :root { --largeur: 1700px; }
@@ -280,7 +277,7 @@
 <body data-page="stats" class="ambiance charte-jour">
   <main>
   <div class="ligne-haut">
-    <div id="entete-site"></div>
+    <div id="entete-site"></div><script>window.B88haut && B88haut()</script>
   </div>
   <h1 class="titre-page">Toutes les stats</h1>
   <p class="sous-titre-page" id="sous-titre">chargement…</p>
