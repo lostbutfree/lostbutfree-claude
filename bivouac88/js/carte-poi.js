@@ -2,6 +2,18 @@
 (function () {
   const DOSSIER = 'poi/';
   const SANS_TYPE = '(Sans type)';
+  // Catégories du classeur ramenées à leur grande sœur (doublons, types
+  // OpenStreetMap combinés), types sans intérêt pour le voyage écartés,
+  // et seuil sous lequel une catégorie part dans « Divers ».
+  const ALIAS = {
+    "🏠 Hôtel / chambre d'hôtes": "🏠 Chambre d'hôtes",
+    '🍽️ Bar-restaurant': '🍽️ Restaurant',
+    'camp_site;caravan_site;chalet': '⛺ Camping',
+    'viewpoint;information': '👁️ Point de vue'
+  };
+  const HORS_SUJET = { 'music_school': 1, '🚗 Auto-école': 1 };
+  const SEUIL = 5;
+  const DIVERS = '🧭 Divers';
 
   const carte = L.map('carte', { preferCanvas: true });
   const fond = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -318,7 +330,7 @@ document.getElementById('tout-toggle').addEventListener('click', function () {
 
           const ligneCat = document.createElement('div');
           ligneCat.className = 'popup-ligne';
-          ligneCat.textContent = p.cat;
+          ligneCat.textContent = p.type || p.cat;
           boite.appendChild(ligneCat);
 
           if (p.groupes) {
@@ -393,11 +405,26 @@ document.getElementById('tout-toggle').addEventListener('click', function () {
     Object.keys(cats).forEach(function (k) { if (cats[k].actif) dejaChoisies[k] = 1; delete cats[k]; });
     points.length = 0;
     liste.innerHTML = '';
+    // 1er passage : types rangés (alias, hors sujet écartés) et comptés
+    const comptes = {};
+    const tries = [];
     lignesRecues.forEach(function (l) {
-      var cat = String(l[2] == null ? '' : l[2]).trim() || SANS_TYPE;
-      if (!cats[cat]) cats[cat] = { n: 0, actif: !!dejaChoisies[cat], groupe: String(l[1] == null ? '' : l[1]) };
+      var type = String(l[2] == null ? '' : l[2]).trim() || SANS_TYPE;
+      if (ALIAS[type]) type = ALIAS[type];
+      if (HORS_SUJET[type]) return;
+      comptes[type] = (comptes[type] || 0) + 1;
+      tries.push([l, type]);
+    });
+    // 2e passage : une catégorie de moins de SEUIL lieux, ou un type brut
+    // d'OpenStreetMap (sans emoji), part dans « Divers » au lieu d'avoir
+    // son propre filtre à 1 ou 2 lieux.
+    tries.forEach(function (t) {
+      var l = t[0], type = t[1], groupe = String(l[1] == null ? '' : l[1]);
+      var cat = type;
+      if (comptes[type] < SEUIL || !/^\p{Extended_Pictographic}/u.test(type)) { cat = DIVERS; groupe = 'Divers'; }
+      if (!cats[cat]) cats[cat] = { n: 0, actif: !!dejaChoisies[cat], groupe: groupe };
       cats[cat].n++;
-      points.push({ nom: String(l[0] == null ? '' : l[0]), groupes: l[1], lat: l[3], lon: l[4], id: l[5], cat: cat });
+      points.push({ nom: String(l[0] == null ? '' : l[0]), groupes: l[1], lat: l[3], lon: l[4], id: l[5], cat: cat, type: type });
     });
     construireCategories();
     if (triManuel) trierListe();
