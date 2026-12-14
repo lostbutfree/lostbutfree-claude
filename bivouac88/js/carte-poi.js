@@ -32,13 +32,24 @@ new ResizeObserver(function () { carte.invalidateSize(); }).observe(cadre);
       toggle.setAttribute('aria-expanded', String(!replie));
       toggle.setAttribute('aria-label', replie ? 'Déplier le panneau' : 'Replier le panneau');
     }
-    // La carte arrive vide : les filtres restent ouverts (y compris sur
-    // téléphone), c'est par eux que le visiteur commence.
-    toggle.addEventListener('click', function () {
-      var replie = panneau.classList.toggle('replie');
+    // Sur PC les filtres arrivent ouverts. Sur téléphone ils arrivent
+    // repliés en une rangée de catégories qui défile de côté : la carte
+    // garde la place, et un tap sur la carte referme le panneau déplié.
+    var telephone = window.matchMedia('(max-width: 800px)');
+    function replier(replie) {
+      if (panneau.classList.contains('replie') === replie) return;
+      panneau.classList.toggle('replie', replie);
       majToggle(replie);
       setTimeout(function () { carte.invalidateSize(); }, 320);
+    }
+    if (telephone.matches) { panneau.classList.add('replie'); majToggle(true); }
+    toggle.addEventListener('click', function () {
+      replier(!panneau.classList.contains('replie'));
     });
+    panneau.querySelector('.panneau-entete').addEventListener('click', function (e) {
+      if (telephone.matches && !e.target.closest('#panneau-toggle')) replier(!panneau.classList.contains('replie'));
+    });
+    carte.on('click', function () { if (telephone.matches) replier(true); });
   })();
 
 let positionUtilisateur = null;

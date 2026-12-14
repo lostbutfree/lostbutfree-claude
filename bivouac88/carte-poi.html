@@ -265,6 +265,24 @@ main { padding-bottom: 80px; }
   #liste .nom-cat { max-width: none; flex: 1; }
   #pied-panneau { margin-top: 8px; padding-top: 8px; }
   #etat { display: none; }
+  /* Replié (par défaut sur téléphone) : l'en-tête + une seule rangée de
+     catégories qui défile de côté. La carte garde presque toute la place ;
+     on déplie pour chercher, trier ou voir la liste complète. */
+  #panneau.replie .panneau-corps { display: flex; flex: none; padding: 0 0 10px; overflow: visible; }
+  #panneau.replie #panneau-toggle svg { transform: rotate(180deg); }
+  #panneau.replie .panneau-entete { border-bottom: 0; padding: 8px 10px 6px 12px; }
+  #panneau.replie .rangee, #panneau.replie #aucun-resultat, #panneau.replie #pied-panneau { display: none !important; }
+  #panneau.replie #liste {
+    flex-direction: row; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden;
+    gap: 6px; padding: 2px 12px; scroll-padding-inline: 12px; scroll-snap-type: x proximity;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  }
+  #panneau.replie #liste::-webkit-scrollbar { display: none; }
+  #panneau.replie #liste li { flex: none; scroll-snap-align: start; }
+  #panneau.replie #liste label { border-radius: 999px; padding: 4px 9px 4px 4px; white-space: nowrap; }
+  #panneau.replie #liste .nom-cat { max-width: 140px; }
+  #panneau.replie #liste .pin { width: 18px; height: 18px; font-size: 10px; }
+  #panneau:not(.replie) { max-height: 62%; }
   .leaflet-top.leaflet-right { margin-top: 10px; }
   .leaflet-top.leaflet-right .leaflet-control { margin: 0 10px 0 0; }
 }
