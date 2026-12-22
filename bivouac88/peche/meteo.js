@@ -914,12 +914,25 @@ function $(id) { return document.getElementById(id); }
     carte.addLayer(couche);
     L.circleMarker([POS.lat, POS.lng], { radius: 8, color: '#fff', weight: 2, fillColor: '#d33', fillOpacity: 1 }).addTo(carte).bindTooltip('Toi');
   }
+  // Leaflet (~180 Ko) n'est chargé que quand on ouvre l'onglet de la carte : la météo s'affiche plus vite.
+  var leafletPromesse = null;
+  function chargerLeaflet() {
+    if (window.L && L.markerClusterGroup) return Promise.resolve();
+    if (leafletPromesse) return leafletPromesse;
+    function script(src) {
+      return new Promise(function (ok, ko) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = ko; document.head.appendChild(s); });
+    }
+    leafletPromesse = script('../../lib/leaflet.min.js').then(function () { return script('../../lib/leaflet.markercluster.min.js'); });
+    leafletPromesse.catch(function () { leafletPromesse = null; });
+    return leafletPromesse;
+  }
   function majVues(recentrer) {
     if (!chargeOk) return;
     var tab = filtrer();
     $('compte').textContent = tab.length + ' point' + (tab.length > 1 ? 's' : '');
     if (ongletActif !== 'eau') return;
     dessinerListe(tab);
+    if (!(window.L && L.markerClusterGroup)) { chargerLeaflet().then(function () { majVues(recentrer); }).catch(function () {}); return; }
     initCarte();
     if (carte) { carte.invalidateSize(); dessinerCarte(tab, recentrer); }
   }
