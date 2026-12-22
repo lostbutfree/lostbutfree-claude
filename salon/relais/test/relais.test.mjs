@@ -38,6 +38,8 @@ globalThis.fetch = async (url, o = {}) => {
   if (/\/channels\/\w+\/messages$/.test(p) && !GET) return r({ id: String(nid++) });
   if (/crosspost$/.test(p)) return r({});
   if (/\/channels\/\w+\/messages$/.test(p)) return r(msgs.slice(0, 50));
+  if (p === '/guilds/G/roles') return r([{ id: 'RM', name: 'Membre' }]);
+  if (/\/members\/\w+\/roles\/RM$/.test(p)) return r(null, 204);
   throw new Error('inattendu ' + p);
 };
 const env = { SALON, DISCORD_TOKEN: 'x', INSTALL_SECRET: 'secret phrase', FIREBASE_PROJECT: 'proj-test', FIREBASE_KEY: 'cle-publique', SITE: 'https://lostbutfree.github.io/lostbutfree-claude/', API: 'https://script.google.com/x/exec' };
@@ -89,6 +91,11 @@ const t1b = await jeton('u1'); kv.set('u:u1', JSON.stringify(Object.assign(JSON.
 [s, d] = await J(await I({ type: 2, data: { name: 'site', options: [{ name: 'pause' }] } })); console.log(d.data.content);
 [s, d] = await J(await E(t1b, { texte: 'retour', pseudo: 'Lilou' })); assert.equal(s, 423);
 await I({ type: 2, data: { name: 'site', options: [{ name: 'reprise' }] } });
+// bouton d'entrée
+appels.length = 0;
+[s, d] = await J(await I({ type: 3, guild_id: 'G', data: { custom_id: 'entrer' }, member: { user: { id: 'U9' }, roles: [] } })); assert.match(d.data.content, /Bienvenue/);
+assert.ok(appels.some(a => a === 'PUT /guilds/G/members/U9/roles/RM'));
+[s, d] = await J(await I({ type: 3, guild_id: 'G', data: { custom_id: 'entrer' }, member: { user: { id: 'U9' }, roles: ['RM'] } })); assert.match(d.data.content, /déjà membre/);
 [s, d] = await J(await E(t1b, { texte: 'retour', pseudo: 'Lilou' })); assert.equal(s, 200);
 // suppression du compte
 const avant = msgs.filter(m => m.author.username === 'Lilou · site').length; assert.equal(avant, 2);
