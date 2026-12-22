@@ -20,6 +20,7 @@ globalThis.fetch = async (url, o = {}) => {
   const r = (d, s=200) => new Response(d === null ? null : JSON.stringify(d), { status: s });
   if (url.includes('jwk')) return r({ keys: [jwk] });
   if (url.includes('?journal=1')) return r({ pages: [{ id: 'J1', titre: 'Le vélo est là', t: 1 }].concat(globalThis.J2 ? [{ id: 'J2', titre: 'Deuxième page', t: 2 }] : []) });
+  if (url.includes(':runQuery')) return r([{ document: { name: 'projects/p/databases/(default)/documents/prises/P1', fields: { esp: { stringValue: 'Brochet' }, ta: { integerValue: '72' }, pseudo: { stringValue: 'Mousse' }, lac: { stringValue: 'LAC SECRET' }, lat: { doubleValue: 50.1 }, at: { integerValue: '1' } } } }].concat(globalThis.P2 ? [{ document: { name: 'x/prises/P2', fields: { esp: { stringValue: 'Perche' }, lac: { stringValue: 'LAC SECRET' }, at: { integerValue: '2' } } } }] : []));
   if (url.includes('?livre=1')) return r({ messages: [{ id: 'm1', qui: 'Ana', ville: 'Namur', texte: 'Bonne route' }] });
   const GET = (o.method||'GET')==='GET'; const p = url.replace('https://discord.com/api/v10', '').split('?')[0]; const corps = o.body ? JSON.parse(o.body) : null;
   if (p === '/applications/@me' && GET) return r({ id: 'APP', verify_key: pub, flags: 0 });
@@ -39,7 +40,7 @@ globalThis.fetch = async (url, o = {}) => {
   if (/\/channels\/\w+\/messages$/.test(p)) return r(msgs.slice(0, 50));
   throw new Error('inattendu ' + p);
 };
-const env = { SALON, DISCORD_TOKEN: 'x', INSTALL_SECRET: 'secret phrase', FIREBASE_PROJECT: 'proj-test', SITE: 'https://lostbutfree.github.io/lostbutfree-claude/', API: 'https://script.google.com/x/exec' };
+const env = { SALON, DISCORD_TOKEN: 'x', INSTALL_SECRET: 'secret phrase', FIREBASE_PROJECT: 'proj-test', FIREBASE_KEY: 'cle-publique', SITE: 'https://lostbutfree.github.io/lostbutfree-claude/', API: 'https://script.google.com/x/exec' };
 const ctx = { waitUntil: p => p };
 const R = (chemin, o = {}) => W.fetch(new Request('https://lbf-salon-test.x.workers.dev' + chemin, Object.assign({ headers: { Origin: 'https://lostbutfree.github.io' } }, o)), env, ctx);
 const J = async r => [r.status, await r.json()];
@@ -72,6 +73,9 @@ assert.equal(d.messages.find(m => m.source === 'site').nom, 'Lilou');
 globalThis.J2 = true; await W.scheduled({}, env, ctx);
 store.clear(); [s, d] = await J(await R('/messages')); assert.equal(d.messages.at(-1).annonce.titre, 'Deuxième page'); assert.ok(appels.some(a => /crosspost/.test(a)));
 await W.scheduled({}, env, ctx); assert.equal(msgs.filter(m => (m.embeds||[]).length).length, 1);  // pas deux fois
+globalThis.P2 = true; await W.scheduled({}, env, ctx);
+const ap = msgs.find(m => (m.embeds||[])[0]?.title?.includes('Perche')); assert.ok(ap); assert.equal(ap.embeds[0].title, '🎣 Un membre : Perche'); assert.ok(!JSON.stringify(msgs).includes('LAC SECRET'));
+assert.ok(!msgs.some(m => JSON.stringify(m).includes('Brochet')));  // ancienne prise : pas annoncée
 // interactions
 async function I(corps, signer = true) { const ts = String(Date.now()); const txt = JSON.stringify(corps);
   const sig = Buffer.from(await C.subtle.sign('Ed25519', ed.privateKey, Buffer.from(ts + txt))).toString('hex');
