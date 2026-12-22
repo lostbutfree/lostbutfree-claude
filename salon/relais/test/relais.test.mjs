@@ -28,7 +28,12 @@ globalThis.fetch = async (url, o = {}) => {
   if (p === '/users/@me/guilds') return r([{ id: 'G' }]);
   if (p === '/guilds/G' && GET) return r({ id: 'G', owner_id: 'TITO', features: [], verification_level: 0 });
   if (p === '/guilds/G') return r({});
-  if (p === '/guilds/G/channels' && GET) return r([]);
+  if (p === '/guilds/G/channels' && GET) return r(globalThis.SALONS || []);
+  if (p === '/guilds/G/members') return globalThis.MEMBRES ? r(globalThis.MEMBRES) : r({ message: 'Missing Access' }, 403);
+  if (p === '/guilds/G/audit-logs') return r(globalThis.AUDIT || { audit_log_entries: [], users: [] });
+  if (p === '/channels/CE/messages' && GET) return r(globalThis.MSG_CE || []);
+  if (p === '/channels/CMOD/messages' && !GET) { (globalThis.JOURNAL ||= []).push(corps); return r({ id: '1' }); }
+  if (p === '/channels/CE/messages' && !GET) { (globalThis.ACCUEIL ||= []).push(corps); return r({ id: '2' }); }
   if (p === '/guilds/G/channels') return r({ id: 'C' + (nid++), name: corps.name, type: corps.type });
   if (/\/channels\/\w+\/webhooks$/.test(p)) return r({ id: 'WH', token: 'TOK' });
   if (/\/invites$/.test(p)) return r({ code: 'abc' });
@@ -112,4 +117,31 @@ env.ADMIN_SECRET = 'cle admin';
 [s, d] = await J(await A('cle admin', { ops: [{ m: 'PUT', c: '/guilds/{g}/bans/1' }] })); assert.equal(d.resultats[0].erreur, 'refusé');
 [s, d] = await J(await A('cle admin', { ops: [{ m: 'GET', c: '/guilds/AUTRE/channels' }] })); assert.equal(d.resultats[0].erreur, 'refusé');
 [s, d] = await J(await A('cle admin', { ops: [{ m: 'POST', c: '/channels/INCONNU/messages', b: { content: 'x' } }] })); assert.equal(d.resultats[0].erreur, 'refusé');
+// accueil après le bouton
+globalThis.SALONS = [{ id: 'CMOD', name: 'moderation', type: 0 }, { id: 'CE', name: 'entraide', type: 0 }];
+await I({ type: 3, guild_id: 'G', data: { custom_id: 'entrer' }, member: { user: { id: 'U7' }, roles: [] } });
+assert.match(globalThis.ACCUEIL[0].content, /Bienvenue <@U7>/); assert.deepEqual(globalThis.ACCUEIL[0].allowed_mentions, { users: ['U7'] });
+// garde : 1er passage = état mémorisé sans rien publier
+const id = (jours) => String((BigInt(Date.now() - jours * 864e5 - 1420070400000) << 22n));
+const m = (i, txt, ed) => ({ id: i, author: { username: 'ana', global_name: 'Ana' }, content: txt, edited_timestamp: ed || null });
+globalThis.MEMBRES = [{ user: { id: id(400), username: 'tito' } }];
+globalThis.MSG_CE = [m('300', 'trois'), m('200', 'deux'), m('100', 'un')];
+globalThis.AUDIT = { audit_log_entries: [{ id: '10', action_type: 1 }], users: [] };
+const G = () => W.scheduled({ cron: '* * * * *', scheduledTime: Date.parse('2026-12-22T10:01:00Z') }, env, ctx);
+await G(); assert.equal(globalThis.JOURNAL, undefined);
+// 2e passage : une arrivée (compte récent), un départ, un message supprimé, un modifié, une sourdine
+const nouveau = id(0.5);
+globalThis.MEMBRES = [{ user: { id: nouveau, username: 'bob' } }];
+globalThis.MSG_CE = [m('400', 'quatre'), m('300', 'trois corrigé', '2026-12-22T10:00:00Z'), m('100', 'un')];
+globalThis.AUDIT = { audit_log_entries: [{ id: '11', action_type: 24, user_id: 'T', target_id: nouveau, changes: [{ key: 'communication_disabled_until', new_value: '2026-12-23' }] }, { id: '10', action_type: 1 }], users: [{ id: 'T', username: 'tito' }, { id: nouveau, username: 'bob' }] };
+await G();
+const titres = globalThis.JOURNAL.flatMap(x => x.embeds.map(e => e.title + ' | ' + e.description));
+console.log(titres.join('\n'));
+assert.ok(titres.some(x => x.startsWith('➕ Arrivée') && x.includes('très récent')));
+assert.ok(titres.some(x => x.startsWith('➖ Départ') && x.includes('tito')));
+assert.ok(titres.some(x => x.startsWith('🗑️') && x.includes('deux')));
+assert.ok(titres.some(x => x.startsWith('✏️') && x.includes('Avant : trois') && x.includes('trois corrigé')));
+assert.ok(titres.some(x => x.startsWith('🔇') && x.includes('bob')));
+// 3e passage sans changement : rien de neuf
+const nbJournal = globalThis.JOURNAL.length; await G(); assert.equal(globalThis.JOURNAL.length, nbJournal);
 console.log('TOUT EST BON');

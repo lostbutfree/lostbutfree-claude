@@ -11,6 +11,7 @@
    - GET  /installer?cle=…   prépare le serveur Discord, une fois (voir LISEZ-MOI.md)
    - POST /admin             inventaire et réglages du serveur (en-tête X-Cle = ADMIN_SECRET), pour Claude
    - toutes les 15 min       annonce les nouvelles pages du journal, les mots du livre d'or et les prises partagées
+   - chaque minute           journal de #moderation : arrivées, départs, messages supprimés ou modifiés, sanctions
 
    Réglages (Cloudflare → le Worker → Settings) :
    - secrets  DISCORD_TOKEN (jeton du bot), INSTALL_SECRET (une phrase au choix, pour /installer), ADMIN_SECRET (facultatif, pour /admin)
@@ -18,7 +19,7 @@
               API (adresse de l'Apps Script), NOM (nom du salon, facultatif),
               FIREBASE_KEY (clé web publique du projet Firebase, celle de compte/sync_firebase.js : pour les prises partagées)
    - KV       SALON (un espace de stockage Workers KV)
-   - cron     « *\/15 * * * * » pour les annonces */
+   - cron     « * * * * * » (chaque minute : journal de #moderation, et les annonces toutes les 15 minutes) */
 
 const DISCORD = 'https://discord.com/api/v10';
 const JWK_GOOGLE = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
@@ -218,6 +219,8 @@ async function interactions(env, req) {
     if (!role) return reponse('L’entrée n’est pas encore prête, reviens un peu plus tard.');
     if ((i.member.roles || []).includes(role.id)) return reponse('Tu es déjà membre. Bienvenue !');
     await discord(env, '/guilds/' + i.guild_id + '/members/' + i.member.user.id + '/roles/' + role.id, { method: 'PUT', headers: { 'X-Audit-Log-Reason': 'Règles acceptées' } });
+    const entraide = (await discord(env, '/guilds/' + i.guild_id + '/channels')).find(c => c.name === 'entraide');
+    if (entraide) await discord(env, '/channels/' + entraide.id + '/messages', { method: 'POST', body: { content: '🌲 Bienvenue <@' + i.member.user.id + '> ! Installe-toi près du feu. Ici on parle vélo, bivouac et matériel, et dans <#' + ((await config(env)) || {}).salon + '> la conversation est partagée avec le site.', allowed_mentions: { users: [i.member.user.id] } } }).catch(() => {});
     return reponse('Bienvenue ! Tu as maintenant accès à la Communauté.');
   }
   if (i.type !== 2) return reponse('Commande inconnue.');
@@ -354,6 +357,82 @@ async function installer(env, req) {
   return new Response(journal.join('\n'), { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
 }
 
+// ---------- garde : journal de #moderation (toutes les minutes) ----------
+// Sans connexion permanente à Discord, le relais compare l'état du serveur d'une minute à l'autre :
+// arrivées (âge du compte), départs, messages supprimés ou modifiés, sanctions du journal d'audit.
+// L'état n'est écrit dans KV que s'il change (limite gratuite : 1 000 écritures par jour).
+const COULEURS = { arrivee: 0x4caf7d, depart: 0x9e9e9e, suppr: 0xe05555, modif: 0xe5b626, sanction: 0x8e5ee5 };
+const quand = id => Number(BigInt(id) >> 22n) + 1420070400000;   // date de création cachée dans un identifiant Discord
+function age(ms) { const j = Math.floor((Date.now() - ms) / 864e5); return j < 1 ? 'moins d’un jour' : j < 60 ? j + ' jour' + (j > 1 ? 's' : '') : Math.round(j / 30) + ' mois'; }
+const coupe = (t, n = 900) => { t = String(t || ''); return t.length > n ? t.slice(0, n) + '…' : t || '(vide)'; };
+async function garde(env) {
+  const serveurs = await discord(env, '/users/@me/guilds');
+  if (serveurs.length !== 1) return;
+  const gid = serveurs[0].id;
+  const salons = await discord(env, '/guilds/' + gid + '/channels');
+  const modo = salons.find(c => c.name === 'moderation');
+  if (!modo) return;
+  const journal = [];
+  const lire = async cle => JSON.parse(await env.SALON.get(cle) || 'null');
+  const ecrire = async (cle, avant, apres) => { if (JSON.stringify(avant) !== JSON.stringify(apres)) await env.SALON.put(cle, JSON.stringify(apres)); };
+
+  // arrivées et départs (il faut « Server Members Intent » dans le portail Discord)
+  try {
+    const membres = await discord(env, '/guilds/' + gid + '/members?limit=1000');
+    const avant = await lire('garde:membres'), maintenant = {};
+    membres.forEach(m => { maintenant[m.user.id] = m.user.global_name || m.user.username; });
+    if (avant) {
+      for (const m of membres) if (!avant[m.user.id] && !m.user.bot) {
+        const a = quand(m.user.id), recent = Date.now() - a < 7 * 864e5;
+        journal.push({ color: COULEURS.arrivee, title: '➕ Arrivée', description: '<@' + m.user.id + '> (' + m.user.username + ')\nCompte Discord créé il y a ' + age(a) + (recent ? '\n⚠️ Compte très récent : à surveiller.' : '') });
+      }
+      for (const id of Object.keys(avant)) if (!maintenant[id]) journal.push({ color: COULEURS.depart, title: '➖ Départ', description: avant[id] + ' (<@' + id + '>)' });
+    }
+    await ecrire('garde:membres', avant, maintenant);
+  } catch (e) { if (e.statut !== 403) throw e; }
+
+  // messages supprimés ou modifiés, dans les salons où l'on écrit
+  for (const c of salons.filter(c => c.type === 0 && c.id !== modo.id)) {
+    let msgs;
+    try { msgs = await discord(env, '/channels/' + c.id + '/messages?limit=50'); } catch (e) { continue; }
+    const avant = await lire('garde:msg:' + c.id), maintenant = {};
+    msgs.filter(m => !m.author.bot || m.webhook_id).forEach(m => { maintenant[m.id] = [m.author.global_name || m.author.username, String(m.content || '').slice(0, 900), m.edited_timestamp || '']; });
+    if (avant) {
+      const plusVieux = msgs.length ? msgs[msgs.length - 1].id : null;
+      for (const [id, [qui, texte, modifie]] of Object.entries(avant)) {
+        if (maintenant[id]) {
+          if (maintenant[id][2] && maintenant[id][2] !== modifie) journal.push({ color: COULEURS.modif, title: '✏️ Message modifié dans #' + c.name, description: '**' + qui + '**\nAvant : ' + coupe(texte, 700) + '\nAprès : ' + coupe(maintenant[id][1], 700) });
+        } else if (msgs.length < 50 || (plusVieux && BigInt(id) > BigInt(plusVieux))) {
+          journal.push({ color: COULEURS.suppr, title: '🗑️ Message supprimé dans #' + c.name, description: '**' + qui + '** · écrit le ' + new Date(quand(id)).toLocaleString('fr-BE', { timeZone: 'Europe/Brussels' }) + '\n' + coupe(texte) });
+        }
+      }
+    }
+    await ecrire('garde:msg:' + c.id, avant, maintenant);
+  }
+
+  // sanctions : expulsion, bannissement, débannissement, mise en sourdine
+  try {
+    const audit = await discord(env, '/guilds/' + gid + '/audit-logs?limit=25');
+    const dernier = await env.SALON.get('garde:audit');
+    const noms = {}; (audit.users || []).forEach(u => { noms[u.id] = u.global_name || u.username; });
+    const neufs = (audit.audit_log_entries || []).filter(x => !dernier || BigInt(x.id) > BigInt(dernier)).reverse();
+    if (dernier) for (const x of neufs) {
+      const qui = noms[x.user_id] || 'quelqu’un', cible = noms[x.target_id] || '<@' + x.target_id + '>', raison = x.reason ? '\nRaison : ' + x.reason : '';
+      let titre = null;
+      if (x.action_type === 20) titre = '👢 Expulsion';
+      else if (x.action_type === 22) titre = '🔨 Bannissement';
+      else if (x.action_type === 23) titre = '🕊️ Débannissement';
+      else if (x.action_type === 24) { const ch = (x.changes || []).find(k => k.key === 'communication_disabled_until'); if (ch) titre = ch.new_value ? '🔇 Mise en sourdine' : '🔈 Fin de sourdine'; }
+      if (titre) journal.push({ color: COULEURS.sanction, title: titre, description: cible + ', par ' + qui + raison });
+    }
+    if (audit.audit_log_entries && audit.audit_log_entries.length && audit.audit_log_entries[0].id !== dernier) await env.SALON.put('garde:audit', audit.audit_log_entries[0].id);
+  } catch (e) { if (e.statut !== 403) throw e; }
+
+  for (let i = 0; i < journal.length; i += 10) {
+    await discord(env, '/channels/' + modo.id + '/messages', { method: 'POST', body: { embeds: journal.slice(i, i + 10).map(e => Object.assign(e, { description: coupe(e.description, 3900) })), allowed_mentions: { parse: [] } } });
+  }
+}
+
 // ---------- administration du serveur par Claude (avec Tito) ----------
 // POST /admin, en-tête X-Cle = ADMIN_SECRET. Corps : { inventaire: true } ou { ops: [{ m, c, b }] }.
 // Seulement des chemins du serveur du bot ({g} = son id) ou de ses salons. Jamais : supprimer le serveur, bannir, expulser, purger.
@@ -415,5 +494,10 @@ export default {
       return cors(env, req, json({ erreur: 'Le salon ne répond pas pour l’instant.' }, 502));
     }
   },
-  async scheduled(evt, env, ctx) { await veille(env); }
+  // cron « * * * * * » : le journal de #moderation chaque minute, les annonces toutes les 15 minutes
+  async scheduled(evt, env, ctx) {
+    const minute = new Date(evt.scheduledTime || Date.now()).getUTCMinutes();
+    if (evt.cron !== '* * * * *' || minute % 15 === 0) await veille(env).catch(e => console.error(e));
+    await garde(env).catch(e => console.error(e));
+  }
 };
