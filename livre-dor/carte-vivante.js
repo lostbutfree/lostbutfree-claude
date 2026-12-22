@@ -1276,6 +1276,13 @@
       $('f-erreur').textContent = '';
       tournerExemples(); clearInterval(minuterieEx); minuterieEx = setInterval(tournerExemples, 4000);
       compter();
+      // Compte Lost but Free : le pseudo choisi dans « Mon espace » est déjà rempli (lu sur l'appareil, sans réseau)
+      if (!$('f-pseudo').value) {
+        try {
+          var sCompte = JSON.parse(localStorage.getItem('lbf:lif_session') || 'null');
+          if (sCompte && sCompte.emailVerified && localStorage.getItem('lbf:pseudo')) $('f-pseudo').value = localStorage.getItem('lbf:pseudo');
+        } catch (e) {}
+      }
       if (!ville) localiser(); else remettreFantome();
       setTimeout(function () { (ville ? $('f-pseudo') : $('f-fermer')).focus(); }, 50);
     }

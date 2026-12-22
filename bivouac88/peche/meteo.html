@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://tile.openstreetmap.org https://*.tile.openstreetmap.org blob:; connect-src 'self' https://api.open-meteo.com https://script.google.com https://script.googleusercontent.com https://cdn.jsdelivr.net https://www.gstatic.com https://bivouac88-auth.antonista04.workers.dev blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://tile.openstreetmap.org https://*.tile.openstreetmap.org blob:; connect-src 'self' https://api.open-meteo.com https://script.google.com https://script.googleusercontent.com https://cdn.jsdelivr.net https://www.gstatic.com https://bivouac88-auth.antonista04.workers.dev https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
 <!-- Polices en un seul appel, chargé tôt (avant : @import en chaîne dans style.css puis ambiance.css) -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
@@ -345,6 +345,36 @@ body.pause .couche-nuages, body.pause .sc, body.pause #fond-meteo::after { anima
 #poissons-mois .pm-avert { margin-top: 12px; font: 400 11px var(--mono); color: var(--discret); line-height: 1.5; }
 @media (max-width: 900px) { .hero-meteo .temp { font-size: 54px; } }
 @media (min-width: 900px) { #peche-regles .p-regles { columns: 2; column-gap: 32px; } #peche-regles .p-regles > * { break-inside: avoid; } }
+/* Mon carnet (compte Lost but Free) */
+.astuce-carnet { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 10px 0 0; font: 400 12px var(--mono); }
+.astuce-carnet a { color: var(--discret); text-decoration: underline; text-underline-offset: 2px; }
+.astuce-x { background: none; border: 0; color: var(--discret); font-size: 16px; line-height: 1; cursor: pointer; padding: 0 4px; }
+.carnet-tete { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.carnet-tete h2.bloc { flex: 1 1 auto; white-space: nowrap; margin-bottom: 14px; }
+.carnet-compte { font: 400 12px var(--mono); color: var(--discret); }
+.carnet-btn { font: 500 12px var(--mono); color: var(--accent); background: var(--accent-fond); border: 1px solid var(--accent-trait); border-radius: 8px; padding: 9px 14px; cursor: pointer; }
+.carnet-btn.secondaire { color: var(--papier-doux); background: var(--trait-subtil); border-color: var(--trait); }
+.carnet-btn:disabled { opacity: .6; cursor: default; }
+.carnet-form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 4px 0 18px; }
+.carnet-form label { display: flex; flex-direction: column; gap: 5px; font: 400 11px var(--mono); color: var(--discret); text-transform: uppercase; letter-spacing: .04em; min-width: 0; }
+.carnet-form .large { grid-column: 1 / -1; }
+.carnet-form .case { flex-direction: row; align-items: center; gap: 8px; text-transform: none; letter-spacing: 0; font-size: 13px; color: var(--papier-doux); }
+.carnet-form input:not([type=checkbox]), .carnet-form textarea { font: 400 15px var(--mono); color: var(--papier); background: var(--fond); border: 1px solid var(--trait); border-radius: 8px; padding: 9px 10px; width: 100%; min-width: 0; resize: vertical; }
+.carnet-form input[type=file] { font-size: 12px; padding: 7px; }
+.carnet-apercu { max-width: 160px; max-height: 120px; border-radius: 8px; margin-top: 6px; object-fit: cover; }
+.carnet-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.carnet-msg { grid-column: 1 / -1; color: var(--danger, #e06b5b); font: 400 12px var(--mono); }
+.carnet-msg:empty { display: none; }
+.carnet-resume { font: 400 13px var(--mono); color: var(--papier-doux); margin: 0 0 12px; }
+.carnet-vide { font: 400 13px var(--mono); color: var(--discret); }
+.carnet-liste { list-style: none; display: grid; gap: 8px; padding: 0; margin: 0; }
+.carnet-prise { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: var(--trait-subtil); border: 1px solid transparent; border-radius: 12px; padding: 10px; color: inherit; cursor: pointer; }
+.carnet-prise:hover { border-color: var(--accent-trait); }
+.carnet-vignette { flex: none; width: 56px; height: 56px; border-radius: 10px; background: var(--fond) center / cover no-repeat; display: grid; place-items: center; font-size: 24px; }
+.carnet-txt { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.carnet-txt b { font: 600 16px var(--serif); color: var(--papier); }
+.carnet-txt small { font: 400 12px var(--mono); color: var(--discret); overflow-wrap: anywhere; }
+.carnet-txt .carnet-note { color: var(--papier-doux); white-space: pre-wrap; }
 </style>
 <link rel="stylesheet" href="../../ambiance.css">
 </head>
@@ -364,6 +394,7 @@ body.pause .couche-nuages, body.pause .sc, body.pause #fond-meteo::after { anima
     <div class="onglets-groupe">
       <button type="button" role="tab" data-tab="meteo" aria-selected="true">Météo</button>
       <button type="button" role="tab" data-tab="eau" aria-selected="false">Points d’eau</button>
+      <button type="button" role="tab" data-tab="carnet" aria-selected="false" hidden>Carnet</button>
     </div>
   </div>
 <div id="erreur"></div>
@@ -411,11 +442,14 @@ body.pause .couche-nuages, body.pause .sc, body.pause #fond-meteo::after { anima
       </aside>
     </div>
   </div>
+<div id="tab-carnet" hidden></div>
 </main>
 <script src="../../lib/leaflet.min.js" defer></script>
 <script src="../../lib/leaflet.markercluster.min.js" defer></script>
 <script src="meteo.js" defer></script>
 <script src="meteo-2.js" defer></script>
+<script src="../../compte/perso.js" defer></script>
+<script src="carnet.js" defer></script>
 <script src="../../ambiance.js" defer></script>
 </body>
 </html>

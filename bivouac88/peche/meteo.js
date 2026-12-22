@@ -930,6 +930,7 @@ function $(id) { return document.getElementById(id); }
     });
     $('tab-meteo').hidden = nom !== 'meteo';
     $('tab-eau').hidden = nom !== 'eau';
+    if ($('tab-carnet')) $('tab-carnet').hidden = nom !== 'carnet';
     if (nom === 'meteo') majFrise();
     affiches = PAGE;
     majVues(nom === 'eau' && !carte);
