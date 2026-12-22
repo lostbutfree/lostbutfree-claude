@@ -38,6 +38,7 @@ const normal = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g,
 const hex = h => new Uint8Array(h.match(/../g).map(x => parseInt(x, 16)));
 const b64url = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), c => c.charCodeAt(0));
 const egal = (a, b) => { if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
+const nomDe = c => String(c.name || '').split('│').pop().normalize('NFD').replace(/[\u0300-\u036f]/g, '');   // « 🛡️│modération » → « moderation »
 
 function origine(env, req) {
   const o = req.headers.get('Origin') || '';
@@ -225,7 +226,7 @@ async function interactions(env, req) {
     if (!role) return reponse('L’entrée n’est pas encore prête, reviens un peu plus tard.');
     if ((i.member.roles || []).includes(role.id)) return reponse('Tu es déjà membre. Bienvenue !');
     await discord(env, '/guilds/' + i.guild_id + '/members/' + i.member.user.id + '/roles/' + role.id, { method: 'PUT', headers: { 'X-Audit-Log-Reason': 'Règles acceptées' } });
-    const entraide = (await discord(env, '/guilds/' + i.guild_id + '/channels')).find(c => c.name === 'entraide');
+    const entraide = (await discord(env, '/guilds/' + i.guild_id + '/channels')).find(c => nomDe(c) === 'entraide');
     if (entraide) await discord(env, '/channels/' + entraide.id + '/messages', { method: 'POST', body: { content: '🌲 Bienvenue <@' + i.member.user.id + '> ! Installe-toi près du feu. Ici on parle vélo, bivouac et matériel, et dans <#' + ((await config(env)) || {}).salon + '> la conversation est partagée avec le site.', allowed_mentions: { users: [i.member.user.id] } } }).catch(() => {});
     return reponse('Bienvenue ! Tu as maintenant accès à la Communauté.');
   }
@@ -302,7 +303,7 @@ async function installer(env, req) {
   const nom = env.NOM || NOM_DEFAUT;
   const slug = normal(nom.replace(/&/g, ' and ')) ? nom.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') : 'salon';
   let salons = await discord(env, '/guilds/' + gid + '/channels');
-  const trouver = (n, t) => salons.find(c => c.name === n && (t === undefined || c.type === t));
+  const trouver = (n, t) => salons.find(c => nomDe(c) === n && (t === undefined || c.type === t));
   async function salon(n, corps) {
     let c = trouver(n);
     if (!c) { c = await discord(env, '/guilds/' + gid + '/channels', { method: 'POST', body: Object.assign({ name: n, type: 0 }, corps) }); salons.push(c); journal.push('Salon #' + n + ' créé.'); }
@@ -376,7 +377,7 @@ async function garde(env) {
   if (serveurs.length !== 1) return;
   const gid = serveurs[0].id;
   const salons = await discord(env, '/guilds/' + gid + '/channels');
-  const modo = salons.find(c => c.name === 'moderation');
+  const modo = salons.find(c => nomDe(c) === 'moderation');
   if (!modo) return;
   const journal = [];
   const lire = async cle => JSON.parse(await env.SALON.get(cle) || 'null');
