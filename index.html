@@ -1368,7 +1368,7 @@
     /* Petit rond « Mon espace » : l'initiale du compte s'il est ouvert sur cet appareil (lecture locale, aucun réseau). */
     (function () {
       const b = document.getElementById('btn-compte'); if (!b) return;
-      let s = null; try { s = JSON.parse(localStorage.getItem('lbf:lif_session') || 'null'); } catch (e) {}
+      let s = null; const LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lbf:'; try { s = JSON.parse(localStorage.getItem(LBFP + 'lif_session') || 'null'); } catch (e) {}
       if (!s || !s.email || !s.emailVerified) return;
       b.classList.add('connecte'); b.title = 'Mon espace · ' + s.email;
       b.innerHTML = '<span class="hub-nav-initiale" aria-hidden="true"></span>';
