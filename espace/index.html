@@ -110,7 +110,20 @@
     };
     var o = $('#oubli'); if (o) o.onclick = function () {
       var email = $('#mail').value; ctx.email = email;
-      agir(o, async function () { await A.forgotPhrase(email); msg('E-mail envoyé. Ouvre le lien qu\u2019il contient, avec ta clé de secours sous la main.', true); });
+      agir(o, async function () {
+        await A.forgotPhrase(email);
+        // Le lien de l'e-mail peut ouvrir une page Firebase qui demande un « nouveau mot de passe » :
+        // il ne faut pas l'utiliser (il casserait la phrase). On colle donc le lien ici, sans l'ouvrir.
+        o.insertAdjacentHTML('afterend', '<label for="lien">Colle ici le lien reçu par e-mail (sans l\u2019ouvrir)</label><input id="lien" type="url" autocomplete="off" spellcheck="false">');
+        msg('E-mail envoyé. Dans l\u2019e-mail, fais un appui long sur le lien, « Copier l\u2019adresse », puis colle-le ci-dessous.', true);
+        $('#lien').oninput = function () {
+          // le lien peut être emballé par la messagerie (google.com/url?q=…) : on cherche dans le texte décodé
+          var t = this.value.trim(), code = null;
+          for (var i = 0; i < 3; i++) { try { t = decodeURIComponent(t); } catch (e) { break; } }
+          if (/[?&]mode=resetPassword\b/.test(t)) { var m = t.match(/[?&]oobCode=([A-Za-z0-9_-]+)/); if (m) code = m[1]; }
+          if (code) { ctx.oobCode = code; vueReset(); }
+        };
+      });
     };
   }
   function vueSecours() {
