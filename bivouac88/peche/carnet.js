@@ -33,6 +33,19 @@
   onglet.hidden = false;
   var carnet = LBFPerso.boite('carnet');
   var especes = [];
+  // même nom écrit autrement (accents, majuscules, espaces) = même poisson : on range sous le nom de la liste
+  function cle(n) { return String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
+  // nom exact ; sinon « perche » = « Perche commune » ; sinon un seul nom qui commence pareil
+  function especeConnue(n) {
+    var k = cle(n), i, debut = [];
+    if (!k) return null;
+    for (i = 0; i < especes.length; i++) if (cle(especes[i]) === k) return especes[i];
+    for (i = 0; i < especes.length; i++) if (cle(especes[i]) === k + ' commune') return especes[i];
+    for (i = 0; i < especes.length; i++) if (cle(especes[i]).indexOf(k + ' ') === 0) debut.push(especes[i]);
+    return debut.length === 1 ? debut[0] : null;
+  }
+  // poids saisi en kg (virgule acceptée), gardé en grammes comme avant
+  function kgVersG(v) { v = String(v || '').replace(',', '.').trim(); if (!v) return null; var n = parseFloat(v); return isFinite(n) && n > 0 ? Math.round(n * 1000) : NaN; }
   fetch('poissons.json').then(function (r) { return r.json(); }).then(function (d) {
     especes = (d.especes || []).map(function (e) { return e[0]; }).sort(function (a, b) { return a.localeCompare(b, 'fr'); });
     var dl = $('carnet-especes');
@@ -92,12 +105,13 @@
     function champ(label, input, large) {
       var l = el('label', large ? 'large' : null); l.append(el('span', null, label), input); f.appendChild(l); return input;
     }
-    var esp = el('input'); esp.type = 'text'; esp.setAttribute('list', 'carnet-especes'); esp.required = true; esp.maxLength = 60; esp.value = x.espece || ''; esp.placeholder = 'Brochet, perche…';
+    var esp = el('input'); esp.type = 'text'; esp.setAttribute('list', 'carnet-especes'); esp.required = true; esp.maxLength = 60; esp.value = x.espece || ''; esp.placeholder = 'Choisis dans la liste : brochet, perche…'; esp.autocomplete = 'off';
     champ('Poisson', esp, true);
     var taille = el('input'); taille.type = 'number'; taille.min = 1; taille.max = 400; taille.step = 'any'; taille.inputMode = 'decimal'; taille.value = x.taille || '';
     champ('Taille (cm)', taille);
-    var poids = el('input'); poids.type = 'number'; poids.min = 1; poids.max = 200000; poids.step = 'any'; poids.inputMode = 'numeric'; poids.value = x.poids || '';
-    champ('Poids (g)', poids);
+    var poids = el('input'); poids.type = 'text'; poids.inputMode = 'decimal'; poids.maxLength = 8; poids.placeholder = '1,5';
+    poids.value = x.poids ? (x.poids / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 3 }) : '';
+    champ('Poids (kg)', poids);
     var date = el('input'); date.type = 'date'; date.value = x.date || aujourdhui(); date.max = aujourdhui();
     champ('Date', date);
     var lieu = el('input'); lieu.type = 'text'; lieu.maxLength = 80; lieu.value = x.lieu || ''; lieu.placeholder = 'Étang, rivière…';
@@ -134,9 +148,16 @@
     f.append(actions, msg);
     f.addEventListener('submit', function (e) {
       e.preventDefault();
+      var nom = esp.value.trim();
+      if (especes.length) {
+        nom = especeConnue(nom);
+        if (!nom) { msg.textContent = 'Choisis le poisson dans la liste proposée (tape les premières lettres).'; esp.focus(); return; }
+      }
+      var g = kgVersG(poids.value);
+      if (Number.isNaN(g) || g > 200000) { msg.textContent = 'Poids en kilos, par exemple 1,5.'; poids.focus(); return; }
       ok.disabled = true;
       var y = Object.assign({}, x, {
-        espece: esp.value.trim(), taille: taille.value ? +taille.value : null, poids: poids.value ? +poids.value : null,
+        espece: nom, taille: taille.value ? +taille.value : null, poids: g,
         date: date.value || aujourdhui(), lieu: lieu.value.trim(), note: note.value.trim()
       });
       var etapes = Promise.resolve();
