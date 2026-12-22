@@ -11,14 +11,26 @@
   var RELAIS = window.LBF_SALON_RELAIS || 'https://lbf-salon-test.lostbutfree.workers.dev';
   var ICI = (document.currentScript && document.currentScript.src || '').replace(/salon\/[^/]*$/, '');
   var RAFRAICHIR = 20000, MAX = 500;
+  var EMOJIS = ['👍', '❤️', '😂', '🔥', '🚲'];   // les mêmes que dans relais/worker.js
   var DISCORD_SVG = '<svg viewBox="0 0 24 18" aria-hidden="true"><path d="M20.3 1.5A19.8 19.8 0 0 0 15.4 0l-.6 1.3a18.3 18.3 0 0 0-5.5 0L8.6 0a19.7 19.7 0 0 0-4.9 1.5C.6 6.1-.3 10.6.1 15a20 20 0 0 0 6 3l1.3-2a13 13 0 0 1-2-1l.5-.4a14.2 14.2 0 0 0 12.2 0l.5.4a13 13 0 0 1-2 1l1.3 2a19.9 19.9 0 0 0 6-3c.5-5.2-.9-9.6-3.6-13.5zM8 12.3c-1.2 0-2.2-1.1-2.2-2.4S6.8 7.5 8 7.5s2.2 1.1 2.2 2.4-1 2.4-2.2 2.4zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4z"/></svg>';
 
-  var etat = { nom: 'Lost & Found', pret: null, pause: false, invitation: '' }, liste = [], minuterie = null, visible = false, brouillon = '', erreur = '';
+  var etat = { nom: 'Lost & Found', pret: null, pause: false, invitation: '' }, liste = [], minuterie = null, visible = false, brouillon = '', erreur = '', palette = '', dessine = '';
 
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function lien(u) { return /^https:\/\//.test(u || '') ? esc(u) : '#'; }
   function session() { try { return JSON.parse(localStorage.getItem(LBFP + 'lif_session') || 'null'); } catch (e) { return null; } }
   function pseudo() { try { return (localStorage.getItem(LBFP + 'pseudo') || '').trim(); } catch (e) { return ''; } }
+  function avatar() { try { return localStorage.getItem(LBFP + 'avatar') || ''; } catch (e) { return ''; } }
+  function peutReagir() { var s = session(); return !!(etat.reactions && !etat.pause && s && s.emailVerified); }
+  // mes réactions, gardées sur l'appareil : le relais ne donne que des totaux
+  function miennes() { try { return JSON.parse(localStorage.getItem(LBFP + 'salon_reactions') || '{}'); } catch (e) { return {}; } }
+  function noter(id, emoji, oui) {
+    var m = miennes(), l = (m[id] || []).filter(function (x) { return x !== emoji; });
+    if (oui) l.push(emoji);
+    if (l.length) m[id] = l; else delete m[id];
+    var ids = Object.keys(m); while (ids.length > 200) delete m[ids.shift()];
+    try { localStorage.setItem(LBFP + 'salon_reactions', JSON.stringify(m)); } catch (e) {}
+  }
   function heure(iso) {
     var d = new Date(iso), auj = new Date();
     if (isNaN(d)) return '';
@@ -29,17 +41,39 @@
     return d.toLocaleDateString('fr-BE', { day: 'numeric', month: 'short' }) + ' ' + h;
   }
 
+  function photos(m) {
+    return (m.photos || []).filter(function (p) { return /^\d+$/.test(p.id); }).map(function (p) {
+      var u = RELAIS + '/photo/' + p.id, dim = p.l > 0 && p.h > 0 ? ' width="' + Number(p.l) + '" height="' + Number(p.h) + '"' : '';
+      return '<a class="salon-photo" href="' + esc(u) + '" target="_blank" rel="noopener"><img src="' + esc(u) + '"' + dim + ' loading="lazy" alt="' + esc(p.alt || 'Photo de ' + m.nom) + '"></a>';
+    }).join('');
+  }
+  function reactions(m) {
+    var agir = peutReagir(), moi = agir ? miennes()[m.id] || [] : [], vues = (m.reactions || []).slice();
+    var h = vues.map(function (r) {
+      var a = moi.indexOf(r.e) >= 0, dispo = agir && EMOJIS.indexOf(r.e) >= 0, t = esc(r.e) + ' <b>' + Number(r.n) + '</b>';
+      return dispo ? '<button type="button" class="salon-re' + (a ? ' moi' : '') + '" data-id="' + esc(m.id) + '" data-e="' + esc(r.e) + '" aria-pressed="' + a + '" aria-label="' + esc(r.e) + ', ' + Number(r.n) + '">' + t + '</button>' : '<span class="salon-re">' + t + '</span>';
+    }).join('');
+    if (agir) {
+      var ouvert = palette === m.id;
+      h += '<button type="button" class="salon-re plus" data-plus="' + esc(m.id) + '" aria-expanded="' + ouvert + '" aria-label="Réagir à ce message">' + (ouvert ? '×' : '☺ +') + '</button>';
+      if (ouvert) h += '<span class="salon-palette">' + EMOJIS.map(function (e) { return '<button type="button" data-id="' + esc(m.id) + '" data-e="' + e + '" aria-label="Réagir avec ' + e + '">' + e + '</button>'; }).join('') + '</span>';
+    }
+    return h ? '<div class="salon-res">' + h + '</div>' : '';
+  }
+
   function unMessage(m) {
     if (m.annonce) {
       var a = m.annonce;
       return '<a class="salon-ann" href="' + lien(a.lien) + '"' + (/livre-dor/.test(a.lien || '') ? ' target="_blank" rel="noopener"' : '') + '><small>' + esc(a.genre) + '</small><b>' + esc(a.titre) + '</b>' +
-        (a.texte ? '<span>' + esc(a.texte) + '</span>' : '') + '<em>' + (/livre-dor/.test(a.lien || '') ? 'Voir sur la carte →' : 'Lire la page →') + '</em></a>';
+        (a.texte ? '<span>' + esc(a.texte) + '</span>' : '') + '<em>' + (/livre-dor/.test(a.lien || '') ? 'Voir sur la carte →' : /etape\.html/.test(a.lien || '') ? 'Voir l’étape →' : /peche/.test(a.lien || '') ? 'Voir les prises →' : 'Lire la page →') + '</em></a>';
     }
     var src = m.source === 'site' ? '<span class="salon-src">site</span>' : '<span class="salon-src d">' + DISCORD_SVG + ' Discord</span>';
-    return '<div class="salon-m"><span class="salon-rond" style="background:' + esc(m.couleur || '#d9a65a') + '">' + esc((m.nom || '?').charAt(0).toUpperCase()) + '</span><div>' +
+    var rond = /^[a-z]+-[a-z]+$/.test(m.avatar || '') ? '<img class="salon-rond" src="' + ICI + 'images/avatars/' + m.avatar + '.png" alt="" width="34" height="34">'
+      : '<span class="salon-rond" style="background:' + esc(m.couleur || '#d9a65a') + '">' + esc((m.nom || '?').charAt(0).toUpperCase()) + '</span>';
+    return '<div class="salon-m">' + rond + '<div>' +
       (m.reponseA ? '<p class="salon-rep">↪ en réponse à ' + esc(m.reponseA) + '</p>' : '') +
       '<p class="salon-n"><b' + (m.tito ? ' class="tito"' : '') + '>' + esc(m.nom) + '</b>' + src + '<time datetime="' + esc(m.t) + '">' + heure(m.t) + '</time></p>' +
-      (m.texte ? '<p class="salon-t">' + esc(m.texte) + '</p>' : '') + (m.piece ? '<p class="salon-piece">Une pièce jointe, à voir dans Discord.</p>' : '') + '</div></div>';
+      (m.texte ? '<p class="salon-t">' + esc(m.texte) + '</p>' : '') + photos(m) + (m.piece ? '<p class="salon-piece">Une pièce jointe, à voir dans Discord.</p>' : '') + reactions(m) + '</div></div>';
   }
 
   function bas() {
@@ -56,17 +90,21 @@
       '<p class="' + (erreur ? 'salon-err' : '') + '">' + (erreur ? esc(erreur) : 'Tu écris en tant que <b>' + esc(p) + '</b>. Ce salon est public.') + '<span class="salon-compte" id="salon-compte"></span></p>';
   }
 
+  function signature() { return JSON.stringify([etat, liste, session() && session().uid, pseudo()]); }
   function dessiner(garderBas) {
     var fil = boite.querySelector('.salon-fil');
     var enBas = !fil || fil.scrollHeight - fil.scrollTop - fil.clientHeight < 40;
     var focus = document.activeElement && document.activeElement.id === 'salon-texte';
-    boite.innerHTML = '<div class="salon-tete"><b><i class="' + (etat.pause ? 'pause' : '') + '"></i>' + esc(etat.nom) + '</b>' +
+    boite.innerHTML = '<div class="salon-tete"><b><i class="' + (etat.pause ? 'pause' : '') + '"></i>' + esc(etat.nom) + (etat.enLigne >= 3 ? ' <small>' + Number(etat.enLigne) + ' en ligne</small>' : '') + '</b>' +
       (etat.invitation ? '<a href="' + lien(etat.invitation) + '" target="_blank" rel="noopener">' + DISCORD_SVG + ' Ouvrir dans Discord</a>' : '') + '</div>' +
       '<div class="salon-fil" role="log" aria-live="polite" aria-label="Messages du salon">' +
       (liste.length ? liste.map(unMessage).join('') : '<p class="salon-vide">' + (etat.pret === null ? 'Chargement du salon…' : etat.pret === false ? 'Le salon ouvre bientôt.' : 'Personne n’a encore rien écrit. Lance la conversation !') + '</p>') + '</div>' +
       '<div class="salon-bas">' + bas() + '</div>';
     fil = boite.querySelector('.salon-fil');
     if (garderBas || enBas) fil.scrollTop = fil.scrollHeight;
+    boite.querySelectorAll('[data-plus]').forEach(function (b) { b.onclick = function () { palette = palette === b.dataset.plus ? '' : b.dataset.plus; dessiner(); }; });
+    boite.querySelectorAll('[data-e]').forEach(function (b) { b.onclick = function () { reagir(b.dataset.id, b.dataset.e); }; });
+    dessine = signature();
     var champ = document.getElementById('salon-texte');
     if (champ) {
       var compteur = document.getElementById('salon-compte');
@@ -84,7 +122,7 @@
       etat = r[0]; liste = r[1].messages || [];
       if (!r[1].pret) etat.pret = false;
     }).catch(function () { if (etat.pret === null) etat.pret = false; })
-      .then(function () { var champ = document.getElementById('salon-texte'); if (forcer || !champ || document.activeElement !== champ) dessiner(garderBas); });
+      .then(function () { var champ = document.getElementById('salon-texte'); if (forcer || (signature() !== dessine && (!champ || document.activeElement !== champ))) dessiner(garderBas); });
   }
 
   // le jeton du compte (le module du compte n'est chargé qu'au moment d'écrire)
@@ -102,10 +140,27 @@
     if (!texte || b.disabled) return;
     b.disabled = true; erreur = '';
     jeton().then(function (t) {
-      return fetch(RELAIS + '/ecrire', { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify({ texte: texte, pseudo: pseudo() }) });
+      return fetch(RELAIS + '/ecrire', { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify({ texte: texte, pseudo: pseudo(), avatar: avatar() }) });
     }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.erreur || 'Envoi impossible pour l’instant.'); }); })
       .then(function () { brouillon = ''; return charger(true, true); })
       .catch(function (e) { erreur = e && e.message && !/^[A-Z_]+$/.test(e.message) ? e.message : 'Envoi impossible : vérifie ta connexion.'; dessiner(); });
+  }
+
+  // La réaction s'affiche tout de suite, puis on relit le salon ; en cas de refus, on revient en arrière.
+  var enCours = false;
+  function reagir(id, emoji) {
+    if (enCours) return;
+    var m = liste.filter(function (x) { return x.id === id; })[0]; if (!m) return;
+    var oui = (miennes()[id] || []).indexOf(emoji) < 0, avant = m.reactions;
+    var l = (m.reactions || []).map(function (r) { return { e: r.e, n: r.n }; }), r = l.filter(function (x) { return x.e === emoji; })[0];
+    if (r) r.n += oui ? 1 : -1; else if (oui) l.push({ e: emoji, n: 1 });
+    m.reactions = l.filter(function (x) { return x.n > 0; });
+    enCours = true; erreur = ''; palette = ''; noter(id, emoji, oui); dessiner();
+    jeton().then(function (t) {
+      return fetch(RELAIS + '/reagir', { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify({ id: id, emoji: emoji, oui: oui }) });
+    }).then(function (rep) { return rep.json().catch(function () { return {}; }).then(function (j) { if (!rep.ok) throw new Error(j.erreur || 'Réaction impossible pour l’instant.'); }); })
+      .catch(function (e) { m.reactions = avant; noter(id, emoji, !oui); erreur = e && e.message && !/^[A-Z_]+$/.test(e.message) ? e.message : 'Réaction impossible : vérifie ta connexion.'; dessiner(); })
+      .then(function () { enCours = false; });
   }
 
   function tourner() {

@@ -46,6 +46,14 @@
   .app b { color: var(--papier); display: block; } .app small { color: var(--discret); }
   .qui { display: flex; align-items: center; gap: 12px; }
   .rond { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: #1a120a; font: 700 20px 'Fraunces', Georgia, serif; flex: none; }
+  img.rond { object-fit: cover; }
+  .avatars { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 8px; margin-top: 8px; }
+  .avatars button, .couleurs button { padding: 3px; border: 2px solid transparent; border-radius: 50%; background: none; cursor: pointer; line-height: 0; }
+  .avatars button { justify-self: center; }
+  .avatars img { width: 50px; height: 50px; border-radius: 50%; }
+  .avatars button[aria-pressed=true], .couleurs button[aria-pressed=true] { border-color: var(--papier); }
+  .couleurs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .couleurs span { display: block; width: 30px; height: 30px; border-radius: 50%; }
   h2 { font-family: 'Fraunces', Georgia, serif; color: var(--papier); font-size: 19px; font-weight: 600; margin: 0 0 10px; }
   [hidden] { display: none !important; }
   .pied { margin: 28px 0 10px; text-align: center; font-size: 13px; color: var(--discret); }
@@ -150,7 +158,7 @@ var LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lb
   }
   function vueConnecte(st) {
     var ini = (st.email || '?').charAt(0).toUpperCase();
-    vue.innerHTML = '<div class="carte"><div class="qui"><span class="rond">' + esc(ini) + '</span><div><b style="color:var(--papier)">Connecté</b><br><small>' + esc(st.email) + '</small></div></div></div>' +
+    vue.innerHTML = '<div class="carte"><div class="qui"><span id="mon-rond"><span class="rond">' + esc(ini) + '</span></span><div><b style="color:var(--papier)">Connecté</b><br><small>' + esc(st.email) + '</small></div></div></div>' +
       '<div class="carte"><h2>Mes applis</h2><div class="apps">' +
       '<a class="app" href="' + LIF + '" target="_blank" rel="noopener"><img src="../images/lost-in-frames-240.webp" alt=""><span><b>Lost in Frames</b><small>Films, séries et animes. Ouverte à tous ; la synchro entre appareils est sur invitation pour l\u2019instant.</small></span></a>' +
       '<a class="app" href="../bivouac88/carte-poi.html"><span class="ico">\u2605</span><span><b>Mes spots</b><small>Tes coins à toi, privés, posés sur la carte des spots de Bivouac88.</small></span></a>' +
@@ -159,6 +167,9 @@ var LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lb
       '<div class="carte"><h2>Mon pseudo</h2><p class="aide" style="margin-top:0">Le nom montré quand tu signes le livre d\u2019or. Il est rempli pour toi, tu peux toujours le changer au moment de signer.</p>' +
       '<label for="pseudo">Pseudo</label><input id="pseudo" type="text" maxlength="30" autocomplete="nickname" value="' + esc(localStorage.getItem(LBFP + 'pseudo') || '') + '">' +
       '<button class="btn" id="garder-pseudo">Garder ce pseudo</button><p class="msg" id="msg-pseudo"></p></div>' +
+      '<div class="carte"><h2>Mon avatar</h2><p class="aide" style="margin-top:0">Le dessin montré à côté de ton pseudo dans le salon Lost &amp; Found, sur le site et sur Discord.</p>' +
+      '<div class="avatars" id="avatars" role="group" aria-label="Dessin"></div><div class="couleurs" id="couleurs" role="group" aria-label="Couleur"></div>' +
+      '<button class="lien" id="sans-avatar" hidden>Enlever mon avatar</button><p class="msg" id="msg-avatar"></p></div>' +
       '<div class="carte"><button class="btn fantome" id="sortir" style="margin-top:0">Me déconnecter de cet appareil</button><p class="aide">Ton espace reste en ligne, chiffré. Tu le retrouves en te reconnectant.</p><p class="msg"></p></div>' +
       '<details class="carte"><summary>Changer ma phrase secrète</summary>' +
       '<label for="p0">Phrase actuelle</label><input id="p0" type="password" autocomplete="current-password">' +
@@ -189,17 +200,45 @@ var LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lb
         var jetonSalon = null; try { jetonSalon = (await A.freshSession()).idToken; } catch (e) {}
         await A.deleteEverything($('#pz').value);
         if (jetonSalon) try { await fetch('https://lbf-salon-test.lostbutfree.workers.dev/effacer-moi', {method: 'POST', credentials: 'omit', headers: {Authorization: 'Bearer ' + jetonSalon}}); } catch (e) {}
-        ['pseudo', 'spots_cache', 'carnet_cache', 'profil_cache', 'spots_a_envoyer', 'carnet_a_envoyer', 'profil_a_envoyer', 'pieces_a_envoyer'].map(function (k) { return LBFP + k; }).forEach(function (k) { localStorage.removeItem(k); });
+        ['pseudo', 'avatar', 'salon_reactions', 'spots_cache', 'carnet_cache', 'profil_cache', 'spots_a_envoyer', 'carnet_a_envoyer', 'profil_a_envoyer', 'pieces_a_envoyer'].map(function (k) { return LBFP + k; }).forEach(function (k) { localStorage.removeItem(k); });
         try { indexedDB.deleteDatabase(LBF_TEST ? 'lbf-compte-test' : 'lbf-compte'); } catch (e) {}
         afficher('Ton compte et tout ce qu\u2019il contenait sont supprimés.');
       })().catch(function (e) { b.disabled = false; message('msg-suppr', e.message || String(e)); });
     };
-    $('#sortir').onclick = function () { agir(this, async function () { await A.lock(); localStorage.removeItem(LBFP + 'pseudo'); afficher(); }); };
+    $('#sortir').onclick = function () { agir(this, async function () { await A.lock(); ['pseudo', 'avatar', 'salon_reactions'].forEach(function (k) { localStorage.removeItem(LBFP + k); }); afficher(); }); };
     // pseudo : gardé chiffré dans l'espace perso (boîte « profil »), recopié sur l'appareil pour le livre d'or
     var profil = LBFPerso.boite('profil'), champ = $('#pseudo');
+    // avatar : un dessin et une couleur (images/avatars), jamais de photo. Enregistré dès qu'on le touche.
+    var DESSINS = {renard: 'Renard', hibou: 'Hibou', ours: 'Ours', cerf: 'Cerf', truite: 'Truite', grenouille: 'Grenouille', tente: 'Tente', feu: 'Feu de camp', velo: 'Vélo', montagne: 'Montagne', lune: 'Lune', champignon: 'Champignon'};
+    var TEINTES = {feu: ['#e58e26', 'Orange'], foret: ['#5d8f66', 'Vert'], nuit: ['#4a5c94', 'Bleu'], brique: ['#b9573f', 'Brique'], sable: ['#d8bd8f', 'Sable'], prune: ['#8a6189', 'Prune']};
+    var teinte = 'feu';
+    function monAvatar() { var m = /^([a-z]+)-([a-z]+)$/.exec(localStorage.getItem(LBFP + 'avatar') || ''); return m && DESSINS[m[1]] && TEINTES[m[2]] ? {d: m[1], c: m[2]} : null; }
+    function montrerAvatars() {
+      if (!$('#avatars')) return;
+      var moi = monAvatar(); if (moi) teinte = moi.c;
+      $('#avatars').innerHTML = Object.keys(DESSINS).map(function (d) { return '<button type="button" data-d="' + d + '" aria-pressed="' + !!(moi && moi.d === d) + '" aria-label="' + DESSINS[d] + '" title="' + DESSINS[d] + '"><img src="../images/avatars/' + d + '-' + teinte + '.png" alt="" width="50" height="50"></button>'; }).join('');
+      $('#couleurs').innerHTML = Object.keys(TEINTES).map(function (c) { return '<button type="button" data-c="' + c + '" aria-pressed="' + (teinte === c) + '" aria-label="' + TEINTES[c][1] + '" title="' + TEINTES[c][1] + '"><span style="background:' + TEINTES[c][0] + '"></span></button>'; }).join('');
+      $('#sans-avatar').hidden = !moi;
+      $('#mon-rond').innerHTML = moi ? '<img class="rond" src="../images/avatars/' + moi.d + '-' + moi.c + '.png" alt="">' : '<span class="rond">' + esc(ini) + '</span>';
+      vue.querySelectorAll('#avatars button').forEach(function (b) { b.onclick = function () { choisirAvatar(b.dataset.d + '-' + teinte, '#avatars [data-d=' + b.dataset.d + ']'); }; });
+      vue.querySelectorAll('#couleurs button').forEach(function (b) { b.onclick = function () {
+        teinte = b.dataset.c; var m = monAvatar(), ici = '#couleurs [data-c=' + teinte + ']';
+        if (m) choisirAvatar(m.d + '-' + teinte, ici); else { montrerAvatars(); $(ici).focus(); }
+      }; });
+    }
+    function choisirAvatar(v, focus) {
+      if (v) localStorage.setItem(LBFP + 'avatar', v); else localStorage.removeItem(LBFP + 'avatar');
+      montrerAvatars(); if (focus && $(focus)) $(focus).focus();
+      message('msg-avatar', v ? 'C\u2019est noté. Il apparaît à ton prochain message dans le salon.' : 'Avatar enlevé.', true);
+      profil.pret.then(function () { if (profil.ok) profil.mettre({id: 'avatar', v: v}); });
+    }
+    $('#sans-avatar').onclick = function () { choisirAvatar(''); };
+    montrerAvatars();
     function lu() {
       var p = profil.items().filter(function (x) { return x.id === 'pseudo'; })[0];
       if (p && p.v) { localStorage.setItem(LBFP + 'pseudo', p.v); if (document.activeElement !== champ) champ.value = p.v; }
+      var a = profil.items().filter(function (x) { return x.id === 'avatar'; })[0];
+      if (a) { if (a.v) localStorage.setItem(LBFP + 'avatar', a.v); else localStorage.removeItem(LBFP + 'avatar'); montrerAvatars(); }
     }
     profil.ecouter(lu); profil.pret.then(lu);
     $('#garder-pseudo').onclick = function () {

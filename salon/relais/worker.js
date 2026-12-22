@@ -5,12 +5,15 @@
    Ce que le relais fait :
    - GET  /etat              nom du salon, lien d'invitation, pause ou non
    - GET  /messages          les 50 derniers messages du salon (copie de 10 s)
+   - GET  /photo/<id>        une photo postée dans le salon (seulement celles des 50 derniers messages)
+   - POST /reagir            réagir à un message depuis le site (compte Lost but Free vérifié)
    - POST /ecrire            écrire depuis le site (compte Lost but Free vérifié)
    - POST /effacer-moi       effacer ses messages (appelé quand on supprime son compte)
    - POST /interactions      commandes Discord : « Bloquer sur le site », /site pause…
    - GET  /installer?cle=…   prépare le serveur Discord, une fois (voir LISEZ-MOI.md)
    - POST /admin             inventaire et réglages du serveur (en-tête X-Cle = ADMIN_SECRET), pour Claude
-   - toutes les 15 min       annonce les nouvelles pages du journal, les mots du livre d'or et les prises partagées
+   - toutes les 15 min       annonce les nouvelles pages du journal, les mots du livre d'or, les prises partagées
+                             et les étapes faites (12 h après, sans ville)
    - chaque minute           journal de #moderation : arrivées, départs, messages supprimés ou modifiés, sanctions
 
    Réglages (Cloudflare → le Worker → Settings) :
@@ -30,6 +33,10 @@ const MAX_TEXTE = 500;
 const DELAI_ECRIRE = 20;            // secondes entre deux messages d'une même personne
 const COPIE_MESSAGES = 10;          // secondes
 const SUFFIXE = ' · site';
+const EMOJIS = ['👍', '❤️', '😂', '🔥', '🚲'];   // réactions possibles depuis le site (les mêmes dans salon/salon.js)
+const RETARD_ETAPE = 12 * 3600e3;   // une étape n'est annoncée que 12 h après sa publication : Tito n'est plus à l'arrivée
+// avatars dessinés (images/avatars/<dessin>-<couleur>.png, choisis dans Mon espace)
+const AVATAR = /^(renard|hibou|ours|cerf|truite|grenouille|tente|feu|velo|montagne|lune|champignon)-(feu|foret|nuit|brique|sable|prune)$/;
 const RESERVES = ['tito', 'lostbutfree', 'bivouac', 'niamh', 'admin', 'modo', 'moderat', 'discord', 'clyde', 'everyone', 'here', 'lostinframes', 'system', 'systeme'];
 
 // ---------- petits outils ----------
@@ -66,6 +73,7 @@ async function discord(env, chemin, options = {}) {
 }
 
 const config = async env => JSON.parse(await env.SALON.get('config') || 'null');
+const memes = (a, b) => a.replace(/\uFE0F/g, '') === b.replace(/\uFE0F/g, '');   // « ❤️ » et « ❤ » : la même réaction
 
 // ---------- compte Lost but Free : jeton Firebase vérifié ici ----------
 let clesGoogle = null, clesGoogleJusqua = 0;
@@ -109,7 +117,19 @@ function texteLisible(m) {
        .replace(/<a?:(\w+):\d+>/g, ':$1:').replace(/<t:(\d+)(:\w)?>/g, (x, s) => new Date(s * 1000).toLocaleDateString('fr-BE'));
   return t;
 }
-function versSite(m, cfg) {
+// Photos affichables sur le site. Celles marquées « spoiler » et les autres fichiers restent dans Discord.
+const estPhoto = a => /^image\/(png|jpe?g|webp|gif)/.test(a.content_type || '') && a.size <= 10e6 && !/^SPOILER_/.test(a.filename || '');
+// reactions : { emoji: [comptes du site] } de ce message. La réaction du bot (me) ne fait que relayer celles du site.
+function reactionsDe(m, duSite = {}) {
+  const l = (m.reactions || []).filter(r => !r.emoji.id).map(r => ({ e: r.emoji.name, n: r.count - (r.me ? 1 : 0) }));
+  for (const e of EMOJIS) {
+    const n = (duSite[e] || []).length; if (!n) continue;
+    const deja = l.find(x => memes(x.e, e));
+    if (deja) { deja.e = e; deja.n += n; } else l.push({ e, n });
+  }
+  return l.filter(x => x.n > 0).slice(0, 8);
+}
+function versSite(m, cfg, duSite = {}, avatars = {}) {
   const site = cfg.webhook && m.webhook_id === cfg.webhook.id;
   const e = (m.embeds || [])[0];
   if (site && m.author.username === cfg.nomAnnonces && e) {
@@ -117,12 +137,26 @@ function versSite(m, cfg) {
   }
   const nom = site ? m.author.username.replace(/ · site$/, '') : (m.author.global_name || m.author.username);
   const sortie = { id: m.id, t: m.timestamp, nom, source: site ? 'site' : 'discord', tito: !site && m.author.id === cfg.proprio, couleur: couleur(nom), texte: texteLisible(m) };
-  if (m.attachments && m.attachments.length || m.sticker_items && m.sticker_items.length) sortie.piece = true;
+  if (site && AVATAR.test(avatars[normal(nom)] || '')) sortie.avatar = avatars[normal(nom)];
+  const photos = (m.attachments || []).filter(estPhoto).slice(0, 4);
+  if (photos.length) sortie.photos = photos.map(a => ({ id: a.id, l: a.width || 0, h: a.height || 0, alt: String(a.description || '').slice(0, 200) }));
+  if ((m.attachments || []).length > photos.length || m.sticker_items && m.sticker_items.length) sortie.piece = true;
+  const reactions = reactionsDe(m, duSite);
+  if (reactions.length) sortie.reactions = reactions;
   if (m.referenced_message) { const r = m.referenced_message; sortie.reponseA = r.webhook_id === (cfg.webhook && cfg.webhook.id) ? r.author.username.replace(/ · site$/, '') : (r.author.global_name || r.author.username); }
   return sortie;
 }
 // Copie de 10 s : en mémoire (l'API Cache ne marche pas sur *.workers.dev) et dans le cache de Cloudflare si possible.
-let copieMem = null;
+let copieMem = null, photosMem = new Map();
+const table = async (env, cle) => JSON.parse(await env.SALON.get(cle) || '{}');
+async function lireSalon(env, cfg) {
+  const liste = await discord(env, '/channels/' + cfg.salon + '/messages?limit=50');
+  const [duSite, avatars] = await Promise.all([table(env, 'reactions'), table(env, 'avatars')]);
+  photosMem = new Map(liste.flatMap(m => (m.attachments || []).filter(estPhoto).map(a => [a.id, a])));
+  const sortie = liste.filter(m => m.type === 0 || m.type === 19).reverse().map(m => versSite(m, cfg, duSite[m.id], avatars)).filter(m => m.annonce || m.texte || m.piece || m.photos);
+  copieMem = { t: Date.now(), corps: { messages: sortie, pret: true } };
+  return copieMem.corps;
+}
 async function messages(env, req, ctx) {
   if (copieMem && Date.now() - copieMem.t < COPIE_MESSAGES * 1000) return json(copieMem.corps, 200, { 'Cache-Control': 'public, max-age=' + COPIE_MESSAGES });
   const cache = caches.default, cle = new Request(new URL('/__salon-messages', req.url));
@@ -130,16 +164,80 @@ async function messages(env, req, ctx) {
   if (copie) return copie;
   const cfg = await config(env);
   if (!cfg) return json({ messages: [], pret: false });
-  let liste;
-  try { liste = await discord(env, '/channels/' + cfg.salon + '/messages?limit=50'); }
+  let corps;
+  try { corps = await lireSalon(env, cfg); }
   catch (e) { if (copieMem) return json(copieMem.corps); throw e; }   // Discord occupé : la dernière copie
-  const sortie = liste.filter(m => m.type === 0 || m.type === 19).reverse().map(m => versSite(m, cfg)).filter(m => m.annonce || m.texte || m.piece);
-  copieMem = { t: Date.now(), corps: { messages: sortie, pret: true } };
-  const rep = json(copieMem.corps, 200, { 'Cache-Control': 'public, max-age=' + COPIE_MESSAGES });
+  const rep = json(corps, 200, { 'Cache-Control': 'public, max-age=' + COPIE_MESSAGES });
   ctx.waitUntil(cache.put(cle, rep.clone()).catch(() => {}));
   return rep;
 }
 async function oublierCopie(req) { copieMem = null; try { await caches.default.delete(new Request(new URL('/__salon-messages', req.url))); } catch (e) {} }
+
+// Les photos passent par le relais : le navigateur du visiteur ne parle jamais à Discord.
+// Seules celles des 50 derniers messages du salon partagé sont servies (un message supprimé emporte sa photo).
+async function photo(env, id) {
+  if (!photosMem.has(id) && !(copieMem && Date.now() - copieMem.t < COPIE_MESSAGES * 1000)) {
+    const cfg = await config(env);
+    if (cfg) await lireSalon(env, cfg);
+  }
+  const a = photosMem.get(id);
+  if (!a) return json({ erreur: 'Photo introuvable.' }, 404);
+  const petite = new URL(a.proxy_url || a.url);
+  const echelle = Math.min(1, 1000 / Math.max(a.width || 1000, a.height || 1000));
+  if (a.width && a.height && !/gif/.test(a.content_type)) { petite.searchParams.set('width', Math.round(a.width * echelle)); petite.searchParams.set('height', Math.round(a.height * echelle)); }
+  let r = await fetch(petite);
+  if (!r.ok) r = await fetch(a.url);
+  const type = r.headers.get('Content-Type') || '';
+  if (!r.ok || !/^image\/(png|jpe?g|webp|gif)/.test(type)) return json({ erreur: 'Photo illisible.' }, 502);
+  return new Response(r.body, { headers: { 'Content-Type': type, 'Cache-Control': 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff' } });
+}
+
+// En ligne sur le serveur Discord, relu au plus une fois par minute.
+let presenceMem = null;
+async function presence(env, cfg) {
+  if (presenceMem && Date.now() - presenceMem.t < 60e3) return presenceMem.n;
+  let n = presenceMem ? presenceMem.n : null;
+  try { n = (await discord(env, '/guilds/' + cfg.serveur + '?with_counts=true')).approximate_presence_count ?? null; } catch (e) {}
+  presenceMem = { t: Date.now(), n };
+  return n;
+}
+
+// ---------- réagir depuis le site ----------
+const gestes = new Map();   // réactions récentes par compte : 30 par heure, pour ménager les écritures KV
+async function reagir(env, req, ctx) {
+  const qui = await compte(env, req);
+  if (!qui) return json({ erreur: 'Reconnecte-toi pour réagir.' }, 401);
+  if (!qui.verifie) return json({ erreur: 'Confirme d’abord ton adresse e-mail (lien reçu par e-mail).' }, 403);
+  const cfg = await config(env);
+  if (!cfg) return json({ erreur: 'Le salon n’est pas encore prêt.' }, 503);
+  if (cfg.pause) return json({ erreur: 'Le salon est en pause côté site.' }, 423);
+  if (await env.SALON.get('bloque:' + qui.uid)) return json({ erreur: 'Tu ne peux plus réagir depuis le site.' }, 403);
+  const corps = await req.json().catch(() => ({}));
+  const id = String(corps.id || ''), emoji = EMOJIS.find(e => e === corps.emoji), oui = corps.oui === true;
+  if (!emoji) return json({ erreur: 'Réaction inconnue.' }, 400);
+  const present = f => f.messages.some(m => m.id === id && !m.annonce);
+  let fil = copieMem && copieMem.corps;
+  if (!fil || !present(fil)) fil = await lireSalon(env, cfg);
+  if (!present(fil)) return json({ erreur: 'Ce message n’est plus dans le salon.' }, 404);
+  const recents = (gestes.get(qui.uid) || []).filter(t => Date.now() - t < 3600e3);
+  if (recents.length >= 30) return json({ erreur: 'Doucement sur les réactions : reviens un peu plus tard.' }, 429);
+  gestes.set(qui.uid, recents.concat(Date.now()));
+
+  const toutes = await table(env, 'reactions');
+  const garde = {};   // on ne garde que les messages encore affichés
+  for (const m of fil.messages) if (toutes[m.id]) garde[m.id] = toutes[m.id];
+  const duMessage = garde[id] = garde[id] || {}, avant = duMessage[emoji] || [];
+  if (avant.includes(qui.uid) === oui) return json({ ok: true });
+  const apres = oui ? avant.concat(qui.uid) : avant.filter(x => x !== qui.uid);
+  if (apres.length) duMessage[emoji] = apres; else delete duMessage[emoji];
+  if (!Object.keys(duMessage).length) delete garde[id];
+  await env.SALON.put('reactions', JSON.stringify(garde));
+  // dans Discord, le bot porte une seule réaction pour toutes celles du site
+  if (!avant.length || !apres.length) ctx.waitUntil(relayerReaction(env, cfg, id, emoji, oui));
+  await oublierCopie(req);
+  return json({ ok: true });
+}
+const relayerReaction = (env, cfg, id, emoji, oui) => discord(env, '/channels/' + cfg.salon + '/messages/' + id + '/reactions/' + encodeURIComponent(emoji) + '/@me', { method: oui ? 'PUT' : 'DELETE' }).catch(e => console.error(e));
 
 // ---------- écrire depuis le site ----------
 function pseudoValide(p) {
@@ -176,9 +274,15 @@ async function ecrire(env, req) {
     if (fiche.pseudo && normal(fiche.pseudo) !== normal(pv.pseudo)) await env.SALON.delete('p:' + normal(fiche.pseudo));
     await env.SALON.put(clePseudo, qui.personne);
   }
+  const avatar = AVATAR.test(corps.avatar || '') ? corps.avatar : '';
+  const avatars = await table(env, 'avatars'), cleAvatar = normal(pv.pseudo);
+  if ((avatars[cleAvatar] || '') !== avatar) {
+    if (avatar) avatars[cleAvatar] = avatar; else delete avatars[cleAvatar];
+    await env.SALON.put('avatars', JSON.stringify(avatars));
+  }
   const m = await fetch(DISCORD + '/webhooks/' + cfg.webhook.id + '/' + cfg.webhook.token + '?wait=true', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ username: pv.pseudo + SUFFIXE, content: texte, allowed_mentions: { parse: [] } })
+    body: JSON.stringify({ username: pv.pseudo + SUFFIXE, avatar_url: avatar ? env.SITE + 'images/avatars/' + avatar + '.png' : undefined, content: texte, allowed_mentions: { parse: [] } })
   }).then(r => r.ok ? r.json() : r.text().then(t => { throw new Error('webhook ' + r.status + ' ' + t.slice(0, 200)); }));
   fiche.pseudo = pv.pseudo; fiche.dernier = maintenant; fiche.msgs = (fiche.msgs || []).concat(m.id).slice(-300);
   await env.SALON.put('u:' + qui.uid, JSON.stringify(fiche));
@@ -198,7 +302,22 @@ async function effacerMoi(env, req) {
     try { await fetch(DISCORD + '/webhooks/' + cfg.webhook.id + '/' + cfg.webhook.token + '/messages/' + id, { method: 'DELETE' }); n++; } catch (e) {}
     await env.SALON.delete('msg:' + id);
   }
-  if (fiche.pseudo) await env.SALON.delete('p:' + normal(fiche.pseudo));
+  if (fiche.pseudo) {
+    await env.SALON.delete('p:' + normal(fiche.pseudo));
+    const avatars = await table(env, 'avatars');
+    if (avatars[normal(fiche.pseudo)]) { delete avatars[normal(fiche.pseudo)]; await env.SALON.put('avatars', JSON.stringify(avatars)); }
+  }
+  // ses réactions aussi
+  const toutes = await table(env, 'reactions');
+  let touche = false;
+  for (const id of Object.keys(toutes)) for (const e of Object.keys(toutes[id])) {
+    if (!toutes[id][e].includes(qui.uid)) continue;
+    touche = true;
+    toutes[id][e] = toutes[id][e].filter(x => x !== qui.uid);
+    if (!toutes[id][e].length) { delete toutes[id][e]; if (cfg) await relayerReaction(env, cfg, id, e, false); }
+    if (!Object.keys(toutes[id]).length) { delete toutes[id]; break; }
+  }
+  if (touche) await env.SALON.put('reactions', JSON.stringify(toutes));
   await env.SALON.delete('u:' + qui.uid);
   await oublierCopie(req);
   return json({ ok: true, effaces: n });
@@ -284,7 +403,21 @@ async function veille(env) {
       const esp = String(val(f.esp) || 'Une prise'), ta = val(f.ta), qui = String(val(f.pseudo) || 'Un membre');
       nouveaux.push({ id, genre: 'Nouvelle prise partagée', titre: '🎣 ' + qui + ' : ' + esp + (ta ? ', ' + Math.round(Number(ta)) + ' cm' : ''), texte: '', lien: env.SITE + 'bivouac88/peche/meteo.html' }); });
   }
-  if (!j && !l && !pr) return;
+  // étapes faites : numéro et chiffres, jamais de ville, 12 h après leur publication, et rien avant le départ
+  const pub = await fetch(env.API + '?public=1').then(r => r.json()).catch(() => null);
+  const faites = pub && Date.parse(pub.depart) <= Date.now() ? (pub.etapes || []).filter(e => e && e.fait === true) : [];
+  const dejaVus = new Set(vus || []), dates = faites.length ? await table(env, 'etapes:dates') : {};
+  let dateAjoutee = false;
+  for (const e of faites) {
+    const id = 'e:' + e.jour; tous.push(id);
+    if (dejaVus.has(id)) continue;
+    if (!dates[e.jour]) { dates[e.jour] = Date.now(); dateAjoutee = true; }
+    if (Date.now() - dates[e.jour] < RETARD_ETAPE) continue;
+    const chiffres = [e.km ? Number(e.km).toLocaleString('fr-BE') + ' km' : '', e.denivele ? '+' + Number(e.denivele).toLocaleString('fr-BE') + ' m' : '', e.temps || ''].filter(Boolean).join(' · ');
+    nouveaux.unshift({ id, genre: 'Étape terminée', titre: '🚲 Étape ' + e.jour + ' dans les jambes', texte: chiffres, lien: env.SITE + 'bivouac88/etape.html?n=' + encodeURIComponent(e.jour) });
+  }
+  if (dateAjoutee) await env.SALON.put('etapes:dates', JSON.stringify(dates));
+  if (!j && !l && !pr && !pub) return;
   if (!vus) { await env.SALON.put('vus', JSON.stringify(tous)); return; }   // première fois : rien d'ancien n'est annoncé
   const deja = new Set(vus), aFaire = nouveaux.filter(a => !deja.has(a.id)).slice(0, 5);
   for (const a of aFaire) { await annoncer(env, cfg, a); deja.add(a.id); }
@@ -490,8 +623,10 @@ export default {
       let rep;
       if (u.pathname === '/etat') {
         const cfg = await config(env);
-        rep = json(cfg ? { nom: cfg.nom, invitation: cfg.invitation, pause: !!cfg.pause, pret: true } : { nom: env.NOM || NOM_DEFAUT, pret: false }, 200, { 'Cache-Control': 'public, max-age=30' });
+        rep = json(cfg ? { nom: cfg.nom, invitation: cfg.invitation, pause: !!cfg.pause, pret: true, enLigne: await presence(env, cfg), reactions: true } : { nom: env.NOM || NOM_DEFAUT, pret: false }, 200, { 'Cache-Control': 'public, max-age=30' });
       } else if (u.pathname === '/messages') rep = await messages(env, req, ctx);
+      else if (/^\/photo\/\d{5,25}$/.test(u.pathname)) rep = await photo(env, u.pathname.slice(7));
+      else if (u.pathname === '/reagir' && req.method === 'POST') rep = await reagir(env, req, ctx);
       else if (u.pathname === '/ecrire' && req.method === 'POST') rep = await ecrire(env, req);
       else if (u.pathname === '/effacer-moi' && req.method === 'POST') rep = await effacerMoi(env, req);
       else rep = json({ erreur: 'Rien ici.' }, 404);
