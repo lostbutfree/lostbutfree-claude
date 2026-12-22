@@ -29,8 +29,11 @@
     return moduleP || (moduleP = script('kv.js').then(function () { return script('crypto.js'); })
       .then(function () { return script('sync_firebase.js'); }).then(function () { return script('account.js'); }));
   }
-  var cleP = null;
+  var cleP = null, cleUid = null;
   function cle() {
+    var s = session();
+    if (cleP && (!s || s.uid !== cleUid)) { cleP = null; boites = {}; }   // autre compte sur la même page
+    cleUid = s && s.uid;
     return cleP || (cleP = module().then(function () { return root.LIFAccount.dataKey(); }).then(function (k) {
       if (!k) throw new Error('verrouillé');
       return { k: k, uid: session().uid };

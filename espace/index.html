@@ -65,6 +65,7 @@
 <script src="../compte/crypto.js"></script>
 <script src="../compte/sync_firebase.js"></script>
 <script src="../compte/account.js"></script>
+<script src="../compte/perso.js"></script>
 <script>
 (function () {
   'use strict';
@@ -135,8 +136,25 @@
       '<a class="app" href="../bivouac88/carte-poi.html"><span class="ico">\u2605</span><span><b>Mes spots</b><small>Tes coins à toi, privés, posés sur la carte des spots de Bivouac88.</small></span></a>' +
       '<a class="app" href="../bivouac88/peche/meteo.html#carnet"><span class="ico">\ud83c\udfa3</span><span><b>Mon carnet de pêche</b><small>Tes prises, avec photo et lieu, privées. Onglet « Carnet » de Météo-pêche.</small></span></a>' +
       '</div></div>' +
+      '<div class="carte"><h2>Mon pseudo</h2><p class="aide" style="margin-top:0">Le nom montré quand tu signes le livre d\u2019or. Il est rempli pour toi, tu peux toujours le changer au moment de signer.</p>' +
+      '<label for="pseudo">Pseudo</label><input id="pseudo" type="text" maxlength="30" autocomplete="nickname" value="' + esc(localStorage.getItem('lbf:pseudo') || '') + '">' +
+      '<button class="btn" id="garder-pseudo">Garder ce pseudo</button><p class="msg" id="msg-pseudo"></p></div>' +
       '<div class="carte"><button class="btn fantome" id="sortir" style="margin-top:0">Me déconnecter de cet appareil</button><p class="aide">Ton espace reste en ligne, chiffré. Tu le retrouves en te reconnectant.</p><p class="msg"></p></div>';
-    $('#sortir').onclick = function () { agir(this, async function () { await A.lock(); afficher(); }); };
+    $('#sortir').onclick = function () { agir(this, async function () { await A.lock(); localStorage.removeItem('lbf:pseudo'); afficher(); }); };
+    // pseudo : gardé chiffré dans l'espace perso (boîte « profil »), recopié sur l'appareil pour le livre d'or
+    var profil = LBFPerso.boite('profil'), champ = $('#pseudo');
+    function lu() {
+      var p = profil.items().filter(function (x) { return x.id === 'pseudo'; })[0];
+      if (p && p.v) { localStorage.setItem('lbf:pseudo', p.v); if (document.activeElement !== champ) champ.value = p.v; }
+    }
+    profil.ecouter(lu); profil.pret.then(lu);
+    $('#garder-pseudo').onclick = function () {
+      var v = champ.value.trim().replace(/\s+/g, ' '), m = $('#msg-pseudo');
+      if (v && v.length < 2) { m.className = 'msg err'; m.textContent = 'Au moins 2 caractères.'; return; }
+      if (v) localStorage.setItem('lbf:pseudo', v); else localStorage.removeItem('lbf:pseudo');
+      profil.pret.then(function () { if (profil.ok) profil.mettre({id: 'pseudo', v: v}); });
+      m.className = 'msg ok'; m.textContent = v ? 'C\u2019est noté.' : 'Pseudo effacé.';
+    };
   }
   function vueReset() {
     vue.innerHTML = '<div class="carte"><h2>Nouvelle phrase secrète</h2><p>Avec ta clé de secours, tu choisis une nouvelle phrase. Ton espace reste intact.</p>' +
