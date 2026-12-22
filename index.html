@@ -1518,7 +1518,7 @@
             (Array.isArray(pg.blocs) ? pg.blocs : []).forEach((b, k) => {
               if (!b || !sure(b.photo)) return;
               const leg = [pg.tampon, pg.titre, b.legende].filter(Boolean).join(' · ');
-              journal.push({ url: b.photo, t: Number(pg.t) || 0, ordre: 10 + k, source: 'journal', legende: leg, alt: b.legende || pg.titre || 'Photo du journal', lien: 'bivouac88/journal.html' });
+              journal.push({ url: b.photo, t: Number(pg.t) || 0, ordre: 10 + k, source: 'journal', legende: leg, alt: b.legende || pg.titre || 'Photo du journal', lien: 'bivouac88/journal.html' + (pg.id ? '#p=' + encodeURIComponent(pg.id) : '') });
             });
           });
           fusionner();
