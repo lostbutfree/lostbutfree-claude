@@ -188,7 +188,7 @@ var LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lb
         // le salon Lost & Found (Discord) : le jeton est pris avant, il sert juste après pour effacer ses messages
         var jetonSalon = null; try { jetonSalon = (await A.freshSession()).idToken; } catch (e) {}
         await A.deleteEverything($('#pz').value);
-        if (jetonSalon) try { await fetch((LBF_TEST ? 'https://lbf-salon-test' : 'https://lbf-salon') + '.antonista04.workers.dev/effacer-moi', {method: 'POST', credentials: 'omit', headers: {Authorization: 'Bearer ' + jetonSalon}}); } catch (e) {}
+        if (jetonSalon) try { await fetch('https://lbf-salon-test.antonista04.workers.dev/effacer-moi', {method: 'POST', credentials: 'omit', headers: {Authorization: 'Bearer ' + jetonSalon}}); } catch (e) {}
         ['pseudo', 'spots_cache', 'carnet_cache', 'profil_cache', 'spots_a_envoyer', 'carnet_a_envoyer', 'profil_a_envoyer', 'pieces_a_envoyer'].map(function (k) { return LBFP + k; }).forEach(function (k) { localStorage.removeItem(k); });
         try { indexedDB.deleteDatabase(LBF_TEST ? 'lbf-compte-test' : 'lbf-compte'); } catch (e) {}
         afficher('Ton compte et tout ce qu\u2019il contenait sont supprimés.');
