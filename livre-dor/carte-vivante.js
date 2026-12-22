@@ -184,6 +184,32 @@
   var motsPublies = [];
 
   function normal(s) { return String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(); }
+  // ----- Badge « membre » : un mot signé avec un compte Lost but Free laisse une empreinte en ligne
+  // (sha-256 du pseudo et du mot, rien d'autre). Le mot, lui, reste modéré par Tito comme avant.
+  var LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lbf:';
+  var COMPTE = '../compte/';
+  function compteConnecte() { try { var s = JSON.parse(localStorage.getItem(LBFP + 'lif_session') || 'null'); return !!(s && s.emailVerified); } catch (e) { return false; } }
+  function script(src) { return new Promise(function (ok, ko) { var e = document.createElement('script'); e.src = src; e.onload = ok; e.onerror = ko; document.head.appendChild(e); }); }
+  var syncP = null, compteP = null;
+  function chargerSync() { return syncP || (syncP = window.LIFSync ? Promise.resolve() : script(COMPTE + 'sync_firebase.js')); }
+  function chargerCompte() {
+    return compteP || (compteP = window.LIFAccount ? Promise.resolve() : script(COMPTE + 'kv.js').then(function () { return script(COMPTE + 'crypto.js'); })
+      .then(chargerSync).then(function () { return script(COMPTE + 'account.js'); }));
+  }
+  function empreinte(qui, texte) {
+    if (!(window.crypto && crypto.subtle && window.TextEncoder)) return Promise.resolve('');
+    return crypto.subtle.digest('SHA-256', new TextEncoder().encode(normal(qui) + '|' + normal(texte))).then(function (b) {
+      return Array.prototype.map.call(new Uint8Array(b), function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+    });
+  }
+  function marquerMembres() {
+    if (DEMO || !motsPublies.length) return Promise.resolve();
+    return chargerSync().then(function () { return LIFSync.listMembresLivre(); }).then(function (liste) {
+      if (!liste.length) return;
+      var ens = {}; liste.forEach(function (h) { ens[h] = 1; });
+      return Promise.all(motsPublies.map(function (m) { return empreinte(m.qui, m.texte).then(function (h) { if (ens[h]) m.membre = true; }); }));
+    }).catch(function () {});
+  }
   // Une ville = une clé de VILLES. Même nom à moins de 30 km d'une ville connue : on la rejoint.
   function cleVille(nom, lat, lon, pays) {
     var cle = null;
@@ -210,6 +236,7 @@
                    date: date, quand: dateCourte(date), ordre: date.getTime() };
         });
       })
+      .then(marquerMembres)
       .catch(function () { motsPublies = []; }); // API muette : carte vide plutôt que cassée
   }
   // Le mot laissé par CE visiteur : en attente tant que Tito ne l'a pas publié,
@@ -1034,7 +1061,7 @@
       ? '<strong>' + echapper(VILLES[ville].nom) + '</strong><span>' + liste.length + ' messages</span>'
       : '<strong>' + echapper(VILLES[ville].nom) + '</strong><span>1 message</span>';
     var corps = liste.slice().reverse().map(function (m) {
-      return '<div class="msg' + (m.id === monPing ? ' mien' : '') + '"><span class="qui">' + echapper(m.qui) + (m.id === monPing ? ' <small>(toi)</small>' : '') + '</span><span class="quand">' + symbole(saisonDuPing(m), 'mini') + echapper(m.quand) + '</span><p>' + echapper(m.texte) + '</p>' +
+      return '<div class="msg' + (m.id === monPing ? ' mien' : '') + '"><span class="qui">' + echapper(m.qui) + (m.membre ? ' <small class="membre" title="Écrit avec un compte Lost but Free">· membre</small>' : '') + (m.id === monPing ? ' <small>(toi)</small>' : '') + '</span><span class="quand">' + symbole(saisonDuPing(m), 'mini') + echapper(m.quand) + '</span><p>' + echapper(m.texte) + '</p>' +
         (m.enLecture
           ? '<span class="lu attente">En attente de lecture par Tito (visible pour toi seul d\'ici là)</span></div>'
           : '<span class="lu" title="Tito a lu ce message avant de le publier">✓ lu par Tito</span></div>');
@@ -1333,7 +1360,14 @@
         website: $('f-site').value, duree: duree, visitorId: idVisiteur()
       }) })
         .then(function (r) { return r.json(); })
-        .then(function (d) { if (!d || !d.ok) throw new Error((d && d.erreur) || 'refus'); poser(); })
+        .then(function (d) {
+          if (!d || !d.ok) throw new Error((d && d.erreur) || 'refus');
+          if (compteConnecte()) {
+            chargerCompte().then(function () { return Promise.all([LIFAccount.freshSession(), empreinte(pseudo, mot)]); })
+              .then(function (r) { if (r[1]) return LIFSync.setMembreLivre(r[0], r[1]); }).catch(function () {});
+          }
+          poser();
+        })
         .catch(function () { erreur(T.err_envoi); })
         .finally(function () { bouton.disabled = false; bouton.classList.remove('envoi'); });
     }

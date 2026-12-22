@@ -140,6 +140,10 @@
   white-space: pre-line; overflow-wrap: anywhere;
 }
 .forum-vide { font: 400 13px var(--mono); color: var(--discret); margin: 0 0 14px; }
+.reponses { list-style: none; } .reponses ol { list-style: none; margin: -4px 0 0 22px; padding: 0 0 0 12px; border-left: 2px solid var(--trait-subtil); display: flex; flex-direction: column; gap: 8px; }
+.message-a { font: 400 11px var(--mono); color: var(--discret); }
+.repondre { margin-left: auto; background: none; border: 0; padding: 0; font: 400 11px var(--mono); color: var(--discret); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.repondre:hover { color: var(--accent); }
 
 /* Formulaire : identique à celui des cases de etapes.html */
 .comment-form { display: grid; grid-template-columns: 1fr 2fr; gap: 6px; }
@@ -304,6 +308,20 @@
 
     $('like-btn').onclick = function () { toggleLike(e.jour, this); };
     $('envoyer').onclick = function () { postComment(e.jour); };
+    // compte Lost but Free : le pseudo de « Mon espace » est déjà rempli (lu sur l'appareil, sans réseau)
+    try {
+      var LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lbf:';
+      var sc = JSON.parse(localStorage.getItem(LBFP + 'lif_session') || 'null');
+      if (sc && sc.emailVerified && localStorage.getItem(LBFP + 'pseudo')) $('nom').value = localStorage.getItem(LBFP + 'pseudo');
+    } catch (er) {}
+    // « Répondre » : « @Nom » au début du commentaire, rangé ensuite sous le sien
+    $('forum').addEventListener('click', function (ev) {
+      var b = ev.target.closest && ev.target.closest('.repondre');
+      if (!b) return;
+      var c = $('comment'), tag = '@' + b.getAttribute('data-nom') + ' ';
+      c.value = tag + (c.value.charAt(0) === '@' ? '' : c.value);
+      c.focus(); c.setSelectionRange(c.value.length, c.value.length);
+    });
     loadComments(e.jour);
     loadLikes(e.jour);
   }
@@ -386,11 +404,32 @@
           ol.parentNode.insertBefore(p, ol.nextSibling);
           return;
         }
-        ol.innerHTML = liste.map(function (c) {
-          var quand = dateLisible(c.date);
-          return '<li class="message"><div class="message-tete"><strong>' + esc(c.nom) + '</strong>' +
+        // Réponses (un seul niveau) : un commentaire qui commence par « @Nom » se range sous le dernier
+        // commentaire de Nom écrit avant lui (et sous le premier du fil si Nom répondait lui-même).
+        var racines = [], parNom = {};
+        liste.forEach(function (c) {
+          var texte = String(c.commentaire || ''), parent = null, cible = '';
+          if (texte.charAt(0) === '@') {
+            Object.keys(parNom).forEach(function (n) {
+              if (n.length > cible.length && texte.slice(1, 1 + n.length).toLowerCase() === n.toLowerCase() && /^[\s,:]/.test(texte.charAt(1 + n.length) || ' ')) cible = n;
+            });
+            if (cible) parent = parNom[cible];
+          }
+          var m = { c: c, texte: parent ? texte.slice(1 + cible.length).replace(/^[\s,:]+/, '') : texte, cible: parent ? cible : '', reponses: [] };
+          var racine = parent ? (parent.racine || parent) : null;
+          if (racine) { m.racine = racine; racine.reponses.push(m); } else racines.push(m);
+          parNom[String(c.nom || '')] = m;
+        });
+        function li(m, reponse) {
+          var c = m.c, quand = dateLisible(c.date);
+          return '<li class="message' + (reponse ? ' reponse' : '') + '"><div class="message-tete"><strong>' + esc(c.nom) + '</strong>' +
+            (m.cible ? '<span class="message-a">↪ ' + esc(m.cible) + '</span>' : '') +
             (quand ? '<time datetime="' + esc(c.date) + '">' + esc(quand) + '</time>' : '') +
-            '</div><div class="message-texte">' + esc(c.commentaire) + '</div></li>';
+            '<button type="button" class="repondre" data-nom="' + esc(c.nom) + '">Répondre</button>' +
+            '</div><div class="message-texte">' + esc(m.texte) + '</div></li>';
+        }
+        ol.innerHTML = racines.map(function (m) {
+          return li(m, false) + (m.reponses.length ? '<li class="reponses"><ol>' + m.reponses.map(function (r) { return li(r, true); }).join('') + '</ol></li>' : '');
         }).join('');
       })
       .catch(function () {});
@@ -432,7 +471,7 @@
       .then(function (r) { return r.json(); })
       .then(function (d) {
         if (!d.ok) throw new Error(d.erreur || 'Commentaire refusé');
-        nomEl.value = ''; commentEl.value = ''; websiteEl.value = '';
+        commentEl.value = ''; websiteEl.value = '';
         loadComments(jour);
         notifier(btn, '✓ Commentaire envoyé !');
       })
