@@ -79,7 +79,7 @@ body { background: var(--ciel-haut); color: var(--texte); font: 15px/1.45 var(--
 /* Bateaux qui tanguent et naviguent (retournés quand ils vont vers l'ouest) */
 .vers-ouest .bateau svg { transform: scaleX(-1); }
 .bateau { animation: tangue 4.5s ease-in-out infinite; filter: drop-shadow(0 2px 2px rgba(0,0,0,.5)); }
-@keyframes tangue { 0%, 100% { rotate: -4deg; translate: 0 0; } 50% { rotate: 4deg; translate: 0 -2px; } }
+@keyframes tangue { 0%, 100% { rotate: -2deg; } 50% { rotate: 2deg; } } /* roulis doux, sans saut */
 .sillage { position: absolute; left: -22px; top: -4px; width: 30px; height: 8px; border-radius: 50%;
   background: radial-gradient(closest-side, rgba(255,240,220,.35), transparent); animation: sillage 4.5s ease-in-out infinite; }
 @keyframes sillage { 50% { opacity: .4; transform: scaleX(1.3); } }

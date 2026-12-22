@@ -779,11 +779,12 @@
   }
 
   // Routes en boucle, en pleine mer (lon, lat), parcourues à ~0,25° par seconde.
+  // Chaque route reste à plus de 0,3° (~30 km) de toute côte, sinon le bateau a l'air de rouler sur la terre.
   var BATEAUX = [
-    { route: [[-5.6, 49.6], [-1.5, 50.1], [1.4, 50.7], [2.6, 51.4], [1.2, 50.6], [-2.5, 49.9]] },          // Manche
+    { route: [[-5.8, 49.3], [-3.5, 49.75], [-1.0, 50.2], [0.2, 50.2], [-1.6, 50.25], [-4.0, 49.85]] },     // Manche (sans le pas de Calais, trop étroit)
     { route: [[3.2, 52.6], [4.0, 54.4], [6.5, 55.6], [3.5, 56.6], [1.6, 55.2], [2.2, 53.2]] },             // mer du Nord
     { route: [[-8.5, 46.5], [-4.6, 46.0], [-2.6, 44.6], [-5.5, 44.2], [-10.5, 45.4]] },                     // golfe de Gascogne
-    { route: [[3.6, 42.6], [6.2, 42.4], [8.0, 40.2], [5.0, 39.6], [2.2, 40.4]] }                           // Méditerranée
+    { route: [[4.3, 42.6], [6.5, 42.2], [7.8, 40.8], [6.0, 39.6], [4.8, 40.6]] }                           // Méditerranée (au large des Baléares)
   ];
   function avancerBateaux(dt) {
     decor.forEach(function (o) {
