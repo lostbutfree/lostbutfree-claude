@@ -866,61 +866,27 @@
     .hub-eco-case .hub-card-suite { color: var(--accent, #e58e26); font-weight: 600; }
     @media (max-width: 900px) { .hub-eco-grille { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     @media (max-width: 420px) { .hub-eco-case { padding: 16px 10px; } .hub-eco-desc { font-size: 13px; } }
+    /* Rang salon + suivre : moitié / moitié sur grand écran */
+    .hub-rang { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: clamp(16px, 2vw + 8px, 32px); align-items: start;
+      width: min(1100px, 100% - clamp(36px, 2vw + 30px, 44px)); margin: 0 auto clamp(40px, 4vw + 24px, 72px); }
+    .hub-rang .hub-salon { width: auto; margin: 0; padding: 0; }
+    .hub-rang .hub-salon .hub-section-heading { text-align: left; margin: 0 0 14px; max-width: none; }
+    .hub-rang .hub-salon .hub-section-heading h2 { font-size: var(--titre-2, 26px); }
+    .hub-rang .hub-salon .hub-kicker { justify-content: flex-start; }
+    .hub-rang .salon-fil { max-height: 360px; }
+    .hub-cote { grid-template-columns: 1fr; border-top: 0; align-self: stretch; align-content: center; }
+    .hub-cote .hub-suivre { padding: clamp(24px, 2vw + 14px, 36px) 16px; }
+    .hub-cote .hub-livre { border-left: 0; border-top: 1px solid var(--trait-subtil, #251e18); }
+    .ambiance .hub-cote .hub-livre { border-left: 0; border-top-color: var(--or-trait); }
+    @media (max-width: 860px) {
+      .hub-rang { grid-template-columns: 1fr; }
+      .hub-cote { grid-template-columns: 1fr 1fr; border-top: 1px solid var(--trait-subtil, #251e18); }
+      .hub-cote .hub-livre { border-top: 0; border-left: 1px solid var(--trait-subtil, #251e18); }
+    }
     /* Salon : lien vers le serveur Discord dans l'en-tête */
     .hub-salon-discord { display: inline-flex; align-items: center; gap: 10px; margin-top: 10px; color: var(--accent, #e58e26); font-weight: 600; text-decoration: none; }
     .hub-salon-discord img { width: 34px; height: 34px; border-radius: 50%; }
     .hub-salon-discord:hover span { text-decoration: underline; }
-    /* une seule case « à venir » : sur toute la largeur */
-    .hub-suite:has(> li:only-child) { grid-template-columns: 1fr; }
-
-    .hub-suite {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
-      gap: clamp(11px, 1vw + 8px, 18px);
-      margin: 0;
-      padding: 0;
-      list-style: none;
-    }
-
-    .hub-suite li {
-      padding: clamp(18px, 1.2vw + 14px, 24px) clamp(18px, .9vw + 15px, 24px);
-      border: 1px dashed var(--trait-actif, #5c4a3b);
-      border-radius: 5px;
-      background: none;
-    }
-
-    .hub-suite h3 {
-      margin: 0 0 7px;
-      font-family: var(--serif, Georgia, serif);
-      font-size: clamp(18px, .3vw + 17px, 20px);
-      font-weight: 600;
-      color: var(--papier, #f2ebd9);
-    }
-
-    .hub-suite p {
-      margin: 0;
-      color: var(--discret, #9c907b);
-      font-size: 13px;
-      line-height: 1.7;
-    }
-
-    .hub-suite .hub-suite-flou { position: relative; overflow: hidden; }
-    .hub-suite .hub-suite-flou > :not(.hub-suite-filigrane) { filter: blur(5px); opacity: .55; user-select: none; }
-    .hub-suite .hub-suite-filigrane {
-      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-      font-family: var(--serif, Georgia, serif); font-style: italic; font-size: clamp(15px, .3vw + 14px, 18px);
-      color: var(--discret, #9c907b); transform: rotate(-6deg); pointer-events: none;
-    }
-
-    .hub-suite .hub-suite-etat {
-      display: inline-block;
-      margin-bottom: 10px;
-      font-family: var(--mono, monospace);
-      font-size: 10px;
-      letter-spacing: .12em;
-      text-transform: uppercase;
-      color: var(--accent, #e58e26);
-    }
 
     /* ---- Mobile (< 768px) : téléphones ET navigateur Instagram ----
        Seuls les changements de structure sont ici : les tailles, elles,
@@ -1117,7 +1083,6 @@
     .ambiance .hub-compte-cases .hub-chiffre { position: relative; border-color: var(--or-trait); background: linear-gradient(180deg, color-mix(in srgb, var(--lbf-or) 10%, transparent), color-mix(in srgb, #000 18%, transparent)); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--lbf-or) 25%, transparent); }
     [data-theme="light"] .ambiance .hub-compte-cases .hub-chiffre { background: linear-gradient(180deg, color-mix(in srgb, var(--lbf-or) 10%, transparent), color-mix(in srgb, #fff 25%, transparent)); }
     .ambiance .hub-compte-cases .hub-chiffre b { font-size: clamp(26px, 2vw + 18px, 38px); }
-    .ambiance .hub-suite li { position: relative; border-color: var(--or-trait); background: color-mix(in srgb, var(--carte) 55%, transparent); }
     .ambiance .hub-suivre-duo { border-top-color: var(--or-trait); }
     .ambiance .hub-suivre-duo .hub-livre { border-left-color: var(--or-trait); }
     .ambiance .hub-suivre-lien { border-color: var(--or-trait); color: var(--lbf-or); font-family: var(--titre-orne); letter-spacing: .14em; background: color-mix(in srgb, var(--lbf-or) 6%, transparent); }
@@ -1219,6 +1184,32 @@
           </a>
         </div>
       </section>
+
+      <!-- ================= Le salon (moitié gauche) + Instagram et livre d'or (moitié droite) ================= -->
+      <div class="hub-rang">
+      <!-- Lost & Found : le salon partagé avec Discord (salon/salon.js, relais salon/relais/worker.js) -->
+      <section class="hub-content hub-salon" id="salon" data-niamh="salon">
+        <div class="hub-section-heading apparait">
+          <p class="hub-kicker orne">La communauté</p>
+          <h2>Lost &amp; Found</h2>
+          <p>Le salon où ceux qui se perdent finissent par se retrouver. La même conversation que sur Discord : écris d’où tu veux.</p>
+          <a class="hub-salon-discord" href="https://discord.gg/qasFqp6GdQ" target="_blank" rel="noopener"><img src="images/lost-and-found-192.png" alt="" width="34" height="34" loading="lazy"><span>Rejoindre le serveur Discord</span> →</a>
+        </div>
+        <div class="salon" id="salon-boite"></div>
+      </section>
+      <!-- Instagram et livre d'or, à droite du salon -->
+      <div class="hub-suivre-duo hub-cote">
+      <section class="hub-suivre" data-niamh="instagram" aria-label="Suivre Lost but Free">
+        <p>La route se raconte aussi au jour le jour.</p>
+        <a class="hub-suivre-lien" href="https://www.instagram.com/lostbutfree88" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none"/></svg><span>@lostbutfree88</span></a>
+      </section>
+
+      <section class="hub-suivre hub-livre" aria-label="Livre d'or">
+        <p>De passage par ici ? Laisse ton mot sur la carte.</p>
+        <a class="hub-suivre-lien" href="livre-dor/carte-vivante.html" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg><span>Livre d'or</span></a>
+      </section>
+      </div>
+      </div>
       <!-- ================= Projet en cours : Bivouac88 ================= -->
       <section class="hub-content" id="projet" data-niamh="projet">
         <div class="hub-section-heading apparait">
@@ -1319,20 +1310,6 @@
         </div>
       </section>
 
-      <!-- ================= Ce qui vient ensuite =================
-           Pour ajouter un projet ou une envie : une ligne dans le tableau
-           SUITE du script en bas de page. Rien d'autre à toucher. -->
-      <section class="hub-content" id="suite" data-niamh="suite">
-        <div class="hub-section-heading apparait">
-          <p class="hub-kicker orne">La suite</p>
-          <h2>Ce qui n'est pas encore écrit</h2>
-          <p>
-            Bivouac88, Lost in Frames et Lost &amp; Found sont déjà en route.
-            Le reste s'écrira en chemin.
-          </p>
-        </div>
-        <ul class="hub-suite" id="hub-suite"></ul>
-      </section>
 
       <!-- ================= Galerie : la route en images =================
            Construite en bas de page à partir des photos des étapes faites et
@@ -1355,29 +1332,7 @@
         <button class="v-suiv" type="button" aria-label="Photo suivante">›</button>
       </div>
 
-      <!-- Lost & Found : le salon partagé avec Discord (salon/salon.js, relais salon/relais/worker.js) -->
-      <section class="hub-content hub-salon" id="salon" data-niamh="salon">
-        <div class="hub-section-heading apparait">
-          <p class="hub-kicker orne">La communauté</p>
-          <h2>Lost &amp; Found</h2>
-          <p>Le salon où ceux qui se perdent finissent par se retrouver. La même conversation que sur Discord : écris d’où tu veux.</p>
-          <a class="hub-salon-discord" href="https://discord.gg/qasFqp6GdQ" target="_blank" rel="noopener"><img src="images/lost-and-found-192.png" alt="" width="34" height="34" loading="lazy"><span>Rejoindre le serveur Discord</span> →</a>
-        </div>
-        <div class="salon" id="salon-boite"></div>
-      </section>
 
-      <!-- Instagram à gauche, livre d'or à droite -->
-      <div class="hub-suivre-duo">
-      <section class="hub-suivre" data-niamh="instagram" aria-label="Suivre Lost but Free">
-        <p>La route se raconte aussi au jour le jour.</p>
-        <a class="hub-suivre-lien" href="https://www.instagram.com/lostbutfree88" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none"/></svg><span>@lostbutfree88</span></a>
-      </section>
-
-      <section class="hub-suivre hub-livre" aria-label="Livre d'or">
-        <p>De passage par ici ? Laisse ton mot sur la carte.</p>
-        <a class="hub-suivre-lien" href="livre-dor/carte-vivante.html" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg><span>Livre d'or</span></a>
-      </section>
-      </div>
 
       <!-- Horizon de fin de page : montagnes en trois plans, teintées selon la saison (neige en hiver) -->
       <div class="horizon" aria-hidden="true">
@@ -1434,20 +1389,6 @@
       b.firstChild.textContent = s.email.charAt(0).toUpperCase();
     })();
 
-    const SUITE = [];
-    const listeSuite = document.getElementById('hub-suite');
-    if (listeSuite) {
-      const esc = (window.B88 && B88.esc) ? B88.esc : (t => String(t));
-      listeSuite.innerHTML = SUITE.length ? SUITE.map(p =>
-        '<li><span class="hub-suite-etat">' + esc(p.etat) + '</span>' +
-        '<h3>' + esc(p.titre) + '</h3><p>' + esc(p.texte) + '</p></li>'
-      ).join('') : [1].map(() =>
-        '<li class="hub-suite-flou" aria-hidden="true"><span class="hub-suite-etat">· · ·</span>' +
-        '<h3>Lorem ipsum</h3><p>Dolor sit amet, consectetur adipiscing elit, sed do eiusmod.</p>' +
-        '<span class="hub-suite-filigrane">Bientôt… peut-être</span></li>'
-      ).join('');
-      if (!SUITE.length) listeSuite.setAttribute('aria-label', 'Rien d’annoncé pour l’instant');
-    }
 
     /* Données publiques du parcours, chargées UNE fois pour la page et
        partagées entre les chiffres en direct et la galerie. */
