@@ -29,6 +29,7 @@ Il y a un relais par site : `lbf-salon-test` pour le site de test, puis `lbf-sal
      | `SITE` | Texte | `https://lostbutfree.github.io/lostbutfree-claude/` |
      | `API` | Texte | l'adresse de l'Apps Script (celle de `commun.js`) |
      | `NOM` | Texte | `Lost & Found` |
+     | `FIREBASE_KEY` | Texte | la clé web publique du projet de test (dans `compte/sync_firebase.js`, ce n'est pas un secret) |
    - **Trigger Events → Cron** : `*/15 * * * *` (annonces toutes les 15 minutes).
 
 ### 4. Préparer le serveur
@@ -48,7 +49,7 @@ Depuis ton serveur Geek : ouvre `#annonces` sur le serveur Lost but Free → **S
 ## Garde-fous
 - Écrire depuis le site : compte Lost but Free avec adresse vérifiée, pseudo choisi dans Mon espace (2 à 30 caractères, unique, les pseudos du type « Tito », « Niamh », « admin » sont refusés), texte seul, 500 caractères, pas de lien, 20 secondes entre deux messages, aucune mention `@everyone`.
 - Chaque message venu du site porte « · site » dans Discord et un badge « site » sur le hub.
-- Les annonces ne reprennent que le titre d'une page du journal, ou le pseudo, la ville et le mot d'un livre d'or déjà publié. Jamais une étape, un tracé ou une position.
+- Les annonces ne reprennent que le titre d'une page du journal, le pseudo, la ville et le mot d'un livre d'or déjà publié, ou l'espèce, la taille et le pseudo d'une prise partagée (jamais son lac, sa position ni sa photo). Jamais une étape, un tracé ou une position.
 - Supprimer son compte Lost but Free efface aussi ses messages du salon.
 - Limites gratuites de Cloudflare : 100 000 requêtes par jour, et 1 000 écritures KV par jour, soit environ 400 messages écrits depuis le site par jour.
 
