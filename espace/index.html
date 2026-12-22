@@ -78,7 +78,7 @@ var LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lb
   'use strict';
   var A = window.LIFAccount, S = window.LIFSync, vue = document.getElementById('vue');
   var ctx = {onglet: 'connexion'};
-  var LIF = 'https://lostinframes.github.io/dev/';
+  var LIF = LBFP === 'lbf-test:' ? 'https://lostinframes.github.io/lostinframes-dev/' : 'https://lostinframes.github.io/';
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); }
   function $(s) { return vue.querySelector(s); }
   function msg(t, ok) { var m = $('.msg'); if (m) { m.textContent = t || ''; m.className = 'msg ' + (ok ? 'ok' : 'err'); } }
