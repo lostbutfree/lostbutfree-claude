@@ -2063,7 +2063,7 @@ function demarrerCarnet() {
           // data-galerie : repère pour la galerie photo de l'accueil,
           // qui viendra piocher ici et dans les étapes.
           html += '<figure class="photo" data-galerie="journal" data-date="' + esc(p.tampon || '') + '">' +
-            '<img src="' + esc(b.photo) + '=w800" alt="' + esc(b.legende || 'Photo') +
+            '<img src="' + esc(b.photo) + '=w800" srcset="' + esc(b.photo) + '=w480 480w, ' + esc(b.photo) + '=w800 800w, ' + esc(b.photo) + '=w1200 1200w" sizes="(max-width: 760px) 92vw, 720px" alt="' + esc(b.legende || 'Photo') +
             '" loading="lazy" decoding="async">' +
             (b.legende ? '<figcaption>' + esc(b.legende) + '</figcaption>' : '') +
             '</figure>';
