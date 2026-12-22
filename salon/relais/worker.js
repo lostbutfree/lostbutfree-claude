@@ -212,6 +212,14 @@ async function interactions(env, req) {
   if (!await signatureDiscord(env, req, corps)) return new Response('signature', { status: 401 });
   const i = JSON.parse(corps);
   if (i.type === 1) return json({ type: 1 });
+  // bouton « J'ai lu les règles, j'entre » de #bienvenue : donne le rôle Membre (anti-bot)
+  if (i.type === 3 && i.data && i.data.custom_id === 'entrer' && i.member) {
+    const role = (await discord(env, '/guilds/' + i.guild_id + '/roles')).find(r => r.name === 'Membre');
+    if (!role) return reponse('L’entrée n’est pas encore prête, reviens un peu plus tard.');
+    if ((i.member.roles || []).includes(role.id)) return reponse('Tu es déjà membre. Bienvenue !');
+    await discord(env, '/guilds/' + i.guild_id + '/members/' + i.member.user.id + '/roles/' + role.id, { method: 'PUT', headers: { 'X-Audit-Log-Reason': 'Règles acceptées' } });
+    return reponse('Bienvenue ! Tu as maintenant accès à la Communauté.');
+  }
   if (i.type !== 2) return reponse('Commande inconnue.');
   const cfg = await config(env), d = i.data;
   if (d.name === 'Bloquer sur le site' || d.name === 'Débloquer sur le site') {
