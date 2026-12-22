@@ -1161,7 +1161,7 @@
             <span class="hub-eco-desc">Le tour d'Europe à vélo : les étapes, le carnet, les spots et la météo-pêche.</span>
             <span class="hub-card-suite">Suivre le voyage <span>→</span></span>
           </a>
-          <a class="hub-eco-case panneau apparait" style="--retard:.08s" href="https://lostinframes.github.io/dev/" target="_blank" rel="noopener">
+          <a class="hub-eco-case panneau apparait" style="--retard:.08s" href="https://lostinframes.github.io/" data-lif target="_blank" rel="noopener">
             <span class="hub-eco-ico"><img src="images/lost-in-frames-240.webp" alt="" width="120" height="120" loading="lazy"></span>
             <span class="hub-card-number">LE SOIR · L'APPLI</span>
             <span class="hub-eco-titre">Lost <i>in</i> Frames</span>
@@ -1348,6 +1348,10 @@
 
   <!-- Menu burger -->
   <script>
+    // site de test du hub : l'appli de test (même base Firebase de test)
+    if (/^\/lostbutfree-claude\//.test(location.pathname)) {
+      document.querySelectorAll('a[data-lif]').forEach(a => { a.href = 'https://lostinframes.github.io/lostinframes-dev/'; });
+    }
     const burger = document.querySelector('.hub-burger');
     const menu = document.getElementById('menu-principal');
 
