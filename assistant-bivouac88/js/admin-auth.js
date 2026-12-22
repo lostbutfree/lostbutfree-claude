@@ -1,6 +1,6 @@
 // admin-auth.js — connexion administrateur (GitHub via le Worker Cloudflare).
 // Partagé par admin-loader.js (pages du site) et atelier.html (Atelier de Niamh).
-const B88_AUTH_URL = 'https://bivouac88-auth.antonista04.workers.dev';
+const B88_AUTH_URL = 'https://bivouac88-auth.lostbutfree.workers.dev';
 const B88_TOKEN_KEY = 'b88_admin_session';
 const B88_LOGIN_KEY = 'b88_login_started';
 export function showAdminError(message) {
