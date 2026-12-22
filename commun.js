@@ -557,7 +557,7 @@ if (/Instagram/.test(navigator.userAgent)) document.documentElement.classList.ad
         var li = document.createElement('li'), a = document.createElement('a');
         a.href = dossier + 'espace/';
         a.className = 'menu-site__compte';
-        var s = null; try { s = JSON.parse(localStorage.getItem('lbf:lif_session') || 'null'); } catch (e) {}
+        var s = null, LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lbf:'; try { s = JSON.parse(localStorage.getItem(LBFP + 'lif_session') || 'null'); } catch (e) {}
         var co = !!(s && s.email && s.emailVerified);
         a.title = co ? 'Mon espace · ' + s.email : 'Mon espace (compte facultatif)';
         a.setAttribute('aria-label', 'Mon espace');

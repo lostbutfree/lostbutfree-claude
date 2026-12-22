@@ -2,10 +2,13 @@
    Réglages et session dans localStorage (préfixe lbf:), clé de données (CryptoKey non extractible) dans IndexedDB. */
 (function (root) {
   'use strict';
-  var P = 'lbf:';
+  // site de test (lostbutfree-claude) : base de test et noms à part, pour ne jamais se mélanger avec la prod (même adresse de base)
+  var TEST = /^\/lostbutfree-claude\//.test(location.pathname);
+  var P = TEST ? 'lbf-test:' : 'lbf:';
+  root.LBF_TEST = TEST;
   function db() {
     return new Promise(function (res, rej) {
-      var r = indexedDB.open('lbf-compte', 1);
+      var r = indexedDB.open(TEST ? 'lbf-compte-test' : 'lbf-compte', 1);
       r.onupgradeneeded = function () { r.result.createObjectStore('keys'); };
       r.onsuccess = function () { res(r.result); };
       r.onerror = function () { rej(r.error); };

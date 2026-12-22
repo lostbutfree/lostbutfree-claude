@@ -1280,8 +1280,9 @@
       // Compte Lost but Free : le pseudo choisi dans « Mon espace » est déjà rempli (lu sur l'appareil, sans réseau)
       if (!$('f-pseudo').value) {
         try {
-          var sCompte = JSON.parse(localStorage.getItem('lbf:lif_session') || 'null');
-          if (sCompte && sCompte.emailVerified && localStorage.getItem('lbf:pseudo')) $('f-pseudo').value = localStorage.getItem('lbf:pseudo');
+          var LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lbf:';
+          var sCompte = JSON.parse(localStorage.getItem(LBFP + 'lif_session') || 'null');
+          if (sCompte && sCompte.emailVerified && localStorage.getItem(LBFP + 'pseudo')) $('f-pseudo').value = localStorage.getItem(LBFP + 'pseudo');
         } catch (e) {}
       }
       if (!ville) localiser(); else remettreFantome();

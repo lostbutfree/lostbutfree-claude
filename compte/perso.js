@@ -8,11 +8,12 @@
    Le module du compte (kv, crypto, sync_firebase, account) n'est chargé que si une session existe. */
 (function (root) {
   'use strict';
+  var LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lbf:';
   var ICI = (document.currentScript && document.currentScript.src || '').replace(/[^/]*$/, '');
 
   function lire(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function ecrire(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
-  function session() { try { return JSON.parse(lire('lbf:lif_session') || 'null'); } catch (e) { return null; } }
+  function session() { try { return JSON.parse(lire(LBFP + 'lif_session') || 'null'); } catch (e) { return null; } }
   function connecte() { var s = session(); return !!(s && s.emailVerified); }
   function nouvelId(prefixe) { return (prefixe || 'x') + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 
@@ -54,7 +55,7 @@
   function boite(nom) {
     if (boites[nom]) return boites[nom];
     var PAQUET = 'lbf-' + nom, CHEMIN = function (uid) { return 'users/' + uid + '/lbf/' + nom; };
-    var CACHE = 'lbf:' + nom + '_cache', A_ENVOYER = 'lbf:' + nom + '_a_envoyer';
+    var CACHE = LBFP + nom + '_cache', A_ENVOYER = LBFP + nom + '_a_envoyer';
     var e = { ver: 0, maj: null, items: [], sup: [] }, ecouteurs = [], c = null;
     var b = { ok: false, pret: null };
 
@@ -128,7 +129,7 @@
   }
 
   // ----- pièces (photos) : un paquet chiffré par pièce, copie chiffrée sur l'appareil -----
-  var ATTENTE = 'lbf:pieces_a_envoyer';
+  var ATTENTE = LBFP + 'pieces_a_envoyer';
   function attente() { try { return JSON.parse(lire(ATTENTE) || '[]'); } catch (x) { return []; } }
   function majAttente(id, oui) {
     var l = attente().filter(function (y) { return y !== id; });
