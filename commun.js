@@ -650,6 +650,10 @@ f.appendChild(document.createTextNode(' · '));
 f.appendChild(marque);
 f.appendChild(document.createTextNode(' · '));
 f.appendChild(don);
+var vp = el('a', null, 'Vie privée');
+vp.href = dossier + 'vie-privee/';
+f.appendChild(document.createTextNode(' · '));
+f.appendChild(vp);
 
 // Mention propre à une page
 var credit = (document.querySelector('main') || document.body).getAttribute('data-credit');

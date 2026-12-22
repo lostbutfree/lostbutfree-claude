@@ -1,7 +1,8 @@
-/* Météo-pêche · « Mon carnet » (compte Lost but Free, étape 4).
+/* Météo-pêche · « Mes prises » : carnet de pêche perso (compte Lost but Free, étape 4).
+   (Pas « Carnet » : ce nom est celui du carnet de route de Tito dans le menu.)
    Sans compte : rien ne change, sauf une petite phrase sous « Poissons du mois »,
    qui ne revient plus une fois fermée.
-   Avec un compte : un onglet « Carnet » pour noter ses prises (espèce, taille, poids, date, lieu,
+   Avec un compte : un onglet « Mes prises » pour noter ses prises (espèce, taille, poids, date, lieu,
    photo, note). Tout est chiffré sur l'appareil (compte/perso.js) : personne d'autre ne peut le lire.
    La position n'est ajoutée que si on coche la case, et elle reste dans le carnet chiffré. */
 (function () {
@@ -20,7 +21,7 @@
     var ou = $('poissons-mois');
     if (!ou) return;
     var ligne = el('p', 'astuce-carnet');
-    var a = el('a', null, 'Note tes prises dans ton carnet de pêche'); a.href = ESPACE;
+    var a = el('a', null, 'Garde tes prises dans ton espace perso'); a.href = ESPACE;
     var x = el('button', 'astuce-x', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Ne plus proposer');
     x.addEventListener('click', function () { try { localStorage.setItem(ASTUCE, '0'); } catch (e) {} ligne.remove(); });
     ligne.append(a, x);
@@ -41,7 +42,7 @@
   tab.innerHTML = '';
   var bloc = el('section', 'carte-bloc carnet');
   var tete = el('div', 'carnet-tete');
-  var titre = el('h2', 'bloc', 'Mon carnet');
+  var titre = el('h2', 'bloc', 'Mes prises');
   var compte = el('span', 'carnet-compte');
   titre.appendChild(compte);
   var ajouter = el('button', 'carnet-btn', '+ Noter une prise'); ajouter.type = 'button';
@@ -49,7 +50,7 @@
   var zoneForm = el('div');
   var resume = el('p', 'carnet-resume');
   var liste = el('ul', 'carnet-liste');
-  var vide = el('p', 'carnet-vide', 'Aucune prise pour l\u2019instant. Ton carnet est privé : personne d\u2019autre ne le voit.');
+  var vide = el('p', 'carnet-vide', 'Aucune prise pour l\u2019instant. Tes prises sont privées : personne d\u2019autre ne les voit.');
   var dl = el('datalist'); dl.id = 'carnet-especes';
   bloc.append(tete, zoneForm, resume, liste, vide, dl);
   tab.appendChild(bloc);
@@ -186,8 +187,8 @@
       liste.appendChild(li);
     });
   }
-  if (location.hash === '#carnet') setTimeout(function () { onglet.click(); }, 0);   // lien depuis Mon espace
+  if (location.hash === '#prises' || location.hash === '#carnet') setTimeout(function () { onglet.click(); }, 0);   // lien depuis Mon espace
   carnet.ecouter(dessiner);
   dessiner();
-  carnet.pret.then(function () { if (!carnet.ok) { vide.textContent = 'Reconnecte-toi dans Mon espace pour ouvrir ton carnet.'; } dessiner(); });
+  carnet.pret.then(function () { if (!carnet.ok) { vide.textContent = 'Reconnecte-toi dans Mon espace pour retrouver tes prises.'; } dessiner(); });
 })();
