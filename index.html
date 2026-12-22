@@ -858,6 +858,12 @@
     .hub-lif .hub-card-suite { color: var(--accent, #e58e26); font-weight: 600; }
     .hub-lif-desc { color: var(--papier-doux, #ded2bd); font-size: var(--texte, 15px); line-height: 1.5; }
     @media (max-width: 520px) { .hub-lif { flex-direction: column; text-align: center; } .hub-lif .hub-card-suite { align-self: center; } }
+    /* Bandeau Discord (3e projet) : même carte, une icône à la place de l'image */
+    .hub-discord-ico { width: clamp(84px, 8vw + 40px, 120px); aspect-ratio: 1; flex: none; display: grid; place-items: center; border-radius: 22%;
+      background: radial-gradient(circle at 30% 25%, #3b2a1a, #1a120a); border: 1px solid var(--accent-trait, rgba(229,142,38,.35)); box-shadow: 0 6px 22px rgba(0,0,0,.45); }
+    .hub-discord-ico svg { width: 52%; fill: #d9a65a; }
+    /* une seule case « à venir » : sur toute la largeur */
+    .hub-suite:has(> li:only-child) { grid-template-columns: 1fr; }
 
     .hub-suite {
       display: grid;
@@ -1273,7 +1279,7 @@
           <h2>Ce qui n'est pas encore écrit</h2>
           <p>
             Bivouac88 est le premier projet de Lost but Free, pas le dernier.
-            Le deuxième est déjà là ; le reste s'écrira en chemin.
+            Deux autres sont déjà là ; le reste s'écrira en chemin.
           </p>
         </div>
         <a class="hub-lif panneau apparait" href="https://lostinframes.github.io/dev/" target="_blank" rel="noopener" data-niamh="lif">
@@ -1283,6 +1289,15 @@
             <span class="hub-lif-titre">Lost <i>in</i> Frames</span>
             <span class="hub-lif-desc">Films, séries et animes : ce que j'ai vu, ce qui sort cette semaine, l'épisode suivant. Une appli à installer sur son téléphone, qui marche même hors ligne, au fond d'une tente.</span>
             <span class="hub-card-suite">Ouvrir l'appli <span>→</span></span>
+          </span>
+        </a>
+        <a class="hub-lif hub-discord panneau apparait" href="https://discord.gg/qasFqp6GdQ" target="_blank" rel="noopener" data-niamh="discord">
+          <span class="hub-discord-ico"><svg viewBox="0 0 24 18" aria-hidden="true"><path d="M20.3 1.5A19.8 19.8 0 0 0 15.4 0l-.6 1.3a18.3 18.3 0 0 0-5.5 0L8.6 0a19.7 19.7 0 0 0-4.9 1.5C.6 6.1-.3 10.6.1 15a20 20 0 0 0 6 3l1.3-2a13 13 0 0 1-2-1l.5-.4a14.2 14.2 0 0 0 12.2 0l.5.4a13 13 0 0 1-2 1l1.3 2a19.9 19.9 0 0 0 6-3c.5-5.2-.9-9.6-3.6-13.5zM8 12.3c-1.2 0-2.2-1.1-2.2-2.4S6.8 7.5 8 7.5s2.2 1.1 2.2 2.4-1 2.4-2.2 2.4zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4z"/></svg></span>
+          <span class="hub-lif-texte">
+            <span class="hub-card-number">TROISIÈME PROJET · LA COMMUNAUTÉ</span>
+            <span class="hub-lif-titre">Lost <i>&amp;</i> Found</span>
+            <span class="hub-lif-desc">Un petit serveur Discord pour parler vélo, bivouac et matériel. La conversation se suit aussi ici, plus bas sur la page, et on peut y écrire avec son compte.</span>
+            <span class="hub-card-suite">Rejoindre le serveur <span>→</span></span>
           </span>
         </a>
         <ul class="hub-suite" id="hub-suite"></ul>
@@ -1374,7 +1389,8 @@
        Pour en ajouter un : une ligne ici. Mettre etat: 'En cours' ou
        'Bientôt' quand ça devient réel, et déplacer le projet plus haut
        dans la page le jour où il existe vraiment. */
-    // Vide pour l'instant (choix de Tito : ne rien promettre) : 3 cases floutées s'affichent.
+    // Vide pour l'instant (choix de Tito : ne rien promettre) : 1 case floutée « à venir » s'affiche
+    // (22/12 : Lost in Frames et le Discord ont pris les deux autres places).
     // Exemple d'entrée : { etat: 'Bientôt', titre: 'Un nom', texte: 'Une phrase.' }
     /* Petit rond « Mon espace » : l'initiale du compte s'il est ouvert sur cet appareil (lecture locale, aucun réseau). */
     (function () {
@@ -1393,7 +1409,7 @@
       listeSuite.innerHTML = SUITE.length ? SUITE.map(p =>
         '<li><span class="hub-suite-etat">' + esc(p.etat) + '</span>' +
         '<h3>' + esc(p.titre) + '</h3><p>' + esc(p.texte) + '</p></li>'
-      ).join('') : [1, 2, 3].map(() =>
+      ).join('') : [1].map(() =>
         '<li class="hub-suite-flou" aria-hidden="true"><span class="hub-suite-etat">· · ·</span>' +
         '<h3>Lorem ipsum</h3><p>Dolor sit amet, consectetur adipiscing elit, sed do eiusmod.</p>' +
         '<span class="hub-suite-filigrane">Bientôt… peut-être</span></li>'
