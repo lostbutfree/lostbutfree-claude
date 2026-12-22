@@ -70,6 +70,17 @@ const E = (t, corps) => R('/ecrire', { method: 'POST', headers: { Origin: 'https
 const envoye = msgs[0]; assert.equal(envoye.author.username, 'Lilou · site');
 [s, d] = await J(await E(t1, { texte: 'encore', pseudo: 'Lilou' })); assert.equal(s, 429);
 [s, d] = await J(await E(t2, { texte: 'moi aussi', pseudo: 'lilou' })); assert.equal(s, 409);
+// un seul relais pour le test et le vrai site : deux bases acceptées, une personne = son adresse
+env.FIREBASE_PROJECTS = 'proj-test, proj-prod';
+const prodA = await jeton('pA', { aud: 'proj-prod', iss: 'https://securetoken.google.com/proj-prod', email: 'Mia@exemple.be' });
+const testA = await jeton('tA', { email: 'mia@exemple.be' });
+const prodB = await jeton('pB', { aud: 'proj-prod', iss: 'https://securetoken.google.com/proj-prod', email: 'zoe@exemple.be' });
+[s, d] = await J(await E(await jeton('x9', { aud: 'proj-prod', iss: 'https://securetoken.google.com/proj-test' }), { texte: 'x', pseudo: 'Mia' })); assert.equal(s, 401);
+[s, d] = await J(await E(prodA, { texte: 'depuis le vrai site', pseudo: 'Mia' })); assert.equal(s, 200, JSON.stringify(d));
+[s, d] = await J(await E(testA, { texte: 'depuis le site de test', pseudo: 'Mia' })); assert.equal(s, 200, JSON.stringify(d));
+[s, d] = await J(await E(prodB, { texte: 'je veux ce pseudo', pseudo: 'mia' })); assert.equal(s, 409);
+delete env.FIREBASE_PROJECTS;
+[s, d] = await J(await E(prodB, { texte: 'base non listée', pseudo: 'Zoe' })); assert.equal(s, 401);
 // un message Discord de Tito
 globalThis.X=1; msgs.unshift({ id: '900', type: 0, author: { id: 'TITO', username: 'tito88', global_name: 'Tito' }, content: 'Bienvenue <@555> !', mentions: [{ id: '555', username: 'lilou' }], timestamp: new Date().toISOString(), attachments: [{}] });
 store.clear();

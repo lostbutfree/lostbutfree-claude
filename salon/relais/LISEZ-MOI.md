@@ -1,7 +1,12 @@
 # Lost & Found · le relais du salon partagé
 
 Le relais fait le lien entre le hub et un salon de Discord. Il garde le jeton du bot, qui n'apparaît jamais dans le site.
-Il y a un relais par site : `lbf-salon-test` pour le site de test, puis `lbf-salon` le jour de la prod (même code, autres réglages).
+Un seul relais, `lbf-salon-test`, sert le site de test ET le vrai site (un seul serveur Discord, un seul bot : choix du 22/12).
+Il accepte les comptes des deux bases Firebase (variable `FIREBASE_PROJECTS = lost-in-frames,lost-in-frames-test`).
+Un pseudo appartient à une adresse e-mail vérifiée : le même pseudo marche avec le compte de test et le vrai compte.
+
+**Le jour de la prod**, dans les réglages du Worker : `SITE = https://lostbutfree.github.io/` (liens des annonces),
+`FIREBASE_PROJECT = lost-in-frames` et `FIREBASE_KEY` = clé web de la vraie base (prises partagées annoncées).
 
 ## Installer le relais de test (une fois, environ 20 minutes)
 

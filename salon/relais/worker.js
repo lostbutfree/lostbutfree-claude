@@ -15,7 +15,9 @@
 
    Réglages (Cloudflare → le Worker → Settings) :
    - secrets  DISCORD_TOKEN (jeton du bot), INSTALL_SECRET (une phrase au choix, pour /installer), ADMIN_SECRET (facultatif, pour /admin)
-   - textes   FIREBASE_PROJECT (lost-in-frames-test ou lost-in-frames), SITE (adresse du site, avec / final),
+   - textes   FIREBASE_PROJECT (base lue pour les prises partagées : lost-in-frames-test ou lost-in-frames),
+              FIREBASE_PROJECTS (facultatif : bases dont les comptes peuvent écrire, séparées par des virgules,
+              ex. lost-in-frames,lost-in-frames-test ; sinon FIREBASE_PROJECT seule), SITE (adresse du site, avec / final),
               API (adresse de l'Apps Script), NOM (nom du salon, facultatif),
               FIREBASE_KEY (clé web publique du projet Firebase, celle de compte/sync_firebase.js : pour les prises partagées)
    - KV       SALON (un espace de stockage Workers KV)
@@ -88,9 +90,13 @@ async function compte(env, req, tolerance = 0) {
   if (!cle) return null;
   const ok = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', cle, b64url(s), new TextEncoder().encode(h + '.' + p));
   const maintenant = Date.now() / 1000;
-  if (!ok || corps.aud !== env.FIREBASE_PROJECT || corps.iss !== 'https://securetoken.google.com/' + env.FIREBASE_PROJECT) return null;
+  // un seul relais pour le site de test et le vrai site : FIREBASE_PROJECTS liste les bases acceptées
+  const projets = String(env.FIREBASE_PROJECTS || env.FIREBASE_PROJECT || '').split(',').map(x => x.trim()).filter(Boolean);
+  if (!ok || !projets.includes(corps.aud) || corps.iss !== 'https://securetoken.google.com/' + corps.aud) return null;
   if (!(corps.exp + tolerance > maintenant) || !(corps.iat <= maintenant + 60) || !corps.sub) return null;
-  return { uid: corps.sub, verifie: corps.email_verified === true };
+  // personne : l'adresse vérifiée (la même sur la base de test et la vraie), sinon le compte
+  const personne = corps.email_verified === true && corps.email ? 'e:' + String(corps.email).toLowerCase() : corps.sub;
+  return { uid: corps.sub, verifie: corps.email_verified === true, personne };
 }
 
 // ---------- lecture du salon ----------
@@ -164,10 +170,10 @@ async function ecrire(env, req) {
   // un pseudo = une personne
   const clePseudo = 'p:' + normal(pv.pseudo);
   const proprio = await env.SALON.get(clePseudo);
-  if (proprio && proprio !== qui.uid) return json({ erreur: 'Ce pseudo est déjà pris par quelqu’un d’autre : choisis-en un autre dans Mon espace.' }, 409);
+  if (proprio && proprio !== qui.personne) return json({ erreur: 'Ce pseudo est déjà pris par quelqu’un d’autre : choisis-en un autre dans Mon espace.' }, 409);
   if (!proprio) {
     if (fiche.pseudo && normal(fiche.pseudo) !== normal(pv.pseudo)) await env.SALON.delete('p:' + normal(fiche.pseudo));
-    await env.SALON.put(clePseudo, qui.uid);
+    await env.SALON.put(clePseudo, qui.personne);
   }
   const m = await fetch(DISCORD + '/webhooks/' + cfg.webhook.id + '/' + cfg.webhook.token + '?wait=true', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
