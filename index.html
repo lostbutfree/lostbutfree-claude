@@ -1449,11 +1449,11 @@
         const etapes = Array.isArray(d.etapes) ? d.etapes : [];
         const prochaine = etapes.find(e => e && !e.fait);
         const ligne = document.getElementById('hub-prochaine');
-        if (prochaine && prochaine.depart && prochaine.arrivee) {
-          document.getElementById('hub-prochaine-trajet').textContent =
-            prochaine.depart + ' → ' + prochaine.arrivee;
-          ligne.hidden = false;
-        }
+        const trajet = !prochaine ? ''
+          : prochaine.depart && prochaine.arrivee ? prochaine.depart + ' → ' + prochaine.arrivee
+          : 'destination tenue secrète'; // avant le départ (B88.cacherAvantDepart)
+        document.getElementById('hub-prochaine-trajet').textContent = trajet;
+        ligne.hidden = !trajet;
       }
 
       B88.chargerAvecCache({

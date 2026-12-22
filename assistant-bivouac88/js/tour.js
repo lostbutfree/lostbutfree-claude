@@ -47,7 +47,7 @@
         {
           target: '.hub-direct',
           title: 'Le voyage en direct',
-          text: 'Ces chiffres se mettent à jour tout seuls au fil de la route : kilomètres parcourus, étapes faites, et la prochaine destination.'
+          text: 'Ces chiffres se mettent à jour tout seuls au fil de la route : kilomètres parcourus, étapes faites, et la prochaine destination une fois le voyage commencé.'
         },
         {
           target: '.hub-cards',
@@ -73,7 +73,7 @@
     {
       target: '#bloc-prochaine',
       title: 'La prochaine étape',
-      text: 'Cette carte présente l’étape en cours ou la prochaine étape prévue, avec les informations essentielles pour suivre le parcours.'
+      text: 'Une fois le voyage commencé, cette carte montre la toute prochaine étape. Avant le départ, la destination reste secrète.'
     },
     {
       target: '.hero-stats-rangee',
@@ -123,7 +123,7 @@
         {
           targets: ['.bouton-plus', '.mystere'],
           title: 'Les étapes à venir restent secrètes',
-          text: 'Ce bouton déroule toute la liste. Par sécurité, seules les étapes déjà faites sont dévoilées, plus la toute prochaine : la suite du trajet n’est publiée qu’une fois parcourue.'
+          text: 'Ce bouton déroule toute la liste. Par sécurité, seules les étapes déjà faites sont dévoilées, plus la toute prochaine une fois le voyage commencé : la suite du trajet n’est publiée qu’une fois parcourue.'
         },
         {
           target: '.comment-form',

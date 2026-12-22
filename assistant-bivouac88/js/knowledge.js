@@ -38,7 +38,12 @@ export async function loadKnowledge() {
       throw new Error("Format des données du voyage invalide");
     }
 
-    knowledge.tripData = voyageData;
+    // Avant le départ, la prochaine étape reste secrète, pour Niamh aussi
+    // (commun.js). Sans commun.js (pages d'essai), elle ne garde aucune étape à venir.
+    const cacher = typeof window !== "undefined" && window.B88 && window.B88.cacherAvantDepart;
+    knowledge.tripData = cacher
+      ? cacher(voyageData)
+      : { ...voyageData, etapes: voyageData.etapes.filter(e => e && e.fait) };
 
   } catch (error) {
     console.warn(

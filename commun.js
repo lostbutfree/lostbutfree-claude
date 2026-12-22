@@ -58,6 +58,26 @@
     var num = parseFloat(str);
     return isNaN(num) ? 0 : Math.round(num * 60);
   }
+  // SÉCURITÉ DE POSITION : tant que la date de départ n'est pas passée, l'étape
+  // à venir ne doit laisser sortir ni ville, ni point sur la carte, ni chiffre.
+  // On ne garde que son numéro, avec `secrete: true` pour que les pages affichent
+  // « Destination tenue secrète ». Levé tout seul à l'heure du départ. Sans date
+  // lisible, on cache tant qu'aucune étape n'est faite. Même règle côté Apps
+  // Script (donneesPubliques_ dans 3_Public.gs). Les autres données (lacs,
+  // journal…) n'ont pas de liste d'étapes et passent telles quelles.
+  function cacherAvantDepart(d) {
+    if (!d || !Array.isArray(d.etapes)) return d;
+    var cible = d.depart ? new Date(d.depart).getTime() : NaN;
+    var enRoute = isNaN(cible)
+      ? d.etapes.some(function (e) { return e && e.fait; })
+      : cible <= Date.now();
+    if (!enRoute) {
+      d.etapes = d.etapes.map(function (e) {
+        return !e || e.fait ? e : { jour: e.jour, fait: false, secrete: true };
+      });
+    }
+    return d;
+  }
   // Charge des données JSON avec cache local « stale-while-revalidate » : affiche
   // immédiatement la dernière version connue (si elle est valide), puis va chercher la
   // version à jour en tâche de fond et ne redessine que si le texte a changé. Partagé par
@@ -81,7 +101,7 @@
     try {
       var brut = localStorage.getItem(opts.cle);
       if (brut) {
-        var c = JSON.parse(brut);
+        var c = cacherAvantDepart(JSON.parse(brut));
         if (opts.valide(c)) { opts.afficher(c, true); affiche = brut; }
       }
     } catch (e) { affiche = null; }
@@ -90,8 +110,10 @@
       .then(function (r) { if (!r.ok) throw new Error('http'); return r.text(); })
       .then(function (txt) {
         if (opts.verifTaille && !opts.verifTaille(txt)) throw new Error('taille');
-        var d = JSON.parse(txt);
+        var d = cacherAvantDepart(JSON.parse(txt));
         if (!opts.valide(d)) throw new Error('format');
+        // La copie gardée dans le navigateur est la version filtrée.
+        if (Array.isArray(d.etapes)) txt = JSON.stringify(d);
         try { localStorage.setItem(opts.cle, txt); } catch (e) {}
         if (txt !== affiche) {
           // Une erreur ici vient de la page, pas du réseau : on la montre
@@ -329,6 +351,7 @@ window.B88 = Object.freeze({
   parseMinutes: parseMinutes,
   creerRevelateur: creerRevelateur,
   chargerAvecCache: chargerAvecCache,
+  cacherAvantDepart: cacherAvantDepart,
   carteCalme: carteCalme,
   badgeVoyage: badgeVoyage,
   // Bouton Partager : utilisé par l'en-tête commun et par le hub (index.html)
