@@ -20,7 +20,7 @@
    À CHANGER quand la liste PRECACHE change : VERSION (n'importe quelle
    nouvelle valeur). Pour le reste, les mises à jour arrivent seules.
    ===================================================================== */
-var VERSION = 'v1.5.7-prises';
+var VERSION = 'v1.5.8-espace-hors-ligne';
 
 var PORTEE = self.registration.scope;              // .../ (prod) ou .../<dépôt de dev>/ (dev)
 var PREFIXE = 'b88|' + new URL(PORTEE).pathname + '|';
@@ -59,7 +59,7 @@ var PRECACHE = [
 
 // Dossiers du site. Une autre adresse sur le même domaine (un autre dépôt
 // GitHub Pages, par exemple) n'est jamais touchée.
-var DOSSIERS = { bivouac88: 1, lib: 1, images: 1, polices: 1, 'livre-dor': 1, salon: 1, 'assistant-bivouac88': 1 };
+var DOSSIERS = { bivouac88: 1, lib: 1, images: 1, polices: 1, 'livre-dor': 1, salon: 1, compte: 1, espace: 1, 'vie-privee': 1, 'assistant-bivouac88': 1 };
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(STATIQUE).then(function (c) {
@@ -141,6 +141,9 @@ self.addEventListener('fetch', function (e) {
   var req = e.request;
   if (req.method !== 'GET') return;          // commentaires, likes, connexion admin : jamais en cache
   var url = new URL(req.url);
+
+  // Liens reçus par e-mail (code à usage unique dans l'adresse) : jamais en cache
+  if (url.searchParams.has('oobCode')) return;
 
   // Site lui-même
   if (duSite(url)) {
