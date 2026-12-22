@@ -4,10 +4,14 @@
    qui ne revient plus une fois fermée.
    Avec un compte : un onglet « Mes prises » pour noter ses prises (espèce, taille, poids, date, lieu,
    photo, note). Tout est chiffré sur l'appareil (compte/perso.js) : personne d'autre ne peut le lire.
-   La position n'est ajoutée que si on coche la case, et elle reste dans le carnet chiffré. */
+   La position n'est ajoutée que si on coche la case, et elle reste dans le carnet chiffré.
+   Partager une prise (au choix, prise par prise) en pose une COPIE publique à part (prises/<uid>-<id>) :
+   espèce, taille, poids, date, pseudo, photo si cochée, et au plus le nom et le milieu du plan d'eau connu
+   le plus proche (jamais la position réelle). Le carnet chiffré ne change pas ; « Ne pas partager » retire la copie. */
 (function () {
   'use strict';
   var ASTUCE = 'lbf:astuce_carnet', ESPACE = '../../espace/';
+  var LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lbf:';
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
   function lire(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -61,11 +65,12 @@
   var ajouter = el('button', 'carnet-btn', '+ Noter une prise'); ajouter.type = 'button';
   tete.append(titre, ajouter);
   var zoneForm = el('div');
+  var avis = el('p', 'carnet-msg');
   var resume = el('p', 'carnet-resume');
   var liste = el('ul', 'carnet-liste');
   var vide = el('p', 'carnet-vide', 'Aucune prise pour l\u2019instant. Tes prises sont privées : personne d\u2019autre ne les voit.');
   var dl = el('datalist'); dl.id = 'carnet-especes';
-  bloc.append(tete, zoneForm, resume, liste, vide, dl);
+  bloc.append(tete, avis, zoneForm, resume, liste, vide, dl);
   tab.appendChild(bloc);
   ajouter.addEventListener('click', function () { formulaire({}); });
 
@@ -98,6 +103,56 @@
     return photos[id] || (photos[id] = LBFPerso.lirePiece(id).then(function (o) { return o.d; }).catch(function (e) { delete photos[id]; throw e; }));
   }
 
+  // ----- Partage avec la communauté -----
+  var NOMS_EXCLUS = /r[ée]tention|orage|incendie|lagunage|[ée]puration|d[ée]cantation|abreuvoir|^puits|piscine|^(la |les )?mares?\b|^bassin|^zone ?\d|^lavoir|^citerne|eaux? us[ée]es|^STEP\b/i;
+  var lacsP = null;
+  function lacs() {
+    return lacsP || (lacsP = fetch('lacs.json').then(function (r) { return r.json(); }).then(function (d) {
+      return (d.lacs || []).filter(function (r) { return r[1] && (r[2] === 'peche' || r[5] === 'manuel' || !NOMS_EXCLUS.test(r[1])); });
+    }).catch(function () { lacsP = null; return []; }));
+  }
+  function km(a1, o1, a2, o2) {
+    var R = 6371, dA = (a2 - a1) * Math.PI / 180, dO = (o2 - o1) * Math.PI / 180;
+    var h = Math.sin(dA / 2) * Math.sin(dA / 2) + Math.cos(a1 * Math.PI / 180) * Math.cos(a2 * Math.PI / 180) * Math.sin(dO / 2) * Math.sin(dO / 2);
+    return 2 * R * Math.asin(Math.sqrt(h));
+  }
+  // le plan d'eau connu le plus proche (3 km au plus) : on montre son milieu, jamais l'endroit exact de la prise
+  function lacProche(lat, lon) {
+    if (lat == null || lon == null) return Promise.resolve(null);
+    return lacs().then(function (l) {
+      var best = null, bd = 3;
+      l.forEach(function (r) { var d = km(lat, lon, r[3], r[4]); if (d < bd) { bd = d; best = r; } });
+      return best ? { nom: best[1], lat: +best[3].toFixed(5), lon: +best[4].toFixed(5) } : null;
+    });
+  }
+  function petitePhoto(d) {
+    return new Promise(function (ok) {
+      var img = new Image();
+      img.onload = function () {
+        var r = Math.min(1, 640 / Math.max(img.width, img.height));
+        var c = document.createElement('canvas'); c.width = Math.round(img.width * r); c.height = Math.round(img.height * r);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        var u = c.toDataURL('image/jpeg', 0.7);
+        ok(u.length <= 190000 ? u : c.toDataURL('image/jpeg', 0.5));
+      };
+      img.onerror = function () { ok(null); };
+      img.src = d;
+    });
+  }
+  function publier(y) {
+    return LIFAccount.freshSession().then(function (s) {
+      if (!y.partage || y.partage === 'non') return LIFSync.deletePrise(s, y.id);
+      var p = { esp: y.espece, date: y.date, at: Date.now() };
+      if (y.taille) p.ta = +y.taille;
+      if (y.poids) p.po = Math.round(y.poids);
+      var ps = (lire(LBFP + 'pseudo') || '').trim().slice(0, 30); if (ps) p.pseudo = ps;
+      var suite = Promise.resolve();
+      if (y.partage === 'lac') suite = suite.then(function () { return lacProche(y.lat, y.lon); }).then(function (l) { if (l) { p.lac = l.nom.slice(0, 80); p.lat = l.lat; p.lon = l.lon; } });
+      if (y.partagePhoto && y.photo) suite = suite.then(function () { return photo(y.photo); }).then(petitePhoto).then(function (d) { if (d) p.photo = d; });
+      return suite.then(function () { return LIFSync.setPrise(s, y.id, p); });
+    }).then(function () { if (window.LBFPrises) LBFPrises.recharger(); });
+  }
+
   function formulaire(x) {
     zoneForm.innerHTML = '';
     ajouter.hidden = true;
@@ -128,6 +183,28 @@
       if (!fichier.files[0]) return;
       reduire(fichier.files[0]).then(function (d) { nouvellePhoto = d; apercu.src = d; apercu.hidden = false; }).catch(function () {});
     });
+    var partage = el('select');
+    [['non', 'Non, elle reste privée'], ['sans', 'Oui, sans le lieu'], ['lac', 'Oui, avec le plan d\u2019eau le plus proche']].forEach(function (o) {
+      var op = el('option', null, o[1]); op.value = o[0]; partage.appendChild(op);
+    });
+    partage.value = x.partage || 'non';
+    champ('Partager avec la communauté', partage, true);
+    var avecPhoto = el('input'); avecPhoto.type = 'checkbox'; avecPhoto.checked = x.partagePhoto !== false;
+    var lAvec = el('label', 'large case'); lAvec.append(avecPhoto, el('span', null, 'Avec la photo'));
+    f.appendChild(lAvec);
+    var aide = el('small', 'carnet-aide large');
+    f.appendChild(aide);
+    function majPartage() {
+      lAvec.hidden = partage.value === 'non';
+      aide.textContent = partage.value === 'lac'
+        ? 'Visible de tous : le nom et le milieu du plan d\u2019eau connu le plus proche (3 km au plus), jamais ta position. Il faut « Ajouter ma position ».'
+        : partage.value === 'sans' ? 'Visible de tous sur Météo-pêche, avec ton pseudo. Sans aucun lieu.' : '';
+      if (partage.value === 'lac' && !ici.checked) ici.checked = true;
+      if (partage.value === 'lac' && x.lat != null) lacProche(x.lat, x.lon).then(function (l) {
+        if (partage.value === 'lac') aide.textContent = l ? 'Visible de tous : « ' + l.nom + ' » (le milieu du plan d\u2019eau), jamais ta position.' : 'Aucun plan d\u2019eau connu à moins de 3 km : la prise sera partagée sans lieu.';
+      });
+    }
+    partage.addEventListener('change', majPartage); majPartage();
     var note = el('textarea'); note.rows = 3; note.maxLength = 1000; note.value = x.note || ''; note.placeholder = 'Leurre, météo, astuce…';
     champ('Note', note, true);
     var actions = el('div', 'carnet-actions large');
@@ -140,6 +217,7 @@
       sup.addEventListener('click', function () {
         if (sup.dataset.sur !== '1') { sup.dataset.sur = '1'; sup.textContent = 'Sûr ?'; return; }
         if (x.photo) LBFPerso.oublierPiece(x.photo);
+        if (x.partage && x.partage !== 'non') publier({ id: x.id, partage: 'non' }).catch(function () {});
         carnet.retirer(x.id); fermer();
       });
       actions.appendChild(sup);
@@ -158,7 +236,8 @@
       ok.disabled = true;
       var y = Object.assign({}, x, {
         espece: nom, taille: taille.value ? +taille.value : null, poids: g,
-        date: date.value || aujourdhui(), lieu: lieu.value.trim(), note: note.value.trim()
+        date: date.value || aujourdhui(), lieu: lieu.value.trim(), note: note.value.trim(),
+        partage: partage.value, partagePhoto: avecPhoto.checked
       });
       var etapes = Promise.resolve();
       if (ici.checked && !x.lat) {
@@ -177,7 +256,11 @@
           y.photo = id;
         });
       }
-      etapes.then(function () { carnet.mettre(y); fermer(); }).catch(function (er) {
+      etapes.then(function () {
+        if (!y.id) y.id = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        carnet.mettre(y); fermer();
+        if (y.partage !== 'non' || x.partage && x.partage !== 'non') publier(y).catch(function () { avis.textContent = 'Prise gardée dans ton carnet, mais pas pu la partager pour l\u2019instant (réseau ?). Rouvre-la et enregistre plus tard.'; });
+      }).catch(function (er) {
         ok.disabled = false; msg.textContent = 'Pas pu enregistrer : ' + (er && er.message || er);
       });
     });
@@ -200,7 +283,7 @@
       var vignette = el('span', 'carnet-vignette', '🐟');
       if (x.photo) photo(x.photo).then(function (d) { vignette.textContent = ''; vignette.style.backgroundImage = 'url(' + d + ')'; }).catch(function () {});
       var txt = el('span', 'carnet-txt');
-      txt.append(el('b', null, x.espece), el('small', null, [mesure(x), dateFr(x.date), x.lieu].filter(Boolean).join(' · ')));
+      txt.append(el('b', null, x.espece + (x.partage && x.partage !== 'non' ? ' \u00b7 partagée' : '')), el('small', null, [mesure(x), dateFr(x.date), x.lieu].filter(Boolean).join(' · ')));
       if (x.note) txt.appendChild(el('small', 'carnet-note', x.note));
       b.append(vignette, txt);
       b.addEventListener('click', function () { formulaire(x); window.scrollTo({ top: bloc.getBoundingClientRect().top + window.pageYOffset - 140, behavior: 'smooth' }); });

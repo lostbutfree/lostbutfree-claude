@@ -373,6 +373,15 @@ body.pause .couche-nuages, body.pause .sc, body.pause #fond-meteo::after { anima
 .carnet-txt b { font: 600 16px var(--serif); color: var(--papier); }
 .carnet-txt small { font: 400 12px var(--mono); color: var(--discret); overflow-wrap: anywhere; }
 .carnet-txt .carnet-note { color: var(--papier-doux); white-space: pre-wrap; }
+.carnet-aide { grid-column: 1 / -1; font: 400 12px var(--mono); color: var(--discret); margin-top: -4px; }
+.carnet-form select { font: 400 15px var(--mono); color: var(--papier); background: var(--fond); border: 1px solid var(--trait); border-radius: 8px; padding: 9px 10px; width: 100%; }
+#prises-communaute { margin-top: 18px; }
+.prises-grille { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; padding: 0; margin: 0 0 12px; }
+.prise-carte { background: var(--trait-subtil); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+.prise-img { aspect-ratio: 4 / 3; background: var(--fond) center / cover no-repeat; display: grid; place-items: center; font-size: 32px; }
+.prise-txt { display: flex; flex-direction: column; gap: 3px; padding: 8px 10px 10px; min-width: 0; }
+.prise-txt b { font: 600 15px var(--serif); color: var(--papier); }
+.prise-txt small { font: 400 11px var(--mono); color: var(--discret); overflow-wrap: anywhere; }
 </style>
 <link rel="stylesheet" href="../../ambiance.css">
 </head>
@@ -400,6 +409,7 @@ body.pause .couche-nuages, body.pause .sc, body.pause #fond-meteo::after { anima
 <div id="tab-meteo">
     <div id="meteo" data-niamh="meteo"><div class="etat">Localisation en cours…</div></div>
     <section id="poissons-mois" data-niamh="poissons"><div class="etat">Chargement des espèces…</div></section>
+    <section id="prises-communaute" class="carte-bloc" hidden></section>
   </div>
   <div id="tab-eau" hidden>
     <div class="eau-filtres">
@@ -446,6 +456,7 @@ body.pause .couche-nuages, body.pause .sc, body.pause #fond-meteo::after { anima
 <script src="meteo-2.js" defer></script>
 <script src="../../compte/perso.js" defer></script>
 <script src="carnet.js" defer></script>
+<script src="prises.js" defer></script>
 <script src="../../ambiance.js" defer></script>
 </body>
 </html>
