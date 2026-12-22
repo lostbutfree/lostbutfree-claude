@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#12100e">
+<title>Mon espace · Lost but Free</title>
+<link rel="icon" href="../images/lbf-favicon.ico" sizes="any">
+<style>
+  @font-face { font-family: 'Fraunces'; src: url('../polices/fraunces-latin-0e9bf5.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+  :root { --fond: #12100e; --carte: #1b1612; --trait: #342a22; --papier: #f2ebd9; --doux: #ded2bd; --discret: #9c907b; --accent: #e58e26; --or: #d9a65a; --rouge: #e0705a; --vert: #5ba370; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: radial-gradient(120% 60% at 50% 0%, #2a1f16 0%, transparent 60%), var(--fond); color: var(--doux);
+    font: 16px/1.55 system-ui, -apple-system, 'Segoe UI', sans-serif; -webkit-font-smoothing: antialiased; padding: 0 16px 48px; }
+  header { max-width: 560px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; padding: 18px 0; }
+  header a { color: var(--discret); text-decoration: none; font-size: 14px; }
+  header a:hover { color: var(--accent); }
+  .marque { display: flex; align-items: center; gap: 10px; color: var(--papier) !important; font-family: 'Fraunces', Georgia, serif; font-size: 18px; }
+  .marque img { width: 34px; height: 34px; border-radius: 50%; }
+  main { max-width: 560px; margin: 0 auto; }
+  h1 { font-family: 'Fraunces', Georgia, serif; font-weight: 600; color: var(--papier); font-size: clamp(26px, 5vw, 34px); margin: 18px 0 6px; }
+  .intro { color: var(--discret); margin: 0 0 22px; }
+  .carte { background: var(--carte); border: 1px solid var(--trait); border-radius: 10px; padding: 22px; margin-bottom: 16px; }
+  .onglets { display: flex; gap: 6px; margin-bottom: 18px; }
+  .onglets button { flex: 1; background: none; border: 1px solid var(--trait); color: var(--discret); border-radius: 8px; padding: 9px; font: inherit; cursor: pointer; }
+  .onglets button.on { border-color: var(--accent); color: var(--papier); background: rgba(229,142,38,.1); }
+  label { display: block; font-size: 14px; color: var(--discret); margin: 12px 0 5px; }
+  input[type=email], input[type=password], input[type=text] { width: 100%; padding: 11px 12px; border-radius: 8px; border: 1px solid var(--trait); background: #0e0c0a; color: var(--papier); font: inherit; }
+  input:focus { outline: none; border-color: var(--accent); }
+  .aide { font-size: 13px; color: var(--discret); margin: 6px 0 0; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; margin-top: 18px; padding: 11px 18px; border-radius: 8px; border: 1px solid var(--accent); background: var(--accent); color: #1a120a; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; }
+  .btn.fantome { background: none; color: var(--papier); border-color: var(--trait); }
+  .btn:disabled { opacity: .55; cursor: wait; }
+  .lien { background: none; border: none; color: var(--discret); text-decoration: underline; font: inherit; font-size: 14px; cursor: pointer; padding: 0; margin-top: 14px; display: inline-block; }
+  .msg { margin: 14px 0 0; font-size: 14px; } .msg.err { color: var(--rouge); } .msg.ok { color: var(--vert); }
+  .secours { font: 600 clamp(15px, 3.8vw, 19px)/1.4 ui-monospace, Menlo, Consolas, monospace; letter-spacing: .04em; color: var(--papier); background: #0e0c0a; border: 1px dashed var(--or); border-radius: 8px; padding: 14px; text-align: center; word-break: break-all; margin: 14px 0; }
+  .coche { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; font-size: 14px; color: var(--doux); }
+  .apps { display: grid; gap: 10px; margin-top: 6px; }
+  .app { display: flex; align-items: center; gap: 14px; padding: 12px; border: 1px solid var(--trait); border-radius: 10px; color: inherit; text-decoration: none; }
+  .app:hover { border-color: var(--accent); }
+  .app img { width: 48px; height: 48px; border-radius: 12px; flex: none; }
+  .app b { color: var(--papier); display: block; } .app small { color: var(--discret); }
+  .qui { display: flex; align-items: center; gap: 12px; }
+  .rond { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: #1a120a; font: 700 20px 'Fraunces', Georgia, serif; flex: none; }
+  h2 { font-family: 'Fraunces', Georgia, serif; color: var(--papier); font-size: 19px; font-weight: 600; margin: 0 0 10px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <a class="marque" href="../index.html"><img src="../images/lbf-icon-192.png" alt=""> Lost but Free</a>
+  <a href="../index.html">← Retour au site</a>
+</header>
+<main>
+  <h1>Mon espace</h1>
+  <p class="intro" id="intro">Un seul compte pour toutes les applis Lost but Free. Il n'est jamais obligatoire : tout le site reste ouvert sans compte.</p>
+  <div id="vue"></div>
+</main>
+
+<script src="../compte/kv.js"></script>
+<script src="../compte/crypto.js"></script>
+<script src="../compte/sync_firebase.js"></script>
+<script src="../compte/account.js"></script>
+<script>
+(function () {
+  'use strict';
+  var A = window.LIFAccount, S = window.LIFSync, vue = document.getElementById('vue');
+  var ctx = {onglet: 'connexion'};
+  var LIF = 'https://lostinframes.github.io/dev/';
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); }
+  function $(s) { return vue.querySelector(s); }
+  function msg(t, ok) { var m = $('.msg'); if (m) { m.textContent = t || ''; m.className = 'msg ' + (ok ? 'ok' : 'err'); } }
+  function occupe(btn, oui) { if (btn) btn.disabled = oui; }
+  async function agir(btn, fn) {
+    occupe(btn, true); msg('');
+    try { await fn(); } catch (e) { msg(e && e.message ? e.message : String(e)); console.warn(e); }
+    finally { occupe(btn, false); }
+  }
+
+  // ---------- les vues ----------
+  function vueInvite() {
+    var c = ctx.onglet === 'creation';
+    vue.innerHTML = '<div class="carte"><div class="onglets"><button data-o="connexion" class="' + (c ? '' : 'on') + '">Se connecter</button><button data-o="creation" class="' + (c ? 'on' : '') + '">Créer un compte</button></div>' +
+      '<label for="mail">Adresse e-mail</label><input id="mail" type="email" autocomplete="email" value="' + esc(ctx.email || '') + '">' +
+      '<label for="phrase">Phrase secrète</label><input id="phrase" type="password" autocomplete="' + (c ? 'new-password' : 'current-password') + '">' +
+      (c ? '<p class="aide">Au moins 12 caractères : une petite phrase à toi, facile à retenir. Elle sert de mot de passe et chiffre ton espace. Personne d\u2019autre ne la connaît.</p><label for="phrase2">La même phrase, encore une fois</label><input id="phrase2" type="password" autocomplete="new-password">' : '') +
+      '<button class="btn" id="go">' + (c ? 'Créer mon compte' : 'Me connecter') + '</button>' +
+      (c ? '' : '<br><button class="lien" id="oubli">Phrase oubliée ?</button>') +
+      '<p class="msg"></p></div>';
+    vue.querySelectorAll('[data-o]').forEach(function (b) { b.onclick = function () { ctx.email = $('#mail').value; ctx.onglet = b.dataset.o; vueInvite(); }; });
+    $('#go').onclick = function () {
+      var email = $('#mail').value, phrase = $('#phrase').value; ctx.email = email;
+      agir(this, async function () {
+        if (!c) { await A.signIn(email, phrase); return afficher(); }
+        if (phrase !== $('#phrase2').value) throw new Error('Les deux phrases ne sont pas identiques.');
+        ctx.prepared = await A.prepare(email, phrase); ctx.phrase = phrase;
+        vueSecours();
+      });
+    };
+    var o = $('#oubli'); if (o) o.onclick = function () {
+      var email = $('#mail').value; ctx.email = email;
+      agir(o, async function () { await A.forgotPhrase(email); msg('E-mail envoyé. Ouvre le lien qu\u2019il contient, avec ta clé de secours sous la main.', true); });
+    };
+  }
+  function vueSecours() {
+    vue.innerHTML = '<div class="carte"><h2>Ta clé de secours</h2><p>Recopie-la sur papier, ou fais-en une capture que tu ranges bien. C\u2019est le seul moyen de retrouver ton espace si tu oublies ta phrase. Elle ne sera plus jamais affichée.</p>' +
+      '<div class="secours">' + esc(ctx.prepared.recoveryCode) + '</div>' +
+      '<label class="coche"><input type="checkbox" id="ok"> Je l\u2019ai recopiée.</label>' +
+      '<button class="btn" id="go" disabled>Créer mon compte</button><p class="msg"></p></div>';
+    $('#ok').onchange = function () { $('#go').disabled = !this.checked; };
+    $('#go').onclick = function () {
+      agir(this, async function () {
+        await A.create(ctx.email, ctx.phrase, ctx.prepared);
+        ctx.phrase = null; ctx.prepared = null; afficher();
+      });
+    };
+  }
+  function vueVerif(st) {
+    vue.innerHTML = '<div class="carte"><h2>Vérifie ton adresse</h2><p>Un e-mail est parti vers <b>' + esc(st.email) + '</b>. Clique sur le lien qu\u2019il contient, puis reviens ici.</p>' +
+      '<button class="btn" id="go">J\u2019ai cliqué sur le lien</button> <button class="btn fantome" id="re">Renvoyer l\u2019e-mail</button>' +
+      '<br><button class="lien" id="annule">Annuler et utiliser une autre adresse</button><p class="msg"></p></div>';
+    $('#go').onclick = function () { agir(this, async function () { await A.finishSetup(); afficher(); }); };
+    $('#re').onclick = function () { var b = this; agir(b, async function () { await A.resendVerify(); msg('E-mail renvoyé.', true); }); };
+    $('#annule').onclick = function () { agir(this, async function () { await A.lock(); afficher(); }); };
+  }
+  function vueConnecte(st) {
+    var ini = (st.email || '?').charAt(0).toUpperCase();
+    vue.innerHTML = '<div class="carte"><div class="qui"><span class="rond">' + esc(ini) + '</span><div><b style="color:var(--papier)">Connecté</b><br><small>' + esc(st.email) + '</small></div></div></div>' +
+      '<div class="carte"><h2>Mes applis</h2><div class="apps">' +
+      '<a class="app" href="' + LIF + '" target="_blank" rel="noopener"><img src="../images/lost-in-frames-240.webp" alt=""><span><b>Lost in Frames</b><small>Films, séries et animes. Pour l\u2019instant réservée aux invités.</small></span></a>' +
+      '</div><p class="aide">Les spots perso et le carnet de pêche arrivent ici bientôt.</p></div>' +
+      '<div class="carte"><button class="btn fantome" id="sortir" style="margin-top:0">Me déconnecter de cet appareil</button><p class="aide">Ton espace reste en ligne, chiffré. Tu le retrouves en te reconnectant.</p><p class="msg"></p></div>';
+    $('#sortir').onclick = function () { agir(this, async function () { await A.lock(); afficher(); }); };
+  }
+  function vueReset() {
+    vue.innerHTML = '<div class="carte"><h2>Nouvelle phrase secrète</h2><p>Avec ta clé de secours, tu choisis une nouvelle phrase. Ton espace reste intact.</p>' +
+      '<label for="mail">Adresse e-mail</label><input id="mail" type="email" value="' + esc(ctx.email || '') + '">' +
+      '<label for="cle">Clé de secours</label><input id="cle" type="text" autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX-…">' +
+      '<label for="phrase">Nouvelle phrase secrète</label><input id="phrase" type="password" autocomplete="new-password">' +
+      '<label for="phrase2">La même, encore une fois</label><input id="phrase2" type="password" autocomplete="new-password">' +
+      '<button class="btn" id="go">Changer ma phrase</button><p class="msg"></p></div>';
+    $('#go').onclick = function () {
+      agir(this, async function () {
+        if ($('#phrase').value !== $('#phrase2').value) throw new Error('Les deux phrases ne sont pas identiques.');
+        await A.resetPhrase(ctx.oobCode, $('#mail').value, $('#cle').value, $('#phrase').value);
+        ctx.oobCode = null; afficher();
+      });
+    };
+  }
+
+  async function afficher() {
+    if (ctx.oobCode) return vueReset();
+    var st = await A.status();
+    if (!st.hasAccount) return vueInvite();
+    if (!st.verified || st.pendingKeyring) return vueVerif(st);
+    if (!st.unlocked) { await A.lock(); return vueInvite(); }
+    vueConnecte(st);
+  }
+
+  // ---------- liens reçus par e-mail (?mode=verifyEmail|resetPassword&oobCode=…) ----------
+  async function lienEmail() {
+    var q = new URLSearchParams(location.search), mode = q.get('mode'), code = q.get('oobCode');
+    if (!mode || !code) return null;
+    history.replaceState(null, '', location.pathname);
+    if (mode === 'resetPassword') { ctx.oobCode = code; var s = A.session(); ctx.email = s ? s.email : ''; return null; }
+    if (mode === 'verifyEmail') {
+      try {
+        await S.applyVerifyCode(code);
+        var st = await A.status();
+        if (st.hasAccount) { try { await A.finishSetup(); } catch (e) {} return 'Adresse vérifiée.'; }
+        return 'Adresse vérifiée. Reviens sur l\u2019appareil où tu as créé le compte pour terminer.';
+      } catch (e) { return e.message; }
+    }
+    return null;
+  }
+
+  lienEmail().then(function (note) {
+    return afficher().then(function () { if (note) { var p = document.createElement('p'); p.className = 'msg ok'; p.textContent = note; vue.prepend(p); } });
+  }).catch(function (e) { vue.innerHTML = '<div class="carte"><p class="msg err">' + esc(e.message) + '</p></div>'; });
+})();
+</script>
+</body>
+</html>
