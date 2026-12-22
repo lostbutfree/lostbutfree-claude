@@ -1,0 +1,917 @@
+/* =====================================================================
+   CARNET DE BORD · Bivouac88 (bivouac88/journal.html)
+   Le script journal/carnet.js construit les pages ; ici, la matière.
+   ===================================================================== */
+/* ---------- 1. Variables et bureau en bois ---------- */
+:root {
+  --largeur: 1700px;
+  --or: #e2ac58;
+    --fibre: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='p' x='0' y='0' width='100%25' height='100%25'><feTurbulence type='fractalNoise' baseFrequency='0.9 0.6' numOctaves='3' seed='7'/><feColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.26 0 0 0 0 0.15 0 0 0 0.9 -0.3'/></filter><rect width='100%25' height='100%25' filter='url(%23p)' opacity='0.35'/></svg>");
+  --grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='c' x='0' y='0' width='100%25' height='100%25'><feTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' seed='3'/><feColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.4 -0.45'/></filter><rect width='100%25' height='100%25' filter='url(%23c)' opacity='0.6'/></svg>");
+  --garde:
+    repeating-linear-gradient(45deg, transparent 0 20px, rgba(226, 172, 88, 0.16) 20px 21.5px),
+    repeating-linear-gradient(-45deg, transparent 0 20px, rgba(226, 172, 88, 0.16) 20px 21.5px),
+    radial-gradient(ellipse at 50% 40%, #7a2630, #5a1a22 70%, #43121a);
+}
+[hidden] { display: none !important; }
+.ligne-haut { margin-bottom: 8px; }
+body.page-journal { --bois: #3a281b; --vignette: 0.6; }
+[data-theme="light"] body.page-journal { --bois: #a98260; --vignette: 0.28; }
+body.page-journal::before {
+  opacity: 1;
+  background-color: var(--bois);
+  background-image:
+    radial-gradient(ellipse 85% 60% at 50% 16%, rgba(255, 190, 110, 0.14), transparent 70%),
+    radial-gradient(ellipse 130% 110% at 50% 45%, transparent 50%, rgba(0, 0, 0, var(--vignette)) 100%),
+    url("../../images/bois.webp");
+  background-size: auto, auto, 640px 640px;
+  background-repeat: no-repeat, no-repeat, repeat;
+}
+/* Voile qui adoucit le bois (monte le 0.3 pour l'assombrir, baisse-le pour l'éclaircir) */
+body.page-journal::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: rgba(36, 24, 16, 0.3);
+}
+[data-theme="light"] body.page-journal::after { background: rgba(235, 227, 210, 0.4); }
+body.page-journal .pied {
+  color: rgba(245, 230, 205, 0.55);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+[data-theme="light"] body.page-journal .pied {
+  color: rgba(40, 25, 12, 0.75);
+  text-shadow: none;
+}
+[data-theme="light"] body.page-journal .marque small,
+[data-theme="light"] body.page-journal .btn-partage {
+  color: rgba(40, 25, 12, 0.85);
+  border-color: rgba(40, 25, 12, 0.35);
+}
+/* ---------- 2. Éléments communs ---------- */
+.carnet {
+  --papier-c: #f4ecd8;
+  --encre: #3b2f23;
+  --encre-douce: #7a6a55;
+  --ligne-c: rgba(120, 100, 70, 0.16);
+  --marge-c: rgba(190, 70, 50, 0.38);
+  --tampon: #b4561a;
+  --manuscrit: 'Caveat', 'Segoe Script', cursive;
+  /* Hauteur d'une ligne d'écriture : tout ce qui est posé sur la page en
+     occupe un nombre entier, pour que le texte reste sur les lignes. */
+  --l: 32px;
+  position: relative;
+  z-index: 1;
+}
+
+/* ---------- Les pages ----------
+   Aucune page ne défile : le script répartit chaque entrée sur autant de
+   pages qu'il en faut pour la taille de l'écran. */
+.feuille {
+  --x-marge: 54px;
+  --p-haut: 44px;
+  --p-bas: 26px;
+  --p-g: 24px;               /* du trait de marge au texte */
+  --p-d: 32px;
+  --teinte: #b4561a;
+  position: relative;
+  color: var(--encre);
+}
+.livre .face > .feuille {
+  height: 100%; margin: 0; padding: 0; box-sizing: border-box; overflow: hidden;
+  border-radius: 6px 14px 14px 6px;
+  box-shadow: 0 14px 24px -10px rgba(0, 0, 0, 0.5);
+  background:
+    linear-gradient(90deg, transparent var(--x-marge), var(--marge-c) var(--x-marge), var(--marge-c) calc(var(--x-marge) + 2px), transparent calc(var(--x-marge) + 2px)),
+    var(--fibre),
+    var(--papier-c);
+}
+/* Page de gauche : les trous sont à droite, le texte garde la même largeur */
+.livre .face.g > .feuille { --x-marge: 26px; --p-g: 22px; --p-d: 62px; border-radius: 14px 6px 6px 14px; }
+/* Ombre du pli central */
+.livre .face > .feuille::after { content: ''; position: absolute; inset: 0; z-index: 4; pointer-events: none; border-radius: inherit; }
+.livre .face.d > .feuille::after { background: linear-gradient(90deg, rgba(0, 0, 0, 0.2), transparent 46px); }
+.livre .face.g > .feuille::after { background: linear-gradient(270deg, rgba(0, 0, 0, 0.2), transparent 46px); }
+/* Les trous de la reliure */
+.feuille::before {
+  content: '';
+  position: absolute;
+  z-index: 3;
+  left: 14px;
+  top: 18px;
+  bottom: 18px;
+  width: 22px;
+  background: radial-gradient(circle at 11px 11px, #2a1b11 0 5px, rgba(0, 0, 0, 0.3) 6px, transparent 9px) 0 0 / 22px 64px repeat-y;
+  pointer-events: none;
+}
+.livre .face.g > .feuille::before { left: auto; right: 14px; }
+
+/* En-tête courant : chapitre et jour, comme dans un livre imprimé */
+.tete {
+  position: absolute; z-index: 2; top: 15px;
+  left: calc(var(--x-marge) + var(--p-g)); right: var(--p-d);
+  display: flex; justify-content: space-between; gap: 12px;
+  font: 500 10px/1.4 var(--mono); letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--encre-douce); white-space: nowrap;
+}
+.tete span { overflow: hidden; text-overflow: ellipsis; }
+.tete b { flex: none; font-weight: 700; color: var(--teinte); }
+
+/* Zone d'écriture. --regles : hauteur où les lignes sont tracées ; elles
+   s'arrêtent là où commence l'illustration du bas de page. */
+.feuille-int {
+  position: absolute; inset: 0; z-index: 1; box-sizing: border-box; overflow: hidden;
+  padding: var(--p-haut) var(--p-d) var(--p-bas) calc(var(--x-marge) + var(--p-g));
+}
+.lignes {
+  position: absolute; left: 0; right: 0; top: calc(var(--p-haut) - var(--l) * 0.2); height: var(--regles, 100%);
+  background: repeating-linear-gradient(180deg, transparent 0 calc(var(--l) - 1px), var(--ligne-c) calc(var(--l) - 1px) var(--l));
+  pointer-events: none;
+}
+.feuille-corps { position: relative; display: flow-root; }
+.feuille h2 {
+  position: relative;
+  font: 700 clamp(30px, 3vw, 42px)/calc(var(--l) * 1.25) var(--manuscrit);
+  color: var(--encre);
+  text-wrap: balance;
+  margin: 0;
+  padding: 0 0 16px;
+}
+/* Coup de pinceau sous le titre */
+.feuille h2::after {
+  content: ''; position: absolute; left: -4px; bottom: 5px; width: min(190px, 70%); height: 9px; opacity: 0.6;
+  background: var(--teinte);
+  -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 190 9' preserveAspectRatio='none'><path d='M2 5 Q40 1 92 4 T188 3 Q150 6 100 6.5 T8 8Z'/></svg>") 0 0 / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 190 9' preserveAspectRatio='none'><path d='M2 5 Q40 1 92 4 T188 3 Q150 6 100 6.5 T8 8Z'/></svg>") 0 0 / 100% 100% no-repeat;
+}
+.feuille .texte {
+  font: 400 17px/var(--l) var(--serif);
+  margin: 0 0 var(--l);
+  white-space: pre-line;
+  overflow-wrap: break-word;
+}
+.feuille .texte.coupe { margin-bottom: 0; }
+/* Lettrine de la première phrase */
+.feuille .texte.lettrine::first-letter {
+  float: left;
+  font: 700 calc(var(--l) * 2.05)/calc(var(--l) * 1.9) var(--manuscrit);
+  padding: 0 0.2em 0 0;
+  color: var(--teinte);
+}
+
+/* Date en tampon rouge, à la fin de l'entrée */
+.cloture {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  box-sizing: border-box; min-height: 74px; padding-top: 4px;
+}
+.cloture-g { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; min-width: 0; }
+.feuille .feuille-date {
+  flex: none;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  margin-right: 6px;
+  padding: 7px 17px 8px;
+  font: 700 14px/1 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: #b3261e;
+  border: 2px solid #b3261e;
+  outline: 3px solid #b3261e;
+  outline-offset: -6px;
+  border-radius: 2px;
+  transform: rotate(-6deg);
+  opacity: 0.8;
+}
+.livre .face.g .feuille-date { transform: rotate(4deg); }
+/* Encre usée : le masque granuleux coûte cher sur téléphone */
+@media (min-width: 1100px) {
+.feuille .feuille-date {
+  mix-blend-mode: multiply;
+  -webkit-mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' seed='5'/><feColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -7 6'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+  mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' seed='5'/><feColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -7 6'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+}
+}
+.feuille .feuille-date::before {
+  content: 'BIVOUAC88';
+  font: 700 8.5px/1 var(--mono);
+  letter-spacing: 0.24em;
+  padding-bottom: 4px;
+  border-bottom: 1.5px solid #b3261e;
+}
+.feuille .feuille-date::after {
+  content: '✦ ✦ ✦';
+  font: 400 9px/1 var(--mono);
+  letter-spacing: 0.4em;
+  padding-top: 4px;
+  border-top: 1.5px solid #b3261e;
+}
+/* Mot-clé : une petite étiquette de bagage nouée à la page */
+.etiquette {
+  position: relative;
+  padding: 6px 11px 6px 22px;
+  font: 700 10px/1.2 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #4a3a26;
+  background: linear-gradient(180deg, #e6cf9d, #d6b97c);
+  clip-path: polygon(10px 0, 100% 0, 100% 100%, 10px 100%, 0 50%);
+}
+.etiquette::before {
+  content: ''; position: absolute; left: 9px; top: 50%; width: 6px; height: 6px; margin-top: -3px;
+  border-radius: 50%; background: #6b4a26;
+}
+.partage-page {
+  min-height: 32px; padding: 0 2px; border: 0; background: none; cursor: pointer;
+  font: 500 19px/1 var(--manuscrit); color: var(--encre-douce);
+  text-decoration: underline dotted; text-underline-offset: 4px;
+}
+.partage-page:hover { color: var(--teinte); }
+.partage-page:focus-visible, .feuille a:focus-visible, .feuille button:focus-visible { outline: 2px solid var(--teinte); outline-offset: 2px; }
+
+/* ---------- Photos collées ---------- */
+.photo {
+  position: relative;
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 9px 9px 11px;
+  background: #fffdf7;
+  box-shadow: 0 5px 13px rgba(50, 30, 10, 0.3), 0 1px 2px rgba(50, 30, 10, 0.25);
+  transform: rotate(var(--angle, 1.2deg));
+}
+.photo img { display: block; object-fit: cover; background: #e6dabd; cursor: zoom-in; }
+.photo figcaption {
+  width: 0; min-width: 100%;
+  padding-top: 7px;
+  text-align: center;
+  font: 500 20px/1.05 var(--manuscrit);
+  color: var(--encre);
+  text-wrap: balance;
+}
+/* Ruban adhésif à motif */
+.photo::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: -11px;
+  left: 50%;
+  width: 92px;
+  height: 23px;
+  transform: translateX(-50%) rotate(-3deg);
+  background:
+    repeating-linear-gradient(115deg, rgba(255, 250, 235, 0.42) 0 5px, transparent 5px 12px),
+    color-mix(in srgb, var(--teinte) 42%, rgba(235, 210, 140, 0.8));
+  opacity: 0.82;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+  clip-path: polygon(0 0, 3% 20%, 0 40%, 3% 60%, 0 80%, 3% 100%, 100% 100%, 97% 80%, 100% 60%, 97% 40%, 100% 20%, 97% 0);
+}
+/* Coins d'album */
+.photo.coins { padding: 6px; }
+.photo.coins::before {
+  inset: -5px; top: -5px; width: auto; height: auto; transform: none; opacity: 1; box-shadow: none; clip-path: none;
+  background:
+    linear-gradient(135deg, #5a3a22 0 17px, transparent 17.5px) left top / 26px 26px no-repeat,
+    linear-gradient(225deg, #5a3a22 0 17px, transparent 17.5px) right top / 26px 26px no-repeat,
+    linear-gradient(45deg, #5a3a22 0 17px, transparent 17.5px) left bottom / 26px 26px no-repeat,
+    linear-gradient(315deg, #5a3a22 0 17px, transparent 17.5px) right bottom / 26px 26px no-repeat;
+  pointer-events: none;
+}
+/* Trombone */
+.photo.trombone::before {
+  top: -15px; left: 22px; width: 17px; height: 50px; opacity: 1; box-shadow: none; clip-path: none; transform: rotate(5deg);
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 17 50' fill='none' stroke='%23746a5c' stroke-width='2' stroke-linecap='round'><path d='M4 14V39a4.6 4.6 0 0 0 9.2 0V8A6 6 0 0 0 1.4 8V41'/></svg>") center / contain no-repeat;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
+}
+
+/* ---------- Illustrations ---------- */
+.decor {
+  position: absolute; z-index: 0; left: 0; right: 0; bottom: 0; pointer-events: none;
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 26px);
+  mask-image: linear-gradient(180deg, transparent, #000 26px);
+}
+/* Un paysage déborde un peu de la feuille ; faute de place, ou pour
+   des objets, le dessin se montre entier. */
+.decor img { display: block; width: 112%; max-width: none; height: 100%; margin-left: -6%; object-fit: cover; object-position: 50% 100%; }
+.decor.entier { -webkit-mask-image: none; mask-image: none; }
+.decor.entier img {
+  width: auto; max-width: 100%; margin: 0 auto; object-fit: contain;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+}
+.motif { position: absolute; z-index: 0; pointer-events: none; transform: rotate(var(--angle, 0deg)); }
+.motif img { display: block; width: 100%; height: auto; }
+.motif.tache { mix-blend-mode: multiply; opacity: 0.5; }
+
+/* ---------- Ouverture de chapitre ---------- */
+.feuille.ouverture .feuille-int, .feuille.epilogue .feuille-int { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.feuille.ouverture .feuille-corps, .feuille.epilogue .feuille-corps { display: flex; flex-direction: column; align-items: center; width: 100%; }
+.feuille.ouverture .feuille-corps { padding-top: clamp(8px, 9%, 60px); }
+.ouv-sur { font: 700 10px/1.4 var(--mono); letter-spacing: 0.26em; text-transform: uppercase; color: var(--teinte); }
+.feuille.ouverture h2 { font-size: clamp(42px, 5vw, 70px); line-height: 1; padding: 8px 0 20px; }
+.feuille.ouverture h2::after { left: 50%; transform: translateX(-50%); }
+.ouv-info { font: 500 22px/1.3 var(--manuscrit); color: var(--encre-douce); }
+
+/* ---------- Sommaire ---------- */
+.som-chap {
+  display: flex; align-items: center; gap: 9px; box-sizing: border-box; height: var(--l);
+  font: 700 11px/1 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--teinte);
+}
+.som-chap::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--teinte); opacity: 0.8; }
+.som-ligne {
+  display: flex; align-items: baseline; gap: 7px; width: 100%; height: var(--l); padding: 0; border: 0; background: none;
+  font: 500 22px/var(--l) var(--manuscrit); color: var(--encre); text-align: left; cursor: pointer;
+}
+.som-ligne:hover .som-nom { color: var(--teinte); }
+.som-nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.som-ligne::before { content: ''; order: 2; flex: 1 1 12px; min-width: 12px; border-bottom: 2px dotted rgba(120, 95, 60, 0.45); transform: translateY(-4px); }
+.som-page { order: 3; flex: none; font: 700 13px/1 var(--mono); color: var(--encre-douce); }
+.som-neuf { flex: none; padding: 3px 6px; border-radius: 3px; font: 700 9px/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: #fff8ea; background: #b3261e; transform: rotate(-3deg) translateY(-3px); }
+
+/* ---------- Dernière page ---------- */
+.epi-jours { margin: 4px 0 2px; font: 700 clamp(52px, 6vw, 78px)/1 var(--manuscrit); color: var(--teinte); }
+.epi-mot { margin: 0 0 14px; max-width: 24em; font: 500 22px/1.25 var(--manuscrit); color: #655542; text-wrap: balance; }
+.epi-liens { display: flex; flex-direction: column; gap: 9px; width: min(100%, 290px); }
+.epi-liens a, .epi-liens button {
+  display: flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 44px; padding: 6px 14px;
+  font: 700 21px/1 var(--manuscrit); color: var(--encre); text-decoration: none; cursor: pointer;
+  background: rgba(255, 252, 243, 0.86); border: 1px solid rgba(120, 95, 60, 0.45); border-radius: 3px;
+  box-shadow: 0 2px 6px rgba(60, 40, 20, 0.18);
+}
+.epi-liens a:hover, .epi-liens button:hover { border-color: var(--teinte); color: var(--teinte); }
+
+/* ---------- Page de garde ----------
+   Le script réduit --e sur les petits écrans jusqu'à ce que tout tienne. */
+.feuille.garde .feuille-corps { --e: 1; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.garde-tampon {
+  align-self: flex-end; display: flex; flex-direction: column; align-items: center; gap: 3px;
+  margin: 0 5px calc(14px * var(--e)) 0; padding: 7px 12px;
+  color: #a34c32; border: 2px solid rgba(163, 76, 50, 0.72); outline: 1px dashed rgba(163, 76, 50, 0.55); outline-offset: -6px;
+  transform: rotate(3deg); opacity: 0.82;
+}
+.garde-tampon span { font: 700 8.5px/1.3 var(--mono); letter-spacing: 0.16em; }
+.garde-tampon strong { font: 700 16px/1.2 var(--manuscrit); }
+.garde-surtitre { margin: 0 0 4px; color: #86643c; font: 700 9px/1.5 var(--mono); letter-spacing: 0.2em; }
+.feuille.garde h2 { padding: 0; color: #493b2c; font-size: calc(46px * var(--e)); line-height: 1.05; }
+.feuille.garde h2::after { display: none; }
+.garde-itineraire { width: min(65%, 260px); height: calc(28px * var(--e)); margin: 6px 0 8px; color: #b17b43; }
+.garde .mot { max-width: 430px; color: #655542; font: 500 calc(22px * var(--e))/1.22 var(--manuscrit); }
+.garde .mot p { margin: 0; text-wrap: balance; }
+.garde .mot p + p { margin-top: 0.7em; }
+.garde-destination {
+  display: flex; flex-direction: column; gap: 3px; margin-top: calc(14px * var(--e)); padding: 7px 15px;
+  background: #ecdcb6; border: 1px solid rgba(145, 116, 75, 0.35); box-shadow: 1px 3px 7px rgba(65, 45, 25, 0.12); transform: rotate(-1.5deg);
+}
+.garde-destination span { color: #86643c; font: 700 8.5px var(--mono); letter-spacing: 0.18em; }
+.garde-destination strong { color: #66513a; font: 500 19px/1.2 var(--manuscrit); }
+
+/* ---------- Barre de lecture ----------
+   Sous le livre, à toutes les tailles : page précédente, position dans le
+   carnet (le vélo se fait glisser), page suivante, sommaire. */
+.barre {
+  position: relative; z-index: 2; display: grid; grid-template-columns: auto 44px 1fr 44px; align-items: center; gap: 4px;
+  width: min(680px, 100%); height: 52px; margin: 0 auto; box-sizing: border-box;
+  color: #f0d2a0;
+}
+.barre.repos { visibility: hidden; }
+.barre button {
+  min-width: 44px; height: 44px; padding: 0 12px; border: 1px solid rgba(240, 200, 140, 0.3); border-radius: 8px; cursor: pointer;
+  color: inherit; background: rgba(28, 17, 10, 0.62); font: 600 11px/1 'Cinzel', Georgia, serif; letter-spacing: 0.06em;
+  -webkit-tap-highlight-color: transparent;
+}
+.barre .fleche { padding: 0; font: 400 22px/1 Georgia, serif; }
+.barre button:hover:not(:disabled) { border-color: var(--or); color: #ffe2b0; }
+.barre button:disabled { opacity: 0.35; cursor: default; }
+.barre button:focus-visible, .barre input:focus-visible { outline: 2px solid var(--or); outline-offset: 2px; }
+.barre-route { min-width: 0; padding: 0 6px; }
+.barre-nom {
+  overflow: hidden; text-align: center; text-overflow: ellipsis; white-space: nowrap;
+  font: 500 12px/1.3 var(--mono); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75);
+}
+.barre input {
+  display: block; width: 100%; height: 26px; margin: 3px 0 0; cursor: pointer; background: transparent; touch-action: none;
+  -webkit-appearance: none; appearance: none;
+}
+.barre input::-webkit-slider-runnable-track { height: 2px; background: repeating-linear-gradient(90deg, rgba(240, 210, 160, 0.75) 0 7px, transparent 7px 13px); }
+.barre input::-moz-range-track { height: 2px; background: repeating-linear-gradient(90deg, rgba(240, 210, 160, 0.75) 0 7px, transparent 7px 13px); }
+.barre input::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 28px; height: 20px; margin-top: -15px; border: 0; border-radius: 0;
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 24' fill='none' stroke='%23e2ac58' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><circle cx='7' cy='17' r='6'/><circle cx='27' cy='17' r='6'/><path d='M7 17 12 8H23L27 17M12 8 16 17H7M16 17 23 8M10 5H14M12 8V5M23 8 22 4H26'/></svg>") center bottom / contain no-repeat;
+}
+.barre input::-moz-range-thumb { width: 28px; height: 20px; border: 0; border-radius: 0; transform: translateY(-6px); background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 24' fill='none' stroke='%23e2ac58' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><circle cx='7' cy='17' r='6'/><circle cx='27' cy='17' r='6'/><path d='M7 17 12 8H23L27 17M12 8 16 17H7M16 17 23 8M10 5H14M12 8V5M23 8 22 4H26'/></svg>") center bottom / contain no-repeat; }
+[data-theme="light"] .barre { color: #ffe6bd; }
+[data-theme="light"] .barre-nom { color: #1d1006; font-weight: 700; text-shadow: none; }
+[data-theme="light"] .barre button { background: rgba(58, 36, 20, 0.86); }
+[data-theme="light"] .barre input { background: rgba(58, 36, 20, 0.72); border-radius: 6px; }
+
+/* Le cuir (couverture, dos, plat arrière) */
+.couverture,
+.livre .couv-av,
+.livre .couv-int,
+.livre .plat-d {
+  background-color: #4f2f1c;
+  background-image:
+    var(--grain),
+    linear-gradient(135deg, rgba(255, 220, 180, 0.14), transparent 40%, rgba(0, 0, 0, 0.3));
+}
+/* La couverture : cuir, cadre doré, emblème */
+.couverture {
+  position: relative;
+  padding: 22px 16px;
+  border-radius: 10px 18px 18px 10px;
+  box-shadow: inset 0 0 50px rgba(0, 0, 0, 0.5), 0 10px 18px rgba(0, 0, 0, 0.45);
+  text-align: center;
+}
+.couverture-cadre {
+  position: relative;
+  padding: 22px 26px 20px;
+  border: 1px solid rgba(240, 200, 140, 0.38);
+  border-radius: 4px;
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+.couverture-cadre::before {
+  content: '';
+  position: absolute;
+  inset: -9px;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--or), var(--or)) left top / 26px 3px no-repeat,
+    linear-gradient(var(--or), var(--or)) left top / 3px 26px no-repeat,
+    linear-gradient(var(--or), var(--or)) right top / 26px 3px no-repeat,
+    linear-gradient(var(--or), var(--or)) right top / 3px 26px no-repeat,
+    linear-gradient(var(--or), var(--or)) left bottom / 26px 3px no-repeat,
+    linear-gradient(var(--or), var(--or)) left bottom / 3px 26px no-repeat,
+    linear-gradient(var(--or), var(--or)) right bottom / 26px 3px no-repeat,
+    linear-gradient(var(--or), var(--or)) right bottom / 3px 26px no-repeat;
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.6));
+}
+.couverture-emblem {
+  display: block;
+  width: min(78%, 260px);
+  height: auto;
+  margin: 0 auto 14px;
+  color: var(--or);
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.7));
+}
+.couverture-titre {
+  font: 700 clamp(28px, 3.4vw, 46px)/1.12 'Cinzel', Georgia, serif;
+  letter-spacing: 0.06em;
+  text-wrap: balance;
+  margin: 0;
+  background: linear-gradient(180deg, #ffd998 0%, #f0a43c 48%, #b8680f 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.7)) drop-shadow(0 -1px 0 rgba(255, 220, 170, 0.15));
+}
+.couverture-ornement { display: block; margin: 12px 0 0; font-size: 18px; color: rgba(240, 200, 140, 0.6); }
+  .couverture-sous {
+  margin: 10px 0 0;
+  font: 400 12px/1.6 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(240, 210, 160, 0.62);
+  text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.6);
+}
+.couverture-invite {
+  margin: 12px 0 0;
+  font: 500 20px/1 var(--manuscrit);
+  color: rgba(240, 210, 160, 0.78);
+  text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.6);
+  animation: invite 2.8s ease-in-out infinite;
+}
+@keyframes invite { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+/* ---------- Cartouche de route ----------
+   Le relevé de la journée, épinglé dans la marge comme un papier
+   collé : étape, trajet, chiffres, météo. */
+.cartouche {
+  position: relative;
+  display: block;
+  float: right;
+  width: min(100%, 230px);
+  margin: 2px 0 14px 22px;
+  padding: 12px 14px 13px;
+  color: var(--encre);
+  background:
+    linear-gradient(180deg, rgba(255, 252, 243, 0.92), rgba(243, 234, 211, 0.92));
+  border: 1px solid rgba(120, 95, 60, 0.4);
+  border-left: 3px solid var(--tampon, #b4561a);
+  border-radius: 2px;
+  box-shadow: 0 3px 10px rgba(60, 40, 20, 0.22);
+  transform: rotate(0.5deg);
+}
+.cartouche::after {
+  content: '';
+  position: absolute;
+  top: -9px;
+  right: 16px;
+  width: 54px;
+  height: 18px;
+  transform: rotate(-4deg);
+  background: rgba(235, 210, 140, 0.62);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+}
+.cartouche-titre {
+  display: block;
+  font: 700 10.5px/1 var(--mono);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--tampon, #b4561a);
+}
+.cartouche-route {
+  display: block;
+  margin-top: 7px;
+  font: 700 19px/1.25 var(--manuscrit);
+}
+.cartouche-route i { margin: 0 6px; font-style: normal; color: var(--encre-douce); }
+.cartouche-chiffres {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(64px, 100%), 1fr));
+  gap: 7px 10px;
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px dashed rgba(120, 95, 60, 0.42);
+}
+.cartouche-chiffres b { font: 600 13px/1.2 var(--mono); }
+.cartouche-chiffres i {
+  display: block;
+  margin-bottom: 2px;
+  font: 400 9px/1 var(--mono);
+  font-style: normal;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--encre-douce);
+}
+.cartouche-meteo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 9px;
+  font: 500 12px/1 var(--mono);
+  color: var(--encre-douce);
+}
+.cartouche-meteo em { font-style: normal; font-size: 15px; }
+
+/* ---------- Onglets de chapitre (écrans étroits) ----------
+   Les onglets de tranche sont sur le côté du livre, donc invisibles
+   quand une seule page tient à l'écran. Ceux-ci les remplacent : une
+   rangée d'onglets de classeur posés sur le haut du carnet. */
+.onglets-chap { display: none; }
+@media (max-width: 1099px) {
+  .onglets-chap {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    gap: 5px;
+    max-width: min(560px, 100% - 24px);
+    margin: 4px auto -2px;
+    padding: 0 2px 2px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .onglets-chap::-webkit-scrollbar { display: none; }
+  .onglets-chap .ong {
+    flex: 0 0 auto;
+    max-width: 46vw;
+    overflow: hidden;
+    padding: 8px 14px 10px;
+    border: 0;
+    border-radius: 9px 9px 0 0;
+    background: linear-gradient(180deg, #e2d2ac, #c4b089);
+    color: #4a3a26;
+    font: 700 11px/1 var(--mono);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+    opacity: 0.68;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 -2px 7px rgba(0, 0, 0, 0.3);
+    transition: opacity 0.2s, transform 0.2s, background 0.2s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .onglets-chap .ong:hover { opacity: 0.88; }
+  .onglets-chap .ong.actif {
+    opacity: 1;
+    transform: translateY(-2px);
+    background: linear-gradient(180deg, #f5e9cd, #dcc89c);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 -3px 11px rgba(0, 0, 0, 0.34);
+  }
+  .onglets-chap .ong:focus-visible { outline: 2px solid var(--or); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) {
+    .onglets-chap .ong { transition: none; }
+    .onglets-chap .ong.actif { transform: none; }
+  }
+}
+
+/* ---------- Une photo en grand ---------- */
+.photo-plein {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: clamp(16px, 4vw, 40px);
+  background: rgba(14, 9, 5, 0.94);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.photo-plein img {
+  max-width: 100%;
+  max-height: 78vh;
+  max-height: 78svh;
+  padding: 10px;
+  background: #fffdf7;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.6);
+}
+.photo-plein p {
+  margin: 0;
+  max-width: 48ch;
+  text-align: center;
+  font: 500 22px/1.3 var(--manuscrit, cursive);
+  color: #f1e4c8;
+}
+.photo-fermer {
+  position: absolute;
+  top: clamp(10px, 3vw, 22px);
+  right: clamp(10px, 3vw, 22px);
+  width: 44px;
+  height: 44px;
+  font-size: 20px;
+  color: #f1e4c8;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(240, 210, 160, 0.35);
+  border-radius: 50%;
+  cursor: pointer;
+}
+.photo-fermer:hover { background: rgba(0, 0, 0, 0.7); }
+
+/* ---------- Le livre ---------- */
+  /* Tapis de bureau en cuir sous le livre */
+  .carnet.livre-actif {
+    border-radius: 18px;
+    background-color: #34211a;
+    background-image: var(--grain), linear-gradient(135deg, rgba(255, 220, 180, 0.1), transparent 38%, rgba(0, 0, 0, 0.3));
+    box-shadow: inset 0 1px 0 rgba(255, 220, 180, 0.12), inset 0 0 60px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(0, 0, 0, 0.55), 0 10px 18px rgba(0, 0, 0, 0.45), 0 34px 70px rgba(0, 0, 0, 0.55);
+  }
+  /* Couture */
+  .carnet.livre-actif::before {
+    content: ''; position: absolute; inset: 14px;
+    border: 2px dashed rgba(240, 200, 140, 0.3); border-radius: 10px; pointer-events: none;
+  }
+  .carnet.livre-actif .couverture,
+  .carnet.livre-actif .chapitre { display: none; }
+
+  .livre { position: relative; width: 100%; height: 640px; perspective: 2600px; transform: translateX(-25%); }
+  /* Un feuillet : deux faces (recto à droite, verso à gauche) qui tournent autour du dos */
+  .livre .leaf { position: absolute; top: 0; left: 50%; width: 50%; height: 100%; transform-origin: left center; transform-style: preserve-3d; }
+  .livre .face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+  .livre .face.verso { transform: rotateY(180deg); }
+  /* Lumière sur la page qui se soulève (l'intensité vient du script) */
+  .livre .face::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: var(--lum, 0); }
+  .livre .face.d::after { background: linear-gradient(90deg, rgba(0, 0, 0, 0.4), transparent 78%); border-radius: 6px 14px 14px 6px; }
+  .livre .face.g::after { background: linear-gradient(270deg, rgba(0, 0, 0, 0.4), transparent 78%); border-radius: 14px 6px 6px 14px; }
+  /* Dos du livre (plat arrière), tranches et signet */
+  .livre .plat-d {
+    position: absolute; top: -10px; bottom: -10px; left: 50%;
+    right: calc(-1 * (var(--t-d, 0px) + 14px));
+    z-index: -1; border-radius: 2px 14px 14px 2px;
+    box-shadow: 0 18px 36px rgba(0, 0, 0, 0.55), 0 4px 8px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(0, 0, 0, 0.4);
+  }
+  .livre .plat-d::before {
+    content: ''; position: absolute; inset: 10px calc(var(--t-d, 0px) + 14px) 10px 0;
+    background-color: #6b1f26; background-image: var(--garde); box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.5);
+  }
+  .livre .elastique {
+    position: absolute; top: 0; bottom: 0; right: 6px; width: 12px; border-radius: 2px;
+    background: linear-gradient(90deg, #a35a0f, #e58e26 45%, #f2a54a 55%, #b8680f);
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35), 2px 0 5px rgba(0, 0, 0, 0.4);
+  }
+  .livre .pile {
+    position: absolute; top: 0; bottom: 0; z-index: 2; pointer-events: none;
+    background:
+      linear-gradient(180deg, rgba(0, 0, 0, 0.2), transparent 7%, transparent 93%, rgba(0, 0, 0, 0.25)),
+      repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.09) 0 1px, transparent 1px 5px),
+      repeating-linear-gradient(90deg, #efe4c8 0 1px, #cdbf9d 1px 2px, #e6d9ba 2px 3px, #d7caa8 3px 4px, #efe4c8 4px 6px, #c9bb97 6px 7px);
+  }
+  .livre .pile-d { left: 100%; width: var(--t-d, 0px); border-radius: 0 8px 8px 0; }
+  .livre .pile-g { right: 100%; width: var(--t-g, 0px); border-radius: 8px 0 0 8px; }
+  .livre .signet {
+    position: absolute; left: 68%; bottom: -54px; width: 16px; height: 64px; z-index: -2;
+    background: linear-gradient(90deg, #8e2420, #b3352e 50%, #8e2420);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%);
+  }
+  /* Ombres portées sur les pages pendant un tour (intensité pilotée par le script) */
+  .livre .ombre { position: absolute; top: 0; bottom: 0; width: 50%; z-index: 900; pointer-events: none; }
+  .livre .ombre.d { left: 50%; background: linear-gradient(90deg, rgba(10, 5, 0, 0.55), transparent 62%); opacity: var(--os-d, 0); }
+  .livre .ombre.g { left: 0; background: linear-gradient(270deg, rgba(10, 5, 0, 0.55), transparent 62%); opacity: var(--os-g, 0); }
+  /* Couverture (face avant) */
+  .livre .face.couv-av {
+    inset: -10px calc(-1 * (var(--t-d, 0px) + 14px)) -10px 0;
+    border-radius: 4px 14px 14px 4px; cursor: pointer;
+    box-shadow: 0 22px 44px rgba(0, 0, 0, 0.55), 0 4px 10px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 220, 180, 0.14), inset 0 0 60px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(0, 0, 0, 0.55);
+  }
+  .livre .couv-av:focus-visible { outline: 3px solid var(--or); outline-offset: 4px; }
+  .livre .couv-av::before { content: ''; position: absolute; inset: 12px; border: 2px dashed rgba(240, 200, 140, 0.26); border-radius: 3px 10px 10px 3px; pointer-events: none; }
+  .livre .charniere {
+    position: absolute; left: 0; top: 0; bottom: 0; width: 30px; pointer-events: none;
+    background: linear-gradient(90deg, rgba(0, 0, 0, 0.5), rgba(255, 220, 170, 0.07) 38%, rgba(0, 0, 0, 0.32) 72%, transparent);
+  }
+  .livre .charniere::after { content: ''; position: absolute; top: 14px; bottom: 14px; left: 34px; border-left: 2px dashed rgba(240, 200, 140, 0.22); }
+  .livre .elast-couv {
+    position: absolute; top: 0; bottom: 0; right: calc(var(--t-d, 0px) + 44px); width: 14px; border-radius: 2px; pointer-events: none;
+    background: linear-gradient(90deg, #a35a0f, #e58e26 45%, #f2a54a 55%, #b8680f);
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35), 3px 0 6px rgba(0, 0, 0, 0.4), -3px 0 6px rgba(0, 0, 0, 0.25);
+  }
+  .livre .couv-pos { position: absolute; top: 46px; bottom: 46px; left: 60px; right: calc(var(--t-d, 0px) + 76px); }
+.livre .couv-pos .couverture-cadre { height: 100%; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  /* Couverture (face intérieure) : papier de garde marbré */
+  .livre .face.couv-int {
+    inset: -10px calc(-1 * (var(--t-g, 0px) + 14px)) -10px 0;
+    border-radius: 14px 4px 4px 14px;
+    box-shadow: 0 18px 36px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(0, 0, 0, 0.55);
+  }
+  .livre .endpaper {
+    position: absolute; inset: 10px 0 10px calc(var(--t-g, 0px) + 14px);
+    background-color: #6b1f26; background-image: var(--garde);
+    box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.5);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .livre .endpaper::after { content: ''; position: absolute; inset: 0; background: linear-gradient(270deg, rgba(0, 0, 0, 0.4), transparent 60px); pointer-events: none; }
+  .livre .ex-libris {
+    position: relative; z-index: 1; text-align: center; transform: rotate(-1.2deg);
+    background: #f2e8cf; color: #3b2f23; padding: 20px 30px;
+    outline: 3px double rgba(60, 40, 20, 0.35); outline-offset: -9px;
+    border: 1px solid rgba(60, 40, 20, 0.5); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  }
+  .livre .ex-libris span { display: block; font: 500 11px/1.4 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: #7a6a55; }
+  .livre .ex-libris strong { display: block; margin-top: 6px; font: 700 34px/1 var(--manuscrit); }
+  /* Onglets de chapitre : collés au feuillet, ils changent de côté avec lui */
+  .livre .onglet {
+    position: absolute; z-index: 1; cursor: pointer; transform-style: preserve-3d; transition: opacity 0.3s;
+    right: calc(-1 * (var(--tt, 14px) + 30px)); width: calc(var(--tt, 14px) + 30px);
+  }
+  .livre .onglet:focus-visible { outline: 3px solid var(--or); outline-offset: 2px; }
+  .livre.ferme .onglet { opacity: 0; pointer-events: none; }
+  .livre .o-av, .livre .o-ar {
+    position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+    background: linear-gradient(180deg, #e3c585, #d1ad68); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(60, 40, 20, 0.25);
+    transition: background 0.25s;
+  }
+  .livre .o-av { border-radius: 0 10px 10px 0; }
+  .livre .o-ar { transform: rotateY(180deg); border-radius: 10px 0 0 10px; }
+  .livre .onglet:hover .o-av, .livre .onglet:hover .o-ar { background: linear-gradient(180deg, #edd197, #dcb875); }
+  .livre .onglet.actif .o-av, .livre .onglet.actif .o-ar { background: linear-gradient(180deg, #f6dea4, #e8c985); }
+  .livre .onglet .lib {
+    position: absolute; top: 0; bottom: 0; width: 30px; display: flex; align-items: center; justify-content: center;
+    writing-mode: vertical-rl; font: 700 21px/1 var(--manuscrit); color: #3b2f23; white-space: nowrap;
+  }
+  .livre .o-av .lib { right: 0; }
+  .livre .o-ar .lib { left: 0; }
+  /* Coins de page : zones cliquables invisibles (le pli est dessiné sur la page) */
+  .livre .coin {
+    position: absolute; bottom: 0; width: 56px; height: 56px; padding: 0; border: 0; background: none;
+    cursor: grab; z-index: 2000; touch-action: none;
+  }
+  .livre .coin:active { cursor: grabbing; }
+  .livre .coin:focus-visible { outline: 3px solid var(--or); outline-offset: -3px; }
+  .livre .coin.d { right: 0; }
+  .livre .coin.g { left: 0; }
+  /* Pli de coin : fait partie de la page, il tourne avec elle */
+  .livre .pli {
+    position: absolute; bottom: 0; z-index: 3; pointer-events: none;
+    width: var(--c, 36px); height: var(--c, 36px); transition: width 0.25s, height 0.25s;
+  }
+  .livre .face.d .pli { right: 0; }
+  .livre .face.g .pli { left: 0; transform: scaleX(-1); }
+  .livre .pli::before, .livre .pli::after { content: ''; position: absolute; inset: 0; }
+  .livre .pli::before { clip-path: polygon(100% 0, 100% 100%, 0 100%); background: linear-gradient(315deg, #cfc2a0, #e0d4b5); }
+  .livre .pli::after { clip-path: polygon(0 0, 100% 0, 0 100%); background: linear-gradient(135deg, #fffaf0 0%, #eadfc2 55%, #a99c7c 100%); }
+  .livre:has(.coin.d:hover) .face.d .pli,
+  .livre:has(.coin.g:hover) .face.g .pli { --c: 54px; }
+  .livre:has(.coin.d.appel) .face.d .pli { animation: coinAppel 1.4s ease-in-out 2; }
+  @keyframes coinAppel { 0%, 100% { width: 36px; height: 36px; } 50% { width: 52px; height: 52px; } }
+  @media (prefers-reduced-motion: reduce) {
+  .livre .pli { animation: none !important; }
+  .couverture-invite { animation: none; opacity: 0.8; }
+}
+/* =========================================================
+   CHARGEMENT — on ne montre rien avant que le livre soit monté
+   ========================================================= */
+.carnet-attente { display: none; }
+html.carnet-js .carnet:not(.livre-actif) {
+  position: relative;
+  /* Hauteur proche de celle du livre monté : la page ne saute pas. */
+  height: clamp(402px, calc(100vh - 166px), 782px);
+  height: clamp(402px, calc(100svh - 166px), 782px);
+  overflow: hidden;
+}
+html.carnet-js .carnet:not(.livre-actif) > * { visibility: hidden; }
+html.carnet-js .carnet:not(.livre-actif) > .carnet-attente {
+  visibility: visible;
+  display: flex;
+  position: absolute;
+  inset: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  margin: 0;
+  /* Une masse sombre à la place du livre : rien ne clignote, et la page
+     garde exactement la même silhouette une fois le carnet monté. */
+  background: linear-gradient(158deg, #3c2819 0%, #2a1b11 56%, #1f140c 100%);
+  border-radius: 10px;
+  box-shadow: 0 26px 60px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(240, 200, 140, 0.13);
+  color: rgba(240, 200, 140, 0.82);
+  font: 700 11px/1 var(--mono);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+html.carnet-js .carnet:not(.livre-actif) > .carnet-attente::before {
+  content: '';
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: carnetTourne 0.9s linear infinite;
+}
+@keyframes carnetTourne { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  html.carnet-js .carnet:not(.livre-actif) > .carnet-attente::before { animation: none; }
+}
+@media (min-width: 1100px) {
+  html.carnet-js .carnet:not(.livre-actif) { height: clamp(516px, calc(100vh - 136px), 856px); height: clamp(516px, calc(100svh - 136px), 856px); }
+}
+
+/* ---------- Taille du livre ----------
+   Une fois le carnet ouvert et calé sous le menu, le livre et sa barre
+   tiennent dans l'écran, barres du navigateur (Instagram) comprises. */
+@media (min-width: 1100px) {
+  .carnet { max-width: 1300px; margin: 10px auto 4px; padding: 34px 96px 42px; box-sizing: border-box; }
+  .carnet .livre { height: clamp(440px, calc(100vh - 212px), 780px); height: clamp(440px, calc(100svh - 212px), 780px); }
+  .livre .signet { bottom: -38px; height: 48px; }
+}
+@media (max-width: 1099px) {
+  .carnet { max-width: min(560px, 100% - 16px); margin: 0 auto; padding: 11px 0; overflow: hidden; }
+  /* Une seule page : le livre est dessiné deux fois plus large que le
+     cadre et décalé, il ne reste visible qu'une moitié. */
+  .carnet .livre {
+    width: 200%; margin-left: -100%; perspective: 1500px;
+    height: clamp(380px, calc(100vh - 188px), 760px); height: clamp(380px, calc(100svh - 188px), 760px);
+    touch-action: pan-y pinch-zoom;
+  }
+  .livre .coin { width: 48px; height: 48px; }
+  .livre.vue-d .coin.d { right: 0; left: auto; }
+  .livre.vue-d .coin.g { left: 50%; right: auto; }
+  .livre.vue-g .coin.d { right: 50%; left: auto; }
+  .livre.vue-g .coin.g { left: 0; right: auto; }
+  .livre.pan { transition: transform 0.36s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .livre .onglet, .livre .signet { display: none; }
+  .barre { width: min(560px, 100% - 16px); }
+  .barre button { padding: 0 10px; font-size: 10.5px; }
+  .ligne-haut { margin-bottom: 4px; }
+  /* Le bouton de la visite recouvrirait la page pendant la lecture. */
+  body.carnet-ouvert .b88-tour-launch { display: none; }
+
+  .carnet { --l: 29px; }
+  .feuille { --x-marge: 34px; --p-g: 13px; --p-d: 17px; --p-haut: 38px; --p-bas: 14px; }
+  .livre .face.g > .feuille { --x-marge: 14px; --p-g: 11px; --p-d: 39px; }
+  .feuille::before { left: 8px; width: 18px; background-size: 18px 60px; }
+  .livre .face.g > .feuille::before { right: 8px; }
+  .livre .feuille .pli { --c: 24px; }
+  .tete { top: 12px; font-size: 9.5px; letter-spacing: 0.08em; }
+  .feuille .texte { font-size: 16.5px; }
+  .feuille h2 { font-size: clamp(28px, 8vw, 36px); }
+  .feuille .feuille-date { font-size: 12px; padding: 6px 13px 7px; }
+  .cloture { min-height: 66px; }
+  .couverture-titre { font-size: clamp(24px, 7vw, 32px); }
+  .couverture-sous { font-size: 10.5px; letter-spacing: 0.1em; }
+  .couverture-emblem { width: min(62%, 190px); }
+  .livre .ex-libris { padding: 14px 20px; }
+  .livre .ex-libris strong { font-size: 27px; }
+  .cartouche { float: none; width: auto; margin: 4px 0 14px; }
+}
+@media (max-width: 380px), (max-width: 1099px) and (max-height: 640px) {
+  .carnet { --l: 26px; }
+  .feuille .texte { font-size: 16px; }
+  .couverture-emblem { width: min(50%, 130px); margin-bottom: 8px; }
+}
+/* Les faces cachées d'un feuillet restent « touchables » pour le navigateur
+   malgré backface-visibility : seule la face visible reçoit les clics. */
+.livre .leaf, .livre .face { pointer-events: none; }
+.livre .leaf:not(.tourne) > .face.d, .livre .leaf.tourne > .face.verso, .livre .onglet { pointer-events: auto; }
+/* Les pages lointaines ne sont pas dessinées, mais leurs onglets dépassent. */
+.livre .onglet { visibility: visible; }
+.livre.mesure .onglet, .livre.ferme .onglet { visibility: hidden; }
+/* Gabarit invisible qui sert à mesurer */
+.livre.mesure { position: absolute; top: 0; left: 0; visibility: hidden; pointer-events: none; }
