@@ -843,25 +843,33 @@
     .hub-nav-initiale { font: 700 14px/1 var(--serif, Georgia, serif); color: #1a120a; }
 
     /* Bandeau Lost in Frames (2e projet) */
-    .hub-lif {
-      display: flex; align-items: center; gap: clamp(16px, 2vw + 8px, 28px);
-      margin: 0 0 clamp(14px, 1vw + 10px, 20px); padding: clamp(16px, 1.5vw + 10px, 24px);
+    /* L'écosystème : 4 cases au même niveau (voyage, appli, communauté, compte) */
+    .hub-eco-grille { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(11px, 1vw + 8px, 18px); }
+    .hub-eco-case {
+      display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px;
+      padding: clamp(18px, 1.2vw + 14px, 26px) clamp(14px, .9vw + 11px, 20px);
       border: 1px solid var(--accent-trait, rgba(229,142,38,.35)); border-radius: 6px;
-      background: radial-gradient(120% 140% at 0% 50%, rgba(217,166,90,.14), transparent 60%), var(--carte, #1b1612);
+      background: radial-gradient(120% 90% at 50% 0%, rgba(217,166,90,.13), transparent 60%), var(--carte, #1b1612);
       color: inherit; text-decoration: none; transition: border-color .2s, transform .2s;
     }
-    .hub-lif:hover { border-color: var(--accent, #e58e26); transform: translateY(-2px); }
-    .hub-lif img { width: clamp(84px, 8vw + 40px, 120px); height: auto; border-radius: 22%; flex: none; box-shadow: 0 6px 22px rgba(0,0,0,.45); }
-    .hub-lif-texte { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-    .hub-lif-titre { font-family: var(--serif, Georgia, serif); font-size: var(--titre-2, 24px); font-weight: 600; color: var(--papier, #f2ebd9); }
-    .hub-lif-titre i { color: #d9a65a; font-size: .75em; }
-    .hub-lif .hub-card-suite { color: var(--accent, #e58e26); font-weight: 600; }
-    .hub-lif-desc { color: var(--papier-doux, #ded2bd); font-size: var(--texte, 15px); line-height: 1.5; }
-    @media (max-width: 520px) { .hub-lif { flex-direction: column; text-align: center; } .hub-lif .hub-card-suite { align-self: center; } }
-    /* Bandeau Discord (3e projet) : même carte, une icône à la place de l'image */
-    .hub-discord-ico { width: clamp(84px, 8vw + 40px, 120px); aspect-ratio: 1; flex: none; display: grid; place-items: center; border-radius: 50%;
-      box-shadow: 0 6px 22px rgba(0,0,0,.45); }
-    .hub-discord-ico img { width: 100%; height: 100%; display: block; }
+    .hub-eco-case:hover { border-color: var(--accent, #e58e26); transform: translateY(-3px); }
+    .hub-eco-ico { width: clamp(72px, 5vw + 40px, 96px); aspect-ratio: 1; display: grid; place-items: center; margin-bottom: 4px;
+      border-radius: 22%; overflow: hidden; box-shadow: 0 6px 22px rgba(0,0,0,.45); background: #000; }
+    .hub-eco-ico img { width: 100%; height: 100%; display: block; object-fit: cover; }
+    .hub-eco-ico.rond { border-radius: 50%; }
+    .hub-eco-ico.moi { border-radius: 50%; border: 1px solid var(--accent-trait, rgba(229,142,38,.35)); background: radial-gradient(circle at 30% 25%, #3b2a1a, #1a120a); color: #d9a65a; }
+    .hub-eco-ico.moi svg { width: 46%; }
+    .hub-eco-titre { font-family: var(--serif, Georgia, serif); font-size: var(--titre-3, 21px); font-weight: 600; color: var(--papier, #f2ebd9); }
+    .hub-eco-titre i { color: #d9a65a; font-size: .75em; }
+    .hub-eco-titre .hub-88 { color: var(--accent, #e58e26); }
+    .hub-eco-desc { color: var(--papier-doux, #ded2bd); font-size: var(--petit, 14px); line-height: 1.5; flex: 1; }
+    .hub-eco-case .hub-card-suite { color: var(--accent, #e58e26); font-weight: 600; }
+    @media (max-width: 900px) { .hub-eco-grille { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 420px) { .hub-eco-case { padding: 16px 10px; } .hub-eco-desc { font-size: 13px; } }
+    /* Salon : lien vers le serveur Discord dans l'en-tête */
+    .hub-salon-discord { display: inline-flex; align-items: center; gap: 10px; margin-top: 10px; color: var(--accent, #e58e26); font-weight: 600; text-decoration: none; }
+    .hub-salon-discord img { width: 34px; height: 34px; border-radius: 50%; }
+    .hub-salon-discord:hover span { text-decoration: underline; }
     /* une seule case « à venir » : sur toute la largeur */
     .hub-suite:has(> li:only-child) { grid-template-columns: 1fr; }
 
@@ -1170,6 +1178,47 @@
     </header>
 
     <main class="hub-main">
+      <!-- ================= L'écosystème : tout Lost but Free au même endroit ================= -->
+      <section class="hub-content hub-eco" id="ecosysteme" data-niamh="ecosysteme">
+        <div class="hub-section-heading apparait">
+          <p class="hub-kicker orne">Lost but Free</p>
+          <h2>Une vie sur la route</h2>
+          <p>
+            Le voyage le jour, un film le soir au fond de la tente, les gens croisés en chemin,
+            et un coin à soi. Tout est ici, avec un seul compte, facultatif.
+          </p>
+        </div>
+        <div class="hub-eco-grille">
+          <a class="hub-eco-case panneau apparait" style="--retard:0s" href="#projet">
+            <span class="hub-eco-ico"><img src="images/icon-192.png" alt="" width="192" height="192" loading="lazy"></span>
+            <span class="hub-card-number">LE JOUR · LE VOYAGE</span>
+            <span class="hub-eco-titre">Bivouac<span class="hub-88">88</span></span>
+            <span class="hub-eco-desc">Le tour d'Europe à vélo : les étapes, le carnet, les spots et la météo-pêche.</span>
+            <span class="hub-card-suite">Suivre le voyage <span>→</span></span>
+          </a>
+          <a class="hub-eco-case panneau apparait" style="--retard:.08s" href="https://lostinframes.github.io/dev/" target="_blank" rel="noopener">
+            <span class="hub-eco-ico"><img src="images/lost-in-frames-240.webp" alt="" width="120" height="120" loading="lazy"></span>
+            <span class="hub-card-number">LE SOIR · L'APPLI</span>
+            <span class="hub-eco-titre">Lost <i>in</i> Frames</span>
+            <span class="hub-eco-desc">Les films et séries des soirées sous la tente : ce que j'ai vu, l'épisode suivant, même hors ligne.</span>
+            <span class="hub-card-suite">Ouvrir l'appli <span>→</span></span>
+          </a>
+          <a class="hub-eco-case panneau apparait" style="--retard:.16s" href="#salon">
+            <span class="hub-eco-ico rond"><img src="images/lost-and-found-192.png" alt="" width="192" height="192" loading="lazy"></span>
+            <span class="hub-card-number">LES AUTRES · LA COMMUNAUTÉ</span>
+            <span class="hub-eco-titre">Lost <i>&amp;</i> Found</span>
+            <span class="hub-eco-desc">Le salon partagé avec Discord, pour parler vélo, bivouac et matériel avec ceux qu'on croise.</span>
+            <span class="hub-card-suite">Rejoindre la discussion <span>→</span></span>
+          </a>
+          <a class="hub-eco-case panneau apparait" style="--retard:.24s" href="espace/">
+            <span class="hub-eco-ico moi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.8 20c1.2-3.6 4-5.4 7.2-5.4s6 1.8 7.2 5.4"/></svg></span>
+            <span class="hub-card-number">TON COIN · LE COMPTE</span>
+            <span class="hub-eco-titre">Mon espace</span>
+            <span class="hub-eco-desc">Un compte unique pour tout : tes spots, ton carnet de pêche, ton pseudo. Chiffré, jamais obligatoire.</span>
+            <span class="hub-card-suite">Ouvrir mon espace <span>→</span></span>
+          </a>
+        </div>
+      </section>
       <!-- ================= Projet en cours : Bivouac88 ================= -->
       <section class="hub-content" id="projet" data-niamh="projet">
         <div class="hub-section-heading apparait">
@@ -1278,28 +1327,10 @@
           <p class="hub-kicker orne">La suite</p>
           <h2>Ce qui n'est pas encore écrit</h2>
           <p>
-            Bivouac88 est le premier projet de Lost but Free, pas le dernier.
-            Deux autres sont déjà là ; le reste s'écrira en chemin.
+            Bivouac88, Lost in Frames et Lost &amp; Found sont déjà en route.
+            Le reste s'écrira en chemin.
           </p>
         </div>
-        <a class="hub-lif panneau apparait" href="https://lostinframes.github.io/dev/" target="_blank" rel="noopener" data-niamh="lif">
-          <img src="images/lost-in-frames-240.webp" width="120" height="120" alt="" loading="lazy">
-          <span class="hub-lif-texte">
-            <span class="hub-card-number">DEUXIÈME PROJET · L'APPLI</span>
-            <span class="hub-lif-titre">Lost <i>in</i> Frames</span>
-            <span class="hub-lif-desc">Films, séries et animes : ce que j'ai vu, ce qui sort cette semaine, l'épisode suivant. Une appli à installer sur son téléphone, qui marche même hors ligne, au fond d'une tente.</span>
-            <span class="hub-card-suite">Ouvrir l'appli <span>→</span></span>
-          </span>
-        </a>
-        <a class="hub-lif hub-discord panneau apparait" href="https://discord.gg/qasFqp6GdQ" target="_blank" rel="noopener" data-niamh="discord">
-          <span class="hub-discord-ico"><img src="images/lost-and-found-192.png" alt="" width="192" height="192" loading="lazy"></span>
-          <span class="hub-lif-texte">
-            <span class="hub-card-number">TROISIÈME PROJET · LA COMMUNAUTÉ</span>
-            <span class="hub-lif-titre">Lost <i>&amp;</i> Found</span>
-            <span class="hub-lif-desc">Un petit serveur Discord pour parler vélo, bivouac et matériel. La conversation se suit aussi ici, plus bas sur la page, et on peut y écrire avec son compte.</span>
-            <span class="hub-card-suite">Rejoindre le serveur <span>→</span></span>
-          </span>
-        </a>
         <ul class="hub-suite" id="hub-suite"></ul>
       </section>
 
@@ -1330,6 +1361,7 @@
           <p class="hub-kicker orne">La communauté</p>
           <h2>Lost &amp; Found</h2>
           <p>Le salon où ceux qui se perdent finissent par se retrouver. La même conversation que sur Discord : écris d’où tu veux.</p>
+          <a class="hub-salon-discord" href="https://discord.gg/qasFqp6GdQ" target="_blank" rel="noopener"><img src="images/lost-and-found-192.png" alt="" width="34" height="34" loading="lazy"><span>Rejoindre le serveur Discord</span> →</a>
         </div>
         <div class="salon" id="salon-boite"></div>
       </section>
