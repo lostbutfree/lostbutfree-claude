@@ -1,0 +1,191 @@
+/* Copie de lostinframes.github.io (src/sync_firebase.js) : le compte Lost but Free est le même partout. Modifier d'abord là-bas. */
+/* Lost in Frames · adaptateur de synchro « Firebase ».
+ * TOUT ce qui parle à Firebase vit ici, par les API REST publiques (aucune bibliothèque) :
+ *   comptes (Identity Toolkit), jetons (Secure Token), documents (Firestore).
+ * Passer un jour à un autre service (plan B Cloudflare) = réécrire ce seul fichier, avec la même interface.
+ * Les identifiants ci-dessous sont publics par nature (ils sont dans toute app web Firebase) :
+ * la protection vient des règles de sécurité côté serveur, pas du secret de ces valeurs.
+ */
+(function(root){
+"use strict";
+const CONFIG = {apiKey: 'AIzaSyB4-t2piHYyJA267NwIBHfAlIMwAjr-Kvo', projectId: 'lost-in-frames'};
+// tests uniquement : root.LIF_FIREBASE_EMULATOR = {auth: 'http://127.0.0.1:9099', firestore: 'http://127.0.0.1:8080'}
+const emu = () => root.LIF_FIREBASE_EMULATOR || null;
+const authUrl = m => (emu() ? emu().auth + '/' : 'https://') + 'identitytoolkit.googleapis.com/v1/accounts:' + m + '?key=' + CONFIG.apiKey;
+const tokenUrl = () => (emu() ? emu().auth + '/' : 'https://') + 'securetoken.googleapis.com/v1/token?key=' + CONFIG.apiKey;
+const docsBase = () => (emu() ? emu().firestore : 'https://firestore.googleapis.com') + '/v1/projects/' + CONFIG.projectId + '/databases/(default)/documents';
+
+// messages d'erreur lisibles
+const MSG = {
+  EMAIL_EXISTS: 'Un compte existe déjà avec cette adresse. Utilise « Se connecter ».',
+  EMAIL_NOT_FOUND: 'Adresse e-mail ou phrase secrète incorrecte.',
+  INVALID_PASSWORD: 'Adresse e-mail ou phrase secrète incorrecte.',
+  INVALID_LOGIN_CREDENTIALS: 'Adresse e-mail ou phrase secrète incorrecte.',
+  USER_DISABLED: 'Ce compte est désactivé.',
+  TOO_MANY_ATTEMPTS_TRY_LATER: 'Trop d\u2019essais : attends quelques minutes.',
+  INVALID_EMAIL: 'Adresse e-mail invalide.',
+  EXPIRED_OOB_CODE: 'Ce lien a expiré : redemande un e-mail.',
+  INVALID_OOB_CODE: 'Ce lien n\u2019est plus valable : redemande un e-mail.',
+  OPERATION_NOT_ALLOWED: 'La connexion par e-mail n\u2019est pas activée sur le service.',
+  FAILED_PRECONDITION: 'Quelqu\u2019un a écrit en même temps : nouvel essai.',
+  TOKEN_EXPIRED: 'Session expirée (phrase changée sur un autre appareil ?) : reconnecte-toi.',
+  INVALID_REFRESH_TOKEN: 'Session expirée : reconnecte-toi.',
+  USER_NOT_FOUND: 'Ce compte n\u2019existe plus.',
+    PERMISSION_DENIED: 'Accès refusé : ton adresse n\u2019est peut-être pas (encore) invitée, ou pas vérifiée.'
+};
+class SyncError extends Error{ constructor(code, msg){ super(msg || MSG[code] || code); this.code = code; } }
+async function call(url, body, token, method){
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new SyncError('OFFLINE', 'Pas de réseau pour l\u2019instant.');
+  let r;
+  try{
+    r = await fetch(url, {method: method || 'POST', headers: Object.assign({'Content-Type': 'application/json'}, token ? {Authorization: 'Bearer ' + token} : {}, /accounts:sendOobCode/.test(url) ? {'X-Firebase-Locale': 'fr'} : {}),
+      body: body === undefined ? undefined : JSON.stringify(body)});
+  }catch(e){ throw new SyncError('NETWORK', 'Service injoignable (réseau ?).'); }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok){
+    // Auth : le code est en tête du message (« EMAIL_EXISTS », « WEAK_PASSWORD : ... »).
+    // Firestore : le message est du texte libre, le code est dans status (« PERMISSION_DENIED »).
+    const e = j.error || {}, first = String(e.message || '').trim().split(/[ :]/)[0];
+    const code = /^[A-Z][A-Z_]+$/.test(first) ? first : (e.status || ('HTTP_' + r.status));
+    throw new SyncError(code);
+  }
+  return j;
+}
+
+// ----- session (propre à l'appareil, jamais synchronisée) -----
+function sessionFrom(j, prev){
+  const s = Object.assign({}, prev || {});
+  s.uid = j.localId || j.user_id || s.uid;
+  s.email = j.email || s.email;
+  s.idToken = j.idToken || j.id_token;
+  s.refreshToken = j.refreshToken || j.refresh_token || s.refreshToken;
+  s.expiresAt = Date.now() + (parseInt(j.expiresIn || j.expires_in || '3600', 10) - 120) * 1000;
+  try{ s.emailVerified = !!JSON.parse(atob(s.idToken.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).email_verified; }catch(e){}
+  return s;
+}
+const signUp = async (email, password) => sessionFrom(await call(authUrl('signUp'), {email, password, returnSecureToken: true}));
+const signIn = async (email, password) => sessionFrom(await call(authUrl('signInWithPassword'), {email, password, returnSecureToken: true}));
+async function refresh(s){
+  const j = await call(tokenUrl(), {grant_type: 'refresh_token', refresh_token: s.refreshToken});
+  return sessionFrom(j, s);
+}
+const fresh = async s => (s.idToken && Date.now() < s.expiresAt) ? s : refresh(s);
+const sendVerifyEmail = s => call(authUrl('sendOobCode'), {requestType: 'VERIFY_EMAIL', idToken: s.idToken});
+const applyVerifyCode = oobCode => call(authUrl('update'), {oobCode});
+const sendPasswordReset = email => call(authUrl('sendOobCode'), {requestType: 'PASSWORD_RESET', email});
+const confirmPasswordReset = (oobCode, newPassword) => call(authUrl('resetPassword'), {oobCode, newPassword});
+async function changePassword(s, newPassword){ return sessionFrom(await call(authUrl('update'), {idToken: s.idToken, password: newPassword, returnSecureToken: true}), s); }
+
+// ----- documents Firestore (valeurs simples : chaînes, entiers, booléens) -----
+function toFields(o){
+  const f = {};
+  for (const [k, v] of Object.entries(o)){
+    if (typeof v === 'string') f[k] = {stringValue: v};
+    else if (typeof v === 'boolean') f[k] = {booleanValue: v};
+    else if (Number.isInteger(v)) f[k] = {integerValue: String(v)};
+    else if (typeof v === 'number') f[k] = {doubleValue: v};
+    else if (v === null) f[k] = {nullValue: null};
+    else throw new Error('type non pris en charge : ' + k);
+  }
+  return {fields: f};
+}
+function fromFields(doc){
+  const o = {};
+  for (const [k, v] of Object.entries((doc && doc.fields) || {})){
+    if ('stringValue' in v) o[k] = v.stringValue;
+    else if ('integerValue' in v) o[k] = parseInt(v.integerValue, 10);
+    else if ('doubleValue' in v) o[k] = v.doubleValue;
+    else if ('booleanValue' in v) o[k] = v.booleanValue;
+    else o[k] = null;
+  }
+  return o;
+}
+async function getDoc(s, path){
+  try{ const d = await call(docsBase() + '/' + path, undefined, s.idToken, 'GET'); return {data: fromFields(d), updateTime: d.updateTime}; }
+  catch(e){ if (e.code === 'NOT_FOUND') return null; throw e; }
+}
+// mustExist : false = création seulement ; une date = modification seulement si personne n'a écrit entre-temps
+async function setDoc(s, path, data, precondition){
+  let q = '';
+  if (precondition && precondition.mustNotExist) q = '?currentDocument.exists=false';
+  else if (precondition && precondition.updateTime) q = '?currentDocument.updateTime=' + encodeURIComponent(precondition.updateTime);
+  const d = await call(docsBase() + '/' + path + q, toFields(data), s.idToken, 'PATCH');
+  return {updateTime: d.updateTime};
+}
+
+// trousseau : la clé de données emballée deux fois (phrase, clé de secours) + sels. Rien de lisible.
+const keyringPath = uid => 'users/' + uid + '/meta/keyring';
+const getKeyring = async s => { const d = await getDoc(s, keyringPath(s.uid)); return d ? d.data : null; };
+const createKeyring = (s, keyring) => setDoc(s, keyringPath(s.uid), keyring, {mustNotExist: true});
+const updateKeyring = (s, keyring) => setDoc(s, keyringPath(s.uid), keyring);
+
+// ----- synchro : un manifeste (numéros de version seulement) + des paquets chiffrés -----
+// users/{uid}/meta/manifest : {<paquet>: version, …}   users/{uid}/packs/<paquet> : {ver, iv, ct}
+const docName = p => 'projects/' + CONFIG.projectId + '/databases/(default)/documents/' + p;
+const MAX_CT = 900000;   // ~ 675 Ko chiffrés : bien sous la limite de 1 Mio d'un document
+async function getManifest(s){
+  const d = await getDoc(s, 'users/' + s.uid + '/meta/manifest');
+  return d ? {packs: d.data, updateTime: d.updateTime} : {packs: {}, updateTime: null};
+}
+async function getPacks(s, names){
+  const r = await call(docsBase() + ':batchGet', {documents: names.map(n => docName('users/' + s.uid + '/packs/' + n))}, s.idToken);
+  const out = {};
+  for (const x of r) if (x.found){
+    const n = x.found.name.split('/').pop(), d = fromFields(x.found);
+    out[n] = {ver: d.ver, sealed: {iv: d.iv, ct: d.ct}, updateTime: x.found.updateTime};
+  }
+  return out;
+}
+// Une seule écriture groupée : tout passe, ou rien (si quelqu'un a écrit entre-temps → FAILED_PRECONDITION / ALREADY_EXISTS).
+async function commitPacks(s, writes, manifest){
+  const pre = at => at ? {updateTime: at} : {exists: false};
+  const body = {writes: writes.map(w => {
+    if (w.sealed.ct.length > MAX_CT) throw new SyncError('TOO_BIG', 'Le paquet « ' + w.name + ' » est trop gros pour être envoyé.');
+    return {update: Object.assign({name: docName('users/' + s.uid + '/packs/' + w.name)}, toFields({ver: w.ver, iv: w.sealed.iv, ct: w.sealed.ct})), currentDocument: pre(w.updateTime)};
+  })};
+  body.writes.push({update: Object.assign({name: docName('users/' + s.uid + '/meta/manifest')}, toFields(manifest.packs)), currentDocument: pre(manifest.updateTime)});
+  const r = await call(docsBase() + ':commit', body, s.idToken);
+  const times = (r.writeResults || []).map(x => x.updateTime || r.commitTime), packTimes = {};
+  writes.forEach((w, i) => { packTimes[w.name] = times[i]; });
+  return {packTimes, manifestTime: times[writes.length]};
+}
+
+// ----- notes de la communauté : ratings/<movie-123|tv-456>/votes/<uid> = {n: 1..5} -----
+// Seule la note part, en clair (pas de nom, pas d'e-mail, pas de titre) ; la moyenne est calculée par Firestore.
+async function pushVotes(s, changes){   // changes : [{key, n}] ; n = 0 retire la note
+  return pushPublic(s, changes.map(c => ({coll: 'votes', key: c.key, data: c.n ? {n: c.n} : null})));
+}
+// suivi d'une série : ratings/<tv-456>/follows/<uid> = {f: 1} ; seulement pour compter combien de comptes la suivent
+async function pushFollows(s, changes){   // changes : [{key, on}]
+  return pushPublic(s, changes.map(c => ({coll: 'follows', key: c.key, data: c.on ? {f: 1} : null})));
+}
+async function pushPublic(s, list){
+  for (let i = 0; i < list.length; i += 400){
+    const writes = list.slice(i, i + 400).map(c => c.data
+      ? {update: Object.assign({name: docName('ratings/' + c.key + '/' + c.coll + '/' + s.uid)}, toFields(c.data))}
+      : {delete: docName('ratings/' + c.key + '/' + c.coll + '/' + s.uid)});
+    await call(docsBase() + ':commit', {writes}, s.idToken);
+  }
+}
+async function getRating(s, key){
+  const r = await call(docsBase() + '/ratings/' + key + ':runAggregationQuery', {structuredAggregationQuery: {
+    structuredQuery: {from: [{collectionId: 'votes'}]},
+    aggregations: [{alias: 'avg', avg: {field: {fieldPath: 'n'}}}, {alias: 'c', count: {}}]}}, s.idToken);
+  const f = ((r[0] || {}).result || {}).aggregateFields || {};
+  const c = parseInt((f.c || {}).integerValue || '0', 10);
+  const avg = f.avg && 'doubleValue' in f.avg ? f.avg.doubleValue : f.avg && 'integerValue' in f.avg ? +f.avg.integerValue : null;
+  const out = {count: c, avg: c ? avg : null};
+  if (/^tv-/.test(key)){
+    const rf = await call(docsBase() + '/ratings/' + key + ':runAggregationQuery', {structuredAggregationQuery: {
+      structuredQuery: {from: [{collectionId: 'follows'}]}, aggregations: [{alias: 'c', count: {}}]}}, s.idToken);
+    out.followers = parseInt(((((rf[0] || {}).result || {}).aggregateFields || {}).c || {}).integerValue || '0', 10);
+  }
+  return out;
+}
+
+const API = {name: 'firebase', CONFIG, SyncError, signUp, signIn, refresh, fresh, sendVerifyEmail, applyVerifyCode,
+  sendPasswordReset, confirmPasswordReset, changePassword, getDoc, setDoc, getKeyring, createKeyring, updateKeyring,
+  getManifest, getPacks, commitPacks, pushVotes, pushFollows, getRating};
+if (typeof module !== 'undefined' && module.exports) module.exports = API;
+root.LIFSync = API;
+})(typeof window !== 'undefined' ? window : globalThis);
