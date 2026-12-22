@@ -133,7 +133,8 @@
       '<div class="carte"><h2>Mes applis</h2><div class="apps">' +
       '<a class="app" href="' + LIF + '" target="_blank" rel="noopener"><img src="../images/lost-in-frames-240.webp" alt=""><span><b>Lost in Frames</b><small>Films, séries et animes. Pour l\u2019instant réservée aux invités.</small></span></a>' +
       '<a class="app" href="../bivouac88/carte-poi.html"><span class="ico">\u2605</span><span><b>Mes spots</b><small>Tes coins à toi, privés, posés sur la carte des spots de Bivouac88.</small></span></a>' +
-      '</div><p class="aide">Le carnet de pêche arrive ici bientôt.</p></div>' +
+      '<a class="app" href="../bivouac88/peche/meteo.html#carnet"><span class="ico">\ud83c\udfa3</span><span><b>Mon carnet de pêche</b><small>Tes prises, avec photo et lieu, privées. Onglet « Carnet » de Météo-pêche.</small></span></a>' +
+      '</div></div>' +
       '<div class="carte"><button class="btn fantome" id="sortir" style="margin-top:0">Me déconnecter de cet appareil</button><p class="aide">Ton espace reste en ligne, chiffré. Tu le retrouves en te reconnectant.</p><p class="msg"></p></div>';
     $('#sortir').onclick = function () { agir(this, async function () { await A.lock(); afficher(); }); };
   }
