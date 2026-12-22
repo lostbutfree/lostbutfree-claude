@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://static.cloudflareinsights.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://lh3.googleusercontent.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://static.cloudflareinsights.com https://cloudflareinsights.com https://cdn.jsdelivr.net https://www.gstatic.com https://bivouac88-auth.antonista04.workers.dev blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://static.cloudflareinsights.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://lh3.googleusercontent.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://static.cloudflareinsights.com https://cloudflareinsights.com https://cdn.jsdelivr.net https://www.gstatic.com https://bivouac88-auth.antonista04.workers.dev https://lbf-salon-test.antonista04.workers.dev https://lbf-salon.antonista04.workers.dev https://identitytoolkit.googleapis.com https://securetoken.googleapis.com blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
 <!-- Polices en un seul appel, chargé tôt (avant : @import en chaîne dans style.css puis ambiance.css) -->
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#12100e">
@@ -32,6 +32,7 @@
 
   <!-- Feuilles de style communes en lecture seule + styles propres à TEST -->
   <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./salon/salon.css">
   <title>Lost but Free · Bivouac88, tour d'Europe à vélo</title>
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"WebSite","name":"Lost but Free","alternateName":["Bivouac88","LostButFree"],"url":"https://lostbutfree.github.io/"}
@@ -1308,6 +1309,16 @@
         <button class="v-suiv" type="button" aria-label="Photo suivante">›</button>
       </div>
 
+      <!-- Lost & Found : le salon partagé avec Discord (salon/salon.js, relais salon/relais/worker.js) -->
+      <section class="hub-content hub-salon" id="salon" data-niamh="salon">
+        <div class="hub-section-heading apparait">
+          <p class="hub-kicker orne">La communauté</p>
+          <h2>Lost &amp; Found</h2>
+          <p>Le salon où ceux qui se perdent finissent par se retrouver. La même conversation que sur Discord : écris d’où tu veux.</p>
+        </div>
+        <div class="salon" id="salon-boite"></div>
+      </section>
+
       <!-- Instagram à gauche, livre d'or à droite -->
       <div class="hub-suivre-duo">
       <section class="hub-suivre" data-niamh="instagram" aria-label="Suivre Lost but Free">
@@ -1579,6 +1590,7 @@
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setMenu(false); });
 
   </script>
+  <script src="./salon/salon.js"></script>
   <script src="./ambiance.js"></script>
   <script type="module" src="./assistant-bivouac88/js/widget.js"></script>
   <!-- Cloudflare Web Analytics -->

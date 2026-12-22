@@ -1,0 +1,56 @@
+# Lost & Found · le relais du salon partagé
+
+Le relais fait le lien entre le hub et un salon de Discord. Il garde le jeton du bot, qui n'apparaît jamais dans le site.
+Il y a un relais par site : `lbf-salon-test` pour le site de test, puis `lbf-salon` le jour de la prod (même code, autres réglages).
+
+## Installer le relais de test (une fois, environ 20 minutes)
+
+### 1. Le serveur Discord
+1. Dans Discord : **+** (à gauche) → **Créer le mien** → **Pour un club ou une communauté**. Nom : `Lost but Free`.
+2. Ne crée aucun salon : le relais s'en charge.
+
+### 2. Le bot
+1. Ouvre <https://discord.com/developers/applications> → **New Application** → nom `Lost but Free`.
+2. Onglet **Bot** : décoche **Public Bot**, coche **Message Content Intent**, puis **Reset Token** et garde le jeton de côté. Ne le colle nulle part ailleurs qu'à l'étape 3.
+3. Onglet **OAuth2** → **URL Generator** : coche `bot` et `applications.commands`, puis la permission `Administrator`. Ouvre l'adresse générée et choisis le serveur `Lost but Free`.
+
+### 3. Le relais chez Cloudflare (même compte que la connexion admin)
+1. **Storage & Databases → KV → Create** : nom `lbf-salon-test`.
+2. **Workers & Pages → Create → Worker** : nom `lbf-salon-test` → **Deploy**, puis **Edit code** : remplace tout par le contenu de `worker.js` → **Deploy**.
+3. Dans le Worker, **Settings** :
+   - **Bindings → Add → KV namespace** : nom de variable `SALON`, espace `lbf-salon-test`.
+   - **Variables and Secrets** :
+
+     | Nom | Type | Valeur |
+     |---|---|---|
+     | `DISCORD_TOKEN` | Secret | le jeton du bot |
+     | `INSTALL_SECRET` | Secret | une phrase au choix, à ne pas partager |
+     | `FIREBASE_PROJECT` | Texte | `lost-in-frames-test` |
+     | `SITE` | Texte | `https://lostbutfree.github.io/lostbutfree-claude/` |
+     | `API` | Texte | l'adresse de l'Apps Script (celle de `commun.js`) |
+     | `NOM` | Texte | `Lost & Found` |
+   - **Trigger Events → Cron** : `*/15 * * * *` (annonces toutes les 15 minutes).
+
+### 4. Préparer le serveur
+Ouvre `https://lbf-salon-test.antonista04.workers.dev/installer?cle=TA-PHRASE`.
+Le relais crée `#bienvenue`, `#annonces`, `#lost-and-found`, `#entraide` et `#moderation`, passe le serveur en mode Communauté, poste le message de bienvenue, enregistre les commandes de modération et branche tout.
+La page affiche ce qu'il a fait. On peut la relancer sans risque.
+
+### 5. Facultatif
+Depuis ton serveur Geek : ouvre `#annonces` sur le serveur Lost but Free → **Suivre** → choisis le salon du serveur Geek.
+
+## Modérer depuis Discord
+- Supprimer un message dans Discord le retire aussi du site (10 secondes plus tard).
+- Clic droit sur un message venu du site → **Applications → Bloquer sur le site** (ou **Débloquer sur le site**).
+- `/site pause` : le site passe en lecture seule. `/site reprise` : on y écrit de nouveau. `/site etat` : où on en est.
+- Ces commandes ne sont visibles que de ceux qui peuvent gérer les messages (toi et tes modérateurs).
+
+## Garde-fous
+- Écrire depuis le site : compte Lost but Free avec adresse vérifiée, pseudo choisi dans Mon espace (2 à 30 caractères, unique, les pseudos du type « Tito », « Niamh », « admin » sont refusés), texte seul, 500 caractères, pas de lien, 20 secondes entre deux messages, aucune mention `@everyone`.
+- Chaque message venu du site porte « · site » dans Discord et un badge « site » sur le hub.
+- Les annonces ne reprennent que le titre d'une page du journal, ou le pseudo, la ville et le mot d'un livre d'or déjà publié. Jamais une étape, un tracé ou une position.
+- Supprimer son compte Lost but Free efface aussi ses messages du salon.
+- Limites gratuites de Cloudflare : 100 000 requêtes par jour, et 1 000 écritures KV par jour, soit environ 400 messages écrits depuis le site par jour.
+
+## Essai sans Discord
+`node salon/relais/test/relais.test.mjs` (faux Discord, faux Firebase).
