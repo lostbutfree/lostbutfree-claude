@@ -255,6 +255,9 @@ export function createEngine(knowledge, options = {}) {
     const etapes = trip.etapes;
     const fmt = n => Number(n || 0).toLocaleString("fr-FR");
 
+    // Avant le départ, la première étape arrive sans ses villes.
+    const secretAvantDepart = "La première étape ? Je la connais, et je ne dirai rien avant le départ. Même contre des biscuits. Le compte à rebours, lui, est public.";
+
     // Prochaine étape
     if (
       text.includes("prochaine etape") ||
@@ -264,6 +267,8 @@ export function createEngine(knowledge, options = {}) {
       const e = etapes.find(item => !item.fait);
 
       if (!e) return "Toutes les étapes sont faites ! On a fini. Enfin, pour l'instant : Tito n'a jamais dit qu'il s'arrêtait.";
+
+      if (!e.depart || !e.arrivee) return secretAvantDepart;
 
       // L'API ne donne que le nom de la prochaine étape, sans chiffres.
       return `Prochaine étape, la ${e.jour} : de ${e.depart} à ${e.arrivee}. Les kilomètres, on te les dira une fois qu'ils seront dans les mollets de Tito.`;
@@ -276,6 +281,7 @@ export function createEngine(knowledge, options = {}) {
       const e = etapes.find(item => Number(item.jour) === Number(numero[1]));
 
       if (e) {
+        if (!e.fait && (!e.depart || !e.arrivee)) return secretAvantDepart;
         return e.fait
           ? `Étape ${e.jour} : de ${e.depart} à ${e.arrivee}, ${fmt(e.km)} km et ${fmt(e.denivele)} m de dénivelé. Faite, et bien faite.`
           : `Étape ${e.jour} : de ${e.depart} à ${e.arrivee}. C'est la prochaine : les détails arrivent une fois qu'elle est faite.`;

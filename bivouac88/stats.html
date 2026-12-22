@@ -423,7 +423,7 @@
   // règle que etapes.html/resume.html : une seule étape d'avance visible,
   // le reste reste « secret ». Ne pas modifier cette logique. ----
   var premierAVenir = null;
-  function visible(e) { return !!e && (e.fait || e.jour === premierAVenir); }
+  function visible(e) { return !!e && !e.secrete && (e.fait || e.jour === premierAVenir); }
   var fmt = B88.fmt;
   var fmtDec = B88.fmtDec;
   var pluriel = function (n, mot) { return n + ' ' + mot + (n > 1 ? 's' : ''); };

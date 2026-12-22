@@ -131,7 +131,7 @@ function afficherStats(t, etapes) {
   function detailRecord(rec) {
     if (!rec) return '';
     var e = etapes.find(function (x) { return Number(x.jour) === Number(rec.jour); });
-    var visible = e && (e.fait || e.jour === premierNonFaitJour);
+    var visible = e && !e.secrete && (e.fait || e.jour === premierNonFaitJour);
     var trajet = visible ? (rec.depart + ' → ' + rec.arrivee) : '**** → ****';
     return 'Étape ' + rec.jour + ' · ' + trajet;
   }
@@ -151,8 +151,11 @@ function afficherStats(t, etapes) {
   if (prochaine) {
     bloc.style.display = 'block';
     $('p-jour').textContent = 'Étape ' + prochaine.jour + ' · ';
-    $('p-dep').textContent = prochaine.depart;
-    $('p-arr').textContent = prochaine.arrivee;
+    // Avant le départ, l'étape arrive sans villes (B88.cacherAvantDepart)
+    var connue = !!(prochaine.depart && prochaine.arrivee);
+    $('p-dep').textContent = connue ? prochaine.depart : 'Destination tenue secrète';
+    $('p-arr').textContent = connue ? prochaine.arrivee : '';
+    bloc.querySelector('.prochaine-trajet i').style.display = connue ? '' : 'none';
     var meta = bloc.querySelector('.prochaine-meta');
     if (meta) meta.style.display = 'none';
     bloc.onclick = null;
@@ -186,7 +189,7 @@ function afficherJournal(etapes) {
       // vraie donnée (ville, km, dénivelé) ni action de zoom carte ne doit
       // être accessible, même pour une entrée comprise dans la fenêtre
       // d'affichage. Même règle que etapes.html/stats.html. Ne pas modifier.
-      var estSecrete = !e.fait && !estProchaine;
+      var estSecrete = !e.fait && (!estProchaine || !e.depart || !e.arrivee);
       var classe = 'etape' + (e.fait ? ' fait' : '') + (estProchaine ? ' prochaine-liste' : '') + (estSecrete ? ' secrete' : '') + ((index < debut || index > fin) ? ' etape-masquee' : '');
 
       var li = document.createElement('li');
@@ -203,7 +206,7 @@ function afficherJournal(etapes) {
             '<div class="mystere-contenu">' +
               '<div class="mystere-sceau"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.2" opacity=".55"/><path d="M12 3.2 13.5 12 12 10.7 10.5 12Z"/><path d="M12 20.8 13.5 12 12 13.3 10.5 12Z" opacity=".5"/><path d="M3.2 12 12 10.5 10.7 12 12 13.5Z" opacity=".5"/><path d="M20.8 12 12 10.5 13.3 12 12 13.5Z" opacity=".5"/></svg></div>' +
               '<div>Destination tenue secrète</div>' +
-              '<div class="mystere-sous">Révélée une fois validée</div>' +
+              '<div class="mystere-sous">' + (estProchaine ? 'Révélée au départ' : 'Révélée une fois validée') + '</div>' +
             '</div>' +
           '</div>';
         ol.appendChild(li);
