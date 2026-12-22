@@ -6,6 +6,16 @@
   var TEST = /^\/lostbutfree-claude\//.test(location.pathname);
   var P = TEST ? 'lbf-test:' : 'lbf:';
   root.LBF_TEST = TEST;
+  // Une fois : le site de test rangeait son compte sous « lbf: » (avant le 22/12) et dans la VRAIE base.
+  // Ces restes seraient repris par le vrai site le jour de la prod : on les efface (le compte de prod n'existait pas encore).
+  if (TEST) try {
+    if (!localStorage.getItem('lbf-test:menage-ancien')) {
+      ['lif_session', 'lif_keyring_pending', 'pseudo', 'spots_cache', 'carnet_cache', 'profil_cache', 'spots_a_envoyer',
+       'carnet_a_envoyer', 'profil_a_envoyer', 'pieces_a_envoyer'].forEach(function (k) { localStorage.removeItem('lbf:' + k); });
+      try { indexedDB.deleteDatabase('lbf-compte'); } catch (e) {}
+      localStorage.setItem('lbf-test:menage-ancien', '1');
+    }
+  } catch (e) {}
   function db() {
     return new Promise(function (res, rej) {
       var r = indexedDB.open(TEST ? 'lbf-compte-test' : 'lbf-compte', 1);
