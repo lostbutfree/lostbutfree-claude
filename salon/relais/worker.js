@@ -9,12 +9,13 @@
    - POST /effacer-moi       effacer ses messages (appelé quand on supprime son compte)
    - POST /interactions      commandes Discord : « Bloquer sur le site », /site pause…
    - GET  /installer?cle=…   prépare le serveur Discord, une fois (voir LISEZ-MOI.md)
-   - toutes les 15 min       annonce les nouvelles pages du journal et les mots du livre d'or
+   - toutes les 15 min       annonce les nouvelles pages du journal, les mots du livre d'or et les prises partagées
 
    Réglages (Cloudflare → le Worker → Settings) :
    - secrets  DISCORD_TOKEN (jeton du bot), INSTALL_SECRET (une phrase au choix, pour /installer)
    - textes   FIREBASE_PROJECT (lost-in-frames-test ou lost-in-frames), SITE (adresse du site, avec / final),
-              API (adresse de l'Apps Script), NOM (nom du salon, facultatif)
+              API (adresse de l'Apps Script), NOM (nom du salon, facultatif),
+              FIREBASE_KEY (clé web publique du projet Firebase, celle de compte/sync_firebase.js : pour les prises partagées)
    - KV       SALON (un espace de stockage Workers KV)
    - cron     « *\/15 * * * * » pour les annonces */
 
@@ -252,7 +253,19 @@ async function veille(env) {
   const l = await fetch(env.API + '?livre=1').then(r => r.json()).catch(() => null);
   (l && l.messages || []).forEach(m => { const id = 'l:' + m.id; tous.push(id);
     nouveaux.push({ id, genre: 'Nouveau mot au livre d’or', titre: (m.qui || 'Quelqu’un') + (m.ville ? ' · ' + m.ville : ''), texte: String(m.texte || '').slice(0, 200), lien: env.SITE + 'livre-dor/carte-vivante.html?ping=' + encodeURIComponent(m.id) }); });
-  if (!j && !l) return;
+  // prises partagées (Météo-pêche) : espèce, taille, pseudo. Jamais le lac, la position ni la photo.
+  let pr = null;
+  if (env.FIREBASE_KEY) {
+    pr = await fetch('https://firestore.googleapis.com/v1/projects/' + env.FIREBASE_PROJECT + '/databases/(default)/documents:runQuery?key=' + encodeURIComponent(env.FIREBASE_KEY), {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'prises' }], orderBy: [{ field: { fieldPath: 'at' }, direction: 'DESCENDING' }], limit: 20 } })
+    }).then(r => r.ok ? r.json() : null).catch(() => null);
+    const val = f => f ? (f.stringValue ?? f.integerValue ?? f.doubleValue ?? null) : null;
+    (pr || []).forEach(x => { const d = x.document; if (!d) return; const f = d.fields || {}, id = 'p:' + d.name.split('/').pop(); tous.push(id);
+      const esp = String(val(f.esp) || 'Une prise'), ta = val(f.ta), qui = String(val(f.pseudo) || 'Un membre');
+      nouveaux.push({ id, genre: 'Nouvelle prise partagée', titre: '🎣 ' + qui + ' : ' + esp + (ta ? ', ' + Math.round(Number(ta)) + ' cm' : ''), texte: '', lien: env.SITE + 'bivouac88/peche/meteo.html' }); });
+  }
+  if (!j && !l && !pr) return;
   if (!vus) { await env.SALON.put('vus', JSON.stringify(tous)); return; }   // première fois : rien d'ancien n'est annoncé
   const deja = new Set(vus), aFaire = nouveaux.filter(a => !deja.has(a.id)).slice(0, 5);
   for (const a of aFaire) { await annoncer(env, cfg, a); deja.add(a.id); }
