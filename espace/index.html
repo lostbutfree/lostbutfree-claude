@@ -42,6 +42,7 @@
   .app { display: flex; align-items: center; gap: 14px; padding: 12px; border: 1px solid var(--trait); border-radius: 10px; color: inherit; text-decoration: none; }
   .app:hover { border-color: var(--accent); }
   .app img { width: 48px; height: 48px; border-radius: 12px; flex: none; }
+  .app .ico { width: 48px; height: 48px; border-radius: 12px; flex: none; display: grid; place-items: center; font-size: 24px; background: var(--lbf-or, #e9b35a); color: #1b1408; }
   .app b { color: var(--papier); display: block; } .app small { color: var(--discret); }
   .qui { display: flex; align-items: center; gap: 12px; }
   .rond { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: #1a120a; font: 700 20px 'Fraunces', Georgia, serif; flex: none; }
@@ -131,7 +132,8 @@
     vue.innerHTML = '<div class="carte"><div class="qui"><span class="rond">' + esc(ini) + '</span><div><b style="color:var(--papier)">Connecté</b><br><small>' + esc(st.email) + '</small></div></div></div>' +
       '<div class="carte"><h2>Mes applis</h2><div class="apps">' +
       '<a class="app" href="' + LIF + '" target="_blank" rel="noopener"><img src="../images/lost-in-frames-240.webp" alt=""><span><b>Lost in Frames</b><small>Films, séries et animes. Pour l\u2019instant réservée aux invités.</small></span></a>' +
-      '</div><p class="aide">Les spots perso et le carnet de pêche arrivent ici bientôt.</p></div>' +
+      '<a class="app" href="../bivouac88/carte-poi.html"><span class="ico">\u2605</span><span><b>Mes spots</b><small>Tes coins à toi, privés, posés sur la carte des spots de Bivouac88.</small></span></a>' +
+      '</div><p class="aide">Le carnet de pêche arrive ici bientôt.</p></div>' +
       '<div class="carte"><button class="btn fantome" id="sortir" style="margin-top:0">Me déconnecter de cet appareil</button><p class="aide">Ton espace reste en ligne, chiffré. Tu le retrouves en te reconnectant.</p><p class="msg"></p></div>';
     $('#sortir').onclick = function () { agir(this, async function () { await A.lock(); afficher(); }); };
   }

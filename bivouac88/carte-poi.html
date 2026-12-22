@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://tile.openstreetmap.org https://*.tile.openstreetmap.org; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://bivouac88-auth.antonista04.workers.dev https://cdn.jsdelivr.net https://www.gstatic.com blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://tile.openstreetmap.org https://*.tile.openstreetmap.org; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://bivouac88-auth.antonista04.workers.dev https://cdn.jsdelivr.net https://www.gstatic.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <!-- Page outil : utile depuis le menu, sans intérêt dans un moteur de
      recherche. On la garde hors de l'index, mais ses liens restent suivis. -->
@@ -227,6 +227,7 @@ main { padding-bottom: 80px; }
 .popup-ligne { font: 400 12px var(--mono); color: var(--papier-doux); margin: 4px 0; }
 .popup-ligne.popup-id { color: var(--discret-sombre); font-size: 10.5px; }
 .popup-actions { display: flex; gap: 6px; margin-top: 8px; }
+.popup-actions .popup-go { white-space: nowrap; }
 .leaflet-container a.popup-go, .leaflet-container button.popup-go {
   display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px;
   background: var(--accent); color: #1b1410; border: 0; border-radius: 999px;
@@ -286,6 +287,23 @@ main { padding-bottom: 80px; }
   .leaflet-top.leaflet-right { margin-top: 10px; }
   .leaflet-top.leaflet-right .leaflet-control { margin: 0 10px 0 0; }
 }
+/* Mes spots (compte Lost but Free) */
+.mon-spot { background: none; border: none; }
+.mon-spot span { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
+  background: var(--lbf-or, #d9a441); color: #1b1408; font-size: 15px; line-height: 1;
+  border: 2px solid var(--carte); box-shadow: 0 2px 8px rgba(0,0,0,.35); }
+.popup-puce-perso { background: var(--lbf-or, #d9a441); color: #1b1408; }
+.popup-note { margin-top: 6px; white-space: pre-wrap; color: var(--papier-doux); font-size: 13px; }
+.leaflet-container button.popup-garder { font-size: 15px; padding-left: 11px; padding-right: 11px; }
+.leaflet-container button.popup-garder.garde { color: var(--lbf-or, #d9a441); }
+.popup-astuce { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 12px; }
+.leaflet-container .popup-astuce a { color: var(--discret); text-decoration: underline; text-underline-offset: 2px; }
+.popup-astuce-x { background: none; border: 0; color: var(--discret); font-size: 16px; line-height: 1; cursor: pointer; padding: 0 4px; }
+.popup-form { display: flex; flex-direction: column; gap: 8px; min-width: 210px; }
+.popup-form input, .popup-form textarea { font: inherit; font-size: 14px; padding: 8px 10px; border-radius: 8px;
+  border: 1px solid var(--trait); background: var(--fond); color: var(--papier); resize: vertical; }
+.btn-mon-spot.actif { outline: 2px solid var(--lbf-or, #d9a441); }
+#carte.pose-spot, #carte.pose-spot .leaflet-interactive { cursor: crosshair; }
 </style>
 <link rel="stylesheet" href="../ambiance.css">
 </head>
@@ -342,6 +360,7 @@ main { padding-bottom: 80px; }
 <script src="../lib/leaflet.markercluster.min.js" defer></script>
 <script src="js/carte-poi.js" defer></script>
 <script src="js/carte-poi-2.js" defer></script>
+<script src="js/mes-spots.js" defer></script>
 <script src="../ambiance.js" defer></script>
 </body>
 </html>
