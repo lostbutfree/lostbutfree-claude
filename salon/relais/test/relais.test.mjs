@@ -21,12 +21,15 @@ globalThis.fetch = async (url, o = {}) => {
   if (url.includes('jwk')) return r({ keys: [jwk] });
   if (url.includes('?journal=1')) return r({ pages: [{ id: 'J1', titre: 'Le vélo est là', t: 1 }].concat(globalThis.J2 ? [{ id: 'J2', titre: 'Deuxième page', t: 2 }] : []) });
   if (url.includes(':runQuery')) return r([{ document: { name: 'projects/p/databases/(default)/documents/prises/P1', fields: { esp: { stringValue: 'Brochet' }, ta: { integerValue: '72' }, pseudo: { stringValue: 'Mousse' }, lac: { stringValue: 'LAC SECRET' }, lat: { doubleValue: 50.1 }, at: { integerValue: '1' } } } }].concat(globalThis.P2 ? [{ document: { name: 'x/prises/P2', fields: { esp: { stringValue: 'Perche' }, lac: { stringValue: 'LAC SECRET' }, at: { integerValue: '2' } } } }] : []));
+  if (url.includes('?public=1')) return r(globalThis.PUBLIC || {});
+  if (url.startsWith('https://media.discordapp.net/')) return new Response('IMG', { headers: { 'Content-Type': 'image/webp' } });
+  if (/\/reactions\//.test(url)) return r(null, 204);
   if (url.includes('?livre=1')) return r({ messages: [{ id: 'm1', qui: 'Ana', ville: 'Namur', texte: 'Bonne route' }] });
   const GET = (o.method||'GET')==='GET'; const p = url.replace('https://discord.com/api/v10', '').split('?')[0]; const corps = o.body ? JSON.parse(o.body) : null;
   if (p === '/applications/@me' && GET) return r({ id: 'APP', verify_key: pub, flags: 0 });
   if (p === '/applications/@me') return r({});
   if (p === '/users/@me/guilds') return r([{ id: 'G' }]);
-  if (p === '/guilds/G' && GET) return r({ id: 'G', owner_id: 'TITO', features: [], verification_level: 0 });
+  if (p === '/guilds/G' && GET) return r({ id: 'G', approximate_presence_count: 4, owner_id: 'TITO', features: [], verification_level: 0 });
   if (p === '/guilds/G') return r({});
   if (p === '/guilds/G/channels' && GET) return r(globalThis.SALONS || []);
   if (p === '/guilds/G/members') return globalThis.MEMBRES ? r(globalThis.MEMBRES) : r({ message: 'Missing Access' }, 403);
@@ -39,7 +42,7 @@ globalThis.fetch = async (url, o = {}) => {
   if (/\/invites$/.test(p)) return r({ code: 'abc' });
   if (/\/commands$/.test(p)) return r([]);
   if (p.startsWith('/webhooks/WH/TOK/messages/')) { const id = p.split('/').pop(); const i = msgs.findIndex(m => m.id === id); if (i >= 0) msgs.splice(i, 1); return r(null, 204); }
-  if (p === '/webhooks/WH/TOK') { const m = { id: String(nid++), type: 0, webhook_id: 'WH', author: { id: 'WH', username: corps.username }, content: corps.content || '', embeds: corps.embeds || [], timestamp: new Date().toISOString() }; msgs.unshift(m); return r(m); }
+  if (p === '/webhooks/WH/TOK') { const m = { id: String(nid++), type: 0, webhook_id: 'WH', author: { id: 'WH', username: corps.username }, avatar_url: corps.avatar_url, content: corps.content || '', embeds: corps.embeds || [], timestamp: new Date().toISOString() }; msgs.unshift(m); return r(m); }
   if (/\/channels\/\w+\/messages$/.test(p) && !GET) return r({ id: String(nid++) });
   if (/crosspost$/.test(p)) return r({});
   if (/\/channels\/\w+\/messages$/.test(p)) return r(msgs.slice(0, 50));
@@ -155,4 +158,45 @@ assert.ok(titres.some(x => x.startsWith('✏️') && x.includes('Avant : trois')
 assert.ok(titres.some(x => x.startsWith('🔇') && x.includes('bob')));
 // 3e passage sans changement : rien de neuf
 const nbJournal = globalThis.JOURNAL.length; await G(); assert.equal(globalThis.JOURNAL.length, nbJournal);
+// réactions, photos, avatars, nombre en ligne, étapes
+await I({ type: 2, data: { name: 'site', options: [{ name: 'reprise' }] } });
+const vrai = Date.now; let decalage = 0; Date.now = () => vrai() + decalage;   // avancer l'horloge = copie de 10 s périmée
+const relire = async () => { decalage += 11e3; store.clear(); return (await J(await R('/messages')))[1].messages; };
+[s, d] = await J(await R('/etat')); assert.equal(d.enLigne, 4); assert.equal(d.reactions, true);
+const tv = await jeton('u7'), tw = await jeton('u8');
+[s, d] = await J(await E(tv, { texte: 'avec avatar', pseudo: 'Fanny', avatar: 'renard-foret' })); assert.equal(s, 200);
+const mv = msgs[0]; assert.equal(mv.avatar_url, env.SITE + 'images/avatars/renard-foret.png');
+[s, d] = await J(await E(tw, { texte: 'avatar bidon', pseudo: 'Paulo', avatar: '../../x' })); assert.equal(s, 200); assert.equal(msgs[0].avatar_url, undefined);
+msgs.unshift({ id: '900000001', type: 0, author: { id: 'D', username: 'dan' }, content: '', timestamp: new Date().toISOString(),
+  attachments: [{ id: '777770', filename: 'a.jpg', content_type: 'image/jpeg', size: 5e5, width: 3000, height: 1500, url: 'https://cdn.discordapp.com/a.jpg', proxy_url: 'https://media.discordapp.net/a.jpg?ex=1' },
+    { id: '777771', filename: 'SPOILER_b.jpg', content_type: 'image/jpeg', size: 5e5, url: 'https://cdn.discordapp.com/b.jpg' }],
+  reactions: [{ count: 2, me: true, emoji: { id: null, name: '❤' } }, { count: 1, me: false, emoji: { id: '5', name: 'perso' } }] });
+let fil = await relire();
+assert.equal(fil.find(x => x.id === mv.id).avatar, 'renard-foret'); assert.equal(fil.find(x => x.nom === 'Paulo').avatar, undefined);
+let ph = fil.find(x => x.id === '900000001'); assert.deepEqual(ph.photos.map(x => x.id), ['777770']); assert.equal(ph.piece, true); assert.deepEqual(ph.reactions, [{ e: '❤', n: 1 }]);
+let rp = await R('/photo/777770'); assert.equal(rp.status, 200); assert.equal(rp.headers.get('Content-Type'), 'image/webp'); assert.ok(appels.some(a => a.includes('media.discordapp.net/a.jpg?ex=1&width=1000&height=500')));
+assert.equal((await R('/photo/777771')).status, 404); assert.equal((await R('/photo/123456')).status, 404); assert.equal((await R('/photo/../x')).status, 404);
+const RE = (t, c) => R('/reagir', { method: 'POST', headers: { Authorization: 'Bearer ' + t }, body: JSON.stringify(c) });
+assert.equal((await RE('a.b.c', { id: '900000001', emoji: '❤️', oui: true })).status, 401);
+assert.equal((await RE(tv, { id: '900000001', emoji: '💩', oui: true })).status, 400);
+assert.equal((await RE(tv, { id: '1', emoji: '❤️', oui: true })).status, 404);
+appels.length = 0;
+for (const t of [tv, tv, tw]) assert.equal((await RE(t, { id: '900000001', emoji: '❤️', oui: true })).status, 200);
+assert.equal(appels.filter(a => a.startsWith('PUT') && a.includes('/reactions/')).length, 1);   // le bot ne pose qu'une réaction
+ph = (await relire()).find(x => x.id === '900000001'); assert.deepEqual(ph.reactions, [{ e: '❤️', n: 3 }]);   // 1 sur Discord + 2 du site
+await RE(tw, { id: '900000001', emoji: '❤️', oui: false });
+ph = (await relire()).find(x => x.id === '900000001'); assert.equal(ph.reactions[0].n, 2);
+await R('/effacer-moi', { method: 'POST', headers: { Authorization: 'Bearer ' + tv } });
+assert.equal(kv.get('reactions'), '{}'); assert.equal(kv.get('avatars'), '{}'); assert.ok(appels.some(a => a.startsWith('DELETE') && a.includes('/reactions/')));
+let dernier; for (let k = 0; k < 31; k++) dernier = await RE(tw, { id: '900000001', emoji: '🔥', oui: k % 2 === 0 }); assert.equal(dernier.status, 429);
+// étapes : rien avant le départ, puis 12 h après la publication, sans ville
+const V = () => W.scheduled({ cron: '*/15 * * * *', scheduledTime: Date.now() }, env, ctx), etapes = () => msgs.filter(x => (x.embeds || [])[0]?.title?.includes('Étape'));
+globalThis.PUBLIC = { depart: '2999-04-01T08:00', etapes: [{ jour: 1, fait: true, depart: 'VILLE A', arrivee: 'VILLE B', km: 62.5, denivele: 540, temps: '4h10' }, { jour: 2, fait: false, depart: 'VILLE B', arrivee: 'VILLE C' }] };
+await V(); assert.equal(kv.has('etapes:dates'), false);
+globalThis.PUBLIC.depart = '2026-01-01T08:00';
+await V(); assert.equal(etapes().length, 0); decalage += 11 * 3600e3; await V(); assert.equal(etapes().length, 0);
+decalage += 2 * 3600e3; await V(); await V(); assert.equal(etapes().length, 1);
+console.log(etapes()[0].embeds[0].title, '|', etapes()[0].embeds[0].description, '|', etapes()[0].embeds[0].url);
+assert.ok(!JSON.stringify(msgs).includes('VILLE'));
+Date.now = vrai;
 console.log('TOUT EST BON');

@@ -59,7 +59,10 @@ Il ne peut pas supprimer le serveur, bannir, expulser ni purger des membres. Pou
 ## Garde-fous
 - Écrire depuis le site : compte Lost but Free avec adresse vérifiée, pseudo choisi dans Mon espace (2 à 30 caractères, unique, les pseudos du type « Tito », « Niamh », « admin » sont refusés), texte seul, 500 caractères, pas de lien, 20 secondes entre deux messages, aucune mention `@everyone`.
 - Chaque message venu du site porte « · site » dans Discord et un badge « site » sur le hub.
-- Les annonces ne reprennent que le titre d'une page du journal, le pseudo, la ville et le mot d'un livre d'or déjà publié, ou l'espèce, la taille et le pseudo d'une prise partagée (jamais son lac, sa position ni sa photo). Jamais une étape, un tracé ou une position.
+- Les annonces ne reprennent que le titre d'une page du journal, le pseudo, la ville et le mot d'un livre d'or déjà publié, ou l'espèce, la taille et le pseudo d'une prise partagée (jamais son lac, sa position ni sa photo). Une étape faite est annoncée 12 heures après sa publication, avec son numéro et ses chiffres, sans aucune ville. Rien n'est annoncé avant la date de départ. Jamais un tracé ni une position.
+- Réagir depuis le site : cinq réactions possibles, compte vérifié, 30 par heure. Dans Discord, le bot porte une seule réaction pour toutes celles du site ; le site affiche le vrai total.
+- Photos : celles postées dans Discord s'affichent sur le site (sauf « spoiler »). On ne peut pas en envoyer depuis le site : elles seraient publiques sans contrôle.
+- Avatars : 72 images fixes (`images/avatars/`), jamais de photo envoyée par un visiteur.
 - Supprimer son compte Lost but Free efface aussi ses messages du salon.
 - Limites gratuites de Cloudflare : 100 000 requêtes par jour, et 1 000 écritures KV par jour, soit environ 400 messages écrits depuis le site par jour.
 
