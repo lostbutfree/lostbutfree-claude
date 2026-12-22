@@ -96,4 +96,13 @@ const avant = msgs.filter(m => m.author.username === 'Lilou · site').length; as
 assert.equal(msgs.filter(m => m.author.username === 'Lilou · site').length, 0); assert.equal(kv.has('p:lilou'), false);
 // cors
 const o = await R('/etat'); assert.equal(o.headers.get('Access-Control-Allow-Origin'), 'https://lostbutfree.github.io');
+// administration
+const A = (cle, corps) => R('/admin', { method: 'POST', headers: { 'X-Cle': cle, 'Content-Type': 'application/json' }, body: JSON.stringify(corps) });
+assert.equal((await A('faux', { inventaire: true })).status, 403);
+env.ADMIN_SECRET = 'cle admin';
+[s, d] = await J(await A('cle admin', { ops: [{ m: 'PATCH', c: '/guilds/{g}', b: { name: 'X' } }] })); assert.equal(d.resultats[0].ok, true);
+[s, d] = await J(await A('cle admin', { ops: [{ m: 'DELETE', c: '/guilds/{g}' }] })); assert.equal(d.resultats[0].erreur, 'refusé');
+[s, d] = await J(await A('cle admin', { ops: [{ m: 'PUT', c: '/guilds/{g}/bans/1' }] })); assert.equal(d.resultats[0].erreur, 'refusé');
+[s, d] = await J(await A('cle admin', { ops: [{ m: 'GET', c: '/guilds/AUTRE/channels' }] })); assert.equal(d.resultats[0].erreur, 'refusé');
+[s, d] = await J(await A('cle admin', { ops: [{ m: 'POST', c: '/channels/INCONNU/messages', b: { content: 'x' } }] })); assert.equal(d.resultats[0].erreur, 'refusé');
 console.log('TOUT EST BON');

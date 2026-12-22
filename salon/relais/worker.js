@@ -9,10 +9,11 @@
    - POST /effacer-moi       effacer ses messages (appelé quand on supprime son compte)
    - POST /interactions      commandes Discord : « Bloquer sur le site », /site pause…
    - GET  /installer?cle=…   prépare le serveur Discord, une fois (voir LISEZ-MOI.md)
+   - POST /admin             inventaire et réglages du serveur (en-tête X-Cle = ADMIN_SECRET), pour Claude
    - toutes les 15 min       annonce les nouvelles pages du journal, les mots du livre d'or et les prises partagées
 
    Réglages (Cloudflare → le Worker → Settings) :
-   - secrets  DISCORD_TOKEN (jeton du bot), INSTALL_SECRET (une phrase au choix, pour /installer)
+   - secrets  DISCORD_TOKEN (jeton du bot), INSTALL_SECRET (une phrase au choix, pour /installer), ADMIN_SECRET (facultatif, pour /admin)
    - textes   FIREBASE_PROJECT (lost-in-frames-test ou lost-in-frames), SITE (adresse du site, avec / final),
               API (adresse de l'Apps Script), NOM (nom du salon, facultatif),
               FIREBASE_KEY (clé web publique du projet Firebase, celle de compte/sync_firebase.js : pour les prises partagées)
@@ -345,6 +346,44 @@ async function installer(env, req) {
   return new Response(journal.join('\n'), { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
 }
 
+// ---------- administration du serveur par Claude (avec Tito) ----------
+// POST /admin, en-tête X-Cle = ADMIN_SECRET. Corps : { inventaire: true } ou { ops: [{ m, c, b }] }.
+// Seulement des chemins du serveur du bot ({g} = son id) ou de ses salons. Jamais : supprimer le serveur, bannir, expulser, purger.
+async function admin(env, req) {
+  if (!env.ADMIN_SECRET || !egal(req.headers.get('X-Cle') || '', env.ADMIN_SECRET)) return json({ erreur: 'Clé manquante ou fausse.' }, 403);
+  const corps = await req.json().catch(() => ({}));
+  const serveurs = await discord(env, '/users/@me/guilds');
+  if (serveurs.length !== 1) return json({ erreur: 'Le bot doit être dans un seul serveur.' }, 400);
+  const gid = serveurs[0].id;
+  let salons = await discord(env, '/guilds/' + gid + '/channels');
+  if (corps.inventaire) {
+    const s = await discord(env, '/guilds/' + gid + '?with_counts=true');
+    const roles = await discord(env, '/guilds/' + gid + '/roles');
+    const derniers = {};
+    for (const c of salons.filter(c => [0, 5, 15].includes(c.type))) {
+      try { derniers[c.id] = (await discord(env, '/channels/' + c.id + '/messages?limit=5')).map(m => ({ de: m.author.global_name || m.author.username, bot: !!m.author.bot, t: m.timestamp.slice(0, 16), texte: String(m.content || '').slice(0, 160), embeds: (m.embeds || []).length })); } catch (e) { derniers[c.id] = 'illisible ' + e.statut; }
+    }
+    return json({ serveur: { id: gid, nom: s.name, proprio: s.owner_id, membres: s.approximate_member_count, features: s.features, verification: s.verification_level, filtre: s.explicit_content_filter, notifications: s.default_message_notifications, regles: s.rules_channel_id, majs: s.public_updates_channel_id, systeme: s.system_channel_id, description: s.description, langue: s.preferred_locale },
+      roles: roles.map(r => ({ id: r.id, nom: r.name, permissions: r.permissions, couleur: r.color, position: r.position, gere: r.managed, separe: r.hoist, mentionnable: r.mentionable })),
+      salons: salons.map(c => ({ id: c.id, nom: c.name, type: c.type, parent: c.parent_id, position: c.position, sujet: c.topic, lent: c.rate_limit_per_user, droits: c.permission_overwrites })), derniers });
+  }
+  const permis = new Set(salons.map(c => c.id));
+  const resultats = [];
+  for (const op of corps.ops || []) {
+    const m = String(op.m || 'GET').toUpperCase(), c = String(op.c || '').split('{g}').join(gid);
+    const salon = /^\/channels\/(\d+)/.exec(c);
+    const okChemin = (c.startsWith('/guilds/' + gid + '/') || c === '/guilds/' + gid) || (salon && permis.has(salon[1]));
+    const interdit = (m === 'DELETE' && c === '/guilds/' + gid) || /\/(bans|prune)(\/|$|\?)/.test(c) || (m === 'DELETE' && /\/members\/\d+$/.test(c));
+    if (!okChemin || interdit || !['GET', 'POST', 'PATCH', 'PUT', 'DELETE'].includes(m)) { resultats.push({ op: m + ' ' + c, erreur: 'refusé' }); break; }
+    try {
+      const r = await discord(env, c, { method: m, body: op.b });
+      if (r && r.id && r.type !== undefined && c.endsWith('/channels') && m === 'POST') permis.add(r.id);
+      resultats.push({ op: m + ' ' + c, ok: true, id: r && r.id, nom: r && r.name });
+    } catch (e) { resultats.push({ op: m + ' ' + c, erreur: e.message }); break; }
+  }
+  return json({ resultats });
+}
+
 // ---------- aiguillage ----------
 export default {
   async fetch(req, env, ctx) {
@@ -353,6 +392,7 @@ export default {
     try {
       if (u.pathname === '/interactions' && req.method === 'POST') return await interactions(env, req);
       if (u.pathname === '/installer') return await installer(env, req);
+      if (u.pathname === '/admin' && req.method === 'POST') return await admin(env, req);
       let rep;
       if (u.pathname === '/etat') {
         const cfg = await config(env);

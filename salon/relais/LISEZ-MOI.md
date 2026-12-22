@@ -40,6 +40,11 @@ La page affiche ce qu'il a fait. On peut la relancer sans risque.
 ### 5. Facultatif
 Depuis ton serveur Geek : ouvre `#annonces` sur le serveur Lost but Free → **Suivre** → choisis le salon du serveur Geek.
 
+## Administration par Claude
+Le relais accepte `POST /admin` avec l'en-tête `X-Cle` égal au secret `ADMIN_SECRET` (facultatif : sans ce secret, `/admin` reste fermé).
+Il sert à faire l'inventaire du serveur et à le réorganiser via le bot : salons, catégories, rôles, droits, messages.
+Il ne peut pas supprimer le serveur, bannir, expulser ni purger des membres. Pour fermer cet accès, il suffit d'effacer `ADMIN_SECRET`.
+
 ## Modérer depuis Discord
 - Supprimer un message dans Discord le retire aussi du site (10 secondes plus tard).
 - Clic droit sur un message venu du site → **Applications → Bloquer sur le site** (ou **Débloquer sur le site**).
