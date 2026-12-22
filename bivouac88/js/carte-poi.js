@@ -10,6 +10,7 @@
   }).addTo(carte);
   L.control.scale({ metric: true, imperial: false, position: 'bottomleft' }).addTo(carte);
 
+  window.B88Carte = carte;   // pour « Mes spots » (js/mes-spots.js)
   const cadre = document.getElementById('cadre');
   // Recalcule la carte à chaque changement de taille (rotation, redimensionnement, plein écran, barre d'adresse...)
 if (window.ResizeObserver) {
@@ -344,6 +345,7 @@ document.getElementById('tout-toggle').addEventListener('click', function () {
           partager.addEventListener('click', function () { partagerLieu(p, partager); });
           actions.appendChild(partager);
           boite.appendChild(actions);
+          if (window.B88MesSpots) window.B88MesSpots.bouton(p, actions);
 
           const id = document.createElement('div');
           id.className = 'popup-ligne popup-id';
