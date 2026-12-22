@@ -40,6 +40,11 @@
           text: 'Lost but Free, c’est l’état d’esprit : partir, avancer, et voir ce qui vient. Bivouac88 en est le premier projet.'
         },
         {
+          target: '#ecosysteme',
+          title: 'Une vie sur la route',
+          text: 'Le voyage le jour, Lost in Frames pour les soirées sous la tente, Lost & Found pour discuter, et Mon espace pour garder tes spots et ton carnet.'
+        },
+        {
           target: '.hub-direct',
           title: 'Le voyage en direct',
           text: 'Ces chiffres se mettent à jour tout seuls au fil de la route : kilomètres parcourus, étapes faites, et la prochaine destination.'
@@ -48,11 +53,6 @@
           target: '.hub-cards',
           title: 'Les trois entrées',
           text: 'Trois portes vers le voyage : le parcours en direct, le détail de chaque étape, et le journal de bord au quotidien.'
-        },
-        {
-          target: '#suite',
-          title: 'Ce qui viendra après',
-          text: 'Le voyage durera des années et d’autres projets naîtront en chemin. Ils apparaîtront ici quand ils existeront vraiment.'
         }
       ]
     },
