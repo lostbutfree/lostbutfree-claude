@@ -140,7 +140,7 @@
     return KV.getKey('piece:' + id).then(function (p) {
       if (!p) { majAttente(id, false); return; }
       return LIFAccount.freshSession().then(function (s) {
-        return LIFSync.setDoc(s, 'users/' + s.uid + '/lbf/piece-' + id, p);
+        return LIFSync.setCounted(s, 'users/' + s.uid + '/lbf/piece-' + id, p, 'pieces');
       }).then(function () { majAttente(id, false); }, function () { majAttente(id, true); });
     });
   }
