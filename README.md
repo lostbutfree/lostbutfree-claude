@@ -314,7 +314,7 @@ Le détail technique (personnage, dialogue, scènes, zones, éditeur) est dans
 
 Toute réplique suit `assistant-bivouac88/CHARTE-TON.md`.
 
-**Worker Cloudflare** (`bivouac88-auth.antonista04.workers.dev`). Il sert
+**Worker Cloudflare** (`bivouac88-auth.lostbutfree.workers.dev`). Il sert
 uniquement à la connexion GitHub de l'éditeur de scènes
 (`js/admin-loader.js` : `/login`, `/verify`). Son code n'est pas dans ce
 dépôt. Un bouton « Publier » depuis le téléphone (le Worker écrirait

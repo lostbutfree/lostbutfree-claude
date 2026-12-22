@@ -38,7 +38,7 @@ Un pseudo appartient à une adresse e-mail vérifiée : le même pseudo marche a
    - **Trigger Events → Cron** : `*/15 * * * *` (annonces toutes les 15 minutes).
 
 ### 4. Préparer le serveur
-Ouvre `https://lbf-salon-test.antonista04.workers.dev/installer?cle=TA-PHRASE`.
+Ouvre `https://lbf-salon-test.lostbutfree.workers.dev/installer?cle=TA-PHRASE`.
 Le relais crée `#bienvenue`, `#annonces`, `#lost-and-found`, `#entraide` et `#moderation`, passe le serveur en mode Communauté, poste le message de bienvenue, enregistre les commandes de modération et branche tout.
 La page affiche ce qu'il a fait. On peut la relancer sans risque.
 

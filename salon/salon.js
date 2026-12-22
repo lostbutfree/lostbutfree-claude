@@ -8,7 +8,7 @@
   var TEST = /^\/lostbutfree-claude\//.test(location.pathname);
   var LBFP = TEST ? 'lbf-test:' : 'lbf:';
   // un seul relais (un serveur, un bot) pour le site de test et le vrai site
-  var RELAIS = window.LBF_SALON_RELAIS || 'https://lbf-salon-test.antonista04.workers.dev';
+  var RELAIS = window.LBF_SALON_RELAIS || 'https://lbf-salon-test.lostbutfree.workers.dev';
   var ICI = (document.currentScript && document.currentScript.src || '').replace(/salon\/[^/]*$/, '');
   var RAFRAICHIR = 20000, MAX = 500;
   var DISCORD_SVG = '<svg viewBox="0 0 24 18" aria-hidden="true"><path d="M20.3 1.5A19.8 19.8 0 0 0 15.4 0l-.6 1.3a18.3 18.3 0 0 0-5.5 0L8.6 0a19.7 19.7 0 0 0-4.9 1.5C.6 6.1-.3 10.6.1 15a20 20 0 0 0 6 3l1.3-2a13 13 0 0 1-2-1l.5-.4a14.2 14.2 0 0 0 12.2 0l.5.4a13 13 0 0 1-2 1l1.3 2a19.9 19.9 0 0 0 6-3c.5-5.2-.9-9.6-3.6-13.5zM8 12.3c-1.2 0-2.2-1.1-2.2-2.4S6.8 7.5 8 7.5s2.2 1.1 2.2 2.4-1 2.4-2.2 2.4zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4z"/></svg>';
