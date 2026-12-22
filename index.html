@@ -839,6 +839,23 @@
     }
 
     /* ---- La suite : envies et projets à venir ---- */
+    /* Bandeau Lost in Frames (2e projet) */
+    .hub-lif {
+      display: flex; align-items: center; gap: clamp(16px, 2vw + 8px, 28px);
+      margin: 0 0 clamp(14px, 1vw + 10px, 20px); padding: clamp(16px, 1.5vw + 10px, 24px);
+      border: 1px solid var(--accent-trait, rgba(229,142,38,.35)); border-radius: 6px;
+      background: radial-gradient(120% 140% at 0% 50%, rgba(217,166,90,.14), transparent 60%), var(--carte, #1b1612);
+      color: inherit; text-decoration: none; transition: border-color .2s, transform .2s;
+    }
+    .hub-lif:hover { border-color: var(--accent, #e58e26); transform: translateY(-2px); }
+    .hub-lif img { width: clamp(84px, 8vw + 40px, 120px); height: auto; border-radius: 22%; flex: none; box-shadow: 0 6px 22px rgba(0,0,0,.45); }
+    .hub-lif-texte { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .hub-lif-titre { font-family: var(--serif, Georgia, serif); font-size: var(--titre-2, 24px); font-weight: 600; color: var(--papier, #f2ebd9); }
+    .hub-lif-titre i { color: #d9a65a; font-size: .75em; }
+    .hub-lif .hub-card-suite { color: var(--accent, #e58e26); font-weight: 600; }
+    .hub-lif-desc { color: var(--papier-doux, #ded2bd); font-size: var(--texte, 15px); line-height: 1.5; }
+    @media (max-width: 520px) { .hub-lif { flex-direction: column; text-align: center; } .hub-lif .hub-card-suite { align-self: center; } }
+
     .hub-suite {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
@@ -1252,9 +1269,18 @@
           <h2>Ce qui n'est pas encore écrit</h2>
           <p>
             Bivouac88 est le premier projet de Lost but Free, pas le dernier.
-            La suite s'écrira en chemin : elle apparaîtra ici le jour où elle sera réelle.
+            Le deuxième est déjà là ; le reste s'écrira en chemin.
           </p>
         </div>
+        <a class="hub-lif panneau apparait" href="https://lostinframes.github.io/dev/" target="_blank" rel="noopener" data-niamh="lif">
+          <img src="images/lost-in-frames-240.webp" width="120" height="120" alt="" loading="lazy">
+          <span class="hub-lif-texte">
+            <span class="hub-card-number">DEUXIÈME PROJET · L'APPLI</span>
+            <span class="hub-lif-titre">Lost <i>in</i> Frames</span>
+            <span class="hub-lif-desc">Films, séries et animes : ce que j'ai vu, ce qui sort cette semaine, l'épisode suivant. Une appli à installer sur son téléphone, qui marche même hors ligne, au fond d'une tente.</span>
+            <span class="hub-card-suite">Ouvrir l'appli <span>→</span></span>
+          </span>
+        </a>
         <ul class="hub-suite" id="hub-suite"></ul>
       </section>
 
