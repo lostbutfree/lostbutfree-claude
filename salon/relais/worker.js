@@ -1,0 +1,358 @@
+/* Lost but Free · relais du salon partagé (Cloudflare Worker).
+   Un salon de Discord s'affiche sur le site, et on y écrit des deux côtés.
+   Les clés de Discord restent ici, jamais dans la page.
+
+   Ce que le relais fait :
+   - GET  /etat              nom du salon, lien d'invitation, pause ou non
+   - GET  /messages          les 50 derniers messages du salon (copie de 10 s)
+   - POST /ecrire            écrire depuis le site (compte Lost but Free vérifié)
+   - POST /effacer-moi       effacer ses messages (appelé quand on supprime son compte)
+   - POST /interactions      commandes Discord : « Bloquer sur le site », /site pause…
+   - GET  /installer?cle=…   prépare le serveur Discord, une fois (voir LISEZ-MOI.md)
+   - toutes les 15 min       annonce les nouvelles pages du journal et les mots du livre d'or
+
+   Réglages (Cloudflare → le Worker → Settings) :
+   - secrets  DISCORD_TOKEN (jeton du bot), INSTALL_SECRET (une phrase au choix, pour /installer)
+   - textes   FIREBASE_PROJECT (lost-in-frames-test ou lost-in-frames), SITE (adresse du site, avec / final),
+              API (adresse de l'Apps Script), NOM (nom du salon, facultatif)
+   - KV       SALON (un espace de stockage Workers KV)
+   - cron     « *\/15 * * * * » pour les annonces */
+
+const DISCORD = 'https://discord.com/api/v10';
+const JWK_GOOGLE = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
+const NOM_DEFAUT = 'Lost & Found';
+const MAX_TEXTE = 500;
+const DELAI_ECRIRE = 20;            // secondes entre deux messages d'une même personne
+const COPIE_MESSAGES = 10;          // secondes
+const SUFFIXE = ' · site';
+const RESERVES = ['tito', 'lostbutfree', 'bivouac', 'niamh', 'admin', 'modo', 'moderat', 'discord', 'clyde', 'everyone', 'here', 'lostinframes', 'system', 'systeme'];
+
+// ---------- petits outils ----------
+const json = (data, statut = 200, entetes = {}) => new Response(JSON.stringify(data), { status: statut, headers: Object.assign({ 'Content-Type': 'application/json; charset=utf-8' }, entetes) });
+const normal = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+const hex = h => new Uint8Array(h.match(/../g).map(x => parseInt(x, 16)));
+const b64url = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), c => c.charCodeAt(0));
+const egal = (a, b) => { if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
+
+function origine(env, req) {
+  const o = req.headers.get('Origin') || '';
+  const permis = new URL(env.SITE).origin;
+  return o === permis || (env.ORIGINES_TEST || '').split(',').includes(o) ? o : permis;
+}
+function cors(env, req, rep) {
+  rep.headers.set('Access-Control-Allow-Origin', origine(env, req));
+  rep.headers.set('Access-Control-Allow-Headers', 'Authorization, Content-Type');
+  rep.headers.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  rep.headers.set('Vary', 'Origin');
+  return rep;
+}
+
+async function discord(env, chemin, options = {}) {
+  const r = await fetch(DISCORD + chemin, {
+    method: options.method || 'GET',
+    headers: Object.assign({ Authorization: 'Bot ' + env.DISCORD_TOKEN, 'Content-Type': 'application/json', 'User-Agent': 'DiscordBot (https://lostbutfree.github.io, 1)' }, options.headers || {}),
+    body: options.body === undefined ? undefined : JSON.stringify(options.body)
+  });
+  if (r.status === 204) return null;
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error('Discord ' + r.status + ' ' + chemin + ' ' + JSON.stringify(j).slice(0, 300)); e.statut = r.status; throw e; }
+  return j;
+}
+
+const config = async env => JSON.parse(await env.SALON.get('config') || 'null');
+
+// ---------- compte Lost but Free : jeton Firebase vérifié ici ----------
+let clesGoogle = null, clesGoogleJusqua = 0;
+async function cleGoogle(env, kid) {
+  if (!clesGoogle || Date.now() > clesGoogleJusqua) {
+    const r = await fetch(env.JWK_URL || JWK_GOOGLE);
+    clesGoogle = (await r.json()).keys || [];
+    clesGoogleJusqua = Date.now() + 3600e3;
+  }
+  const k = clesGoogle.find(x => x.kid === kid);
+  return k && crypto.subtle.importKey('jwk', k, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+}
+// tolerance : secondes d'expiration acceptées en plus (suppression de compte : jeton pris juste avant)
+async function compte(env, req, tolerance = 0) {
+  const m = /^Bearer (.+)$/.exec(req.headers.get('Authorization') || '');
+  if (!m) return null;
+  const [h, p, s] = m[1].split('.');
+  if (!s) return null;
+  let entete, corps;
+  try { entete = JSON.parse(new TextDecoder().decode(b64url(h))); corps = JSON.parse(new TextDecoder().decode(b64url(p))); } catch (e) { return null; }
+  if (entete.alg !== 'RS256') return null;
+  const cle = await cleGoogle(env, entete.kid);
+  if (!cle) return null;
+  const ok = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', cle, b64url(s), new TextEncoder().encode(h + '.' + p));
+  const maintenant = Date.now() / 1000;
+  if (!ok || corps.aud !== env.FIREBASE_PROJECT || corps.iss !== 'https://securetoken.google.com/' + env.FIREBASE_PROJECT) return null;
+  if (!(corps.exp + tolerance > maintenant) || !(corps.iat <= maintenant + 60) || !corps.sub) return null;
+  return { uid: corps.sub, verifie: corps.email_verified === true };
+}
+
+// ---------- lecture du salon ----------
+function couleur(nom) { let h = 0; for (const c of String(nom)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return 'hsl(' + (h % 360) + ' 45% 60%)'; }
+function texteLisible(m) {
+  let t = String(m.content || '');
+  (m.mentions || []).forEach(u => { t = t.split('<@' + u.id + '>').join('@' + (u.global_name || u.username)).split('<@!' + u.id + '>').join('@' + (u.global_name || u.username)); });
+  t = t.replace(/<@!?\d+>/g, '@quelqu’un').replace(/<@&\d+>/g, '@rôle').replace(/<#\d+>/g, '#salon')
+       .replace(/<a?:(\w+):\d+>/g, ':$1:').replace(/<t:(\d+)(:\w)?>/g, (x, s) => new Date(s * 1000).toLocaleDateString('fr-BE'));
+  return t;
+}
+function versSite(m, cfg) {
+  const site = cfg.webhook && m.webhook_id === cfg.webhook.id;
+  const e = (m.embeds || [])[0];
+  if (site && m.author.username === cfg.nomAnnonces && e) {
+    return { id: m.id, t: m.timestamp, annonce: { genre: e.author && e.author.name || '', titre: e.title || '', texte: e.description || '', lien: e.url || '' } };
+  }
+  const nom = site ? m.author.username.replace(/ · site$/, '') : (m.author.global_name || m.author.username);
+  const sortie = { id: m.id, t: m.timestamp, nom, source: site ? 'site' : 'discord', tito: !site && m.author.id === cfg.proprio, couleur: couleur(nom), texte: texteLisible(m) };
+  if (m.attachments && m.attachments.length || m.sticker_items && m.sticker_items.length) sortie.piece = true;
+  if (m.referenced_message) { const r = m.referenced_message; sortie.reponseA = r.webhook_id === (cfg.webhook && cfg.webhook.id) ? r.author.username.replace(/ · site$/, '') : (r.author.global_name || r.author.username); }
+  return sortie;
+}
+// Copie de 10 s : en mémoire (l'API Cache ne marche pas sur *.workers.dev) et dans le cache de Cloudflare si possible.
+let copieMem = null;
+async function messages(env, req, ctx) {
+  if (copieMem && Date.now() - copieMem.t < COPIE_MESSAGES * 1000) return json(copieMem.corps, 200, { 'Cache-Control': 'public, max-age=' + COPIE_MESSAGES });
+  const cache = caches.default, cle = new Request(new URL('/__salon-messages', req.url));
+  const copie = await cache.match(cle).catch(() => null);
+  if (copie) return copie;
+  const cfg = await config(env);
+  if (!cfg) return json({ messages: [], pret: false });
+  let liste;
+  try { liste = await discord(env, '/channels/' + cfg.salon + '/messages?limit=50'); }
+  catch (e) { if (copieMem) return json(copieMem.corps); throw e; }   // Discord occupé : la dernière copie
+  const sortie = liste.filter(m => m.type === 0 || m.type === 19).reverse().map(m => versSite(m, cfg)).filter(m => m.annonce || m.texte || m.piece);
+  copieMem = { t: Date.now(), corps: { messages: sortie, pret: true } };
+  const rep = json(copieMem.corps, 200, { 'Cache-Control': 'public, max-age=' + COPIE_MESSAGES });
+  ctx.waitUntil(cache.put(cle, rep.clone()).catch(() => {}));
+  return rep;
+}
+async function oublierCopie(req) { copieMem = null; try { await caches.default.delete(new Request(new URL('/__salon-messages', req.url))); } catch (e) {} }
+
+// ---------- écrire depuis le site ----------
+function pseudoValide(p) {
+  p = String(p || '').replace(/\s+/g, ' ').trim();
+  if (p.length < 2 || p.length > 30) return { erreur: 'Choisis un pseudo de 2 à 30 caractères dans Mon espace.' };
+  const n = normal(p);
+  if (!n || RESERVES.some(r => n.includes(r))) return { erreur: 'Ce pseudo est réservé : choisis-en un autre dans Mon espace.' };
+  return { pseudo: p };
+}
+async function ecrire(env, req) {
+  const qui = await compte(env, req);
+  if (!qui) return json({ erreur: 'Reconnecte-toi pour écrire.' }, 401);
+  if (!qui.verifie) return json({ erreur: 'Confirme d’abord ton adresse e-mail (lien reçu par e-mail).' }, 403);
+  const cfg = await config(env);
+  if (!cfg) return json({ erreur: 'Le salon n’est pas encore prêt.' }, 503);
+  if (cfg.pause) return json({ erreur: 'Le salon est en pause côté site. Tu peux toujours écrire dans Discord.' }, 423);
+  if (await env.SALON.get('bloque:' + qui.uid)) return json({ erreur: 'Tu ne peux plus écrire dans le salon depuis le site.' }, 403);
+  let corps; try { corps = await req.json(); } catch (e) { return json({ erreur: 'Message illisible.' }, 400); }
+  const texte = String(corps.texte || '').replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim();
+  if (texte.length < 1) return json({ erreur: 'Ton message est vide.' }, 400);
+  if (texte.length > MAX_TEXTE) return json({ erreur: 'Ton message est trop long (' + MAX_TEXTE + ' caractères au plus).' }, 400);
+  if (/(https?:\/\/|www\.|discord\.gg|\b[a-z0-9-]+\.(com|net|org|io|xyz|ru|info|biz|top|gg|be|fr)\b)/i.test(texte)) return json({ erreur: 'Les liens ne passent pas depuis le site. Partage-les dans Discord.' }, 400);
+  const pv = pseudoValide(corps.pseudo);
+  if (pv.erreur) return json({ erreur: pv.erreur }, 400);
+
+  const fiche = JSON.parse(await env.SALON.get('u:' + qui.uid) || '{}');
+  const maintenant = Date.now();
+  if (fiche.dernier && maintenant - fiche.dernier < DELAI_ECRIRE * 1000) return json({ erreur: 'Doucement : attends quelques secondes avant le message suivant.' }, 429);
+  // un pseudo = une personne
+  const clePseudo = 'p:' + normal(pv.pseudo);
+  const proprio = await env.SALON.get(clePseudo);
+  if (proprio && proprio !== qui.uid) return json({ erreur: 'Ce pseudo est déjà pris par quelqu’un d’autre : choisis-en un autre dans Mon espace.' }, 409);
+  if (!proprio) {
+    if (fiche.pseudo && normal(fiche.pseudo) !== normal(pv.pseudo)) await env.SALON.delete('p:' + normal(fiche.pseudo));
+    await env.SALON.put(clePseudo, qui.uid);
+  }
+  const m = await fetch(DISCORD + '/webhooks/' + cfg.webhook.id + '/' + cfg.webhook.token + '?wait=true', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username: pv.pseudo + SUFFIXE, content: texte, allowed_mentions: { parse: [] } })
+  }).then(r => r.ok ? r.json() : r.text().then(t => { throw new Error('webhook ' + r.status + ' ' + t.slice(0, 200)); }));
+  fiche.pseudo = pv.pseudo; fiche.dernier = maintenant; fiche.msgs = (fiche.msgs || []).concat(m.id).slice(-300);
+  await env.SALON.put('u:' + qui.uid, JSON.stringify(fiche));
+  await env.SALON.put('msg:' + m.id, qui.uid, { expirationTtl: 400 * 86400 });
+  await oublierCopie(req);
+  return json({ ok: true, id: m.id });
+}
+
+// compte supprimé : ses messages du salon partent aussi
+async function effacerMoi(env, req) {
+  const qui = await compte(env, req, 600);
+  if (!qui) return json({ erreur: 'Jeton refusé.' }, 401);
+  const cfg = await config(env);
+  const fiche = JSON.parse(await env.SALON.get('u:' + qui.uid) || '{}');
+  let n = 0;
+  for (const id of fiche.msgs || []) {
+    try { await fetch(DISCORD + '/webhooks/' + cfg.webhook.id + '/' + cfg.webhook.token + '/messages/' + id, { method: 'DELETE' }); n++; } catch (e) {}
+    await env.SALON.delete('msg:' + id);
+  }
+  if (fiche.pseudo) await env.SALON.delete('p:' + normal(fiche.pseudo));
+  await env.SALON.delete('u:' + qui.uid);
+  await oublierCopie(req);
+  return json({ ok: true, effaces: n });
+}
+
+// ---------- commandes Discord (modération) ----------
+async function signatureDiscord(env, req, corps) {
+  const cfg = await config(env);
+  const sig = req.headers.get('X-Signature-Ed25519'), ts = req.headers.get('X-Signature-Timestamp');
+  if (!cfg || !sig || !ts) return false;
+  try {
+    const cle = await crypto.subtle.importKey('raw', hex(cfg.clePublique), { name: 'Ed25519' }, false, ['verify']);
+    return await crypto.subtle.verify({ name: 'Ed25519' }, cle, hex(sig), new TextEncoder().encode(ts + corps));
+  } catch (e) { return false; }
+}
+const reponse = texte => json({ type: 4, data: { content: texte, flags: 64 } });
+async function interactions(env, req) {
+  const corps = await req.text();
+  if (!await signatureDiscord(env, req, corps)) return new Response('signature', { status: 401 });
+  const i = JSON.parse(corps);
+  if (i.type === 1) return json({ type: 1 });
+  if (i.type !== 2) return reponse('Commande inconnue.');
+  const cfg = await config(env), d = i.data;
+  if (d.name === 'Bloquer sur le site' || d.name === 'Débloquer sur le site') {
+    const uid = await env.SALON.get('msg:' + d.target_id);
+    if (!uid) return reponse('Ce message ne vient pas du site : utilise les outils de Discord.');
+    const nom = (d.resolved.messages[d.target_id].author.username || '').replace(/ · site$/, '');
+    if (d.name === 'Bloquer sur le site') { await env.SALON.put('bloque:' + uid, String(Date.now())); return reponse(nom + ' ne peut plus écrire depuis le site. Tu peux aussi supprimer son message.'); }
+    await env.SALON.delete('bloque:' + uid); return reponse(nom + ' peut de nouveau écrire depuis le site.');
+  }
+  if (d.name === 'site') {
+    const sous = (d.options || [])[0] && d.options[0].name;
+    if (sous === 'pause' || sous === 'reprise') {
+      cfg.pause = sous === 'pause'; await env.SALON.put('config', JSON.stringify(cfg));
+      return reponse(cfg.pause ? 'Salon en pause côté site : on y lit toujours, mais on n’y écrit plus.' : 'Le site peut de nouveau écrire dans le salon.');
+    }
+    return reponse('Salon côté site : ' + (cfg.pause ? 'en pause' : 'ouvert') + '.');
+  }
+  return reponse('Commande inconnue.');
+}
+
+// ---------- annonces : nouvelles pages du journal, mots du livre d'or ----------
+async function annoncer(env, cfg, a) {
+  copieMem = null;
+  const embed = { author: { name: a.genre }, title: a.titre.slice(0, 250), url: a.lien, description: (a.texte || '').slice(0, 300), color: 0xe58e26 };
+  await fetch(DISCORD + '/webhooks/' + cfg.webhook.id + '/' + cfg.webhook.token, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username: cfg.nomAnnonces, embeds: [embed], allowed_mentions: { parse: [] } }) });
+  if (cfg.annonces) {
+    const m = await discord(env, '/channels/' + cfg.annonces + '/messages', { method: 'POST', body: { embeds: [embed], allowed_mentions: { parse: [] } } });
+    if (cfg.annoncesPubliques) await discord(env, '/channels/' + cfg.annonces + '/messages/' + m.id + '/crosspost', { method: 'POST' }).catch(() => {});
+  }
+}
+async function veille(env) {
+  const cfg = await config(env);
+  if (!cfg || !env.API) return;
+  const vus = JSON.parse(await env.SALON.get('vus') || 'null');
+  const nouveaux = [], tous = [];
+  const j = await fetch(env.API + '?journal=1').then(r => r.json()).catch(() => null);
+  (j && j.pages || []).forEach(p => { const id = 'j:' + p.id; tous.push(id);
+    nouveaux.push({ id, genre: 'Nouvelle page du journal', titre: p.titre || p.tampon || 'Une page de plus', texte: p.chapitre || '', lien: env.SITE + 'bivouac88/journal.html' }); });
+  const l = await fetch(env.API + '?livre=1').then(r => r.json()).catch(() => null);
+  (l && l.messages || []).forEach(m => { const id = 'l:' + m.id; tous.push(id);
+    nouveaux.push({ id, genre: 'Nouveau mot au livre d’or', titre: (m.qui || 'Quelqu’un') + (m.ville ? ' · ' + m.ville : ''), texte: String(m.texte || '').slice(0, 200), lien: env.SITE + 'livre-dor/carte-vivante.html?ping=' + encodeURIComponent(m.id) }); });
+  if (!j && !l) return;
+  if (!vus) { await env.SALON.put('vus', JSON.stringify(tous)); return; }   // première fois : rien d'ancien n'est annoncé
+  const deja = new Set(vus), aFaire = nouveaux.filter(a => !deja.has(a.id)).slice(0, 5);
+  for (const a of aFaire) { await annoncer(env, cfg, a); deja.add(a.id); }
+  if (aFaire.length) await env.SALON.put('vus', JSON.stringify([...deja].slice(-2000)));
+}
+
+// ---------- installation du serveur Discord (une fois) ----------
+async function installer(env, req) {
+  const u = new URL(req.url);
+  if (!env.INSTALL_SECRET || !egal(u.searchParams.get('cle') || '', env.INSTALL_SECRET)) return new Response('Clé manquante ou fausse.', { status: 403 });
+  const journal = [];
+  const appli = await discord(env, '/applications/@me');
+  const serveurs = await discord(env, '/users/@me/guilds');
+  if (serveurs.length !== 1) return new Response('Le bot doit être dans un seul serveur (il est dans ' + serveurs.length + ').', { status: 400 });
+  const gid = serveurs[0].id, serveur = await discord(env, '/guilds/' + gid);
+  const nom = env.NOM || NOM_DEFAUT;
+  const slug = normal(nom.replace(/&/g, ' and ')) ? nom.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') : 'salon';
+  let salons = await discord(env, '/guilds/' + gid + '/channels');
+  const trouver = (n, t) => salons.find(c => c.name === n && (t === undefined || c.type === t));
+  async function salon(n, corps) {
+    let c = trouver(n);
+    if (!c) { c = await discord(env, '/guilds/' + gid + '/channels', { method: 'POST', body: Object.assign({ name: n, type: 0 }, corps) }); salons.push(c); journal.push('Salon #' + n + ' créé.'); }
+    return c;
+  }
+  const lecture = [{ id: gid, type: 0, deny: String(1 << 11) }];   // @everyone : lire oui, écrire non
+  const bienvenue = await salon('bienvenue', { topic: 'Qui je suis, les règles du serveur.', permission_overwrites: lecture, position: 0 });
+  const moderation = await salon('moderation', { topic: 'Entre modérateurs.', permission_overwrites: [{ id: gid, type: 0, deny: String(1 << 10) }, { id: appli.id, type: 1, allow: String((1 << 10) | (1 << 11)) }] });
+  // serveur « Communauté » : nécessaire pour un salon d'annonces que d'autres serveurs peuvent suivre
+  let communaute = (serveur.features || []).includes('COMMUNITY');
+  if (!communaute) {
+    try {
+      await discord(env, '/guilds/' + gid, { method: 'PATCH', body: { features: (serveur.features || []).concat('COMMUNITY'), verification_level: Math.max(1, serveur.verification_level), explicit_content_filter: 2, rules_channel_id: bienvenue.id, public_updates_channel_id: moderation.id, preferred_locale: 'fr' } });
+      communaute = true; journal.push('Serveur passé en mode Communauté.');
+    } catch (e) { journal.push('Mode Communauté pas activé (' + e.statut + ') : #annonces sera un salon normal.'); }
+  }
+  let annonces = trouver('annonces');
+  if (!annonces) {
+    annonces = await discord(env, '/guilds/' + gid + '/channels', { method: 'POST', body: { name: 'annonces', type: communaute ? 5 : 0, topic: 'Nouvelles pages du journal et du livre d’or. Suivable depuis un autre serveur.', permission_overwrites: lecture, position: 1 } });
+    journal.push('Salon #annonces créé.');
+  }
+  const partage = await salon(slug, { topic: 'Ce salon s’affiche aussi sur le site Lost but Free : tout ce qui s’écrit ici y est visible publiquement.', position: 2, rate_limit_per_user: 5 });
+  await salon('entraide', { topic: 'Vélo, bivouac, matériel : on s’entraide.', position: 3 });
+
+  const ancien = await config(env) || {};
+  let webhook = ancien.webhook;
+  if (!webhook || ancien.salon !== partage.id) {
+    const w = await discord(env, '/channels/' + partage.id + '/webhooks', { method: 'POST', body: { name: 'Lost but Free · site' } });
+    webhook = { id: w.id, token: w.token }; journal.push('Passerelle du site créée.');
+  }
+  let invitation = ancien.invitation;
+  if (!invitation) { const inv = await discord(env, '/channels/' + bienvenue.id + '/invites', { method: 'POST', body: { max_age: 0, max_uses: 0, unique: false } }); invitation = 'https://discord.gg/' + inv.code; }
+  if (!ancien.bienvenuePostee) {
+    await discord(env, '/channels/' + bienvenue.id + '/messages', { method: 'POST', body: { content:
+      '**Bienvenue sur le Discord de Lost but Free.**\n\nC’est ici que se retrouvent ceux qui suivent la route à vélo de Tito, le journal, les spots et le reste.\n\n' +
+      '• <#' + annonces.id + '> : les nouvelles pages du journal et du livre d’or.\n• <#' + partage.id + '> : **ce salon s’affiche aussi sur le site, publiquement.** Les visiteurs du site y écrivent avec leur compte Lost but Free.\n• <#' + bienvenue.id + '> et les autres salons restent ici seulement.\n\n' +
+      '**Les règles** : on reste bienveillant, pas de pub, pas de spam, et jamais d’infos sur l’endroit où se trouve Tito en ce moment.', allowed_mentions: { parse: [] } } });
+    journal.push('Message de bienvenue posté.');
+  }
+  const cfg = Object.assign(ancien, { serveur: gid, proprio: serveur.owner_id, salon: partage.id, annonces: annonces.id, annoncesPubliques: annonces.type === 5,
+    webhook, invitation, nom, nomAnnonces: 'Lost but Free', clePublique: appli.verify_key, pause: !!ancien.pause, bienvenuePostee: true });
+  await env.SALON.put('config', JSON.stringify(cfg));
+
+  // commandes de modération (réservées à ceux qui peuvent gérer les messages)
+  await discord(env, '/applications/' + appli.id + '/guilds/' + gid + '/commands', { method: 'PUT', body: [
+    { name: 'Bloquer sur le site', type: 3, default_member_permissions: String(1 << 13) },
+    { name: 'Débloquer sur le site', type: 3, default_member_permissions: String(1 << 13) },
+    { name: 'site', type: 1, description: 'Le salon partagé, côté site', default_member_permissions: String(1 << 13), options: [
+      { type: 1, name: 'pause', description: 'Plus personne n’écrit depuis le site (on lit toujours)' },
+      { type: 1, name: 'reprise', description: 'Le site peut de nouveau écrire' },
+      { type: 1, name: 'etat', description: 'Le salon est-il ouvert côté site ?' }] }] });
+  journal.push('Commandes « Bloquer sur le site », « Débloquer sur le site » et /site enregistrées.');
+  // lire le texte des messages + recevoir les commandes à cette adresse
+  await discord(env, '/applications/@me', { method: 'PATCH', body: { flags: (appli.flags || 0) | (1 << 19), interactions_endpoint_url: u.origin + '/interactions' } });
+  journal.push('Lecture des messages et commandes branchées sur ' + u.origin + '/interactions.');
+  await veille(env).catch(e => journal.push('Annonces : ' + e.message));
+  journal.push('Fini. Salon partagé : #' + slug + '. Invitation : ' + invitation);
+  return new Response(journal.join('\n'), { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+}
+
+// ---------- aiguillage ----------
+export default {
+  async fetch(req, env, ctx) {
+    const u = new URL(req.url);
+    if (req.method === 'OPTIONS') return cors(env, req, new Response(null, { status: 204 }));
+    try {
+      if (u.pathname === '/interactions' && req.method === 'POST') return await interactions(env, req);
+      if (u.pathname === '/installer') return await installer(env, req);
+      let rep;
+      if (u.pathname === '/etat') {
+        const cfg = await config(env);
+        rep = json(cfg ? { nom: cfg.nom, invitation: cfg.invitation, pause: !!cfg.pause, pret: true } : { nom: env.NOM || NOM_DEFAUT, pret: false }, 200, { 'Cache-Control': 'public, max-age=30' });
+      } else if (u.pathname === '/messages') rep = await messages(env, req, ctx);
+      else if (u.pathname === '/ecrire' && req.method === 'POST') rep = await ecrire(env, req);
+      else if (u.pathname === '/effacer-moi' && req.method === 'POST') rep = await effacerMoi(env, req);
+      else rep = json({ erreur: 'Rien ici.' }, 404);
+      return cors(env, req, rep);
+    } catch (e) {
+      console.error(e && e.stack || e);
+      return cors(env, req, json({ erreur: 'Le salon ne répond pas pour l’instant.' }, 502));
+    }
+  },
+  async scheduled(evt, env, ctx) { await veille(env); }
+};
