@@ -551,6 +551,25 @@ if (/Instagram/.test(navigator.userAgent)) document.documentElement.classList.ad
         ul.appendChild(li);
       });
 
+      // « Mon espace » (compte Lost but Free, facultatif) : un petit rond en bout de menu.
+      // Lu sur l'appareil seulement (aucun appel réseau) : initiale si on est connecté.
+      (function () {
+        var li = document.createElement('li'), a = document.createElement('a');
+        a.href = dossier + 'espace/';
+        a.className = 'menu-site__compte';
+        var s = null; try { s = JSON.parse(localStorage.getItem('lbf:lif_session') || 'null'); } catch (e) {}
+        var co = !!(s && s.email && s.emailVerified);
+        a.title = co ? 'Mon espace · ' + s.email : 'Mon espace (compte facultatif)';
+        a.setAttribute('aria-label', 'Mon espace');
+        var rond = el('span', 'menu-site__compte-rond' + (co ? ' connecte' : ''));
+        if (co) rond.textContent = s.email.charAt(0).toUpperCase();
+        else rond.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.8 20c1.2-3.6 4-5.4 7.2-5.4s6 1.8 7.2 5.4"/></svg>';
+        a.appendChild(rond);
+        a.appendChild(el('span', 'menu-site__compte-texte', 'Mon espace'));
+        li.appendChild(a);
+        ul.appendChild(li);
+      })();
+
       var menuNav = el('nav', 'menu-site');
       menuNav.setAttribute('aria-label', 'Navigation principale');
       var barre = el('div', 'menu-site__barre');
