@@ -48,17 +48,23 @@
   .rond { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: #1a120a; font: 700 20px 'Fraunces', Georgia, serif; flex: none; }
   h2 { font-family: 'Fraunces', Georgia, serif; color: var(--papier); font-size: 19px; font-weight: 600; margin: 0 0 10px; }
   [hidden] { display: none !important; }
+  .pied { margin: 28px 0 10px; text-align: center; font-size: 13px; color: var(--discret); }
+  .pied a { color: var(--discret); }
+  details.carte summary { cursor: pointer; color: var(--papier); font-family: 'Fraunces', Georgia, serif; font-size: 17px; }
+  details.carte[open] summary { margin-bottom: 8px; }
+  .btn.danger { background: none; color: var(--rouge, #e06b5b); border-color: var(--rouge, #e06b5b); }
 </style>
 </head>
 <body>
 <header>
   <a class="marque" href="../index.html"><img src="../images/lbf-icon-192.png" alt=""> Lost but Free</a>
-  <a href="../index.html">← Retour au site</a>
+  <a href="../bivouac88/resume.html">← Suivre l’aventure</a>
 </header>
 <main>
   <h1>Mon espace</h1>
-  <p class="intro" id="intro">Un seul compte pour toutes les applis Lost but Free. Il n'est jamais obligatoire : tout le site reste ouvert sans compte.</p>
+  <p class="intro" id="intro">Lost but Free, c’est d’abord mon carnet de route à vélo. Le compte est un petit plus : un coin à toi pour garder tes spots, tes prises et ton pseudo, chiffrés, que personne d’autre ne peut lire. Il n’est jamais obligatoire : tout le site reste ouvert sans compte.</p>
   <div id="vue"></div>
+  <p class="pied"><a href="../vie-privee/">Vie privée</a> · <a href="../index.html">Lost but Free</a></p>
 </main>
 
 <script src="../compte/kv.js"></script>
@@ -134,12 +140,43 @@
       '<div class="carte"><h2>Mes applis</h2><div class="apps">' +
       '<a class="app" href="' + LIF + '" target="_blank" rel="noopener"><img src="../images/lost-in-frames-240.webp" alt=""><span><b>Lost in Frames</b><small>Films, séries et animes. Pour l\u2019instant réservée aux invités.</small></span></a>' +
       '<a class="app" href="../bivouac88/carte-poi.html"><span class="ico">\u2605</span><span><b>Mes spots</b><small>Tes coins à toi, privés, posés sur la carte des spots de Bivouac88.</small></span></a>' +
-      '<a class="app" href="../bivouac88/peche/meteo.html#carnet"><span class="ico">\ud83c\udfa3</span><span><b>Mon carnet de pêche</b><small>Tes prises, avec photo et lieu, privées. Onglet « Carnet » de Météo-pêche.</small></span></a>' +
+      '<a class="app" href="../bivouac88/peche/meteo.html#prises"><span class="ico">\ud83c\udfa3</span><span><b>Mes prises de pêche</b><small>Tes prises, avec photo et lieu, privées. Onglet « Mes prises » de Météo-pêche.</small></span></a>' +
       '</div></div>' +
       '<div class="carte"><h2>Mon pseudo</h2><p class="aide" style="margin-top:0">Le nom montré quand tu signes le livre d\u2019or. Il est rempli pour toi, tu peux toujours le changer au moment de signer.</p>' +
       '<label for="pseudo">Pseudo</label><input id="pseudo" type="text" maxlength="30" autocomplete="nickname" value="' + esc(localStorage.getItem('lbf:pseudo') || '') + '">' +
       '<button class="btn" id="garder-pseudo">Garder ce pseudo</button><p class="msg" id="msg-pseudo"></p></div>' +
-      '<div class="carte"><button class="btn fantome" id="sortir" style="margin-top:0">Me déconnecter de cet appareil</button><p class="aide">Ton espace reste en ligne, chiffré. Tu le retrouves en te reconnectant.</p><p class="msg"></p></div>';
+      '<div class="carte"><button class="btn fantome" id="sortir" style="margin-top:0">Me déconnecter de cet appareil</button><p class="aide">Ton espace reste en ligne, chiffré. Tu le retrouves en te reconnectant.</p><p class="msg"></p></div>' +
+      '<details class="carte"><summary>Changer ma phrase secrète</summary>' +
+      '<label for="p0">Phrase actuelle</label><input id="p0" type="password" autocomplete="current-password">' +
+      '<label for="p1">Nouvelle phrase</label><input id="p1" type="password" autocomplete="new-password">' +
+      '<label for="p2">La même, encore une fois</label><input id="p2" type="password" autocomplete="new-password">' +
+      '<p class="aide">Ta clé de secours reste la même. Tes autres appareils te redemanderont la nouvelle phrase.</p>' +
+      '<button class="btn" id="changer">Changer ma phrase</button><p class="msg" id="msg-phrase"></p></details>' +
+      '<details class="carte"><summary>Supprimer mon compte</summary>' +
+      '<p>Tout est effacé, en ligne et sur cet appareil : tes spots, tes prises et leurs photos, ton pseudo, ta clé, puis le compte lui-même. Si tu utilises Lost in Frames avec ce compte, ses données en ligne partent aussi. On ne peut pas revenir en arrière.</p>' +
+      '<label for="pz">Ta phrase secrète, pour confirmer</label><input id="pz" type="password" autocomplete="current-password">' +
+      '<button class="btn danger" id="supprimer">Tout supprimer</button><p class="msg" id="msg-suppr"></p></details>';
+    function message(id, t, ok) { var m = $('#' + id); m.textContent = t || ''; m.className = 'msg ' + (ok ? 'ok' : 'err'); }
+    $('#changer').onclick = function () {
+      var b = this; b.disabled = true; message('msg-phrase', '');
+      (async function () {
+        if ($('#p1').value !== $('#p2').value) throw new Error('Les deux nouvelles phrases ne sont pas identiques.');
+        await A.changePhrase($('#p0').value, $('#p1').value);
+        $('#p0').value = $('#p1').value = $('#p2').value = '';
+        message('msg-phrase', 'C\u2019est fait : ta nouvelle phrase est en place.', true);
+      })().catch(function (e) { message('msg-phrase', e.message || String(e)); }).then(function () { b.disabled = false; });
+    };
+    $('#supprimer').onclick = function () {
+      var b = this;
+      if (b.dataset.sur !== '1') { b.dataset.sur = '1'; b.textContent = 'Oui, tout supprimer définitivement'; return; }
+      b.disabled = true; message('msg-suppr', 'Suppression en cours…', true);
+      (async function () {
+        await A.deleteEverything($('#pz').value);
+        ['lbf:pseudo', 'lbf:spots_cache', 'lbf:carnet_cache', 'lbf:profil_cache', 'lbf:spots_a_envoyer', 'lbf:carnet_a_envoyer', 'lbf:profil_a_envoyer', 'lbf:pieces_a_envoyer'].forEach(function (k) { localStorage.removeItem(k); });
+        try { indexedDB.deleteDatabase('lbf-compte'); } catch (e) {}
+        afficher('Ton compte et tout ce qu\u2019il contenait sont supprimés.');
+      })().catch(function (e) { b.disabled = false; message('msg-suppr', e.message || String(e)); });
+    };
     $('#sortir').onclick = function () { agir(this, async function () { await A.lock(); localStorage.removeItem('lbf:pseudo'); afficher(); }); };
     // pseudo : gardé chiffré dans l'espace perso (boîte « profil »), recopié sur l'appareil pour le livre d'or
     var profil = LBFPerso.boite('profil'), champ = $('#pseudo');
@@ -172,10 +209,10 @@
     };
   }
 
-  async function afficher() {
+  async function afficher(note) {
     if (ctx.oobCode) return vueReset();
     var st = await A.status();
-    if (!st.hasAccount) return vueInvite();
+    if (!st.hasAccount) { vueInvite(); if (note) msg(note, true); return; }
     if (!st.verified || st.pendingKeyring) return vueVerif(st);
     if (!st.unlocked) { await A.lock(); return vueInvite(); }
     vueConnecte(st);
