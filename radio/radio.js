@@ -55,10 +55,16 @@
   }
   function redessiner() { if (!demande) demande = requestAnimationFrame(dessiner); }
 
+  var dernierTour = 0;
   function dessiner(t) {
     demande = 0;
     if (vol) avancerVol(t);
-    else if (tourne) { centre[0] = tourner(centre[0] + .06); }
+    else if (tourne) {
+      // Rotation au repos : 30 images par seconde suffisent, et la batterie dure plus longtemps
+      if (t - dernierTour < 30) { redessiner(); return; }
+      centre[0] = tourner(centre[0] + .0036 * Math.min(100, t - dernierTour));
+      dernierTour = t;
+    }
     var R = base * zoom, m = milieu();
     projection.scale(R).translate(m).rotate([-centre[0], -centre[1]]).clipExtent([[-5, -5], [L + 5, H + 5]]);
     ctx.clearRect(0, 0, L, H);
@@ -76,14 +82,16 @@
       ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(255,240,168,.45)'; ctx.stroke();
       if (zoom < 4) { ctx.beginPath(); trace(meridiens); ctx.lineWidth = .5; ctx.strokeStyle = 'rgba(207,230,238,.14)'; ctx.stroke(); }
       }
-      // Terres
-      ctx.beginPath(); trace(fin ? terreFine : terre);
-      if (!vraie) { ctx.fillStyle = '#2f6b4f'; ctx.fill(); }
-      // Sur l'image satellite, les traits n'aident que de près
-      ctx.globalAlpha = vraie ? Math.max(0, Math.min(1, (zoom - 1.4) / 3)) : 1;
-      ctx.lineWidth = .8; ctx.strokeStyle = 'rgba(214,236,190,.5)'; ctx.stroke();
-      ctx.beginPath(); trace(fin ? frontieresFines : frontieres); ctx.lineWidth = .6; ctx.strokeStyle = 'rgba(214,236,190,.35)'; ctx.stroke();
-      ctx.globalAlpha = 1;
+      // Terres. Sur l'image satellite, les traits n'aident que de près : de loin, on ne les calcule pas
+      var traits = vraie ? Math.max(0, Math.min(1, (zoom - 1.4) / 3)) : 1;
+      if (traits) {
+        ctx.beginPath(); trace(fin ? terreFine : terre);
+        if (!vraie) { ctx.fillStyle = '#2f6b4f'; ctx.fill(); }
+        ctx.globalAlpha = traits;
+        ctx.lineWidth = .8; ctx.strokeStyle = 'rgba(214,236,190,.5)'; ctx.stroke();
+        ctx.beginPath(); trace(fin ? frontieresFines : frontieres); ctx.lineWidth = .6; ctx.strokeStyle = 'rgba(214,236,190,.35)'; ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
       dessinerVilles(R, m);
     }
     if (vol || (tourne && terre && !document.hidden)) redessiner();
@@ -109,7 +117,10 @@
       ctx.fillStyle = c[1]; ctx.beginPath();
       villes.forEach(function (v) {
         if (!v.vu) return;
-        var r = k * v.r * c[0]; ctx.moveTo(v.px + r, v.py); ctx.arc(v.px, v.py, r, 0, 7);
+        var r = k * v.r * c[0];
+        // Sous un pixel, un carré de même surface ne se distingue pas d'un rond et se dessine bien plus vite
+        if (r < .8) ctx.rect(v.px - r * .886, v.py - r * .886, r * 1.772, r * 1.772);
+        else { ctx.moveTo(v.px + r, v.py); ctx.arc(v.px, v.py, r, 0, 7); }
       });
       ctx.fill();
     });

@@ -41,7 +41,8 @@
     return b.firstChild;
   }
 
-  function dessiner(l, pages) {
+  // La lettre s'ouvre tout de suite ; les pages du carnet, plus lentes à venir, prennent ensuite leur place.
+  function dessiner(l, carnet) {
     var tour = Math.max(0, (l.numero || 1) - 1);
     hote.textContent = '';
     hote.removeAttribute('aria-busy');
@@ -55,21 +56,12 @@
     scene.width = 1000; scene.height = 467;
     hote.appendChild(scene);
 
-    var choisies = pages.filter(function (p) { return l.pages.indexOf(String(p.id)) >= 0; });
     if (l.pages.length) {
-      var s = mettre(el('section'), el('p', 'rubrique', 'Dans le carnet'));
-      choisies.forEach(function (p) {
-        var bloc = (p.blocs || []).filter(function (b) { return /^https:\/\/lh3\.googleusercontent\.com\//.test(b.photo || ''); })[0];
-        var a = el('article', 'page' + (bloc ? ' photo' : '')), txt = el('div');
-        if (bloc) a.appendChild(mettre(el('figure', 'polaroid'), image(bloc.photo + '=w800')));
-        mettre(txt, p.tampon ? el('p', 'jour', p.tampon) : null, el('h2', '', p.titre || 'Une page de plus'));
-        var e = extrait(p.blocs); if (e) txt.appendChild(el('p', 'extrait', e));
-        txt.appendChild(lien('../bivouac88/journal.html#p=' + encodeURIComponent(p.id), 'lire', 'Lire la page'));
-        s.appendChild(mettre(a, txt));
-      });
-      // Carnet injoignable : la lettre reste utile
-      if (!choisies.length) s.appendChild(mettre(el('p'), lien('../bivouac88/journal.html', 'lire', 'Ouvrir le carnet')));
+      var s = mettre(el('section', 'du-carnet'), el('p', 'rubrique', 'Dans le carnet'), el('p', 'jour', 'Ouverture du carnet…'));
+      s.style.setProperty('--n', l.pages.length);
+      s.setAttribute('aria-busy', 'true');
       hote.appendChild(s);
+      carnet.then(function (pages) { remplir(s, l, pages); });
     }
     if (l.etapes.length) {
       var km = 0, d = 0, dl = el('dl', 'chiffres'), ul = el('ul', 'etapes');
@@ -86,6 +78,22 @@
     hote.appendChild(mettre(el('footer', 'fin'), el('p', '', 'La prochaine lettre partira un dimanche, s’il y a quelque chose à raconter.'),
       image('../images/carnet/motif-' + MOTIFS[(tour + 3) % MOTIFS.length] + '.webp')));
   }
+  function remplir(s, l, pages) {
+    var choisies = EXEMPLE ? pages.slice(-2) : pages.filter(function (p) { return l.pages.indexOf(String(p.id)) >= 0; });
+    s.removeChild(s.lastChild);
+    s.removeAttribute('aria-busy');
+    choisies.forEach(function (p) {
+      var bloc = (p.blocs || []).filter(function (b) { return /^https:\/\/lh3\.googleusercontent\.com\//.test(b.photo || ''); })[0];
+      var a = el('article', 'page' + (bloc ? ' photo' : '')), txt = el('div');
+      if (bloc) a.appendChild(mettre(el('figure', 'polaroid'), image(bloc.photo + '=w800')));
+      mettre(txt, p.tampon ? el('p', 'jour', p.tampon) : null, el('h2', '', p.titre || 'Une page de plus'));
+      var e = extrait(p.blocs); if (e) txt.appendChild(el('p', 'extrait', e));
+      txt.appendChild(lien('../bivouac88/journal.html#p=' + encodeURIComponent(p.id), 'lire', 'Lire la page'));
+      s.appendChild(mettre(a, txt));
+    });
+    // Carnet injoignable : la lettre reste utile
+    if (!choisies.length) s.appendChild(mettre(el('p'), lien('../bivouac88/journal.html', 'lire', 'Ouvrir le carnet')));
+  }
   function message(texte, href, action) {
     hote.textContent = '';
     hote.removeAttribute('aria-busy');
@@ -95,15 +103,13 @@
 
   var carnet = lire(API + '?journal=1').then(function (d) { return Array.isArray(d.pages) ? d.pages : []; }, function () { return []; });
   if (EXEMPLE) {
-    carnet.then(function (pages) {
-      dessiner({ numero: 1, t: new Date(2027, 3, 11, 18).getTime(), pages: pages.slice(-2).map(function (p) { return String(p.id); }),
-        etapes: [{ jour: 5, km: 48.2, denivele: 410 }, { jour: 6, km: 61.5, denivele: 730 }, { jour: 7, km: 32, denivele: 180 }] }, pages);
-    });
+    dessiner({ numero: 1, t: new Date(2027, 3, 11, 18).getTime(), pages: ['1', '2'],
+      etapes: [{ jour: 5, km: 48.2, denivele: 410 }, { jour: 6, km: 61.5, denivele: 730 }, { jour: 7, km: 32, denivele: 180 }] }, carnet);
     return;
   }
   lire(RELAIS + '/suivre').then(function (d) {
     var l = d.dernier;
     if (!l || !l.t) { message('La première lettre n’est pas encore partie.', './', 'Être prévenu quand elle part'); return; }
-    return carnet.then(function (pages) { dessiner(l, pages); });
+    dessiner(l, carnet);
   }).catch(function () { message('La lettre ne s’ouvre pas pour l’instant.', '../bivouac88/journal.html', 'Ouvrir le carnet'); });
 })();
