@@ -17,7 +17,7 @@ Un pseudo appartient à une adresse e-mail vérifiée : le même pseudo marche a
 ### 2. Le bot
 1. Ouvre <https://discord.com/developers/applications> → **New Application** → nom `Lost but Free`.
 2. Onglet **Bot** : décoche **Public Bot**, coche **Message Content Intent**, puis **Reset Token** et garde le jeton de côté. Ne le colle nulle part ailleurs qu'à l'étape 3.
-3. Onglet **OAuth2** → **URL Generator** : coche `bot` et `applications.commands`, puis la permission `Administrator`. Ouvre l'adresse générée et choisis le serveur `Lost but Free`.
+3. Onglet **OAuth2** → **URL Generator** : coche `bot` et `applications.commands`, puis ces permissions : voir les salons, gérer les salons, gérer les rôles, gérer les webhooks, voir les logs du serveur, changer de pseudo, envoyer des messages, intégrer des liens, joindre des fichiers, ajouter des réactions, gérer les messages, voir les anciens messages (pas `Administrator`). Donne aussi au bot le rôle Membre, pour qu'il voie les salons de la communauté. Ouvre l'adresse générée et choisis le serveur `Lost but Free`.
 
 ### 3. Le relais chez Cloudflare (même compte que la connexion admin)
 1. **Storage & Databases → KV → Create** : nom `lbf-salon-test`.
@@ -41,6 +41,7 @@ Un pseudo appartient à une adresse e-mail vérifiée : le même pseudo marche a
 Ouvre `https://lbf-salon-test.lostbutfree.workers.dev/installer?cle=TA-PHRASE`.
 Le relais crée `#bienvenue`, `#annonces`, `#lost-and-found`, `#entraide` et `#moderation`, passe le serveur en mode Communauté, poste le message de bienvenue, enregistre les commandes de modération et branche tout.
 La page affiche ce qu'il a fait. On peut la relancer sans risque.
+Le salon partagé peut être renommé dans Discord (il s'appelle maintenant `🔥│au-coin-du-feu`) : le relais le retrouve par son identifiant.
 
 ### 5. Facultatif
 Depuis ton serveur Geek : ouvre `#annonces` sur le serveur Lost but Free → **Suivre** → choisis le salon du serveur Geek.
@@ -55,6 +56,7 @@ Il ne peut pas supprimer le serveur, bannir, expulser ni purger des membres. Pou
 - Aidan : c'est le personnage du bot, distinct de Niamh (`salon/AIDAN.md`). Ses répliques sont dans `salon/aidan.json`, modifiable sans toucher au relais.
 - Rôles : on en prend autant qu'on veut, en touchant les boutons, et on les enlève pareil. Seule la personne voit ces messages.
 - Radio : `/radio` ou le bouton « Surprends-moi » du salon radio. Réponse visible par la personne seulement, avec un lien vers le globe. « Une autre » change le même message. Radios tirées de `radio/hasard.json` (`node radio/outils/hasard.mjs`).
+- Espaces par rôle : catégorie `🎒 → Espaces ←`, un salon par rôle, visible par les membres mais fermé (`🔒`) jusqu'à 25 membres avec ce rôle (`SEUIL`). Le compteur se met à jour dans la minute. À 25, le salon s'ouvre à ceux qui ont le rôle, perd son cadenas, et `#annonces` le dit une fois. Il ne se referme pas. Les flux annoncés dans chaque message restent à brancher.
 - Question de la semaine : le vendredi à 18 h dans le salon partagé, prise dans l'ordre de `salon/questions.json` (modifiable directement, sans toucher au relais). Si personne n'a parlé depuis la précédente, le bot se tait. `/site pause` l'arrête aussi.
 
 ## Modérer depuis Discord
