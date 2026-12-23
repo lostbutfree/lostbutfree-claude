@@ -9,5 +9,6 @@
   { "nom": "Spots", "chemin": "bivouac88/carte-poi.html" },
   { "nom": "Livre d'or", "chemin": "livre-dor/carte-vivante.html" },
   { "nom": "Mon espace", "chemin": "espace/" },
-  { "nom": "Vie privée", "chemin": "vie-privee/" }
+  { "nom": "Vie privée", "chemin": "vie-privee/" },
+  { "nom": "Radio", "chemin": "radio/" }
 ]
