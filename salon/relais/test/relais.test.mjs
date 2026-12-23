@@ -38,9 +38,13 @@ globalThis.fetch = async (url, o = {}) => {
   if (p === '/guilds/G/audit-logs') return r(globalThis.AUDIT || { audit_log_entries: [], users: [] });
   if (p === '/channels/CB/messages' && GET) return r(globalThis.MSG_CB);
   if (p === '/channels/CB/messages/MB') { Object.assign(globalThis.MSG_CB[0], corps); return r({}); }
+  if (p === '/channels/CB/messages/ML') { globalThis.MSG_CB.splice(globalThis.MSG_CB.findIndex(x => x.id === 'ML'), 1); return r(null, 204); }
+  if (p === '/channels/CRADIO/messages') { if (GET) return r(globalThis.MSG_RADIO ||= []); globalThis.MSG_RADIO.push({ id: 'MR', author: { bot: true }, ...corps }); return r({ id: 'MR' }); }
+  if (p === '/channels/CRADIO/messages/MR') { Object.assign(globalThis.MSG_RADIO[0], corps); return r({}); }
   if (p === '/channels/CE/messages' && GET) return r(globalThis.MSG_CE || []);
   if (p === '/channels/CMOD/messages' && !GET) { (globalThis.JOURNAL ||= []).push(corps); return r({ id: '1' }); }
   if (p === '/channels/CE/messages' && !GET) { (globalThis.ACCUEIL ||= []).push(corps); return r({ id: '2' }); }
+  if (p === '/guilds/G/channels' && corps.name === '📻│radio') { const c = { id: 'CRADIO', ...corps }; globalThis.SALONS.push(c); return r(c); }
   if (p === '/guilds/G/channels') return r({ id: 'C' + (nid++), name: corps.name, type: corps.type });
   if (/\/channels\/\w+\/webhooks$/.test(p)) return r({ id: 'WH', token: 'TOK' });
   if (/\/invites$/.test(p)) return r({ code: 'abc' });
@@ -240,13 +244,17 @@ const pk = await C.subtle.importKey('raw', Buffer.from(kk, 'base64url'), { name:
 assert.ok(await C.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, pk, Buffer.from(ts, 'base64url'), Buffer.from(th + '.' + tp)));
 assert.ok(globalThis.PUSH.some(x => JSON.parse(Buffer.from(/t=[^.]+\.([^.]+)/.exec(x.h.Authorization)[1], 'base64url')).aud === new URL(x.url).origin));
 // accueil : rôles, boutons, radio
-globalThis.MSG_CB = [{ id: 'MB', author: { id: 'APP', username: 'bot', bot: true }, content: 'Les règles.', components: [{ type: 1, components: [{ type: 2, style: 3, label: 'J’entre', custom_id: 'entrer' }] }] }];
+globalThis.MSG_CB = [{ id: 'MB', author: { id: 'APP', username: 'bot', bot: true }, content: 'Les règles.', components: [{ type: 1, components: [{ type: 2, style: 3, label: 'J’entre', custom_id: 'entrer' }] }] },
+  { id: 'ML', author: { id: 'APP', username: 'bot', bot: true }, content: 'Soutenir : https://www.leetchi.com/fr/c/bivouac88-4670104' }, { id: 'MT', author: { id: 'T', username: 'tito' }, content: 'https://www.leetchi.com/fr/c/bivouac88-4670104' }];
 globalThis.SALONS.push({ id: 'CB', name: '👋│bienvenue', type: 0 });
 [s, d] = await J(await A('cle admin', { accueil: true })); console.log(d.resultats.join(' '));
 assert.deepEqual(globalThis.ROLES.map(x => x.name), ['🚲 Vélo', '⛺ Bivouac', '🎣 Pêche', '🎪 Festival', '🧭 Nomade']); assert.ok(globalThis.ROLES.every(x => x.permissions === '0'));
 assert.equal(globalThis.DROITS, String(1024 + 2 ** 31));
-assert.deepEqual(globalThis.MSG_CB[0].components[0].components.map(x => x.custom_id), ['entrer', 'profils', 'radio']); assert.match(globalThis.MSG_CB[0].content, /^Les règles\.\n\n\*\*Nouveau sur Discord/);
-const texteB = globalThis.MSG_CB[0].content; await A('cle admin', { accueil: true }); assert.equal(globalThis.ROLES.length, 5); assert.equal(globalThis.MSG_CB[0].content, texteB);   // relancée : rien en double
+assert.deepEqual(globalThis.MSG_CB[0].components[0].components.map(x => x.custom_id || x.label), ['entrer', 'profils', 'Le site', 'Soutenir']); assert.deepEqual(globalThis.MSG_CB.map(x => x.id), ['MB', 'MT']);
+assert.deepEqual(globalThis.MSG_RADIO[0].components[0].components.map(x => x.custom_id || x.url), ['radio', env.SITE + 'radio/']);
+const interdits = BigInt(globalThis.SALONS.find(c => c.id === 'CRADIO').permission_overwrites.find(x => x.id === 'G').deny); assert.ok([10n, 11n, 35n, 36n, 38n].every(b => interdits & 1n << b));
+ assert.match(globalThis.MSG_CB[0].content, /^Les règles\.\n\n\*\*Nouveau sur Discord/);
+const texteB = globalThis.MSG_CB[0].content; await A('cle admin', { accueil: true }); assert.equal(globalThis.ROLES.length, 5); assert.equal(globalThis.MSG_RADIO.length, 1); assert.equal(globalThis.MSG_CB[0].content, texteB);   // relancée : rien en double
 const B = async (custom_id, roles = ['RM']) => (await J(await I({ type: 3, guild_id: 'G', data: { custom_id }, member: { user: { id: 'U9' }, roles } })))[1];
 const RV = globalThis.ROLES[0].id, RP = globalThis.ROLES[2].id, verts = x => x.data.components[0].components.filter(b => b.style === 3).map(b => b.label);
 d = await B('entrer', []); assert.equal(d.type, 4); assert.equal(d.data.flags, 64); assert.equal(d.data.components[0].components.length, 5); assert.deepEqual(verts(d), []);

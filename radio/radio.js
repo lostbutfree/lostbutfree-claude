@@ -562,6 +562,7 @@
     $('l-nom').textContent = s.n;
     var geste = attendGeste && etat === 'pause';
     if (etat === 'lecture' || etat === 'pause') attendGeste = false;
+    $('geste').hidden = !geste; if (geste) $('geste-nom').textContent = s.n;
     $('l-etat').textContent = MOTS[etat] || (geste ? 'Appuie sur ▶ pour écouter' : '') || [parHeure(s), s.v].filter(Boolean).join(' · ');
     compterData(etat, s);
     document.title = (Lecteur.actif ? s.n + ' · ' : '') + 'Radio · Lost but Free';
@@ -635,7 +636,9 @@
     }).catch(function () { afficher(r.nom, 'Pas de réseau pour charger cette radio. Réessaie dans un moment.', []); });
   }
   /* Lien direct vers une radio, donné par le bot Discord (/radio) : #r=PAYS;ville;nom.
-     Le navigateur demande souvent un geste avant le premier son : la barre l'explique. */
+     Le navigateur demande souvent un geste avant le premier son : dans ce cas, un grand ▶
+     couvre l'écran et le premier appui, n'importe où, lance la radio. */
+  $('geste').onclick = function () { Lecteur.jouer(); };
   var attendGeste = false;
   function ouvrirLien() {
     var m = /^#r=([A-Z]{2});([^;]+);(.+)$/.exec(location.hash); if (!m) return;
