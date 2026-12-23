@@ -18,6 +18,23 @@
   // Deux pages face à face, ou une seule : c'est la même mécanique.
   var mqDeuxPages = window.matchMedia('(min-width: 1100px)');
   function deuxPages() { return mqDeuxPages.matches; }
+  // Navigateurs internes des applis (Instagram, Facebook…) : version à plat,
+  // sans 3D. À essayer partout avec ?leger=1.
+  var leger = /Instagram|FBAN|FBAV|FB_IAB|Messenger/.test(navigator.userAgent) || /[?&]leger=1/.test(location.search);
+  function simple() { return leger && !deuxPages(); }
+
+  /* Ces navigateurs replient leur barre pendant le défilement, ce qui
+     agrandit la fenêtre. Une feuille garde donc la hauteur calculée au
+     départ ; seule la largeur (téléphone tourné) la fait recalculer. */
+  var largeurFigee = 0;
+  function figerHauteur() {
+    var L = document.documentElement.clientWidth;
+    if (L === largeurFigee) return;
+    largeurFigee = L;
+    var H = window.innerHeight;
+    if (deuxPages()) carnet.style.removeProperty('--h-livre');
+    else carnet.style.setProperty('--h-livre', Math.round(clamp(H - 188, 380, 760)) + 'px');
+  }
 
   function el(tag, cls, txt) {
     var n = document.createElement(tag);
@@ -501,6 +518,7 @@
   var CLE_SIGNET = 'b88-carnet-entree', CLE_VU = 'b88-carnet-vu', CLE_GLISSE = 'b88-carnet-glisse';
 
   function monter(donnees, couv, cadre, garde, reprise) {
+    figerHauteur();
     var mise = mettreEnPages(donnees, garde), pages = mise.pages;
     var n = pages.length;
     var L = 1 + Math.ceil(n / 2);            /* nombre de feuillets, couverture comprise */
@@ -538,7 +556,8 @@
     pages.forEach(function (p, j) { if (!(j === n - 1 && n % 2) && !p.el.querySelector('.pli')) p.el.appendChild(div('pli')); });
 
     /* Construction du livre */
-    var livre = div('livre ferme');
+    var plat = simple();
+    var livre = div('livre ferme' + (plat ? ' simple' : ''));
     livre.setAttribute('data-niamh', 'livre');
     livre.innerHTML = '<div class="plat-d"><div class="elastique"></div></div>' +
       '<div class="pile pile-g"></div><div class="pile pile-d"></div>' +
@@ -567,6 +586,9 @@
       livre.appendChild(lf);
       leaves.push(lf);
     }
+
+    var faces = [];                          /* 0 couverture, 1 son revers, 2 garde… */
+    leaves.forEach(function (lf) { faces.push(lf.children[0], lf.children[1]); });
 
     function activer(e, fn) {
       e.addEventListener('keydown', function (ev) {
@@ -625,7 +647,32 @@
     var imagesPermises = false;
     function permettreImages() { if (!imagesPermises && !mort) { imagesPermises = true; cache = []; render(); } }
     /* Dessin : appelé à chaque image de l'animation */
+    /* Version à plat : `pos` est le numéro de la face regardée (0 = la
+       couverture), avec des virgules pendant un geste. */
+    var facesVues = [];
+    function renderPlat() {
+      var q = cur(), pos = null, k;
+      for (k = 0; k < L; k++) if (ang[k] > 0.4 && ang[k] < 179.6) { pos = 2 * k + ang[k] / 180; break; }
+      if (pos === null) pos = q === 0 ? 0 : 2 * q - (drag && drag.cam != null ? drag.cam : cam) / 50;
+      var i = Math.floor(pos + 0.0005), part = Math.max(0, pos - i), vues = [i];
+      if (part > 0.0005) vues.push(i + 1);
+      facesVues.forEach(function (f) { if (vues.indexOf(f) < 0) faces[f].classList.remove('vue', 'dessus', 'glisse'); });
+      vues.forEach(function (f, rang) {
+        if (!faces[f]) return;
+        faces[f].classList.add('vue');
+        faces[f].classList.toggle('dessus', rang === 0);
+        faces[f].classList.toggle('glisse', rang === 0 && vues.length > 1);
+        faces[f].style.transform = rang === 0 && vues.length > 1 ? 'translateX(' + (-part * 104).toFixed(2) + '%)' : '';
+      });
+      facesVues = vues;
+      // La page regardée et ses voisines chargent leurs images.
+      if (imagesPermises) for (k = Math.max(1, (i >> 1) - 1); k <= Math.min(L - 1, (i >> 1) + 1); k++) {
+        if (!charge[k]) { charge[k] = true; charger(leaves[k]); }
+      }
+      livre.classList.toggle('ferme', q === 0);
+    }
     function render() {
+      if (plat) { renderPlat(); return; }
       var ng = 0, nd = 0, q = cur(), osd = 0, osg = 0;
       for (var k = 0; k < L; k++) { if (k > 0) { ng += ang[k] / 180; nd += 1 - ang[k] / 180; } }
       // La tranche déborde du cadre : on la limite quand la place manque.
@@ -790,7 +837,7 @@
       }
       requestAnimationFrame(pas);
     }
-    function dureePour(k, cible) { return Math.max(300, DUR * Math.abs(cible - ang[k]) / 180); }
+    function dureePour(k, cible) { return plat ? 380 : Math.max(300, DUR * Math.abs(cible - ang[k]) / 180); }
     function premier() {
       if (cur() >= 1) { aTourne = true; ecrire(CLE_GLISSE, '1'); clearTimeout(appelT); }
     }
@@ -805,9 +852,40 @@
     function panVers(nouveau) {
       if (cote === nouveau) return;
       cote = nouveau;
+      if (plat) { glisserPlat(); return; }
       glisser();
       render();
       etat();
+    }
+    function glisserPlat() {
+      var de = cam, vers = cote === 'g' ? 50 : 0, t0 = null;
+      var dur = reduit ? 1 : 120 + 260 * Math.abs(vers - de) / 50;
+      actifs++;
+      function pas(t) {
+        if (mort) return;
+        if (t0 === null) t0 = t;
+        var u = Math.min(1, (t - t0) / dur);
+        cam = de + (vers - de) * (1 - Math.pow(1 - u, 3));
+        render();
+        if (u < 1) requestAnimationFrame(pas);
+        else { actifs--; etat(); }
+      }
+      requestAnimationFrame(pas);
+    }
+    /* À plat, on ne feuillette pas : la page demandée apparaît en fondu. */
+    var finSaut = 0;
+    function sauter(c) {
+      for (var k = 0; k < L; k++) { jeton[k]++; ang[k] = k < c.q ? 180 : 0; }
+      cote = c.cote;
+      cam = cote === 'g' ? 50 : 0;
+      render();
+      etat();
+      livre.classList.remove('saute');
+      void livre.offsetWidth;
+      livre.classList.add('saute');
+      // Retirée aussitôt, sinon le fondu se rejouerait à chaque page tournée.
+      clearTimeout(finSaut);
+      finSaut = setTimeout(function () { livre.classList.remove('saute'); }, 300);
     }
 
     /* Ce que ferait un geste vers l'avant (+1) ou l'arrière (-1) */
@@ -830,7 +908,7 @@
       premier();
       if (g.pan) { panVers(g.pan); return; }
       var cible = sens > 0 ? 180 : 0;
-      if (!deuxPages()) cote = sens > 0 ? 'g' : 'd';
+      if (!deuxPages()) { cote = sens > 0 ? 'g' : 'd'; if (plat) cam = cote === 'g' ? 50 : 0; }
       anim(g.k, cible, dureePour(g.k, cible));
     }
 
@@ -839,6 +917,7 @@
     function allerPage(i) {
       if (actifs || verrou || drag) return false;
       var c = etatPour(clamp(i, 0, n - 1)), q = cur();
+      if (plat) { premier(); sauter(c); return true; }
       var cc = deuxPages() ? null : c.cote;
       if (c.q === q) { if (cc && cc !== cote) { premier(); panVers(cc); } else etat(); return true; }
       premier();
@@ -877,6 +956,7 @@
       if (cible == null) cible = indexDepart();
       permettreImages();
       caler();
+      if (plat) { sauter(etatPour(Math.max(0, cible))); return; }
       cote = 'g';
       anim(0, 180, dureePour(0, 180), { fini: function () {
         if (cible >= 0) allerPage(cible);
@@ -895,6 +975,7 @@
 
     /* Le coin se soulève quand la souris passe dessus */
     function souleve(sens, on) {
+      if (plat) return;
       if (actifs || verrou || drag || cur() === 0) return;
       var g = geste(sens);
       if (!g || g.pan) return;
@@ -923,7 +1004,7 @@
     });
     livre.addEventListener('pointermove', function (e) {
       if (!drag || e.pointerId !== drag.id) return;
-      var dx = e.clientX - drag.x0, dy = e.clientY - drag.y0, W = livre.offsetWidth / 2;
+      var dx = e.clientX - drag.x0, dy = e.clientY - drag.y0, W = livre.offsetWidth / (plat ? 1 : 2);
       if (!drag.parti) {
         if (Math.abs(dx) < 9 && Math.abs(dy) < 9) return;
         if (!drag.coin && Math.abs(dy) > Math.abs(dx)) { drag = null; return; }
@@ -948,7 +1029,7 @@
         // À la souris le bord de la feuille colle au pointeur ; au doigt, la
         // feuille avance d'autant que le doigt, d'où qu'il soit parti.
         if (drag.coin && deuxPages() && k > 0) a = Math.acos(clamp((e.clientX - (r.left + W)) / W, -1, 1)) * 180 / Math.PI;
-        else a = clamp(drag.a0 - dx / (deuxPages() ? 2 * W : W) * 200, 0, 180);
+        else a = clamp(drag.a0 - dx / (deuxPages() ? 2 * W : W) * (plat ? 180 : 200), 0, 180);
         ang[k] = a;
         tilt[k] = clamp((e.clientY - (r.top + r.height / 2)) / r.height * 9, -5, 5) * Math.sin(a * Math.PI / 180);
       }
@@ -965,8 +1046,9 @@
       if (d.g.pan) {
         var fait = Math.abs((d.cam == null ? d.c0 : d.cam) - d.c0) / 50;
         var oui = !annule && (v < -0.3 || (v < 0.3 && fait > 0.3));
-        glisser();
         if (oui) { premier(); cote = d.g.pan; }
+        if (plat) { if (d.cam != null) cam = d.cam; glisserPlat(); return; }
+        glisser();
         render();
         etat();
         return;
@@ -976,7 +1058,7 @@
       var cible = tourne === (d.sens > 0) ? 180 : 0;
       tilt[k] = null;
       if (tourne) premier();
-      if (!deuxPages()) cote = cible >= 90 ? 'g' : 'd';
+      if (!deuxPages()) { cote = cible >= 90 ? 'g' : 'd'; if (plat) cam = cote === 'g' ? 50 : 0; }
       if (k === 0 && cible === 180) { caler(); permettreImages(); }
       anim(k, cible, 160 + Math.abs(cible - ici) / 180 * 500, { fini: function () {
         if (k === 0 && cible === 180) allerPage(Math.max(0, indexDepart()));
@@ -994,8 +1076,8 @@
     /* La couverture : un clic l'ouvre */
     cf.addEventListener('click', function () { ouvrir(); });
     activer(cf, function () { ouvrir(); });
-    cf.addEventListener('mouseenter', function () { if (cur() === 0 && !actifs && !verrou && !drag) anim(0, reduit ? 0 : 6, 240, { doux: true }); });
-    cf.addEventListener('mouseleave', function () { if (cur() === 0 && !actifs && !verrou && !drag) anim(0, 0, 240, { doux: true }); });
+    cf.addEventListener('mouseenter', function () { if (!plat && cur() === 0 && !actifs && !verrou && !drag) anim(0, reduit ? 0 : 6, 240, { doux: true }); });
+    cf.addEventListener('mouseleave', function () { if (!plat && cur() === 0 && !actifs && !verrou && !drag) anim(0, 0, 240, { doux: true }); });
 
     /* Petit rappel du coin, tant qu'aucune page n'a été tournée */
     function appel() {
@@ -1011,6 +1093,7 @@
       var c0 = etatPour(j >= 0 ? j : clamp(reprise.page, 0, n - 1));
       for (k = 0; k < c0.q; k++) ang[k] = 180;
       cote = c0.cote;
+      cam = cote === 'g' ? 50 : 0;
       if (reprise.caler) requestAnimationFrame(caler);
     }
     if (!donnees.provisoire) {
@@ -1198,6 +1281,7 @@
     function verifier() {
       if (!livre) return;
       if (livre.occupe()) { t = setTimeout(verifier, 300); return; }
+      figerHauteur();
       if (livre.taille() === taille) return;
       var pos = livre.position();
       livre.demonter();
@@ -1260,7 +1344,7 @@
   }
 
   // La dernière version connue s'affiche tout de suite ; si une page a été
-  // publiée depuis, on recharge tant que le carnet n'est pas ouvert.
+  // publiée depuis, on la remplace tant que le carnet n'est pas ouvert.
   var brut = lire(CLE), enCache = null;
   try { enCache = JSON.parse(brut); } catch (e) {}
   if (!enCache || !Array.isArray(enCache.pages)) enCache = null;
@@ -1272,7 +1356,13 @@
     var donnees = preparerDonnees(r[0] ? r[0].pages : [], r[1]);
     return mesurerPhotos(donnees).then(function () {
       livre.remplir(donnees);
-      if (enCache) reseau.then(function (d) { if (d && d.txt !== brut && livre.ferme()) location.reload(); });
+      // Une page a été publiée depuis la dernière visite : on refait le
+      // carnet sur place, tant qu'il n'est pas ouvert.
+      if (enCache) reseau.then(function (d) {
+        if (!d || d.txt === brut) return;
+        var frais = preparerDonnees(d.pages, r[1]);
+        return mesurerPhotos(frais).then(function () { if (livre.ferme()) livre.remplir(frais); });
+      });
     });
   }).catch(function (err) {
     if (window.console) console.error('[Carnet]', err);

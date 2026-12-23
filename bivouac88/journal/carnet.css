@@ -6,8 +6,8 @@
 :root {
   --largeur: 1700px;
   --or: #e2ac58;
-    --fibre: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='p' x='0' y='0' width='100%25' height='100%25'><feTurbulence type='fractalNoise' baseFrequency='0.9 0.6' numOctaves='3' seed='7'/><feColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.26 0 0 0 0 0.15 0 0 0 0.9 -0.3'/></filter><rect width='100%25' height='100%25' filter='url(%23p)' opacity='0.35'/></svg>");
-  --grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='c' x='0' y='0' width='100%25' height='100%25'><feTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' seed='3'/><feColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.4 -0.45'/></filter><rect width='100%25' height='100%25' filter='url(%23c)' opacity='0.6'/></svg>");
+    --fibre: url("../../images/carnet/papier-fibre.webp");
+  --grain: url("../../images/carnet/papier-grain.webp");
   --garde:
     repeating-linear-gradient(45deg, transparent 0 20px, rgba(226, 172, 88, 0.16) 20px 21.5px),
     repeating-linear-gradient(-45deg, transparent 0 20px, rgba(226, 172, 88, 0.16) 20px 21.5px),
@@ -868,6 +868,9 @@ html.carnet-js .carnet:not(.livre-actif) > .carnet-attente::before {
   .carnet .livre {
     width: 200%; margin-left: -100%; perspective: 1500px;
     height: clamp(380px, calc(100vh - 188px), 760px); height: clamp(380px, calc(100svh - 188px), 760px);
+    /* Posée par le script : la taille ne bouge plus quand la barre du
+       navigateur se replie. */
+    height: var(--h-livre, clamp(380px, calc(100svh - 188px), 760px));
     touch-action: pan-y pinch-zoom;
   }
   .livre .coin { width: 48px; height: 48px; }
@@ -914,5 +917,26 @@ html.carnet-js .carnet:not(.livre-actif) > .carnet-attente::before {
 /* Les pages lointaines ne sont pas dessinées, mais leurs onglets dépassent. */
 .livre .onglet { visibility: visible; }
 .livre.mesure .onglet, .livre.ferme .onglet { visibility: hidden; }
+/* ---------- Version légère ----------
+   Navigateurs internes (Instagram, Facebook…) : ils gèrent mal la 3D et
+   manquent vite de mémoire. Même carnet, mais posé à plat : la feuille du
+   dessus glisse sur la suivante, et deux faces au plus sont dessinées. */
+.carnet .livre.simple { width: 100%; margin-left: 0; perspective: none; transform: none; overflow: hidden; }
+.livre.simple > :not(.leaf):not(.coin) { display: none; }
+.livre.simple .leaf { position: static; width: auto; visibility: visible; transform: none; transform-style: flat; }
+.livre.simple .leaf > .face {
+  display: none; inset: 0; z-index: 1; border-radius: 4px 12px 12px 4px; pointer-events: none;
+  backface-visibility: visible; -webkit-backface-visibility: visible; transform: none; box-shadow: none;
+}
+.livre.simple .leaf > .face.vue { display: block; }
+.livre.simple .leaf > .face.dessus { z-index: 2; pointer-events: auto; }
+.livre.simple .leaf > .face.glisse { box-shadow: 0 0 18px rgba(0, 0, 0, 0.55); }
+.livre.simple .face::after { display: none; }
+.livre.simple .leaf > .couv-int > .endpaper { inset: 8px; }
+.livre.simple .motif.tache { mix-blend-mode: normal; opacity: 0.32; }
+.livre.simple .coin.d { left: auto; right: 0; }
+.livre.simple .coin.g { left: 0; right: auto; }
+.livre.simple.saute .face.dessus { animation: carnetSaute 0.28s ease-out; }
+@keyframes carnetSaute { from { opacity: 0.25; } }
 /* Gabarit invisible qui sert à mesurer */
 .livre.mesure { position: absolute; top: 0; left: 0; visibility: hidden; pointer-events: none; }
