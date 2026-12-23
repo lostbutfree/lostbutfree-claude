@@ -878,6 +878,7 @@ html.carnet-js .carnet:not(.livre-actif) > .carnet-attente::before {
   .livre.pan { transition: transform 0.36s cubic-bezier(0.2, 0.7, 0.2, 1); }
   .livre .onglet, .livre .signet { display: none; }
   .barre { width: min(560px, 100% - 16px); }
+  .onglets-chap { min-height: 31px; }
   .barre button { padding: 0 10px; font-size: 10.5px; }
   .ligne-haut { margin-bottom: 4px; }
   /* Le bouton de la visite recouvrirait la page pendant la lecture. */
