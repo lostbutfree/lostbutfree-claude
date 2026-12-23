@@ -1,7 +1,6 @@
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/+esm';
-import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js/+esm';
-import { DRACOLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/DRACOLoader.js/+esm';
-import { FBXLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/FBXLoader.js/+esm';
+import * as THREE from '../lib/three-0.160.0.module.min.js';
+import { GLTFLoader } from '../lib/three-GLTFLoader-0.160.0.min.js';
+import { DRACOLoader } from '../lib/three-DRACOLoader-0.160.0.min.js';
 import { accrocher, EMPLACEMENTS, poserJupe, retirerJupe, JUPES } from './accessoires.js';
 import { tenueDemandee } from './saison.js';
 import { ajusterCouches } from './garde-robe-couches.js';
@@ -509,7 +508,9 @@ const catalogueCharge = fetch(CONFIG.animationsUrl)
   })
   .catch(erreur => console.error('[character] liste des animations illisible :', erreur));
 
-function lireFichier(entree) {
+async function lireFichier(entree) {
+  // Lecteur FBX chargé seulement pour un essai : aucun visiteur n'en a besoin
+  const { FBXLoader } = entree.mixamo ? await import('../lib/three-FBXLoader-0.160.0.min.js') : {};
   return new Promise((resolve, reject) => {
     if (entree.mixamo) {
       new FBXLoader().load(entree.url, objet => resolve({
@@ -1077,7 +1078,7 @@ function animerVisage(dt, fige = false) {
 
 // --- Chargement du modèle GLB ---
 const dracoLoader = new DRACOLoader();
-dracoLoader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.6/');
+dracoLoader.setDecoderPath(new URL('../lib/draco/', import.meta.url).href);
 
 const loader = new GLTFLoader();
 loader.setDRACOLoader(dracoLoader);

@@ -11,9 +11,9 @@ abonnement. Trois briques indépendantes :
   chargement (`cuireClipVrm`), son visage s'anime (`EXPRESSIONS_ANIMATION`,
   clignement, regard vers la souris, bouche quand une réplique s'affiche via
   `window.characterParler`). Bibliothèque : `lib/three-vrm-3.6.1.module.min.js`
-  (@pixiv/three-vrm, MIT, import de three réécrit vers la même URL que le
-  reste). `?ancienne=1` remet l'ancienne Niamh. Page d'essai :
-  `essai-vrm.html`.
+  (@pixiv/three-vrm, MIT, import de three réécrit vers `lib/three-0.160.0.module.min.js`, comme
+  partout : three, ses chargeurs et le décodeur Draco sont dans `lib/`, rien ne
+  vient d'un autre site). `?ancienne=1` remet l'ancienne Niamh.
 - **La garde-robe (en essai)** : un corps de base en sous-vêtements
   (`Assets/vrm/garde-robe/niamh-base.vrm`) + des vêtements séparés, chacun
   dans un petit `.vrm` (100 à 200 Ko) avec sa physique. Tito habille la base

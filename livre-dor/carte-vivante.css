@@ -220,7 +220,7 @@ body { background: var(--ciel-haut); color: var(--texte); font: 15px/1.45 var(--
 #titre { position: fixed; left: clamp(16px, 4vw, 48px); top: clamp(14px, 4vh, 40px); max-width: 560px; z-index: 5;
   text-shadow: 0 2px 12px rgba(0,0,0,.7); }
 /* Petite sortie discrète vers le site (sinon, dans le navigateur d'Instagram, on ne peut que fermer) */
-#retour { display: inline-block; margin: 0 0 10px; font: 500 11px/1 var(--titre); letter-spacing: .14em; text-transform: uppercase;
+#retour { display: inline-block; padding: 12px 0 10px; margin: -12px 0 0; font: 500 11px/1 var(--titre); letter-spacing: .14em; text-transform: uppercase;
   color: var(--texte-doux); text-decoration: none; opacity: .75; transition: opacity .15s, color .15s; }
 #retour:hover, #retour:focus-visible { opacity: 1; color: var(--accent-clair); }
 body.form-ouvert #retour { visibility: hidden; }

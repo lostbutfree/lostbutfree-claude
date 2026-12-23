@@ -281,17 +281,11 @@
   }
 
   /* ---------- Outils ---------- */
-  function hachage(s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return Math.abs(h); }
   function hexVersRvb(h) {
     if (h[0] === '#') { var n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
     return h.match(/\d+/g).slice(0, 3).map(Number);
   }
   function versHex(rvb) { return '#' + rvb.map(function (v) { return ('0' + v.toString(16)).slice(-2); }).join(''); }
-  // Les terres prennent une pointe de la couleur de la saison.
-  function teinteSaison(couleur) {
-    var S = SAISONS[saison];
-    return versHex(hexVersRvb(melange(couleur, S.teinte, S.force)));
-  }
   function melange(a, b, t) {
     var x = hexVersRvb(a), y = hexVersRvb(b);
     return 'rgb(' + x.map(function (v, i) { return Math.round(v + (y[i] - v) * t); }).join(',') + ')';

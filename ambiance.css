@@ -203,11 +203,6 @@
     linear-gradient(90deg, var(--or-trait), transparent) 14px center / calc(100% - 14px) 1px no-repeat;
 }
 /* Petites étiquettes en capitales : Cinzel doré plutôt que la machine à écrire */
-.ambiance .etiquette-ornee {
-  font-family: var(--titre-orne) !important;
-  font-weight: 600 !important;
-  letter-spacing: .16em !important;
-}
 
 
 /* =====================================================================
@@ -508,16 +503,16 @@ html[data-theme="light"]:has(body.charte-jour) { --fond: #cdbb98; background: #c
   --trait-actif: #9c7f55;
   --papier: #24180e;          /* encre */
   --papier-doux: #3f2d1d;
-  --discret: #5f4b36;
+  --discret: #574430;
   --discret-sombre: #8a7458;
-  --accent: #b8600c;          /* orange brûlé, lisible sur crème */
+  --accent: #9a4c08;          /* orange brûlé, lisible sur crème */
   --accent-hover: #9c4f07;
   --accent-fond: rgba(184, 96, 12, .1);
   --accent-trait: rgba(184, 96, 12, .4);
   --lueur: rgba(255, 248, 230, .55);   /* soleil, pas de l'or */
   --opacite-texture: .2;
   --fond-carte-leaflet: #ece2cc;
-  --lbf-or: #7f4c0f;          /* bronze */
+  --lbf-or: #6b3f0b;          /* bronze */
   --or-trait: rgba(127, 76, 15, .38);
   --or-doux: rgba(255, 252, 240, .9);  /* la lueur du panneau devient un reflet de papier */
   --panneau-fond: linear-gradient(180deg, #f8f1e3 0%, #f0e6d1 100%);
@@ -623,7 +618,6 @@ html[data-theme="light"]:has(body.charte-jour) { --fond: #cdbb98; background: #c
 [data-theme="light"] .charte-jour .hub-hero h1 span,
 [data-theme="light"] .charte-jour .hub-88 { color: var(--accent); }
 [data-theme="light"] .charte-jour .hub-hero > p:not(.hub-eyebrow) { color: #3f2d1d; text-shadow: 0 1px 10px rgba(255, 248, 230, .8); }
-[data-theme="light"] .charte-jour .hub-eyebrow { color: #3f2d1d; }
 /* Horizon en mode jour : des montagnes vertes et bleutées au loin, pas des
    bandes de papier (le papier crème ressemblait à de la neige). */
 [data-theme="light"] .charte-jour .horizon .h-loin { fill: color-mix(in srgb, #7d8a8a 30%, var(--fond)); }
@@ -632,8 +626,6 @@ html[data-theme="light"]:has(body.charte-jour) { --fond: #cdbb98; background: #c
 [data-theme="light"] .charte-jour[data-saison="hiver"] .horizon .h-neige { fill: #fbfcfd; opacity: .95; }
 /* Hub : les cartes « Bientôt… peut-être » et les deux encarts du bas sur papier */
 
-[data-theme="light"] .charte-jour .hub-suite li { background: color-mix(in srgb, var(--carte) 70%, transparent); border-color: var(--or-trait); }
-[data-theme="light"] .charte-jour .hub-suite .hub-suite-filigrane { color: var(--lbf-or); }
 
 /* ---------- Mode jour : Spots ----------
    Le panneau des filtres sur papier ; champs et boutons en papier clair
@@ -651,3 +643,6 @@ html[data-theme="light"]:has(body.charte-jour) { --fond: #cdbb98; background: #c
 [data-theme="light"] .charte-jour .eau-types button { background: #fffaf0; border-color: rgba(127, 76, 15, .28); color: var(--papier-doux); }
 [data-theme="light"] .charte-jour #poissons-mois .pm-chip[aria-pressed="true"],
 [data-theme="light"] .charte-jour .eau-types button[aria-pressed="true"] { color: #fffaf0; background: var(--accent); border-color: var(--accent); }
+
+/* Pied de page en mode jour : encre pleine, lisible sur le papier */
+[data-theme="light"] .charte-jour .pied { color: var(--papier-doux); }
