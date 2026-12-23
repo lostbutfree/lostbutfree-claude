@@ -36,7 +36,8 @@ section { margin-top: 30px; }
 .page + .page { margin-top: 34px; }
 .polaroid { margin: 0 auto 8px; padding: 9px 9px 30px; background: #fffdf7; box-shadow: 0 8px 18px -8px rgba(60, 40, 20, .55), 0 1px 3px rgba(60, 40, 20, .25); transform: rotate(-1.6deg); width: min(100%, 330px); }
 .page:nth-of-type(even) .polaroid { transform: rotate(1.4deg); }
-.polaroid img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; background: #e6d9bd; }
+/* La photo entière, jamais recadrée */
+.polaroid img { width: 100%; height: auto; display: block; background: #e6d9bd; }
 .page h2 { font-size: clamp(23px, 6vw, 28px); line-height: 1.15; font-weight: 600; margin: 0; text-wrap: balance; }
 .jour { font: 500 12px/1.4 var(--mono); letter-spacing: .08em; color: var(--tampon); margin: 0 0 4px; }
 .extrait { font: 500 24px/1.35 var(--main); margin: 8px 0 10px; }

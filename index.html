@@ -931,18 +931,28 @@
     /* ================= Galerie : la route en images =================
        Alimentée par les photos des étapes faites et des pages publiées du
        journal. Rien n'est stocké ici : une photo retirée là-bas disparaît. */
+    /* Chaque photo est montrée entière, jamais recadrée : --r est son rapport
+       largeur / hauteur (posé par le script), les photos d'une rangée ont donc
+       la même hauteur et se partagent la largeur. */
     .hub-galerie-grille {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr));
-      gap: clamp(6px, .6vw + 4px, 10px);
+      --h: clamp(190px, 14vw + 130px, 300px);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: clamp(8px, .6vw + 6px, 14px);
       margin: 0;
       padding: 0;
       list-style: none;
     }
+    .hub-galerie-grille li {
+      flex: var(--r, 1.333) 1 calc(var(--r, 1.333) * var(--h));
+      max-width: min(100%, calc(var(--r, 1.333) * var(--h) * 1.35));
+    }
+    @media (max-width: 600px) { .hub-galerie-grille li { max-width: 100%; } }
     .hub-galerie-grille button {
       display: block;
       width: 100%;
-      aspect-ratio: 1;
+      aspect-ratio: var(--r, 1.333);
       padding: 0;
       border: 1px solid var(--trait, #342a22);
       border-radius: 4px;
@@ -955,10 +965,10 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
-      transition: transform .3s ease, opacity .3s ease;
+      transition: opacity .3s ease;
     }
     .hub-galerie-grille button:hover img,
-    .hub-galerie-grille button:focus-visible img { transform: scale(1.04); opacity: .9; }
+    .hub-galerie-grille button:focus-visible img { opacity: .85; }
     .hub-galerie-plus {
       display: block;
       margin: clamp(18px, 1vw + 14px, 26px) auto 0;
@@ -1434,6 +1444,20 @@
       const sure = u => typeof u === 'string' && /^https:\/\/lh3\.googleusercontent\.com\//.test(u);
       const taille = (u, w) => u.split('=')[0] + '=w' + w;
 
+      // Rapports des photos déjà vues, partagés avec le carnet (journal/carnet.js) : pas de saut à la visite suivante.
+      const CLE_R = 'b88-carnet-ratios';
+      let ratios = {};
+      try { ratios = JSON.parse(localStorage.getItem(CLE_R)) || {}; } catch (e) {}
+      grille.addEventListener('load', e => {
+        const i = e.target, p = i.tagName === 'IMG' && photos[Number(i.closest('button').getAttribute('data-i'))];
+        if (!p || !i.naturalWidth || !i.naturalHeight) return;
+        const r = i.naturalWidth / i.naturalHeight;
+        i.closest('li').style.setProperty('--r', r);
+        if (Math.abs((ratios[p.url] || 0) - r) < .01) return;
+        ratios[p.url] = r;
+        try { localStorage.setItem(CLE_R, JSON.stringify(ratios)); } catch (e2) {}
+      }, true);
+
       function fusionner() {
         const liste = [];
         etapes.forEach(p => liste.push(p));
@@ -1446,8 +1470,8 @@
       function dessiner() {
         section.hidden = !photos.length;
         grille.innerHTML = photos.slice(0, affichees).map((p, i) =>
-          '<li><button type="button" data-i="' + i + '" aria-label="' + B88.esc(p.alt) + '">'
-          + '<img src="' + B88.esc(taille(p.url, 400)) + '" alt="" loading="lazy" decoding="async"></button></li>').join('');
+          '<li' + (ratios[p.url] > 0 ? ' style="--r:' + Number(ratios[p.url]) + '"' : '') + '><button type="button" data-i="' + i + '" aria-label="' + B88.esc(p.alt) + '">'
+          + '<img src="' + B88.esc(taille(p.url, 800)) + '" alt="" loading="lazy" decoding="async"></button></li>').join('');
         plus.hidden = photos.length <= affichees;
       }
       function ouvrir(i) {
