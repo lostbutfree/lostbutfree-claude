@@ -71,6 +71,10 @@
   <button type="button" id="l-prec" aria-label="Radio précédente"><svg viewBox="0 0 24 24"><path d="M18 6v12l-9-6zM6 6v12"/></svg></button>
   <button type="button" id="l-jouer" aria-label="Lire"><svg viewBox="0 0 24 24" class="i-lire"><path d="M8 5v14l11-7z"/></svg><svg viewBox="0 0 24 24" class="i-pause"><path d="M8 5v14M16 5v14"/></svg></button>
   <button type="button" id="l-suiv" aria-label="Radio suivante"><svg viewBox="0 0 24 24"><path d="M6 6v12l9-6zM18 6v12"/></svg></button>
+  <div id="l-son">
+    <button type="button" id="l-volume" aria-label="Volume"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5V5.5L7.5 9.5z"/><path class="onde" d="M15 9.5a3.6 3.6 0 0 1 0 5"/><path class="onde loin" d="M17.5 7a7.2 7.2 0 0 1 0 10"/><path class="croix" d="m15.5 9.7 4.6 4.6M20.1 9.7l-4.6 4.6"/></svg></button>
+    <div id="l-reglage"><input id="l-curseur" type="range" min="0" max="100" step="1" aria-label="Volume de la radio"></div>
+  </div>
   <button type="button" id="l-globe" title="Revenir au globe" aria-label="Revenir au globe des radios" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></button>
   <button type="button" id="l-quitter" title="Couper la radio" aria-label="Couper la radio et fermer la barre" hidden><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
 </section>

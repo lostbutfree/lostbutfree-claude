@@ -577,15 +577,53 @@
   $('l-prec').onclick = function () { Lecteur.voisine(-1); };
   $('l-suiv').onclick = function () { Lecteur.voisine(1); };
 
+  /* ---------- Volume ---------- */
+  // Écran large : curseur dans la barre, le haut-parleur coupe et remet le son.
+  // Téléphone : le haut-parleur ouvre le curseur au-dessus de la barre.
+  var large = window.matchMedia('(min-width: 760px)');
+  var dernierVolume = Math.min(1, Math.max(.05, +lire('radio-volume', .8) || .8));   // le dernier audible
+  function montrerVolume() {
+    var v = Lecteur.volume, ouvert = $('l-son').classList.contains('ouvert');
+    $('l-curseur').value = Math.round(v * 100);
+    $('l-curseur').style.setProperty('--plein', Math.round(v * 100) + '%');
+    $('l-son').classList.toggle('muet', !v); $('l-son').classList.toggle('bas', v > 0 && v <= .5);
+    var b = $('l-volume');
+    b.title = !large.matches ? 'Volume' : v ? 'Couper le son' : 'Remettre le son';
+    b.setAttribute('aria-label', b.title);
+    if (large.matches) b.removeAttribute('aria-expanded'); else b.setAttribute('aria-expanded', String(ouvert));
+  }
+  function mettreVolume(v) {
+    Lecteur.volume = v;
+    if (v) { dernierVolume = v; ecrire('radio-volume', v); }
+    montrerVolume();
+  }
+  function ouvrirVolume(oui) {
+    $('l-son').classList.toggle('ouvert', oui); montrerVolume();
+    if (oui) $('l-curseur').focus();
+  }
+  $('l-son').hidden = !Lecteur.volumeReglable;
+  $('l-volume').onclick = function () {
+    if (large.matches) mettreVolume(Lecteur.volume ? 0 : dernierVolume);
+    else ouvrirVolume(!$('l-son').classList.contains('ouvert'));
+  };
+  $('l-curseur').oninput = function () { mettreVolume(this.value / 100); };
+  document.addEventListener('pointerdown', function (e) { if (!$('l-son').contains(e.target)) ouvrirVolume(false); });
+  window.addEventListener('blur', function () { ouvrirVolume(false); });   // appui dans le site affiché en cadre
+  $('l-son').addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && this.classList.contains('ouvert')) { e.stopPropagation(); ouvrirVolume(false); $('l-volume').focus(); }
+  });
+  large.addEventListener('change', function () { ouvrirVolume(false); });
+  mettreVolume(dernierVolume);
+
   /* ---------- Fiche de la radio en cours, et minuterie ---------- */
   var arret = 0, veille = null;
   function reste() { return arret ? Math.max(1, Math.ceil((arret - Date.now()) / 60000)) : 0; }
   function regler(min) {
-    clearInterval(veille); Lecteur.volume = 1; arret = min ? Date.now() + min * 60000 : 0;
+    clearInterval(veille); Lecteur.fondu = 1; arret = min ? Date.now() + min * 60000 : 0;
     if (arret) veille = setInterval(function () {
       var s = (arret - Date.now()) / 1000;
       if (s <= 0) { regler(0); if (Lecteur.actif) Lecteur.pause(); }
-      else if (s < 20) Lecteur.volume = s / 20;   // le son baisse doucement
+      else if (s < 20) Lecteur.fondu = s / 20;   // le son baisse doucement
     }, 1000);
     ouvrirFiche();
   }
