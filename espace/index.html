@@ -9,44 +9,42 @@
 <meta name="theme-color" content="#12100e">
 <title>Mon espace · Lost but Free</title>
 <link rel="icon" href="../images/lbf-favicon.ico" sizes="any">
+<!-- Même habillage que le reste du site (fond, grain, flocons, mode jour). Pas de commun.js ici :
+     il charge Niamh et l'API du voyage, rien de tout ça sur la page où l'on tape sa phrase secrète. -->
+<script>try { document.documentElement.setAttribute('data-theme', localStorage.getItem('theme') || 'dark'); } catch (e) { document.documentElement.setAttribute('data-theme', 'dark'); }</script>
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../ambiance.css">
 <style>
-  @font-face { font-family: 'Fraunces'; src: url('../polices/fraunces-latin-0e9bf5.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
-  @font-face { font-family: 'Cinzel'; src: url('../polices/cinzel-latin-63551c.woff2') format('woff2'); font-weight: 400 900; font-display: swap; }
-  :root { --fond: #12100e; --carte: #1b1612; --creux: #0f0d0b; --trait: #342a22; --papier: #f2ebd9; --doux: #ded2bd; --discret: #a89c86; --accent: #e58e26; --or: #d9a65a; --or-trait: rgba(217, 166, 90, .34); --rouge: #e88570; --vert: #7cc391;
-    --serif: 'Fraunces', Georgia, serif; --orne: 'Cinzel', 'Fraunces', Georgia, serif; }
-  * { box-sizing: border-box; }
-  body { margin: 0; min-height: 100vh; background: radial-gradient(120% 60% at 50% 0%, #2a1f16 0%, transparent 60%), var(--fond); color: var(--doux);
-    font: 16px/1.55 var(--serif); -webkit-font-smoothing: antialiased; padding: 0 16px 48px; }
-  header, main { max-width: 640px; margin: 0 auto; }
+  /* Posées sur body : le mode jour y change les couleurs du site */
+  body { --doux: var(--papier-doux); --creux: color-mix(in srgb, #000 34%, var(--carte)); --or: var(--lbf-or); --orne: var(--titre-orne); --rouge: #e88570; --vert: #7cc391; --discret: #a89c86;
+    --plat: color-mix(in srgb, var(--lbf-or) 7%, var(--carte)); min-height: 100vh; color: var(--doux); font: 16px/1.55 var(--serif); padding: 0 16px 48px; }
+  [data-theme="light"] body.charte-jour { --creux: #fffaf0; --rouge: #a5351c; --vert: #2f6b3c; --discret: #5f4b36; }
+  main p { margin: 0 0 14px; }
+  header, main { position: relative; z-index: 1; max-width: 800px; margin: 0 auto; }
+  main { padding: 0; }
   header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 0; }
   header a { color: var(--discret); text-decoration: none; font-size: 14px; white-space: nowrap; }
   header a:hover { color: var(--accent); }
-  .marque { display: flex; align-items: center; gap: 10px; color: var(--papier) !important; font-size: clamp(16px, 4.6vw, 18px); }
-  .marque img { width: 36px; height: 36px; border-radius: 50%; }
+  .enseigne { display: flex; align-items: center; gap: 10px; color: var(--papier) !important; font-size: clamp(16px, 4.6vw, 18px); }
+  .enseigne img { width: 36px; height: 36px; border-radius: 50%; }
   h1 { font-weight: 600; color: var(--papier); font-size: clamp(28px, 7vw, 38px); line-height: 1.1; margin: 14px 0 16px; }
   h2 { color: var(--papier); font-size: 20px; font-weight: 600; margin: 0 0 8px; }
-  .intro { color: var(--discret); margin: 0 0 22px; }
+  .titre-page::after { margin-bottom: 20px; }
+  .intro { color: var(--doux); margin: 0 0 24px; }
   [hidden] { display: none !important; }
   :focus-visible { outline: 2px solid var(--or); outline-offset: 3px; }
 
-  /* Panneau : filet doré et coins, comme sur le reste du site */
-  .carte { position: relative; background: linear-gradient(180deg, #211a14, var(--carte)); border: 1px solid var(--or-trait); border-radius: 8px; padding: clamp(20px, 5vw, 28px); margin-bottom: 18px; box-shadow: 0 18px 40px -26px #000; }
-  .carte::before, .carte::after { content: ''; position: absolute; width: 16px; height: 16px; border: 1px solid var(--or); pointer-events: none; }
-  .carte::before { top: 6px; left: 6px; border-width: 1px 0 0 1px; }
-  .carte::after { right: 6px; bottom: 6px; border-width: 0 1px 1px 0; }
-  .titre { display: flex; align-items: center; gap: 14px; margin: 30px 0 14px; color: var(--or); font: 600 13px/1.4 var(--orne); letter-spacing: .16em; text-transform: uppercase; }
-  .titre::before, .titre::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--or-trait)); }
-  .titre::after { transform: scaleX(-1); }
+  /* Cadre commun .panneau et titres .orne : voir ambiance.css */
+  .carte { padding: clamp(20px, 5vw, 32px); margin-bottom: 18px; }
+  h2.orne { margin: 34px 0 16px; }
 
   /* Champs et boutons */
   label { display: block; font-size: 15px; color: var(--doux); margin: 16px 0 6px; }
-  input:not([type=checkbox]) { width: 100%; padding: 12px 14px; border-radius: 6px; border: 1px solid #5a493a; background: var(--creux); color: var(--papier); font: inherit; font-size: 17px; }
+  input:not([type=checkbox]) { width: 100%; padding: 12px 14px; border-radius: 6px; border: 1px solid var(--trait-actif); background: var(--creux); color: var(--papier); font: inherit; font-size: 17px; }
   input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(229, 142, 38, .18); }
   .aide { font-size: 14px; color: var(--discret); margin: 8px 0 0; }
-  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; margin-top: 18px; padding: 10px 20px; border-radius: 6px; border: 1px solid #f0a449; background: linear-gradient(180deg, #ee9f42, var(--accent)); color: #1a120a; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; margin-top: 18px; padding: 10px 20px; border-radius: 6px; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; }
   .btn:hover { filter: brightness(1.07); }
-  .btn.fantome { background: none; color: var(--papier); border-color: var(--or-trait); }
-  .btn.danger { background: none; color: var(--rouge); border-color: var(--rouge); }
   .btn:disabled { opacity: .55; cursor: wait; }
   .lien { background: none; border: none; color: var(--discret); text-decoration: underline; text-underline-offset: 3px; font: inherit; font-size: 15px; cursor: pointer; padding: 6px 0; margin-top: 10px; display: inline-block; }
   .lien:hover { color: var(--accent); }
@@ -58,12 +56,13 @@
   .onglets button.on { border-color: var(--accent); color: var(--papier); font-weight: 600; }
 
   /* Carte de voyageur : la forêt du site, l'avatar et le pseudo */
-  .moi { padding: 0; text-align: center; }
-  .moi-decor { height: clamp(104px, 27vw, 148px); border-radius: 7px 7px 0 0; background: linear-gradient(transparent 55%, #211a14), url('../images/accueil-foret.webp') center 62% / cover; }
+  .ambiance .moi { padding: 0; text-align: center; background: var(--plat); }
+  .moi-decor { height: clamp(110px, 27vw, 190px); border-radius: 5px 5px 0 0; background: linear-gradient(transparent 50%, var(--plat)), url('../images/accueil-foret.webp') center 62% / cover; }
+  [data-theme="light"] .moi-decor { background-image: linear-gradient(transparent 50%, var(--plat)), url('../images/accueil-foret-jour.webp'); }
   .moi-corps { padding: 0 clamp(18px, 5vw, 30px) 26px; }
   #mon-rond { position: relative; display: block; width: 116px; margin: -66px auto 0; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
-  .rond { width: 116px; height: 116px; border-radius: 50%; display: grid; place-items: center; background: #3a2c1f; color: var(--papier); font: 600 48px/1 var(--serif); border: 4px solid #211a14; box-shadow: 0 0 0 1.5px var(--or), 0 12px 26px -10px #000; }
-  .crayon { position: absolute; right: 0; bottom: 4px; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: #1a120a; border: 3px solid #211a14; }
+  .rond { width: 116px; height: 116px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--or) 20%, var(--carte)); color: var(--papier); font: 600 48px/1 var(--serif); border: 4px solid var(--plat); box-shadow: 0 0 0 1.5px var(--or), 0 12px 26px -10px #000; }
+  .crayon { position: absolute; right: 0; bottom: 4px; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: #1a120a; border: 3px solid var(--plat); }
   .crayon svg { width: 15px; height: 15px; }
   .moi-nom { margin: 14px 0 0; font-size: clamp(27px, 7.5vw, 36px); line-height: 1.15; font-weight: 600; color: var(--papier); overflow-wrap: anywhere; }
   .moi-mail { margin: 4px 0 0; font-size: 15px; color: var(--discret); overflow-wrap: anywhere; }
@@ -72,7 +71,7 @@
   .champ-btn { display: flex; gap: 8px; }
   .champ-btn input { flex: 1; min-width: 0; }
   .champ-btn .btn { margin: 0; flex: none; }
-  .legende { margin: 26px 0 0; font-size: 15px; color: var(--doux); }
+  .choix { margin: 26px 0 0; font-size: 15px; color: var(--doux); }
   .avatars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px 8px; margin: 14px 0 0; }
   @media (min-width: 520px) { .avatars { grid-template-columns: repeat(6, 1fr); } }
   .avatars button, .couleurs button { position: relative; padding: 4px; border: 2px solid transparent; border-radius: 50%; background: none; cursor: pointer; line-height: 0; transition: transform .18s ease; }
@@ -86,11 +85,12 @@
   @media (prefers-reduced-motion: reduce) { .avatars button, .couleurs button { transition: none; } }
 
   /* Mes affaires */
-  .apps { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  .app { display: flex; flex-direction: column; gap: 12px; padding: 18px 16px; border: 1px solid var(--or-trait); border-radius: 8px; background: linear-gradient(180deg, #211a14, var(--carte)); color: inherit; text-decoration: none; transition: border-color .2s ease, transform .2s ease; }
+  .apps { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (min-width: 760px) { .apps:not(.seule) { grid-template-columns: repeat(4, 1fr); } }
+  .app { display: flex; flex-direction: column; gap: 12px; padding: 20px 16px; color: inherit; text-decoration: none; transition: border-color .2s ease, transform .2s ease; }
   .app:hover { border-color: var(--or); transform: translateY(-2px); }
   .app img, .app .ico { width: 52px; height: 52px; border-radius: 50%; flex: none; object-fit: cover; }
-  .app .ico { display: grid; place-items: center; color: var(--or); border: 1px solid var(--or-trait); background: radial-gradient(circle at 50% 35%, #3a2b1c, #1a140f); }
+  .app .ico { display: grid; place-items: center; color: var(--or); border: 1px solid var(--or-trait); background: radial-gradient(circle at 50% 35%, var(--or-doux), transparent 70%); }
   .app .ico svg { width: 26px; height: 26px; }
   .app b { color: var(--papier); display: block; font-size: 18px; line-height: 1.25; font-weight: 600; } .app small { display: block; margin-top: 4px; color: var(--discret); font-size: 14px; line-height: 1.45; }
   .apps.seule { grid-template-columns: 1fr; }
@@ -106,21 +106,19 @@
   .reglages summary:hover, .ligne:hover { color: var(--accent); }
   .reglages details > div { padding: 0 0 22px; }
   .reglages details p:first-child { margin-top: 0; }
-  .pied { margin: 30px 0 10px; text-align: center; font-size: 14px; line-height: 2; color: var(--discret); }
-  .pied a { color: var(--discret); }
 </style>
 <link rel="stylesheet" href="../boutons.css">
 </head>
-<body>
+<body class="ambiance charte-jour">
 <header>
-  <a class="marque" href="../index.html"><img src="../images/lbf-icon-192.png" alt=""> Lost but Free</a>
+  <a class="enseigne" href="../index.html"><img src="../images/lbf-icon-192.png" alt=""> Lost but Free</a>
   <a href="../bivouac88/resume.html">← Suivre l’aventure</a>
 </header>
 <main>
-  <h1>Mon espace</h1>
+  <h1 class="titre-page">Mon espace</h1>
   <p class="intro" id="intro">Lost but Free, c’est d’abord mon carnet de route à vélo. Le compte est un petit plus : un coin à toi pour garder tes spots, tes prises et ton pseudo, chiffrés, que personne d’autre ne peut lire. Il n’est jamais obligatoire : tout le site reste ouvert sans compte.</p>
   <div id="vue"></div>
-  <p class="pied"><a href="../vie-privee/">Vie privée</a> · <a href="../index.html">Lost but Free</a> · <a href="https://www.leetchi.com/fr/c/bivouac88-4670104" target="_blank" rel="noopener">☕ Soutenir le voyage</a></p>
+  <footer class="pied"><nav class="pied-liens" aria-label="Pied de page"><a href="https://www.leetchi.com/fr/c/bivouac88-4670104" target="_blank" rel="noopener">Soutenir</a><a href="../suivre/">Être prévenu</a><a href="../vie-privee/">Vie privée</a></nav></footer>
 </main>
 
 <script src="../compte/kv.js"></script>
@@ -134,6 +132,8 @@ var LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lb
   'use strict';
   var A = window.LIFAccount, S = window.LIFSync, vue = document.getElementById('vue');
   var ctx = {onglet: 'connexion'};
+  // Coins dorés des cadres : reposés à chaque changement de vue
+  new MutationObserver(function () { if (window.B88Ambiance) B88Ambiance.coins(vue); }).observe(vue, {childList: true});
   var LIF = LBFP === 'lbf-test:' ? 'https://lostinframes.github.io/lostinframes-dev/' : 'https://lostinframes.github.io/';
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); }
   function $(s) { return vue.querySelector(s); }
@@ -146,17 +146,17 @@ var LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lb
   }
 
   // ---------- les vues ----------
-  var RADIO = '<a class="app" href="../radio/"><img src="../radio/icone-192.png" alt=""><span><b>Radio</b><small>Un globe à faire tourner, les radios du monde à écouter.</small></span></a>';
+  var RADIO = '<a class="app panneau" href="../radio/"><img src="../radio/icone-192.png" alt=""><span><b>Radio</b><small>Un globe à faire tourner, les radios du monde à écouter.</small></span></a>';
   function vueInvite() {
     var c = ctx.onglet === 'creation';
-    vue.innerHTML = '<div class="carte"><div class="onglets"><button data-o="connexion" class="' + (c ? '' : 'on') + '">Se connecter</button><button data-o="creation" class="' + (c ? 'on' : '') + '">Créer un compte</button></div>' +
+    vue.innerHTML = '<div class="carte panneau"><div class="onglets"><button data-o="connexion" class="' + (c ? '' : 'on') + '">Se connecter</button><button data-o="creation" class="' + (c ? 'on' : '') + '">Créer un compte</button></div>' +
       '<label for="mail">Adresse e-mail</label><input id="mail" type="email" autocomplete="email" value="' + esc(ctx.email || '') + '">' +
       '<label for="phrase">Phrase secrète</label><input id="phrase" type="password" autocomplete="' + (c ? 'new-password' : 'current-password') + '">' +
       (c ? '<p class="aide">Au moins 12 caractères : une petite phrase à toi, facile à retenir. Elle sert de mot de passe et chiffre ton espace. Personne d\u2019autre ne la connaît.</p><label for="phrase2">La même phrase, encore une fois</label><input id="phrase2" type="password" autocomplete="new-password">' : '') +
       '<button class="btn" id="go">' + (c ? 'Créer mon compte' : 'Me connecter') + '</button>' +
       (c ? '' : '<br><button class="lien" id="oubli">Phrase oubliée ?</button>') +
       '<p class="msg"></p></div>' +
-      '<h2 class="titre">Sans compte</h2><div class="apps seule">' + RADIO + '</div>';
+      '<h2 class="orne">Sans compte</h2><div class="apps seule">' + RADIO + '</div>';
     vue.querySelectorAll('[data-o]').forEach(function (b) { b.onclick = function () { ctx.email = $('#mail').value; ctx.onglet = b.dataset.o; vueInvite(); }; });
     $('#go').onclick = function () {
       var email = $('#mail').value, phrase = $('#phrase').value; ctx.email = email;
@@ -186,7 +186,7 @@ var LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lb
     };
   }
   function vueSecours() {
-    vue.innerHTML = '<div class="carte"><h2>Ta clé de secours</h2><p>Recopie-la sur papier, ou fais-en une capture que tu ranges bien. C\u2019est le seul moyen de retrouver ton espace si tu oublies ta phrase. Elle ne sera plus jamais affichée.</p>' +
+    vue.innerHTML = '<div class="carte panneau"><h2>Ta clé de secours</h2><p>Recopie-la sur papier, ou fais-en une capture que tu ranges bien. C\u2019est le seul moyen de retrouver ton espace si tu oublies ta phrase. Elle ne sera plus jamais affichée.</p>' +
       '<div class="secours">' + esc(ctx.prepared.recoveryCode) + '</div>' +
       '<label class="coche"><input type="checkbox" id="ok"> Je l\u2019ai recopiée.</label>' +
       '<button class="btn" id="go" disabled>Créer mon compte</button><p class="msg"></p></div>';
@@ -199,7 +199,7 @@ var LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lb
     };
   }
   function vueVerif(st) {
-    vue.innerHTML = '<div class="carte"><h2>Vérifie ton adresse</h2><p>Un e-mail est parti vers <b>' + esc(st.email) + '</b>. Clique sur le lien qu\u2019il contient, puis reviens ici.</p>' +
+    vue.innerHTML = '<div class="carte panneau"><h2>Vérifie ton adresse</h2><p>Un e-mail est parti vers <b>' + esc(st.email) + '</b>. Clique sur le lien qu\u2019il contient, puis reviens ici.</p>' +
       '<button class="btn" id="go">J\u2019ai cliqué sur le lien</button> <button class="btn fantome" id="re">Renvoyer l\u2019e-mail</button>' +
       '<br><button class="lien" id="annule">Annuler et utiliser une autre adresse</button><p class="msg"></p></div>';
     $('#go').onclick = function () { agir(this, async function () { await A.finishSetup(); afficher(); }); };
@@ -210,23 +210,23 @@ var LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lb
     var ini = (st.email || '?').charAt(0).toUpperCase();
     var moiNom = localStorage.getItem(LBFP + 'pseudo') || '';
     document.getElementById('intro').hidden = true;
-    vue.innerHTML = '<section class="carte moi"><div class="moi-decor"></div><div class="moi-corps">' +
+    vue.innerHTML = '<section class="carte panneau moi"><div class="moi-decor"></div><div class="moi-corps">' +
       '<button type="button" id="mon-rond" aria-label="Changer mon avatar et mon pseudo" aria-controls="atelier"></button>' +
       '<p class="moi-nom" id="moi-nom"></p><p class="moi-mail">' + esc(st.email) + '</p>' +
       '<button class="btn fantome" type="button" id="modifier" aria-controls="atelier" aria-expanded="false">Modifier mon profil</button>' +
       '<div class="atelier" id="atelier" hidden>' +
       '<label for="pseudo">Mon pseudo</label><div class="champ-btn"><input id="pseudo" type="text" maxlength="30" autocomplete="nickname" value="' + esc(moiNom) + '"><button class="btn" id="garder-pseudo">Garder</button></div>' +
       '<p class="aide">Il signe tes messages du salon et du livre d\u2019or.</p><p class="msg" id="msg-pseudo" role="status"></p>' +
-      '<p class="legende" id="l-dessin">Mon avatar</p><div class="avatars" id="avatars" role="group" aria-labelledby="l-dessin"></div>' +
-      '<p class="legende" id="l-couleur">Sa couleur</p><div class="couleurs" id="couleurs" role="group" aria-labelledby="l-couleur"></div>' +
+      '<p class="choix" id="l-dessin">Mon avatar</p><div class="avatars" id="avatars" role="group" aria-labelledby="l-dessin"></div>' +
+      '<p class="choix" id="l-couleur">Sa couleur</p><div class="couleurs" id="couleurs" role="group" aria-labelledby="l-couleur"></div>' +
       '<p class="msg" id="msg-avatar" role="status"></p><button class="lien" id="sans-avatar" hidden>Enlever mon avatar</button></div>' +
       '</div></section>' +
-      '<h2 class="titre">Mes affaires</h2><div class="apps">' +
-      '<a class="app" href="../bivouac88/carte-poi.html"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 21.5c4.4-5 6.8-8.6 6.8-12a6.8 6.8 0 1 0-13.6 0c0 3.4 2.4 7 6.8 12z"/><path d="m12 6.2 1.05 2.15 2.35.33-1.7 1.66.4 2.35L12 11.58l-2.1 1.11.4-2.35-1.7-1.66 2.35-.33z"/></svg></span><span><b>Mes spots</b><small>Tes coins à toi, sur la carte. Privés.</small></span></a>' +
-      '<a class="app" href="../bivouac88/peche/meteo.html#prises"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M2.5 12c2.8-4 6-5.7 9.3-5.7 3 0 5.2 1.7 6.7 3.7l3-2.6v9.2l-3-2.6c-1.5 2-3.7 3.7-6.7 3.7-3.3 0-6.5-1.7-9.3-5.7z"/><path d="M7.5 11v.02M11.5 9.2c.9 1.8.9 3.800 0 5.6"/></svg></span><span><b>Mes prises</b><small>Tes poissons, avec photo et lieu. Privés.</small></span></a>' +
-      '<a class="app" href="' + LIF + '" target="_blank" rel="noopener"><img src="../images/lost-in-frames-240.webp" alt=""><span><b>Lost in Frames</b><small>Films, séries et animes.</small></span></a>' +
+      '<h2 class="orne">Mes affaires</h2><div class="apps">' +
+      '<a class="app panneau" href="../bivouac88/carte-poi.html"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 21.5c4.4-5 6.8-8.6 6.8-12a6.8 6.8 0 1 0-13.6 0c0 3.4 2.4 7 6.8 12z"/><path d="m12 6.2 1.05 2.15 2.35.33-1.7 1.66.4 2.35L12 11.58l-2.1 1.11.4-2.35-1.7-1.66 2.35-.33z"/></svg></span><span><b>Mes spots</b><small>Tes coins à toi, sur la carte. Privés.</small></span></a>' +
+      '<a class="app panneau" href="../bivouac88/peche/meteo.html#prises"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M2.5 12c2.8-4 6-5.7 9.3-5.7 3 0 5.2 1.7 6.7 3.7l3-2.6v9.2l-3-2.6c-1.5 2-3.7 3.7-6.7 3.7-3.3 0-6.5-1.7-9.3-5.7z"/><path d="M7.5 11v.02M11.5 9.2c.9 1.8.9 3.800 0 5.6"/></svg></span><span><b>Mes prises</b><small>Tes poissons, avec photo et lieu. Privés.</small></span></a>' +
+      '<a class="app panneau" href="' + LIF + '" target="_blank" rel="noopener"><img src="../images/lost-in-frames-240.webp" alt=""><span><b>Lost in Frames</b><small>Films, séries et animes.</small></span></a>' +
       RADIO + '</div>' +
-      '<h2 class="titre">Réglages</h2><section class="carte reglages">' +
+      '<h2 class="orne">Réglages</h2><section class="carte panneau reglages">' +
       '<details><summary>Changer ma phrase secrète</summary><div>' +
       '<label for="p0">Phrase actuelle</label><input id="p0" type="password" autocomplete="current-password">' +
       '<label for="p1">Nouvelle phrase</label><input id="p1" type="password" autocomplete="new-password">' +
@@ -317,7 +317,7 @@ var LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lb
     };
   }
   function vueReset() {
-    vue.innerHTML = '<div class="carte"><h2>Nouvelle phrase secrète</h2><p>Avec ta clé de secours, tu choisis une nouvelle phrase. Ton espace reste intact.</p>' +
+    vue.innerHTML = '<div class="carte panneau"><h2>Nouvelle phrase secrète</h2><p>Avec ta clé de secours, tu choisis une nouvelle phrase. Ton espace reste intact.</p>' +
       '<label for="mail">Adresse e-mail</label><input id="mail" type="email" value="' + esc(ctx.email || '') + '">' +
       '<label for="cle">Clé de secours</label><input id="cle" type="text" autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX-…">' +
       '<label for="phrase">Nouvelle phrase secrète</label><input id="phrase" type="password" autocomplete="new-password">' +
@@ -361,8 +361,9 @@ var LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lb
 
   lienEmail().then(function (note) {
     return afficher().then(function () { if (note) { var p = document.createElement('p'); p.className = 'msg ok'; p.textContent = note; vue.prepend(p); } });
-  }).catch(function (e) { vue.innerHTML = '<div class="carte"><p class="msg err">' + esc(e.message) + '</p></div>'; });
+  }).catch(function (e) { vue.innerHTML = '<div class="carte panneau"><p class="msg err">' + esc(e.message) + '</p></div>'; });
 })();
 </script>
+<script src="../ambiance.js"></script>
 </body>
 </html>

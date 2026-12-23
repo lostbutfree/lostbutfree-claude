@@ -195,7 +195,8 @@ h2.titre-section{font-size:clamp(17px,2.2vw,21px);font-weight:600;margin:0 0 16p
 .etape-masquee{display:none!important}
 .etape.secrete{cursor:default}
 .etape.secrete:hover,.etape.secrete:active{opacity:.6;background:none;transform:none}
-.etape-corps.mystere{width:100%}
+.etape-corps.mystere{display:block;width:100%;min-height:0;border:0;background:none;overflow:visible} /* le cadre, c'est la case autour */
+.etape-corps.mystere::before,.etape-corps.mystere::after{content:none}
 .etape-corps.mystere .etape-entete-ligne{width:100%}
 a.fleche-suite{display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;margin-top:10px;padding:11px 16px;border:1px solid var(--trait);border-radius:10px;font:500 12px var(--mono);color:var(--discret);background:var(--carte);transition:color .15s ease,border-color .15s ease,background-color .15s ease,transform .15s ease}
 a.fleche-suite:hover{color:var(--accent);border-color:var(--accent-trait);background:var(--carte-hover);transform:translateY(-1px)}

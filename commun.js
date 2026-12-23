@@ -648,52 +648,28 @@ if (/Instagram/.test(navigator.userAgent)) document.documentElement.classList.ad
     // Pied de page commun (ajouté seulement s'il n'y en a pas déjà un dans la page)
     if (!document.querySelector('.pied')) {
       var f = el('footer', 'pied');
-      
-var home = el('a', null, 'Bivouac88');
-home.href = projet + 'resume.html';
-
-var marque = el('a');
-marque.href = dossier + 'index.html';
-
-var logo = document.createElement('img');
-logo.src = dossier + 'images/lost_but_free-40.webp';
-logo.alt = '';
-logo.height = 20;
-logo.loading = 'lazy';
-logo.decoding = 'async';
-logo.style.height = '20px';
-logo.style.width = 'auto';
-logo.style.verticalAlign = 'middle';
-
-marque.appendChild(logo);
-marque.appendChild(document.createTextNode(' Lost but Free'));
-
-var don = el('a', null, 'Soutenir');
-don.setAttribute('data-don', '');
-lienDon(don);
-
-f.appendChild(home);
-f.appendChild(document.createTextNode(' · '));
-f.appendChild(marque);
-f.appendChild(document.createTextNode(' · '));
-f.appendChild(don);
-var suivre = el('a', null, 'Être prévenu');
-suivre.href = dossier + 'suivre/';
-f.appendChild(document.createTextNode(' · '));
-f.appendChild(suivre);
-var vp = el('a', null, 'Vie privée');
-vp.href = dossier + 'vie-privee/';
-f.appendChild(document.createTextNode(' · '));
-f.appendChild(vp);
+      // Trois liens seulement : le retour au hub et à Bivouac88 est déjà dans
+      // le menu de chaque page (Tito 23/12, trop de liens serrés sur téléphone).
+      var liens = el('nav', 'pied-liens');
+      liens.setAttribute('aria-label', 'Pied de page');
+      var don = el('a', null, 'Soutenir');
+      don.setAttribute('data-don', '');
+      lienDon(don);
+      liens.appendChild(don);
+      [['Être prévenu', 'suivre/'], ['Vie privée', 'vie-privee/']].forEach(function (l) {
+        var a = el('a', null, l[0]);
+        a.href = dossier + l[1];
+        liens.appendChild(a);
+      });
+      f.appendChild(liens);
 
 // Mention propre à une page
 var credit = (document.querySelector('main') || document.body).getAttribute('data-credit');
 if (credit) {
-  f.appendChild(document.createElement('br'));
   f.appendChild(document.createTextNode(credit));
+  f.appendChild(document.createElement('br'));
 }
 
-f.appendChild(document.createElement('br'));
 f.appendChild(document.createTextNode('Made with ♥ by Tito '));
 
 // Numéro de version, discret, entre parenthèses à la suite de la ligne
