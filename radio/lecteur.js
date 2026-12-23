@@ -13,6 +13,15 @@
   var audio = new Audio();
   audio.preload = 'none';
 
+  // Le son sort au volume choisi, multiplié par le fondu de la minuterie. Au
+  // carré : l'oreille entend alors le milieu du curseur comme « moitié moins fort ».
+  // Sur iPhone, une page n'a pas le droit de régler le son : volumeReglable = false.
+  var volume = 1, fondu = 1;
+  audio.volume = .5;
+  var volumeReglable = audio.volume === .5;
+  function doser() { audio.volume = volume * volume * fondu; }
+  doser();
+
   var RELAIS = 'https://lbf-radio.lostbutfree.workers.dev/?u=';
   function adresse(u) { return /^http:/.test(u) ? RELAIS + encodeURIComponent(u) : u; }
 
@@ -113,7 +122,10 @@
     basculer: function () { if (voulu) pause(); else jouer(); },
     suivre: function (f) { abonnes.push(f); },
     get station() { return station; },
-    set volume(v) { audio.volume = v; },
+    volumeReglable: volumeReglable,
+    get volume() { return volume; },
+    set volume(v) { volume = Math.min(1, Math.max(0, v)); doser(); },
+    set fondu(v) { fondu = v; doser(); },
     debit: function (s) { return eco && s.l ? s.ld : s.d; },
     get eco() { return eco; },
     set eco(v) { eco = v; if (voulu && station.l) jouer(); else if (station) dire(voulu ? 'lecture' : 'pause'); },
