@@ -82,6 +82,13 @@ h2 { flex: 1; margin: 0; font: 600 19px/1.2 var(--titre); outline: none; }
 #lecteur .i-pause, #lecteur.joue .i-lire { display: none; }
 #lecteur.joue .i-pause { display: block; }
 
+/* Pendant la visite du site : le cadre prend la place du globe, la barre se fait petite */
+#site { position: fixed; z-index: 4; inset: 0 0 calc(56px + var(--bas)); width: 100%; height: calc(100% - 56px - var(--bas)); border: 0; background: #0a1d2a; }
+.visite main, .visite #titre, .visite #panneau, .visite #credit, .visite #l-etoile { display: none; }
+.visite #lecteur { height: calc(56px + var(--bas)); gap: 0; }
+.visite #lecteur #l-jouer { width: 42px; height: 42px; margin: 0 4px; }
+.visite #l-nom, .visite #l-etat { line-height: 1.3; }
+
 #credit { position: fixed; z-index: 1; left: 16px; bottom: calc(10px + var(--bas)); font-size: 12px; color: var(--texte-doux); }
 body.avec-lecteur #credit { bottom: calc(82px + var(--bas)); }
 #credit a { color: inherit; }
@@ -96,5 +103,6 @@ body.avec-lecteur #credit { bottom: calc(82px + var(--bas)); }
   #lecteur { padding-left: 24px; padding-right: 24px; gap: 8px; }
 }
 @media (max-width: 480px) { #outils { gap: 6px; } #saisie { padding: 0 10px; } }
+@media (max-width: 480px) { .visite #l-prec { display: none; } }
 @media (max-width: 380px) { #l-prec { display: none; } #lecteur { padding-left: 12px; } }
 @media (max-height: 480px) { #titre h1, #zoom { display: none; } #outils { top: 40px; } #styles { top: 90px; } }
