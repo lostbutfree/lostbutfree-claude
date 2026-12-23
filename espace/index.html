@@ -98,6 +98,7 @@ var LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lb
   }
 
   // ---------- les vues ----------
+  var RADIO = '<a class="app" href="../radio/"><img src="../radio/icone-192.png" alt=""><span><b>Radio</b><small>Un globe à faire tourner : les radios du monde, par ville, pays, région ou style.</small></span></a>';
   function vueInvite() {
     var c = ctx.onglet === 'creation';
     vue.innerHTML = '<div class="carte"><div class="onglets"><button data-o="connexion" class="' + (c ? '' : 'on') + '">Se connecter</button><button data-o="creation" class="' + (c ? 'on' : '') + '">Créer un compte</button></div>' +
@@ -106,7 +107,8 @@ var LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lb
       (c ? '<p class="aide">Au moins 12 caractères : une petite phrase à toi, facile à retenir. Elle sert de mot de passe et chiffre ton espace. Personne d\u2019autre ne la connaît.</p><label for="phrase2">La même phrase, encore une fois</label><input id="phrase2" type="password" autocomplete="new-password">' : '') +
       '<button class="btn" id="go">' + (c ? 'Créer mon compte' : 'Me connecter') + '</button>' +
       (c ? '' : '<br><button class="lien" id="oubli">Phrase oubliée ?</button>') +
-      '<p class="msg"></p></div>';
+      '<p class="msg"></p></div>' +
+      '<div class="carte"><h2>Sans compte</h2><div class="apps">' + RADIO + '</div></div>';
     vue.querySelectorAll('[data-o]').forEach(function (b) { b.onclick = function () { ctx.email = $('#mail').value; ctx.onglet = b.dataset.o; vueInvite(); }; });
     $('#go').onclick = function () {
       var email = $('#mail').value, phrase = $('#phrase').value; ctx.email = email;
@@ -163,7 +165,7 @@ var LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lb
       '<a class="app" href="' + LIF + '" target="_blank" rel="noopener"><img src="../images/lost-in-frames-240.webp" alt=""><span><b>Lost in Frames</b><small>Films, séries et animes. Ouverte à tous ; la synchro entre appareils est sur invitation pour l\u2019instant.</small></span></a>' +
       '<a class="app" href="../bivouac88/carte-poi.html"><span class="ico">\u2605</span><span><b>Mes spots</b><small>Tes coins à toi, privés, posés sur la carte des spots de Bivouac88.</small></span></a>' +
       '<a class="app" href="../bivouac88/peche/meteo.html#prises"><span class="ico">\ud83c\udfa3</span><span><b>Mes prises de pêche</b><small>Tes prises, avec photo et lieu, privées. Onglet « Mes prises » de Météo-pêche.</small></span></a>' +
-      '<a class="app" href="../radio/"><img src="../radio/icone-192.png" alt=""><span><b>Radio</b><small>Un globe à faire tourner : les radios du monde, par ville, pays, région ou style.</small></span></a>' +
+      RADIO +
       '</div></div>' +
       '<div class="carte"><h2>Mon pseudo</h2><p class="aide" style="margin-top:0">Le nom montré quand tu signes le livre d\u2019or. Il est rempli pour toi, tu peux toujours le changer au moment de signer.</p>' +
       '<label for="pseudo">Pseudo</label><input id="pseudo" type="text" maxlength="30" autocomplete="nickname" value="' + esc(localStorage.getItem(LBFP + 'pseudo') || '') + '">' +

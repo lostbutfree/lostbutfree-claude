@@ -33,6 +33,7 @@ un helper `visible(e)`/`premierAVenir` (stats.html) ou `estSecrete`
 | Page | Rôle |
 |---|---|
 | `index.html` | Hub Lost but Free (racine du site) |
+| `radio/index.html` | Globe des radios du monde (rangé dans Mon espace, jamais sur le hub) |
 | `bivouac88/index.html` | Renvoie vers `bivouac88/resume.html` (adresse courte du projet) |
 | `bivouac88/resume.html` | Tableau de bord du voyage (carte, stats clés, journal résumé) |
 | `bivouac88/etapes.html` | Journal complet, étape par étape |
@@ -208,6 +209,23 @@ Tout est dans `peche/meteo.html` (premier script), sans service externe :
 - La section « À pêcher en… » prévient le bandeau via `window.B88Peche`
   (`especes`, `profil`, `fermeture`, `choisir`). Tout élément portant
   `data-cible="<slug>"` dans `#meteo` change l'espèce visée.
+
+## Radio (`radio/`)
+
+- `radio.js` : globe, listes, recherche, minuterie. `lecteur.js` : le son (un
+  seul `<audio>`, commandes sur l'écran verrouillé). `terre.js` : image de la
+  NASA en WebGL, avec un globe dessiné en repli. `visite.js` : le site s'ouvre
+  dans un cadre à la place du globe, pour ne jamais couper le son.
+- Données copiées de l'annuaire libre Radio Browser par
+  `radio/outils/preparer.mjs` (commandes en tête du fichier), à relancer de
+  temps en temps : `villes.json`, `pays/`, `noms.json` (chargé seulement quand
+  on cherche), `styles.json`, `ambiances.json` (listes écrites à la main dans
+  `outils/ambiances.mjs`).
+- Une page `https` ne peut pas jouer un flux `http` : ces radios sont écartées
+  tant que le relais (`radio/relais/LISEZ-MOI.md`) n'est pas installé.
+- CSP : aucun script ni style en ligne ; `media-src https:` est ouvert parce
+  que chaque radio a son propre serveur.
+- « Mes radios » suit le compte (boîte `profil`, élément `radios`).
 
 ## Hors ligne (`sw.js`)
 

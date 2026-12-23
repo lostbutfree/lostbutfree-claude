@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; media-src https:; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; media-src https:; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="theme-color" content="#0a1d2a">
+<meta name="theme-color" content="#12100e">
 <title>Radio · Lost but Free</title>
 <meta name="description" content="Les radios du monde, ville par ville, pour rouler en musique.">
 <link rel="icon" href="icone-192.png">
@@ -15,7 +15,7 @@
 </head>
 <body>
 <header id="titre">
-  <a id="retour" href="../">← Retour au site</a>
+  <a id="retour" href="../" title="Retour au site"><img src="../images/lost_but_free-360.webp" alt="" width="40" height="40"><span>Lost but Free</span></a>
   <h1>Les ondes du monde</h1>
 </header>
 
@@ -24,22 +24,30 @@
   <canvas id="globe" aria-label="Globe des radios : touche un point pour voir les radios de cette ville, ou passe par la recherche."></canvas>
   <p id="attente" role="status">Le globe arrive…</p>
 
-  <div id="outils">
-    <div id="recherche">
-      <input id="saisie" type="search" placeholder="Ville ou pays" aria-label="Chercher une ville ou un pays" autocomplete="off" maxlength="60">
-      <ul id="resultats" hidden></ul>
-    </div>
-    <button type="button" id="ambiances" title="Ambiances" aria-label="Listes par ambiance"><svg viewBox="0 0 24 24"><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5.3 1.5 1 2.2 1.8 2.5C10.5 8.5 11 5.5 12 3zM5 21h14"/></svg></button>
-    <button type="button" id="explorer" title="Explorer par zone, pays et région" aria-label="Explorer par zone, pays et région"><svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h13M10 18h10"/></svg></button>
-    <button type="button" id="ici" title="Autour de moi" aria-label="Radios autour de moi"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
-    <button type="button" id="favoris" title="Mes radios" aria-label="Mes radios"><svg viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z"/></svg></button>
+  <div id="recherche">
+    <input id="saisie" type="search" placeholder="Radio, ville ou pays" aria-label="Chercher une radio, une ville ou un pays" autocomplete="off" maxlength="60">
+    <button type="button" id="ici" title="Autour de moi" aria-label="Radios autour de moi"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
+    <ul id="resultats" hidden></ul>
   </div>
-  <div id="styles" role="group" aria-label="Style de musique"></div>
+  <div id="filtres">
+    <button type="button" id="eco" role="switch" aria-checked="false" title="Seulement les radios légères : 29 Mo par heure au plus"><i></i>Éco</button>
+    <button type="button" id="sans-style" hidden></button>
+  </div>
   <div id="zoom">
     <button type="button" id="plus" aria-label="Zoomer">+</button>
     <button type="button" id="moins" aria-label="Dézoomer">−</button>
   </div>
+  <button type="button" id="hasard" title="Une radio au hasard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3c5 0 5 10 10 10h3M4 17h3c1.7 0 2.8-1.2 3.7-2.7M13.5 9.5C14.4 8 15.4 7 17 7h3M17.5 4.5 20 7l-2.5 2.5M17.5 14.5 20 17l-2.5 2.5"/></svg><span>Au hasard</span></button>
+  <button type="button" id="idee" hidden><small></small><b></b></button>
 </main>
+
+<nav id="onglets" aria-label="Rubriques">
+  <button type="button" id="o-globe" aria-current="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>Globe</button>
+  <button type="button" id="ambiances"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5.3 1.5 1 2.2 1.8 2.5C10.5 8.5 11 5.5 12 3zM5 21h14"/></svg>Ambiances</button>
+  <button type="button" id="o-styles"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12M9 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM19 16a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z"/></svg>Styles</button>
+  <button type="button" id="explorer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c4-5 6-8 6-11a6 6 0 1 0-12 0c0 3 2 6 6 11zM12 12.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4z"/></svg>Lieux</button>
+  <button type="button" id="favoris"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z"/></svg>Mes radios</button>
+</nav>
 
 <section id="panneau" aria-labelledby="p-titre" hidden>
   <div id="p-tete">
@@ -52,10 +60,10 @@
 </section>
 
 <section id="lecteur" aria-label="Lecteur" hidden>
-  <div id="l-texte">
+  <button type="button" id="l-texte" title="Détails et minuterie">
     <strong id="l-nom"></strong>
     <span id="l-etat" role="status"></span>
-  </div>
+  </button>
   <button type="button" id="l-etoile" aria-pressed="false" aria-label="Garder dans mes radios"><svg viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z"/></svg></button>
   <button type="button" id="l-prec" aria-label="Radio précédente"><svg viewBox="0 0 24 24"><path d="M18 6v12l-9-6zM6 6v12"/></svg></button>
   <button type="button" id="l-jouer" aria-label="Lire"><svg viewBox="0 0 24 24" class="i-lire"><path d="M8 5v14l11-7z"/></svg><svg viewBox="0 0 24 24" class="i-pause"><path d="M8 5v14M16 5v14"/></svg></button>
@@ -64,12 +72,13 @@
   <button type="button" id="l-quitter" title="Couper la radio" aria-label="Couper la radio et fermer la barre" hidden><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
 </section>
 
-<footer id="credit">Radios : <a href="https://www.radio-browser.info" target="_blank" rel="noopener">Radio Browser</a> · Villes : <a href="https://www.geonames.org" target="_blank" rel="noopener">GeoNames</a> · Terre : NASA</footer>
+<footer id="credit"><a href="../vie-privee/">Vie privée</a> · Radios : <a href="https://www.radio-browser.info" target="_blank" rel="noopener">Radio Browser</a> · Villes : <a href="https://www.geonames.org" target="_blank" rel="noopener">GeoNames</a> · Terre : NASA</footer>
 
 <script src="../lib/d3-array.min.js" defer></script>
 <script src="../lib/d3-geo.min.js" defer></script>
 <script src="../lib/topojson-client.min.js" defer></script>
 <script src="terre.js" defer></script>
+<script src="../compte/perso.js" defer></script>
 <script src="lecteur.js" defer></script>
 <script src="radio.js" defer></script>
 <script src="visite.js" defer></script>
