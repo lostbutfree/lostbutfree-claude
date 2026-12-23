@@ -724,8 +724,10 @@ const COMMANDES = [
     { type: 1, name: 'etat', description: 'Le salon est-il ouvert côté site ?' }] },
   { name: 'radio', type: 1, description: 'Une radio au hasard, quelque part dans le monde' }];
 // Rôles sans aucun droit : ils disent seulement qui on est. On peut en prendre plusieurs.
+const SOUTIEN = 'https://www.leetchi.com/fr/c/bivouac88-4670104';
 const PROFILS = [['velo', '🚲', 'Vélo', 0x3fa66b], ['bivouac', '⛺', 'Bivouac', 0xe58e26], ['peche', '🎣', 'Pêche', 0x3f8fc4], ['festival', '🎪', 'Festival', 0xc45fb0], ['nomade', '🧭', 'Nomade', 0xd9b44a]];
 const bouton = (custom_id, label, emoji, style = 2) => ({ type: 2, style, label, emoji: { name: emoji }, custom_id });
+const lien = (label, emoji, url) => ({ type: 2, style: 5, label, emoji: { name: emoji }, url });
 // type 4 : nouveau message, visible seulement par la personne ; type 7 : le même message, mis à jour
 const discret = (type, content, boutons) => json({ type, data: { content, flags: 64, components: [{ type: 1, components: boutons }], allowed_mentions: { parse: [] } } });
 
@@ -783,7 +785,20 @@ async function question(env) {
   copieMem = null;
 }
 
-// Met en place les rôles, /radio et les boutons de #bienvenue. On peut la relancer sans risque.
+// Le salon de la radio : visible par les membres, personne n'y écrit, un seul message avec les boutons.
+async function salonRadio(env, gid, salons, cfg) {
+  const partage = salons.find(c => c.id === cfg.salon) || {}, droits = (partage.permission_overwrites || []).filter(d => d.id !== gid);
+  let c = salons.find(x => nomDe(x) === 'radio');
+  if (!c) c = await discord(env, '/guilds/' + gid + '/channels', { method: 'POST', body: { name: '📻│radio', type: 0, parent_id: partage.parent_id, topic: 'Un globe, des radios du monde entier.',
+    permission_overwrites: droits.concat({ id: gid, type: 0, allow: '0', deny: String(1024 + 2048 + 2 ** 35 + 2 ** 36 + 2 ** 38) }) } });   // voir, écrire, fils
+  const corps = { content: '📻 **La radio du monde**\n\nUn globe avec plus de 30 000 radios. Tu le fais tourner, tu choisis une ville, tu écoutes ce qui passe là-bas en ce moment.\n\n🎲 **Surprends-moi** : Aidan t’en trouve une au hasard. Toi seul vois sa réponse.\n🌍 **Ouvrir le globe** : tu cherches toi-même.',
+    components: [{ type: 1, components: [bouton('radio', 'Surprends-moi', '🎲', 1), lien('Ouvrir le globe', '🌍', env.SITE + 'radio/')] }], allowed_mentions: { parse: [] } };
+  const m = (await discord(env, '/channels/' + c.id + '/messages?limit=50')).find(x => JSON.stringify(x.components || []).includes('"radio"'));
+  await discord(env, '/channels/' + c.id + '/messages' + (m ? '/' + m.id : ''), { method: m ? 'PATCH' : 'POST', body: corps });
+  return 'Salon radio en place.';
+}
+
+// Met en place les rôles, /radio, le salon radio et les boutons de #bienvenue. On peut la relancer sans risque.
 async function accueil(env, gid, salons) {
   const cfg = await config(env), journal = [];
   if (!cfg) return ['Lancer /installer d’abord.'];
@@ -803,14 +818,21 @@ async function accueil(env, gid, salons) {
   await env.SALON.put('config', JSON.stringify(Object.assign(cfg, { profils: ids, membre: membre && membre.id })));
   await discord(env, '/applications/' + appli.id + '/guilds/' + gid + '/commands', { method: 'PUT', body: COMMANDES });
   journal.push('Commandes enregistrées.');
+  journal.push(await salonRadio(env, gid, salons, cfg));
   // le message qui porte « J'entre » : on garde son texte et son bouton, on ajoute le reste
   const bienvenue = salons.find(c => nomDe(c) === 'bienvenue');
-  const m = bienvenue && (await discord(env, '/channels/' + bienvenue.id + '/messages?limit=50')).find(x => JSON.stringify(x.components || []).includes('"entrer"'));
+  const msgs = bienvenue ? await discord(env, '/channels/' + bienvenue.id + '/messages?limit=50') : [];
+  const m = msgs.find(x => JSON.stringify(x.components || []).includes('"entrer"'));
   if (!m) return journal.concat('Message « J’entre » introuvable dans #bienvenue.');
   const entrer = m.components.flatMap(l => l.components || []).find(b => b.custom_id === 'entrer');
-  const corps = { components: [{ type: 1, components: [entrer, bouton('profils', 'Mes rôles', '🎒'), bouton('radio', 'Surprends-moi', '📻')] }] };
+  const corps = { components: [{ type: 1, components: [entrer, bouton('profils', 'Mes rôles', '🎒'), lien('Le site', '🌐', env.SITE), lien('Soutenir', '☕', SOUTIEN)] }] };
   if (!/Nouveau sur Discord/.test(m.content)) corps.content = (m.content ? m.content + '\n\n' : '') + '**Nouveau sur Discord ?** Clique sur « J’entre », puis écris dans <#' + cfg.salon + '>. C’est tout.';
   await discord(env, '/channels/' + bienvenue.id + '/messages/' + m.id, { method: 'PATCH', body: corps });
+  // l'ancien message Leetchi du bot : le bouton « Soutenir » le remplace
+  for (const x of msgs) if (x.id !== m.id && x.author.bot && String(x.content).includes(SOUTIEN)) {
+    await discord(env, '/channels/' + bienvenue.id + '/messages/' + x.id, { method: 'DELETE' });
+    journal.push('Message de soutien retiré : ' + x.content);
+  }
   return journal.concat('Boutons de #bienvenue en place.');
 }
 

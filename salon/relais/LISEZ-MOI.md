@@ -51,10 +51,10 @@ Il sert à faire l'inventaire du serveur et à le réorganiser via le bot : salo
 Il ne peut pas supprimer le serveur, bannir, expulser ni purger des membres. Pour fermer cet accès, il suffit d'effacer `ADMIN_SECRET`.
 
 ## Accueil : rôles, radio, question de la semaine
-- Mise en place, ou après un changement : `POST /admin` avec `{ "accueil": true }`. Crée les cinq rôles (Vélo, Bivouac, Pêche, Festival, Nomade, sans aucun droit), enregistre `/radio` et ajoute les boutons sous « J’entre » dans `#bienvenue`. On peut la relancer sans risque.
+- Mise en place, ou après un changement : `POST /admin` avec `{ "accueil": true }`. Crée les cinq rôles (Vélo, Bivouac, Pêche, Festival, Nomade, sans aucun droit), enregistre `/radio` et ajoute les boutons sous « J’entre » dans `#bienvenue` (Mes rôles, Le site, Soutenir), crée le salon `📻│radio` (lecture seule, avec l'explication du globe). On peut la relancer sans risque.
 - Aidan : c'est le personnage du bot, distinct de Niamh (`salon/AIDAN.md`). Ses répliques sont dans `salon/aidan.json`, modifiable sans toucher au relais.
 - Rôles : on en prend autant qu'on veut, en touchant les boutons, et on les enlève pareil. Seule la personne voit ces messages.
-- Radio : `/radio` ou le bouton « Surprends-moi ». Réponse visible par la personne seulement, avec un lien vers le globe. « Une autre » change le même message. Radios tirées de `radio/hasard.json` (`node radio/outils/hasard.mjs`).
+- Radio : `/radio` ou le bouton « Surprends-moi » du salon radio. Réponse visible par la personne seulement, avec un lien vers le globe. « Une autre » change le même message. Radios tirées de `radio/hasard.json` (`node radio/outils/hasard.mjs`).
 - Question de la semaine : le vendredi à 18 h dans le salon partagé, prise dans l'ordre de `salon/questions.json` (modifiable directement, sans toucher au relais). Si personne n'a parlé depuis la précédente, le bot se tait. `/site pause` l'arrête aussi.
 
 ## Modérer depuis Discord
