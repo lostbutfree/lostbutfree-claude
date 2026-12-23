@@ -520,7 +520,7 @@ async function majFlux(env, j, pub, faites, dates) {
   const pages = j && Array.isArray(j.pages) ? j.pages.map(p => ({ id: 'j:' + p.id, titre: 'Nouvelle page du carnet' + (p.tampon ? ' · ' + p.tampon : ''), texte: 'Une nouvelle page est à lire dans le carnet de route.', chemin: 'bivouac88/journal.html#p=' + encodeURIComponent(p.id), t: Number(p.t) || 0 })) : garder('j:');
   const etapes = pub && Array.isArray(pub.etapes) ? faites.filter(e => dates[e.jour] && Date.now() - dates[e.jour] >= RETARD_ETAPE).map(e => ({ id: 'e:' + e.jour, titre: 'Étape ' + e.jour + ' terminée',
     texte: [e.km ? Number(e.km).toLocaleString('fr-BE') + ' km' : '', e.denivele ? '+' + Number(e.denivele).toLocaleString('fr-BE') + ' m' : ''].filter(Boolean).join(' · ') || 'À voir sur le site.',
-    chemin: 'bivouac88/etape.html?n=' + encodeURIComponent(e.jour), t: dates[e.jour] + RETARD_ETAPE })) : garder('e:');
+    chemin: 'bivouac88/etape.html?n=' + encodeURIComponent(e.jour), t: dates[e.jour] + RETARD_ETAPE, etape: { jour: e.jour, km: Number(e.km) || 0, denivele: Number(e.denivele) || 0 } })) : garder('e:');
   const items = pages.concat(etapes).sort((a, b) => b.t - a.t).slice(0, 50);
   const vus = new Set(avant ? avant.vus : []), neufs = items.filter(i => !vus.has(i.id));
   // premier passage : l'existant entre dans le flux sans notification (sauf si le carnet n'a pas répondu)
@@ -533,9 +533,12 @@ async function majFlux(env, j, pub, faites, dates) {
   const aEnvoyer = attente.filter(id => items.some(i => i.id === id));   // une page retirée entre-temps ne compte plus
   const partir = part('weekday') === 'Sun' && Number(part('hour')) >= 18 && Date.now() - envoi > 5 * 864e5 && aEnvoyer.length > 0;
   if (partir) {
-    const np = aEnvoyer.filter(id => id.startsWith('j:')).length, ne = aEnvoyer.length - np;
-    const compte = (n, un, des) => n ? (n === 1 ? un : n + ' ' + des) : '';
-    dernier = { titre: 'La semaine de Lost but Free', texte: 'À découvrir : ' + [compte(np, 'une nouvelle page du carnet', 'nouvelles pages du carnet'), compte(ne, 'une étape terminée', 'étapes terminées')].filter(Boolean).join(' et ') + '.', chemin: np ? 'bivouac88/journal.html' : 'bivouac88/etapes.html' };
+    // La lettre (suivre/semaine.html) : numéro, date, pages du carnet et chiffres des étapes, sans lieu
+    const choisis = aEnvoyer.map(id => items.find(i => i.id === id)).sort((a, b) => a.t - b.t);
+    const lp = choisis.filter(i => i.id.startsWith('j:')).map(i => i.id.slice(2)), le = choisis.filter(i => i.etape).map(i => i.etape);
+    const km = Math.round(le.reduce((n, e) => n + e.km, 0)), numero = (dernier ? dernier.numero : 0) + 1;
+    const compte = (n, un, des) => n ? n + ' ' + (n === 1 ? un : des) : '';
+    dernier = { numero, t: Date.now(), pages: lp, etapes: le, titre: 'La lettre de la semaine', texte: [compte(lp.length, 'page du carnet', 'pages du carnet'), compte(le.length, 'étape', 'étapes'), km ? km.toLocaleString('fr-BE') + ' km' : ''].filter(Boolean).join(' · '), chemin: 'suivre/semaine.html' };
     attente = []; envoi = Date.now();
   }
   const apres = JSON.stringify({ items, vus: [...vus].slice(-2000), dernier, attente, envoi });
