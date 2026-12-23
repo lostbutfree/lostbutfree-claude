@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict';
 import { webcrypto as C } from 'node:crypto';
 const W = (await import('../worker.js')).default;
-const kv = new Map(); const SALON = { get: async k => kv.has(k) ? kv.get(k) : null, put: async (k, v) => kv.set(k, v), delete: async k => kv.delete(k) };
+const kv = new Map(), meta = new Map(); const SALON = { get: async k => kv.has(k) ? kv.get(k) : null, put: async (k, v, o) => { kv.set(k, v); if (o && o.metadata) meta.set(k, o.metadata); }, delete: async k => kv.delete(k),
+  list: async ({ prefix, limit, cursor }) => { const t = [...kv.keys()].filter(k => k.startsWith(prefix) && (!cursor || k > cursor)).sort(), l = t.slice(0, limit); return { keys: l.map(name => ({ name, metadata: meta.get(name) })), list_complete: l.length === t.length, cursor: l.at(-1) }; } };
 const store = new Map(); globalThis.caches = { default: { match: async r => store.get(r.url)?.clone(), put: async (r, v) => store.set(r.url, v), delete: async r => store.delete(r.url) } };
 // Firebase
 const rsa = await C.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1,0,1]), hash: 'SHA-256' }, true, ['sign','verify']);
@@ -18,6 +19,7 @@ const msgs = []; let nid = 100; const appels = [];
 globalThis.fetch = async (url, o = {}) => {
   url = String(url); appels.push((o.method||'GET') + ' ' + url.replace('https://discord.com/api/v10',''));
   const r = (d, s=200) => new Response(d === null ? null : JSON.stringify(d), { status: s });
+  if (/fcm\.googleapis|push\.apple/.test(url)) { (globalThis.PUSH ||= []).push({ url, h: o.headers, corps: o.body }); return r(null, url.includes('parti') ? 410 : 201); }
   if (url.includes('jwk')) return r({ keys: [jwk] });
   if (url.includes('?journal=1')) return r({ pages: [{ id: 'J1', titre: 'Le vélo est là', t: 1 }].concat(globalThis.J2 ? [{ id: 'J2', titre: 'Deuxième page', t: 2 }] : []) });
   if (url.includes(':runQuery')) return r([{ document: { name: 'projects/p/databases/(default)/documents/prises/P1', fields: { esp: { stringValue: 'Brochet' }, ta: { integerValue: '72' }, pseudo: { stringValue: 'Mousse' }, lac: { stringValue: 'LAC SECRET' }, lat: { doubleValue: 50.1 }, at: { integerValue: '1' } } } }].concat(globalThis.P2 ? [{ document: { name: 'x/prises/P2', fields: { esp: { stringValue: 'Perche' }, lac: { stringValue: 'LAC SECRET' }, at: { integerValue: '2' } } } }] : []));
@@ -198,5 +200,36 @@ await V(); assert.equal(etapes().length, 0); decalage += 11 * 3600e3; await V();
 decalage += 2 * 3600e3; await V(); await V(); assert.equal(etapes().length, 1);
 console.log(etapes()[0].embeds[0].title, '|', etapes()[0].embeds[0].description, '|', etapes()[0].embeds[0].url);
 assert.ok(!JSON.stringify(msgs).includes('VILLE'));
+// suivre : flux RSS et notifications, sans titre, chapitre ni ville
+const F = async () => (await R('/flux.xml')).text(), P = c => R('/suivre', { method: 'POST', body: JSON.stringify(c) });
+const minute = () => W.scheduled({ cron: '* * * * *', scheduledTime: Date.parse('2026-12-22T10:01:00Z') }, env, ctx);
+await minute(); await minute(); assert.equal(globalThis.PUSH, undefined);   // aucun abonné : la file se vide
+let rss = await F(); assert.ok(rss.includes('Étape 1 terminée') && rss.includes('62,5 km') && rss.includes('journal.html#p=J1'));
+assert.ok(!/VILLE|Le vélo est là|Deuxième page/.test(rss));
+for (const mauvais of ['https://exemple.be/x', 'http://fcm.googleapis.com/x', 'https://fcm.googleapis.com.exemple.be/x', 'nimporte', 'https://fcm.googleapis.com/' + 'x'.repeat(900)]) assert.equal((await P({ adresse: mauvais })).status, 400);
+for (let k = 0; k < 20; k++) assert.equal((await P({ adresse: 'https://fcm.googleapis.com/fcm/send/' + k })).status, 200);
+assert.equal((await P({ adresse: 'https://web.push.apple.com/parti' })).status, 429);
+decalage += 61e3; await P({ adresse: 'https://web.push.apple.com/parti' }); await P({ adresse: 'https://fcm.googleapis.com/fcm/send/x' });
+await P({ adresse: 'https://fcm.googleapis.com/fcm/send/x', oui: false }); const abonnes = () => [...kv.keys()].filter(k => k.startsWith('n:')).length; assert.equal(abonnes(), 21);
+await V(); assert.equal(kv.has('notif:file'), false);   // rien de neuf
+const J1 = globalThis.fetch; globalThis.fetch = async (u, o) => String(u).includes('?journal=1') ? new Response(JSON.stringify({ erreur: 'panne' })) : J1(u, o);
+await V(); assert.equal(await F(), rss); globalThis.fetch = J1;   // panne de l'API : le flux ne bouge pas
+globalThis.PUBLIC.etapes[1] = { jour: 2, fait: true, depart: 'VILLE B', arrivee: 'VILLE C', km: 40, denivele: 100 };
+// un seul résumé par semaine, le dimanche à partir de 18 h (heure belge)
+const allerA = iso => { decalage = Date.parse(iso) - vrai(); };
+allerA('2027-01-04T10:00:00Z'); await V(); allerA('2027-01-06T10:00:00Z'); await V(); assert.ok((await F()).includes('Étape 2 terminée')); assert.equal(kv.has('notif:file'), false);   // flux à jour, personne n'est dérangé
+allerA('2027-01-10T16:45:00Z'); await V(); assert.equal(kv.has('notif:file'), false);
+allerA('2027-01-10T17:00:00Z'); await V(); assert.equal(kv.has('notif:file'), true);
+await minute(); assert.equal(globalThis.PUSH.length, 20); await minute(); assert.equal(globalThis.PUSH.length, 21); await minute(); assert.equal(globalThis.PUSH.length, 21);
+assert.equal(abonnes(), 20);   // l'abonnement mort est retiré
+[s, d] = await J(await R('/suivre')); assert.equal(d.dernier.titre, 'La semaine de Lost but Free'); console.log(d.dernier.texte); assert.ok(!JSON.stringify(d).includes('VILLE') && !JSON.stringify(d).includes('privee'));
+allerA('2027-01-10T18:00:00Z'); globalThis.PUBLIC.etapes.push({ jour: 3, fait: true, km: 10 }); await V(); allerA('2027-01-11T18:00:00Z'); await V(); assert.equal(kv.has('notif:file'), false);
+allerA('2027-01-17T17:30:00Z'); await V(); assert.equal(kv.has('notif:file'), true); await minute(); await minute();
+allerA('2027-01-24T17:30:00Z'); await V(); assert.equal(kv.has('notif:file'), false);   // semaine vide : rien
+// la signature est vérifiable avec la clé publique donnée au navigateur
+const [, tk, kk] = /^vapid t=(\S+), k=(\S+)$/.exec(globalThis.PUSH[0].h.Authorization); assert.equal(kk, d.cle); assert.equal(globalThis.PUSH[0].corps, undefined);
+const pk = await C.subtle.importKey('raw', Buffer.from(kk, 'base64url'), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']), [th, tp, ts] = tk.split('.');
+assert.ok(await C.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, pk, Buffer.from(ts, 'base64url'), Buffer.from(th + '.' + tp)));
+assert.ok(globalThis.PUSH.some(x => JSON.parse(Buffer.from(/t=[^.]+\.([^.]+)/.exec(x.h.Authorization)[1], 'base64url')).aud === new URL(x.url).origin));
 Date.now = vrai;
 console.log('TOUT EST BON');

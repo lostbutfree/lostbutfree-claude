@@ -20,7 +20,7 @@
    À CHANGER quand la liste PRECACHE change : VERSION (n'importe quelle
    nouvelle valeur). Pour le reste, les mises à jour arrivent seules.
    ===================================================================== */
-var VERSION = 'v1.8.0-radio';
+var VERSION = 'v1.9.0-suivre';
 
 var PORTEE = self.registration.scope;              // .../ (prod) ou .../<dépôt de dev>/ (dev)
 var PREFIXE = 'b88|' + new URL(PORTEE).pathname + '|';
@@ -41,7 +41,7 @@ var PRECACHE = [
   'lib/leaflet.min.css', 'lib/leaflet-cartes.min.css', 'lib/leaflet.min.js', 'lib/MarkerCluster.min.css',
   'lib/MarkerCluster.Default.min.css', 'lib/leaflet.markercluster.min.js',
   'bivouac88/journal/carnet.css', 'bivouac88/journal/carnet.js', 'bivouac88/journal/journal-3d.css', 'bivouac88/journal/journal-3d.js', 'bivouac88/js/mes-spots.js',
-  'espace/', 'vie-privee/', 'salon/salon.js', 'salon/salon.css', 'compte/kv.js', 'compte/crypto.js', 'compte/sync_firebase.js', 'compte/account.js', 'compte/perso.js', 'bivouac88/peche/carnet.js', 'bivouac88/peche/prises.js',
+  'espace/', 'vie-privee/', 'suivre/', 'suivre/suivre.js', 'salon/salon.js', 'salon/salon.css', 'compte/kv.js', 'compte/crypto.js', 'compte/sync_firebase.js', 'compte/account.js', 'compte/perso.js', 'bivouac88/peche/carnet.js', 'bivouac88/peche/prises.js',
   'images/logo-velo-boussole-512.png', 'images/lost_but_free.webp', 'images/lost_but_free-360.webp', 'images/accueil-foret.webp',
   'images/favicon.ico', 'images/favicon-32x32.png', 'images/favicon-16x16.png',
   'images/apple-touch-icon.png', 'images/icon-192.png', 'images/lbf-icon-192.png',
@@ -59,7 +59,7 @@ var PRECACHE = [
 
 // Dossiers du site. Une autre adresse sur le même domaine (un autre dépôt
 // GitHub Pages, par exemple) n'est jamais touchée.
-var DOSSIERS = { bivouac88: 1, lib: 1, images: 1, polices: 1, 'livre-dor': 1, salon: 1, compte: 1, espace: 1, 'vie-privee': 1, radio: 1, 'assistant-bivouac88': 1 };
+var DOSSIERS = { bivouac88: 1, lib: 1, images: 1, polices: 1, 'livre-dor': 1, salon: 1, compte: 1, espace: 1, 'vie-privee': 1, suivre: 1, radio: 1, 'assistant-bivouac88': 1 };
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(STATIQUE).then(function (c) {
@@ -136,6 +136,27 @@ function cacheDabord(req, nomCache, revalider, cors) {
     return reseau;
   });
 }
+
+// ---------- Notifications (page suivre/) ----------
+// Le message reçu est vide : la nouvelle est lue ici, sur le relais. Jamais de lieu.
+var RELAIS = 'https://lbf-salon-test.lostbutfree.workers.dev';
+self.addEventListener('push', function (e) {
+  e.waitUntil(fetch(RELAIS + '/suivre', { cache: 'no-store' }).then(function (r) { return r.json(); })
+    .then(function (d) { return d.dernier; }).catch(function () { return null; })
+    .then(function (n) {
+      // Le navigateur exige d'afficher quelque chose, même si le relais n'a pas répondu.
+      n = n || { titre: 'Du nouveau sur la route', texte: 'À découvrir sur le site.', chemin: 'bivouac88/resume.html' };
+      return self.registration.showNotification(n.titre, {
+        body: n.texte, icon: PORTEE + 'images/lbf-icon-192.png', tag: 'lbf-suivre', renotify: true, lang: 'fr', data: { chemin: n.chemin }
+      });
+    }));
+});
+self.addEventListener('notificationclick', function (e) {
+  e.notification.close();
+  var url = new URL(e.notification.data && e.notification.data.chemin || '', PORTEE).href;
+  if (url.indexOf(PORTEE) !== 0) url = PORTEE;
+  e.waitUntil(self.clients.openWindow(url));
+});
 
 self.addEventListener('fetch', function (e) {
   var req = e.request;
