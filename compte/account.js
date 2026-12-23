@@ -27,6 +27,9 @@ function checkEmail(e){
   return n;
 }
 
+// demander au navigateur de garder la session et la clé même s'il manque de place (sans elles, il faut se reconnecter)
+function keepStorage(){ try{ if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); }catch(e){} }
+
 async function status(){
   const s = session();
   const key = await KV().getKey('data');
@@ -46,6 +49,7 @@ async function create(email, phrase, prepared){
   const s = saveSession(await S().signUp(email, password));
   KV().setItem(PENDING, JSON.stringify(ring.keyring));
   await KV().putKey('data', ring.deviceKey);
+  keepStorage();
   try{ await S().sendVerifyEmail(s, here()); }catch(e){ console.warn('e-mail de vérification', e); }
   return {recoveryCode: ring.recoveryCode};
 }
@@ -76,6 +80,7 @@ async function signIn(email, phrase){
   const ring = await S().getKeyring(s);
   if (!ring) throw Object.assign(new Error('Aucune clé en ligne pour ce compte : termine l\u2019inscription sur l\u2019appareil où tu l\u2019as commencée.'), {code: 'NO_KEYRING'});
   await KV().putKey('data', await C().unlockWithPhrase(ring, phrase, false));
+  keepStorage();
   return status();
 }
 
