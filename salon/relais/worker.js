@@ -779,7 +779,7 @@ async function question(env) {
   if (!liste || !liste.length) return;
   const n = avant ? avant.n + 1 : 0, mot = await replique(env, 'question');
   const r = await fetch(DISCORD + '/webhooks/' + cfg.webhook.id + '/' + cfg.webhook.token + '?wait=true', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ username: 'Aidan', content: (mot && mot + '\n') + '💬 La question de la semaine : ' + liste[n % liste.length], allowed_mentions: { parse: [] } }) });
+    body: JSON.stringify({ username: 'Aidan', avatar_url: env.SITE + 'images/aidan.jpg', content: (mot && mot + '\n') + '💬 La question de la semaine : ' + liste[n % liste.length], allowed_mentions: { parse: [] } }) });
   if (!r.ok) throw new Error('question ' + r.status);
   await env.SALON.put('question', JSON.stringify({ n, id: (await r.json()).id, t: Date.now() }));
   copieMem = null;

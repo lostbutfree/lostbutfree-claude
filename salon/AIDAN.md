@@ -9,4 +9,4 @@ Aidan est le bot du Discord. Son prénom est irlandais et veut dire « petit feu
 - **Il ne fait pas la conversation** : il accueille, trouve des radios et pose une question par semaine.
 - **Jamais** : la position, le parcours ou la date des étapes de Tito, la politique, les fêtes religieuses, la vulgarité.
 
-Répliques : `aidan.json`. Questions de la semaine : `questions.json`.
+Portrait : `images/aidan.jpg` (elfe comme Niamh, cheveux roux en bataille, capuche orange en forme de manette). Répliques : `aidan.json`. Questions de la semaine : `questions.json`.
