@@ -2,14 +2,15 @@
 
    Sources :
    - annuaire libre Radio Browser (https://www.radio-browser.info), filtré :
-     flux en https, qui répondent, avec une position ;
+     flux qui répondent. Les flux http simples sont gardés (« s'ouvre à part ») :
+     une page https n'a pas le droit de les jouer elle-même ;
    - villes : paquet npm all-the-cities (données GeoNames, CC BY 4.0).
 
    - régions et zones : Natural Earth 1:10m, admin_1 et admin_0 (domaine public).
 
    Usage :
      curl -A 'radio-globe/1.0' -o stations.json \
-       'https://de1.api.radio-browser.info/json/stations/search?has_geo_info=true&is_https=true&hidebroken=true&limit=100000'
+       'https://de1.api.radio-browser.info/json/stations/search?hidebroken=true&limit=100000'
      curl -O https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_admin_1_states_provinces.geojson
      curl -O https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_admin_0_countries.geojson
      npm install --no-save all-the-cities d3-geo
@@ -21,6 +22,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
+import ambiances from './ambiances.mjs';
 
 const require = createRequire(process.env.MODULES ? path.join(process.env.MODULES, 'x.js') : import.meta.url);
 const villesMonde = require('all-the-cities');
@@ -28,10 +30,11 @@ const { geoContains, geoBounds } = await import(require.resolve('d3-geo'));
 const RACINE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const stations = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
 
-const MAX_PAR_VILLE = 100, MAX_PAR_PAYS = 150;
+const MAX_PAR_VILLE = 150, MAX_PAR_PAYS = 300;
 const RAYON_KM = 60;
 const CODECS = { 'MP3': 'MP3', 'AAC': 'AAC', 'AAC+': 'AAC+', 'OGG': 'OGG' };
-const EXCLUS = /\b(porn|xxx|erotic|sex)\b/i;
+// Porno, et radio de propagande raciste connue
+const EXCLUS = /\beuro folk radio|\b(porn|xxx|erotic|sex)\b/i;
 
 const rad = d => d * Math.PI / 180;
 function km(la1, lo1, la2, lo2) {
@@ -75,7 +78,7 @@ function estMilieu(s, la, lo) {
   // « Washington », l'État, est souvent placé par erreur sur la capitale
   if (s.countrycode === 'US' && s.state === 'Washington' && lo > -80) return true;
   const k = point(s);
-  if (combien.get(k) < 12) return false;
+  if (!(combien.get(k) >= 12)) return false;
   if (!milieux.has(k)) {
     let pres = false;
     for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++)
@@ -85,13 +88,6 @@ function estMilieu(s, la, lo) {
   }
   return milieux.get(k);
 }
-// Pour celles-là, le nom de la radio donne parfois la ville (« Radio Köln »).
-const grandes = {};
-for (const l of cases.values()) for (const v of l)
-  if (v.pop >= 100000 && v.nom.length >= 4 && !['Nice', 'Best', 'Most', 'Mission', 'Orange', 'Victoria'].includes(v.nom)) (grandes[v.cc] = grandes[v.cc] || []).push(v);
-for (const l of Object.values(grandes)) l.sort((a, b) => b.nom.length - a.nom.length || b.pop - a.pop);
-const villeDuNom = (nom, cc) => (grandes[cc] || []).find(v => (' ' + nom.replace(/[^\p{L}\p{N}]+/gu, ' ') + ' ').includes(' ' + v.nom.replace(/[^\p{L}\p{N}]+/gu, ' ') + ' ')) || null;
-
 // GeoNames donne les noms anglais ou locaux : noms français des villes connues
 const FR = { Brussels: 'Bruxelles', Antwerpen: 'Anvers', Gent: 'Gand', Brugge: 'Bruges', Leuven: 'Louvain', Mechelen: 'Malines', London: 'Londres', Edinburgh: 'Édimbourg',
   'Köln': 'Cologne', Munich: 'Munich', Hamburg: 'Hambourg', Frankfurt: 'Francfort', 'Frankfurt am Main': 'Francfort', Dresden: 'Dresde', 'Nürnberg': 'Nuremberg', Aachen: 'Aix-la-Chapelle', Mainz: 'Mayence', Trier: 'Trèves', Freiburg: 'Fribourg-en-Brisgau',
@@ -152,40 +148,103 @@ const STYLES = {
   t: /christian|gospel|catholi|relig|islam|quran|worship|bible|cristian/i
 };
 const stylesDe = texte => Object.keys(STYLES).filter(k => STYLES[k].test(texte)).slice(0, 4).join('');
+// Minuscule : toutes les radios du style. Majuscule : celles qui ont un flux léger. Z : total des légères.
+const LEGER = 64;
+const legere = s => (s[3] && s[3] <= LEGER) || !!s[6];
 function compter(liste) {
-  const n = {};
-  for (const s of liste) for (const k of s[4]) n[k] = (n[k] || 0) + 1;
+  const n = {}, plus = k => { n[k] = (n[k] || 0) + 1; };
+  for (const s of liste) {
+    for (const k of s[4]) { plus(k); if (legere(s)) plus(k.toUpperCase()); }
+    if (legere(s)) plus('Z');
+  }
   return Object.entries(n).map(([k, v]) => k + v).join('');
 }
 
 // « Valencia » ou « Barcelona » existent aussi en Amérique : seulement en Europe ou si la ville est grande
 const nomFr = v => FR[v.nom] && (!['US', 'VE', 'CO', 'MX', 'PH', 'EC', 'AR', 'CA'].includes(v.cc) || v.pop > 1200000) ? FR[v.nom] : v.nom;
 
+// Sans position, le nom de la radio donne souvent la ville (« Fréquence Éghezée »).
+const uni = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+const parNom = {};                    // pays → nom → ville la plus peuplée
+for (const l of cases.values()) for (const v of l) {
+  if (v.pop < (zoneDe[v.cc] === 'Europe' && v.cc !== 'GB' ? 3000 : 100000)) continue;
+  for (const n of new Set([uni(v.nom), uni(nomFr(v))])) {
+    if (n.length < 4) continue;
+    const t = parNom[v.cc] = parNom[v.cc] || {};
+    if (!t[n] || t[n].pop < v.pop) t[n] = v;
+  }
+}
+function* suites(nom) {
+  const m = uni(nom).split(' ');
+  for (let k = 4; k; k--) for (let i = 0; i + k <= m.length; i++) yield m.slice(i, i + k).join(' ');
+}
+// Un « nom de ville » présent dans les radios de beaucoup de pays est un mot courant (nova, contact…)
+const tousNoms = new Set(Object.values(parNom).flatMap(Object.keys)), ailleurs = {};
+for (const s of stations) for (const x of suites(s.name)) if (tousNoms.has(x)) (ailleurs[x] = ailleurs[x] || new Set()).add(s.countrycode);
+function villeDuNom(nom, cc) {
+  for (const x of suites(nom)) {
+    const v = parNom[cc] && parNom[cc][x];
+    if (v && (ailleurs[x].size <= 4 || v.pop > 500000)) return v;
+  }
+  return null;
+}
+
 const propre = s => String(s || '').replace(/[\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim();
-const https = u => { try { return new URL(u).protocol === 'https:'; } catch { return false; } };
+const lisible = u => { try { return /^https?:$/.test(new URL(u).protocol); } catch { return false; } };
+const https = u => /^https:/i.test(u);
 const estListe = u => /\.(m3u8?|pls|asx|xspf|wax)(\?|$)/i.test(u);
 
+const toutes = [];
 const parVille = new Map(), partout = {}, vus = new Set();
 let gardees = 0;
-stations.sort((a, b) => (b.votes || 0) - (a.votes || 0));
+// Débit : celui de l'annuaire, sinon celui écrit dans l'adresse ou le nom (« classic21-64.aac », « 48k »)
+function debitDe(s) {
+  if (s.bitrate > 0 && s.bitrate <= 512) return s.bitrate;
+  const m = /[-_/ (](16|24|32|40|48|56|64|80|96|128|160|192|256|320)(?:k(?:bps|b)?)?(?:[-_./) ]|$)/i.exec((s.url_resolved || '') + ' ') || /\b(24|32|48|64|96|128|192|256|320) ?k/i.exec(s.name || '');
+  return m ? Number(m[1]) : 0;
+}
+// La même radio existe parfois en plusieurs débits : on retient son flux le plus léger.
+// Même nom une fois les mentions de qualité retirées, et même serveur, pour ne pas mélanger deux homonymes.
+const domaine = u => { try { return new URL(u).hostname.split('.').slice(-2).join('.'); } catch { return ''; } };
+const base = s => s.countrycode + '|' + domaine(s.url_resolved) + '|' + String(s.name).toLowerCase().replace(/\b(aac\+?|mp3|ogg|opus|flac|hifi|hd|hq|lq|mobile|low|high|stream)\b|\d+ ?k(bit|bps|b)?(\/s)?\b|[^\p{L}\p{N}]+/gu, '');
+const LOFI = new Set(['fb1071', 'fbalsace', 'fbarmorique', 'fbazur', 'fbbreizizel', 'fbnord', 'fbpicardie', 'fbprovence', 'fbtoulouse', 'fip', 'franceculture', 'franceinfo', 'franceinter', 'francemusique', 'monpetitfranceinter', 'mouv']);
+const legers = {};
+for (const s of stations) {
+  const d = debitDe(s), u = propre(s.url_resolved);
+  if (!d || d > LEGER || d < 24 || !/^https:/i.test(u) || estListe(u) || s.hls || !CODECS[s.codec]) continue;
+  const k = base(s);
+  if (!legers[k] || d < legers[k][1]) legers[k] = [u, d];
+}
+
+// Celles qui jouent dans la page d'abord, puis les plus aimées
+const direct = s => https(s.url_resolved || '') || https(s.url || '');
+stations.sort((a, b) => direct(b) - direct(a) || (b.votes || 0) - (a.votes || 0));
 for (const s of stations) {
   // Radio France n'est souvent listée qu'en HLS, que tous les navigateurs ne lisent pas :
   // chaque antenne a le même direct en MP3 simple.
   const rf = /^https:\/\/stream\.radiofrance\.fr\/([a-z0-9]+)\//.exec(s.url_resolved || '');
   if (rf) Object.assign(s, { url: '', url_resolved: `https://icecast.radiofrance.fr/${rf[1]}-midfi.mp3`, codec: 'MP3', bitrate: 128, hls: 0 });
+  // Radio France : version à 32 kb/s, pour les antennes qui l'ont (vérifié le 23/12/2026)
+  const antenne = /^https:\/\/icecast\.radiofrance\.fr\/([a-z0-9]+)-/.exec(s.url_resolved || '');
   const la = Number(s.geo_lat), lo = Number(s.geo_long), codec = CODECS[s.codec];
-  if (s.geo_lat == null || s.geo_long == null || !isFinite(la) || !isFinite(lo) || (la === 0 && lo === 0) || Math.abs(la) > 85 || Math.abs(lo) > 180) continue;
+  const place = s.geo_lat != null && s.geo_long != null && isFinite(la) && isFinite(lo) && !(la === 0 && lo === 0) && Math.abs(la) <= 85 && Math.abs(lo) <= 180;
   if (!codec || s.hls || !s.lastcheckok || s.ssl_error) continue;
-  const adresses = [...new Set([s.url_resolved, s.url].map(propre))].filter(u => https(u) && !estListe(u));
+  const adresses = [...new Set([s.url_resolved, s.url].map(propre))].filter(u => lisible(u) && !estListe(u)).sort((a, b) => https(b) - https(a));
+  if (https(adresses[0] || '') && adresses[1] && !https(adresses[1])) adresses.pop();
   const nom = propre(s.name).replace(/^[-_.*#\s]+/, '').slice(0, 70);
   if (!adresses.length || !nom || EXCLUS.test(nom + ' ' + s.tags)) continue;
-  const vague = estMilieu(s, la, lo);
-  const ville = vague ? villeDuNom(nom, s.countrycode) : villeDe(la, lo, s.countrycode);
+  const ville = (place && !estMilieu(s, la, lo) && villeDe(la, lo, s.countrycode)) || villeDuNom(nom, s.countrycode);
   const cc = ville ? ville.cc : s.countrycode;
-  if (!/^[A-Z]{2}$/.test(cc) || (!ville && !vague)) continue; // position fantaisiste (en mer, autre pays)
+  if (!/^[A-Z]{2}$/.test(cc)) continue;
   const doublon = cc + '|' + nom.toLowerCase();
   if (vus.has(adresses[0]) || vus.has(doublon)) continue;
   vus.add(adresses[0]); vus.add(doublon);
+  const debit = debitDe(s);
+  const ligne = [nom, adresses[0], codec, debit, stylesDe(nom + ',' + s.tags)];
+  const leger = antenne ? (LOFI.has(antenne[1]) ? [`https://icecast.radiofrance.fr/${antenne[1]}-lofi.mp3`, 32] : null) : legers[base(s)];
+  if (leger && !(debit && debit <= leger[1])) ligne.push(adresses[1] || '', ...leger);
+  else if (adresses[1]) ligne.push(adresses[1]);
+  toutes.push({ cc, nom, ligne, ville: ville ? nomFr(ville) : '' });
   let liste;
   if (ville) {
     const cle = ville.la.toFixed(2) + ',' + ville.lo.toFixed(2);
@@ -193,10 +252,6 @@ for (const s of stations) {
     liste = parVille.get(cle).liste;
   } else liste = partout[cc] = partout[cc] || [];
   if (liste.length >= (ville ? MAX_PAR_VILLE : MAX_PAR_PAYS)) continue;
-  const styles = stylesDe(nom + ',' + s.tags);
-  const debit = s.bitrate > 0 && s.bitrate <= 512 ? s.bitrate : 0;
-  const ligne = [nom, adresses[0], codec, debit, styles];
-  if (adresses[1]) ligne.push(adresses[1]);
   liste.push(ligne);
   gardees++;
 }
@@ -220,3 +275,15 @@ fs.writeFileSync(path.join(RACINE, 'villes.json'), JSON.stringify({
   partout: Object.fromEntries(Object.entries(partout).map(([cc, l]) => [cc, [l.length, compter(l)]]))
 }));
 console.log(`${stations.length} reçues, ${gardees} gardées, ${villes.length} villes, ${Object.keys(pays).length} pays`);
+
+// Nos listes par ambiance : [nom, flux, codec, débit, styles, autre flux, flux léger, son débit, pays, ville]
+fs.writeFileSync(path.join(RACINE, 'ambiances.json'), JSON.stringify(ambiances.map(a => ({
+  id: a.id, nom: a.nom, phrase: a.phrase,
+  radios: a.radios.map(x => {
+    const cc = x.slice(0, 2), nom = x.slice(3).toLowerCase();
+    const l = toutes.filter(t => t.cc === cc && https(t.ligne[1]) && t.nom.toLowerCase().startsWith(nom));
+    const t = l.find(t => t.nom.toLowerCase() === nom) || l[0];
+    if (!t) { console.warn('Introuvable, « ' + a.nom + ' » :', x); return null; }
+    return [...t.ligne.slice(0, 5), t.ligne[5] || '', t.ligne[6] || '', t.ligne[7] || 0, cc, t.ville];
+  }).filter(Boolean)
+}))));

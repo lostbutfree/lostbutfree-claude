@@ -3,14 +3,17 @@
    serveur de la radio choisie.
 
    Une station : { n: nom, u: flux, u2: autre adresse, c: codec, d: débit kb/s,
-                   g: styles (lettres), v: ville } */
+                   g: styles (lettres), v: ville, l: flux léger, ld: son débit }
+   Mode Éco (Lecteur.eco) : on joue le flux léger quand il existe.
+   Un flux http:// ne peut pas jouer dans une page https : il s'ouvre dans son
+   propre onglet, avec le lecteur du navigateur. */
 (function () {
   'use strict';
 
   var audio = new Audio();
   audio.preload = 'none';
 
-  var station = null, file = [];
+  var station = null, file = [], eco = false, dejaJoue = false;
   var voulu = false;            // l'utilisateur veut du son (≠ le son sort)
   var essais = 0, minuteur = null, garde = null, autre = false;
   var abonnes = [];
@@ -22,7 +25,8 @@
   function brancher() {
     oublier();
     // Toujours rouvrir le flux : après une pause, on reprend le direct et non la vieille mémoire tampon.
-    audio.src = autre && station.u2 ? station.u2 : station.u;
+    var leger = eco && station.l;
+    audio.src = autre ? (leger ? station.u : station.u2 || station.u) : (leger || station.u);
     dire('connexion');
     garde = setTimeout(rebrancher, 20000);
     var p = audio.play();
@@ -36,7 +40,8 @@
   function rebrancher() {
     if (!voulu || minuteur) return;
     clearTimeout(garde);
-    if (essais >= ATTENTES.length) { arreter(); dire('echec'); return; }
+    // Jamais entendue : trois essais suffisent. Coupée en route : on insiste plus longtemps.
+    if (essais >= (dejaJoue ? ATTENTES.length : 3)) { arreter(); dire('echec'); return; }
     autre = !autre;
     dire('reprise');
     minuteur = setTimeout(function () { minuteur = null; brancher(); }, ATTENTES[essais++] * 1000);
@@ -52,10 +57,12 @@
     if ('mediaSession' in navigator) navigator.mediaSession.playbackState = voulu ? 'playing' : 'paused';
   }
 
+  function seule(s) { return /^http:/.test(s.u); }
   function jouer(s, liste) {
+    if (s && seule(s)) { if (voulu) pause(); window.open(s.u, 'lbf-direct'); return; }
     if (s) {
-      station = s; autre = false;
-      if (liste) file = liste.slice();
+      station = s; autre = false; dejaJoue = false;
+      if (liste) file = liste.filter(function (x) { return !seule(x); });
       if ('mediaSession' in navigator && window.MediaMetadata) {
         navigator.mediaSession.metadata = new MediaMetadata({
           title: s.n, artist: s.v || 'Radio', album: 'Lost but Free',
@@ -77,7 +84,7 @@
     jouer(file[i < 0 ? 0 : (i + pas + file.length) % file.length]);
   }
 
-  audio.addEventListener('playing', function () { if (!voulu) return; oublier(); essais = 0; dire('lecture'); });
+  audio.addEventListener('playing', function () { if (!voulu) return; oublier(); essais = 0; dejaJoue = true; dire('lecture'); });
   audio.addEventListener('waiting', function () {
     if (!voulu || minuteur) return;
     dire('connexion');
@@ -105,6 +112,10 @@
     basculer: function () { if (voulu) pause(); else jouer(); },
     suivre: function (f) { abonnes.push(f); },
     get station() { return station; },
+    seule: seule,
+    debit: function (s) { return eco && s.l ? s.ld : s.d; },
+    get eco() { return eco; },
+    set eco(v) { eco = v; if (voulu && station.l) jouer(); else if (station) dire(voulu ? 'lecture' : 'pause'); },
     get actif() { return voulu; }
   };
 })();
