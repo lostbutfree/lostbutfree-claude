@@ -333,6 +333,9 @@
     return [px, u + geo.H];
   }
 
+  // Nuages, neige et oiseaux sont flous ou minuscules : inutile de les peindre au pixel près
+  function finesseVie() { return Math.min(window.devicePixelRatio || 1, 1.25); }
+
   function mesurer() {
     var vw = window.innerWidth, vh = window.innerHeight;
     geo.a = inclinaison * Math.PI / 180;
@@ -349,8 +352,8 @@
     // Grand canvas : on plafonne le nombre de pixels pour rester fluide.
     dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(9e6 / (largeur * hauteur)));
     toile.width = Math.round(largeur * dpr); toile.height = Math.round(hauteur * dpr);
-    vie.width = Math.round(vw * Math.min(window.devicePixelRatio || 1, 2));
-    vie.height = Math.round(vh * Math.min(window.devicePixelRatio || 1, 2));
+    vie.width = Math.round(vw * finesseVie());
+    vie.height = Math.round(vh * finesseVie());
   }
 
   // Rectangle du plateau qu'on veut voir rempli par les messages (sous le titre).
@@ -380,11 +383,13 @@
   }
 
   function appliquerVue(v) {
-    projection.rotate([-v.lon, -v.lat]).scale(v.k).translate([v.x, v.y]);
+    // clipExtent : les côtes hors du plateau ne sont ni calculées ni peintes
+    projection.rotate([-v.lon, -v.lat]).scale(v.k).translate([v.x, v.y]).clipExtent([[-60, -60], [largeur + 60, hauteur + 60]]);
   }
 
   // Une animation en cours est interrompue : on termine tout de suite ce qu'elle devait faire.
   function arreterAnimation() {
+    arreterFinition();
     if (!animation) return;
     cancelAnimationFrame(animation.id);
     var avant = animation.fini; animation = null;
@@ -392,17 +397,17 @@
   }
 
   // Appareil lent (vieux téléphone) : chaque image du survol de caméra
-  // coûte trop cher (> 50 ms, moins de 20 images/s), l'animation saccaderait et bloquerait la
-  // page. Après deux images lentes, on saute directement à l'arrivée.
+  // coûte trop cher (> 50 ms de calcul, ou plus de 80 ms entre deux images à cause de la
+  // peinture), l'animation saccaderait et bloquerait la page. Après deux images lentes, on
+  // saute directement à l'arrivée.
   var imagesLentes = 0;
   function allerVers(cible, duree, fini) {
     arreterAnimation();
     if (imagesLentes >= 2) {
-      vue = cible; dessiner('complet');
-      if (fini) fini();
+      vue = cible; dessinerEnDouceur(fini);
       return;
     }
-    var depart = vue || cible, t0 = performance.now();
+    var depart = vue || cible, t0 = performance.now(), precedente = 0;
     animation = { fini: fini };
     var interpCentre = d3.geoInterpolate([depart.lon, depart.lat], [cible.lon, cible.lat]);
     function pas(now) {
@@ -415,24 +420,96 @@
         k: Math.exp(Math.log(depart.k) + (Math.log(cible.k) - Math.log(depart.k)) * e) * (1 - bosse),
         x: depart.x + (cible.x - depart.x) * e, y: depart.y + (cible.y - depart.y) * e
       };
-      var debut = performance.now();
-      dessiner(t < 1 ? 'rapide' : 'complet');
-      if (t < 1 && performance.now() - debut > 50 && ++imagesLentes >= 2) {
-        vue = cible; dessiner('complet');
-        animation = null; if (fini) fini();
-        return;
-      }
+      var debut = performance.now(), ecart = precedente ? now - precedente : 0;
+      precedente = now;
+      dessiner('rapide');
+      if (t < 1 && (ecart > 80 || performance.now() - debut > 50) && ++imagesLentes >= 2) { vue = cible; t = 1; }
       if (t < 1) animation.id = requestAnimationFrame(pas);
-      else { animation = null; if (fini) fini(); }
+      else { animation = null; dessinerEnDouceur(fini); }
     }
     animation.id = requestAnimationFrame(pas);
   }
 
   /* ---------- Dessin de la carte ---------- */
-  function cheminDe(objet) { return new Path2D(d3.geoPath(projection)(objet) || ''); }
+  /* d3 dessine droit dans le Path2D, sans passer par un long texte à relire.
+     Les points à moins d'un demi-pixel du précédent ne se voient pas : on les saute (sur un
+     téléphone, c'est la plus grande partie des côtes). La fermeture est un simple trait de
+     retour : closePath() remesure tout le tracé à chaque appel. */
+  function cheminDe(objet) {
+    var c = new Path2D(), x0 = 0, y0 = 0, px = 0, py = 0, sx = 0, sy = 0, saute = false;
+    function finir() { if (saute) { c.lineTo(sx, sy); saute = false; } }
+    d3.geoPath(projection, {
+      moveTo: function (x, y) { finir(); x0 = px = x; y0 = py = y; c.moveTo(x, y); },
+      lineTo: function (x, y) {
+        if (Math.abs(x - px) + Math.abs(y - py) < 0.5) { sx = x; sy = y; saute = true; return; }
+        saute = false; px = x; py = y; c.lineTo(x, y);
+      },
+      arc: function (x, y, r, a, b) { c.moveTo(x + r, y); c.arc(x, y, r, a, b); },
+      closePath: function () { saute = false; c.lineTo(x0, y0); }
+    })(objet);
+    finir();
+    return c;
+  }
 
+  // D'un seul coup : images du survol, changement de taille d'écran
   function dessiner(qualite) {
     if (!topo) return;
+    arreterFinition();
+    var devant = ctx, net = dpr, g = etapesDessin(qualite);
+    if (qualite === 'rapide') { // pendant le mouvement, moitié moins fin : 4 fois moins de pixels à peindre
+      if (!brouillon) brouillon = document.createElement('canvas').getContext('2d');
+      var l = Math.round(toile.width / 2), h = Math.round(toile.height / 2);
+      if (brouillon.canvas.width !== l || brouillon.canvas.height !== h) { brouillon.canvas.width = l; brouillon.canvas.height = h; }
+      ctx = brouillon; dpr = net / 2;
+    }
+    while (!g.next().done);
+    if (ctx !== devant) {
+      ctx = devant; dpr = net;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(brouillon.canvas, 0, 0, toile.width, toile.height);
+    }
+    finirDessin();
+  }
+  var brouillon = null;
+
+  /* L'image complète, faite par petits morceaux sur une toile à part puis posée d'un coup :
+     la page reste fluide et répond au doigt pendant ce temps. */
+  var finition = null, coulisse = null;
+  function dessinerEnDouceur(fini) {
+    arreterFinition();
+    if (!coulisse) coulisse = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    coulisse.canvas.width = toile.width; coulisse.canvas.height = toile.height;
+    var devant = ctx, g = etapesDessin('complet'), moi = finition = { fini: fini };
+    (function suite() {
+      if (finition !== moi) return;
+      var debut = performance.now(), fait;
+      ctx = coulisse;
+      do {
+        fait = g.next().done;
+        // Le navigateur garde les dessins en attente et peindrait tout à la fin, d'un bloc :
+        // lire un point l'oblige à peindre ce morceau maintenant.
+        coulisse.getImageData(0, 0, 1, 1);
+      } while (!fait && performance.now() - debut < 12);
+      ctx = devant;
+      if (!fait) { setTimeout(suite, 0); return; }
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(coulisse.canvas, 0, 0);
+      coulisse.canvas.width = 0; // rend la mémoire
+      finition = null;
+      finirDessin();
+      if (fini) fini();
+    })();
+  }
+  // Interrompue (nouveau mouvement, écran tourné) : ce qui devait suivre se fait tout de suite.
+  function arreterFinition() {
+    if (!finition) return;
+    var fini = finition.fini; finition = null;
+    if (fini) fini();
+  }
+  function finirDessin() { plateau.classList.add('pret'); placerPings(); }
+
+  // Chaque « yield » est un endroit où le dessin peut faire une pause.
+  function* etapesDessin(qualite) {
     var T = THEMES[theme], complet = qualite !== 'rapide';
     appliquerVue(vue);
     var k = projection.scale();
@@ -441,7 +518,7 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.globalCompositeOperation = 'source-over';
     ctx.globalAlpha = 1; ctx.filter = 'none';
-    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = complet ? 'high' : 'low';
 
     // Fond (au-delà du globe)
     var gm = ctx.createLinearGradient(0, 0, 0, hauteur);
@@ -452,26 +529,30 @@
     ctx.fillStyle = gm; ctx.fillRect(0, 0, largeur, hauteur);
 
     // Relief réel (altitudes et fonds marins), reprojeté pixel par pixel
-    var relief = calculerRelief(complet ? 0.5 : 0.14);
+    var relief = yield* calculerRelief(complet ? 0.5 : 0.14);
+    yield;
     if (relief) ctx.drawImage(relief.mer, 0, 0, largeur, hauteur);
     ctx.save(); ctx.globalAlpha = 0.5; ctx.fillStyle = ctx.createPattern(motifTeinte(T.vague), 'repeat'); ctx.fillRect(0, 0, largeur, hauteur); ctx.restore();
 
     var terre = cheminDe(terres);
+    yield;
 
     // Liseré d'eau claire le long des côtes
     if (complet) {
-      ctx.save(); ctx.filter = 'blur(' + Math.max(2, Math.round(4 * e)) + 'px)';
-      ctx.strokeStyle = T.hautFondFin; ctx.globalAlpha = 0.55; ctx.lineWidth = 6 * e; ctx.stroke(terre);
+      ctx.save(); ctx.globalAlpha = 0.55;
+      ctx.drawImage(coteFloue(terre, T.hautFondFin, 6 * e, Math.max(2, Math.round(4 * e)), 0, 0), 0, 0, largeur, hauteur);
       ctx.restore();
+      yield;
     }
 
     // Épaisseur des terres (falaise), vue légèrement de face grâce à l'inclinaison
     var ep = Math.max(2, Math.round(6 * e));
-    for (var i = ep; i >= 1; i--) {
+    for (var i = ep; i >= 1; i -= complet ? 1 : 2) {
       ctx.save(); ctx.translate(0, i);
       ctx.fillStyle = melange(T.falaise, T.falaiseClaire, 1 - i / ep);
       ctx.fill(terre); ctx.restore();
     }
+    yield;
 
     // Dessus des terres : le relief réel, coloré selon l'altitude et la saison
     ctx.save(); ctx.clip(terre);
@@ -483,31 +564,39 @@
     ctx.fillStyle = gl; ctx.fillRect(0, 0, largeur, hauteur);
     // Biseau : ombre intérieure le long des côtes
     if (complet) {
-      ctx.filter = 'blur(' + Math.round(4 * e) + 'px)';
-      ctx.strokeStyle = T.ombreCote; ctx.lineWidth = 9 * e;
-      ctx.save(); ctx.translate(-2 * e, -3 * e); ctx.stroke(terre); ctx.restore();
-      ctx.filter = 'none';
+      yield;
+      ctx.drawImage(coteFloue(terre, T.ombreCote, 9 * e, Math.round(4 * e), -2 * e, -3 * e), 0, 0, largeur, hauteur);
     }
     ctx.restore();
     ctx.strokeStyle = T.reflet; ctx.lineWidth = 1; ctx.stroke(terre);
 
-    if (complet && details) dessinerEaux(T, e);
-
-    // Frontières
-    ctx.save(); ctx.setLineDash([4 * e + 1, 3 * e + 1]);
-    ctx.strokeStyle = T.frontiere; ctx.lineWidth = Math.max(0.6, 1 * e);
-    ctx.stroke(cheminDe(frontieres)); ctx.restore();
+    yield;
+    if (complet && details) yield* dessinerEaux(T, e);
+    yield;
 
     if (complet) {
+      // Frontières
+      ctx.save(); ctx.setLineDash([4 * e + 1, 3 * e + 1]);
+      ctx.strokeStyle = T.frontiere; ctx.lineWidth = Math.max(0.6, 1 * e);
+      ctx.stroke(cheminDe(frontieres)); ctx.restore();
+      yield;
       dessinerEtiquettes(T, e);
+      yield;
       ctx.save(); ctx.globalAlpha = T.grain; ctx.globalCompositeOperation = 'overlay';
       ctx.fillStyle = ctx.createPattern(grain, 'repeat'); ctx.fillRect(0, 0, largeur, hauteur);
       ctx.restore();
     }
     ctx.restore(); // clip sphère
+  }
 
-    plateau.classList.add('pret');
-    placerPings();
+  // Côte floutée, peinte à la moitié de la taille : le flou cache la différence et coûte 4 fois moins.
+  function coteFloue(terre, couleur, trait, flou, dx, dy) {
+    var c = document.createElement('canvas'), f = dpr / 2, g = c.getContext('2d');
+    c.width = Math.round(toile.width / 2); c.height = Math.round(toile.height / 2);
+    g.setTransform(f, 0, 0, f, dx * f, dy * f);
+    g.filter = 'blur(' + flou / 2 + 'px)';
+    g.strokeStyle = couleur; g.lineWidth = trait; g.stroke(terre);
+    return c;
   }
 
   /* ---------- Relief réel ----------
@@ -565,20 +654,17 @@
   };
   function melangeRvb(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
   function lisse(a, b, x) { var t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
-  function vegetation(lon, lat) {
+  function vegetation(lat) {
     var T = TEINTES[lat < 0 ? INVERSE[saison] : saison], a = Math.abs(lat);
-    // Grands déserts : Sahara, Arabie, Moyen-Orient (bande 15-32° N entre -18 et 60° E)
-    var desert = lon > -18 && lon < 60 && lat > 12 ? lisse(35, 31, lat) * lisse(12, 17, lat) : 0;
     var c = melangeRvb(T.med, T.temp, lisse(40, 45, a));
     c = melangeRvb(c, T.boreal, lisse(57, 62, a));
-    c = melangeRvb(c, T.toundra, lisse(67, 71, a));
-    return melangeRvb(c, T.desert, desert);
+    return melangeRvb(c, T.toundra, lisse(67, 71, a));
   }
   // Glace de mer en hiver (et un peu au printemps) : golfes de Botnie et de Finlande, Arctique.
   function glaceDeMer(lon, lat) {
     var s = lat < 0 ? INVERSE[saison] : saison, g = 0;
     if (s === 'hiver') {
-      if (lon > 16 && lon < 31) g = Math.max(lisse(62.2, 64, lat), lon > 21 ? lisse(59.4, 60.4, lat) : 0);
+      if (lon > 16 && lon < 31 && lat < 67) g = Math.max(lisse(62.2, 64, lat), lon > 21 ? lisse(59.4, 60.4, lat) : 0);
       g = Math.max(g, lisse(74, 78, lat));
     } else if (s === 'printemps') {
       if (lon > 19 && lon < 27) g = lisse(64.6, 65.4, lat);
@@ -595,27 +681,64 @@
     return r[r.length - 1][1];
   }
 
+  /* Tables préparées une fois : le relief se calcule pixel par pixel (jusqu'à un million), et
+     refaire les mélanges de couleurs à chaque pixel bloquait les téléphones près d'une seconde. */
+  var tAlt = null, tLat = {};
+  function tablesAltitude() {
+    if (tAlt) return tAlt;
+    var K = 16, n = 255 * K + 1;
+    tAlt = { finesse: K, alt: new Float32Array(n), mer: new Float32Array(n * 3), terre: new Float32Array(n * 3) };
+    for (var i = 0; i < n; i++) {
+      var code = i / K;
+      tAlt.alt[i] = code >= 128 ? Math.pow((code - 128) / 127, 2) * 6500 : 0;
+      tAlt.mer.set(rampe(RAMPE_MER, code < 128 ? Math.pow(1 - code / 127, 2) * 6000 : 0), i * 3);
+      tAlt.terre.set(rampe(RAMPE_TERRE, tAlt.alt[i]), i * 3);
+    }
+    return tAlt;
+  }
+  function tablesLatitude() { // une ligne tous les 0,05 degré, pour la saison affichée
+    if (tLat.saison === saison) return tLat;
+    var n = 180 * 20 + 1;
+    tLat = { saison: saison, veg: new Float32Array(n * 3), desert: new Float32Array(n), neige: new Float32Array(n), sable: TEINTES[saison].desert };
+    for (var i = 0; i < n; i++) {
+      var lat = i / 20 - 90;
+      tLat.veg.set(vegetation(lat), i * 3);
+      // Grands déserts : Sahara, Arabie, Moyen-Orient (bande 15-32° N ; la longitude est vérifiée au pixel)
+      tLat.desert[i] = lat > 12 ? lisse(35, 31, lat) * lisse(12, 17, lat) : 0;
+      tLat.neige[i] = limiteNeige(lat);
+    }
+    return tLat;
+  }
+
   var cacheRelief = { cle: null };
-  function calculerRelief(f) {
+  function* calculerRelief(f) {
     var C = RASTERS.coeur, E = RASTERS.europe, M = RASTERS.monde;
     if (!E.data && !M.data) return null;
     var w = Math.max(2, Math.round(largeur * f)), h = Math.max(2, Math.round(hauteur * f));
     var cle = [w, h, vue.lon.toFixed(4), vue.lat.toFixed(4), vue.k.toFixed(2), vue.x.toFixed(1), vue.y.toFixed(1), saison].join('|');
     if (cacheRelief.cle === cle) return cacheRelief;
+    cacheRelief.cle = null; // en cours : rien de réutilisable tant que ce n'est pas fini
     if (!cacheRelief.mer || cacheRelief.mer.width !== w || cacheRelief.mer.height !== h) {
       cacheRelief.mer = document.createElement('canvas'); cacheRelief.terre = document.createElement('canvas');
       cacheRelief.mer.width = cacheRelief.terre.width = w; cacheRelief.mer.height = cacheRelief.terre.height = h;
     }
     var gm = cacheRelief.mer.getContext('2d'), gt = cacheRelief.terre.getContext('2d');
     var im = gm.createImageData(w, h), it = gt.createImageData(w, h), dm = im.data, dt = it.data;
-    var teintes = TEINTES[saison];
-    var inv = 1 / f, P = [0, 0];
+    var TA = tablesAltitude(), TL = tablesLatitude(), K = TA.finesse;
+    var inv = 1 / f, DEG = 180 / Math.PI, k = vue.k, sinLat = Math.sin(vue.lat / DEG), cosLat = Math.cos(vue.lat / DEG);
     for (var y = 0; y < h; y++) {
+      if (y % 24 === 23) yield;
+      var yy = (vue.y - (y + 0.5) * inv) / k;
       for (var x = 0; x < w; x++) {
-        P[0] = (x + 0.5) * inv; P[1] = (y + 0.5) * inv;
-        var ll = projection.invert(P);
-        if (!ll || ll[0] !== ll[0]) continue;
-        var lon = ll[0], lat = ll[1], R = null, u, v;
+        // Projection à l'envers (azimutale équivalente), écrite à la main : même résultat que
+        // projection.invert, sans créer d'objets pour chaque pixel
+        var xx = ((x + 0.5) * inv - vue.x) / k, z2 = xx * xx + yy * yy;
+        if (z2 >= 4) continue;
+        var q = Math.sqrt(1 - z2 / 4), av = 1 - z2 / 2, est = xx * q, nord = yy * q;
+        var lon = vue.lon + Math.atan2(est, av * cosLat - nord * sinLat) * DEG;
+        var lat = Math.asin(Math.max(-1, Math.min(1, av * sinLat + nord * cosLat))) * DEG;
+        if (lon > 180) lon -= 360; else if (lon < -180) lon += 360;
+        var R = null, u, v;
         if (C.data && lon >= C.lon0 && lon < C.lon1 && lat >= C.lat0 && lat < C.lat1) R = C;
         else if (E.data && lon >= E.lon0 && lon < E.lon1 && lat >= E.lat0 && lat < E.lat1) R = E;
         else if (M.data && lat >= M.lat0 && lat < M.lat1) R = M;
@@ -627,24 +750,27 @@
         var o00 = (v * R.w + u) * 4, o10 = o00 + 4, o01 = o00 + R.w * 4, o11 = o01 + 4, D = R.data;
         var ombre = ((D[o00] * (1 - tu) + D[o10] * tu) * (1 - tv) + (D[o01] * (1 - tu) + D[o11] * tu) * tv) / 255;
         var code = (D[o00 + 1] * (1 - tu) + D[o10 + 1] * tu) * (1 - tv) + (D[o01 + 1] * (1 - tu) + D[o11 + 1] * tu) * tv;
-        var j = (y * w + x) * 4;
+        var j = (y * w + x) * 4, n = Math.round(code * K), n3 = n * 3;
         // Mer : profondeur réelle, relief des fonds très doux
-        var prof = code < 128 ? Math.pow(1 - code / 127, 2) * 6000 : 0;
-        var cm = rampe(RAMPE_MER, prof), lm = 1 + (ombre - 0.6) * 1.3;
-        var g = glaceDeMer(lon, lat);
-        if (g > 0) cm = [cm[0] + (178 - cm[0]) * g, cm[1] + (192 - cm[1]) * g, cm[2] + (200 - cm[2]) * g];
-        dm[j] = cm[0] * lm; dm[j + 1] = cm[1] * lm; dm[j + 2] = cm[2] * lm; dm[j + 3] = 255;
+        var r = TA.mer[n3], g = TA.mer[n3 + 1], b = TA.mer[n3 + 2], lm = 1 + (ombre - 0.6) * 1.3;
+        var gel = lat > 59 ? glaceDeMer(lon, lat) : 0;
+        if (gel > 0) { r += (178 - r) * gel; g += (192 - g) * gel; b += (200 - b) * gel; }
+        dm[j] = r * lm; dm[j + 1] = g * lm; dm[j + 2] = b * lm; dm[j + 3] = 255;
         // Terre : altitude réelle, ombrage marqué, neige selon saison et latitude
-        var alt = code >= 128 ? Math.pow((code - 128) / 127, 2) * 6500 : 0;
-        var ct = rampe(RAMPE_TERRE, alt);
+        var alt = TA.alt[n];
+        r = TA.terre[n3]; g = TA.terre[n3 + 1]; b = TA.terre[n3 + 2];
         // Végétation : couleur réelle du climat à cette latitude et cette saison, en plaine surtout
-        var veg = vegetation(lon, lat), poids = 0.62 * Math.max(0, 1 - alt / 1700);
-        ct = [ct[0] + (veg[0] - ct[0]) * poids, ct[1] + (veg[1] - ct[1]) * poids, ct[2] + (veg[2] - ct[2]) * poids];
-        var limite = limiteNeige(lat);
-        var n = Math.max(0, Math.min(1, (alt - limite) / 350));
-        if (n > 0) { n *= 0.85; ct = [ct[0] + (226 - ct[0]) * n, ct[1] + (224 - ct[1]) * n, ct[2] + (220 - ct[2]) * n]; }
+        var i = Math.round((lat + 90) * 20), i3 = i * 3, poids = 0.62 * Math.max(0, 1 - alt / 1700);
+        if (poids > 0) {
+          var sable = lon > -18 && lon < 60 ? TL.desert[i] : 0;
+          var vr = TL.veg[i3], vg = TL.veg[i3 + 1], vb = TL.veg[i3 + 2];
+          if (sable > 0) { vr += (TL.sable[0] - vr) * sable; vg += (TL.sable[1] - vg) * sable; vb += (TL.sable[2] - vb) * sable; }
+          r += (vr - r) * poids; g += (vg - g) * poids; b += (vb - b) * poids;
+        }
+        var blanc = Math.max(0, Math.min(1, (alt - TL.neige[i]) / 350)) * 0.85;
+        if (blanc > 0) { r += (226 - r) * blanc; g += (224 - g) * blanc; b += (220 - b) * blanc; }
         var lt = Math.max(0.35, Math.min(1.75, 1 + (ombre - 0.7) * 2.6));
-        dt[j] = ct[0] * lt; dt[j + 1] = ct[1] * lt; dt[j + 2] = ct[2] * lt; dt[j + 3] = 255;
+        dt[j] = r * lt; dt[j + 1] = g * lt; dt[j + 2] = b * lt; dt[j + 3] = 255;
       }
     }
     gm.putImageData(im, 0, 0); gt.putImageData(it, 0, 0);
@@ -654,7 +780,7 @@
 
   /* ---------- Fleuves et lacs réels (Natural Earth 1:10m) ---------- */
   var details = null, lacs = null, fleuves = null, etiquettes = null;
-  function dessinerEaux(T, e) {
+  function* dessinerEaux(T, e) {
     var hiver = saison === 'hiver';
     // Lacs
     ctx.save();
@@ -666,13 +792,15 @@
     ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     var couleur = hiver ? 'rgba(170,200,212,0.8)' : 'rgba(96,146,158,0.85)';
     var seuil = e < 0.6 ? 4 : e < 0.9 ? 6 : 7;
-    fleuves.features.forEach(function (f) {
-      var r = f.properties.r; if (r > seuil) return;
+    for (var i = 0; i < fleuves.features.length; i++) {
+      if (i % 20 === 19) yield;
+      var f = fleuves.features[i], r = f.properties.r;
+      if (r > seuil) continue;
       var c = cheminDe(f);
       ctx.lineWidth = Math.max(0.6, (2.2 - r * 0.22) * e);
       ctx.strokeStyle = 'rgba(0,0,0,0.25)'; ctx.save(); ctx.translate(0.6, 0.8); ctx.stroke(c); ctx.restore();
       ctx.strokeStyle = couleur; ctx.stroke(c);
-    });
+    }
     ctx.restore();
   }
 
@@ -1530,7 +1658,7 @@
     }
 
     function taille() {
-      r = Math.min(window.devicePixelRatio || 1, 2);
+      r = finesseVie();
       W = window.innerWidth; H = window.innerHeight;
     }
 
@@ -1541,33 +1669,54 @@
       for (var i = 0; i < k; i++) n.bulles.push([(i / (k - 1) - 0.5) * l + (Math.random() - 0.5) * 30, (Math.random() - 0.6) * 26, 34 + Math.random() * 40]);
       return n;
     }
-    function dessinerNuage(n, dx, dy, couleur, alpha) {
+    // Chaque nuage est peint une seule fois sur sa petite toile, puis simplement posé à chaque image.
+    function peindreNuage(n, couleur, alpha) {
+      var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, c = document.createElement('canvas'), g = c.getContext('2d');
+      n.bulles.forEach(function (b) { x0 = Math.min(x0, b[0] - b[2]); x1 = Math.max(x1, b[0] + b[2]); y0 = Math.min(y0, b[1] - b[2]); y1 = Math.max(y1, b[1] + b[2]); });
+      c.width = Math.ceil(x1 - x0); c.height = Math.ceil(y1 - y0);
       n.bulles.forEach(function (b) {
-        var gx = n.x + b[0] + dx, gy = n.y + b[1] + dy, rr = b[2];
-        var gr = c2.createRadialGradient(gx, gy, 0, gx, gy, rr);
+        var gx = b[0] - x0, gy = b[1] - y0, gr = g.createRadialGradient(gx, gy, 0, gx, gy, b[2]);
         gr.addColorStop(0, 'rgba(' + couleur + ',' + alpha + ')'); gr.addColorStop(1, 'rgba(' + couleur + ',0)');
-        c2.fillStyle = gr; c2.beginPath(); c2.arc(gx, gy, rr, 0, Math.PI * 2); c2.fill();
+        g.fillStyle = gr; g.beginPath(); g.arc(gx, gy, b[2], 0, Math.PI * 2); g.fill();
       });
+      return { toile: c, x: x0, y: y0 };
+    }
+    function dessinerNuage(n, dx, dy, couleur, alpha) {
+      var i = n[couleur] || (n[couleur] = peindreNuage(n, couleur, alpha));
+      c2.drawImage(i.toile, n.x + dx + i.x, n.y + dy + i.y);
     }
     // Aurores boréales : rideaux lumineux qui ondulent au-dessus du nord (nuits d'automne et d'hiver).
     function dessinerAurore(dt) {
       if (saison !== 'hiver' && saison !== 'automne') return;
       tAurore += dt;
       var force = saison === 'hiver' ? 1 : 0.6, haut = H * 0.02, bas = H * 0.3;
-      c2.save(); c2.globalCompositeOperation = 'lighter';
-      for (var x = 0; x < W; x += 6) {
-        var u = x / W, ondule = Math.sin(u * 7 + tAurore * 0.35) * 0.5 + Math.sin(u * 17 - tAurore * 0.6) * 0.25;
+      // Peinte six fois plus petite puis étirée : elle est floue de toute façon
+      if (!aurore) aurore = document.createElement('canvas').getContext('2d');
+      var l = Math.ceil(W / 6), h = Math.ceil(H * 0.42 / 6);
+      aurore.canvas.width = l; aurore.canvas.height = h; // vide aussi la toile
+      for (var x = 0; x < l; x++) {
+        var u = x / l, ondule = Math.sin(u * 7 + tAurore * 0.35) * 0.5 + Math.sin(u * 17 - tAurore * 0.6) * 0.25;
         var a = Math.max(0, Math.sin(u * 3.1 + tAurore * 0.12) * 0.6 + 0.4) * 0.11 * force * lisse(0, 0.25, u) * lisse(1, 0.55, u);
         if (a <= 0.004) continue;
-        var y0 = haut + (ondule + 1) * H * 0.035, y1 = bas + ondule * H * 0.04;
-        var gr = c2.createLinearGradient(0, y0, 0, y1);
+        var y0 = (haut + (ondule + 1) * H * 0.035) / 6, y1 = (bas + ondule * H * 0.04) / 6;
+        var gr = aurore.createLinearGradient(0, y0, 0, y1);
         gr.addColorStop(0, 'rgba(140,90,200,0)'); gr.addColorStop(0.25, 'rgba(120,110,210,' + a * 0.6 + ')');
         gr.addColorStop(0.7, 'rgba(70,230,160,' + a + ')'); gr.addColorStop(1, 'rgba(70,230,160,0)');
-        c2.fillStyle = gr; c2.fillRect(x, y0, 6, y1 - y0);
+        aurore.fillStyle = gr; aurore.fillRect(x, y0, 1, y1 - y0);
       }
+      c2.save(); c2.globalCompositeOperation = 'lighter';
+      c2.drawImage(aurore.canvas, 0, 0, l * 6, h * 6);
       c2.restore();
     }
+    var aurore = null;
+    var cadence = 30, avant = 0, lentes = 0;
     function pas(now) {
+      // Appareil qui n'y arrive pas : on espace les images pour lui laisser le temps de répondre au doigt
+      if (dernier && !animation && !finition) lentes = now - avant > 45 ? lentes + 1 : Math.max(0, lentes - 1);
+      if (lentes > 8) cadence = 120;
+      avant = now;
+      // 30 images par seconde suffisent à ces mouvements lents, et la batterie dure plus longtemps
+      if (dernier && now - dernier < cadence) { requestAnimationFrame(pas); return; }
       var dt = Math.min(0.05, (now - (dernier || now)) / 1000); dernier = now;
       if (vie.width !== Math.round(W * r)) taille();
       c2.setTransform(r, 0, 0, r, 0, 0);
@@ -1695,9 +1844,10 @@
   var json = function (u) { return fetch(u).then(function (r) { return r.json(); }); };
   var apresPremierAffichage = function (fn) { requestAnimationFrame(function () { setTimeout(fn, 0); }); };
   var donnees = Promise.all([json('pays.json'), json('details.json'), json('etiquettes.json'), chargerRasters(), chargerLivre()]);
+  // La préparation se fait en plusieurs fois, avec une pause entre chaque : la page répond pendant ce temps.
+  var pause = function (v) { return new Promise(function (ok) { setTimeout(ok, 0, v); }); };
   apresPremierAffichage(function () { donnees.then(function (res) {
     remplirDepart();
-    var t = res[0];
     details = res[1]; etiquettes = res[2];
     fleuves = topojson.feature(details, details.objects.fleuves);
     lacs = topojson.feature(details, details.objects.lacs);
@@ -1706,12 +1856,16 @@
         ? f.geometry.coordinates.map(function (r) { return r.slice().reverse(); })
         : f.geometry.coordinates.map(function (p) { return p.map(function (r) { return r.slice().reverse(); }); });
     });
-    topo = t;
+    return pause(res[0]);
+  }).then(function (t) {
     // L'Antarctique est écarté : en projection azimutale, son contour inversé recouvrirait tout le globe.
     var geos = t.objects.countries.geometries.filter(function (g) { return g.id !== '010'; });
     terres = topojson.merge(t, geos);
     pays = topojson.feature(t, { type: 'GeometryCollection', geometries: geos });
     frontieres = topojson.mesh(t, t.objects.countries, function (a, b) { return a !== b; });
+    return pause(t);
+  }).then(function (t) {
+    topo = t;
     mesurer();
     construireDecor();
     Vie.demarrer();

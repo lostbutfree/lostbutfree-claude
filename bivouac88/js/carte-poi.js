@@ -220,6 +220,7 @@ const TEINTES = {
       li.appendChild(label);
       liste.appendChild(li);
       c.li = li;
+      c.nb = nb;
       c.cb = cb;
     });
     document.getElementById('titre-liste').textContent = noms.length;
@@ -390,19 +391,26 @@ document.getElementById('tout-toggle').addEventListener('click', function () {
   function rendre(fini) {
     minuteurRendu = null;
     dernierRendu = Date.now();
-    // On garde les catégories déjà cochées par le visiteur
-    const dejaChoisies = {};
-    Object.keys(cats).forEach(function (k) { if (cats[k].actif) dejaChoisies[k] = 1; delete cats[k]; });
-    points.length = 0;
-    liste.innerHTML = '';
+    // Seuls les lieux arrivés depuis la dernière fois sont lus : relire tout (jusqu'à 86 000)
+    // à chaque passage figeait les téléphones.
+    var nouvelle = false;
     lignesRecues.forEach(function (l) {
       var cat = String(l[2] == null ? '' : l[2]).trim() || SANS_TYPE;
-      if (!cats[cat]) cats[cat] = { n: 0, actif: !!dejaChoisies[cat], groupe: String(l[1] == null ? '' : l[1]) };
+      if (!cats[cat]) { cats[cat] = { n: 0, actif: false, groupe: String(l[1] == null ? '' : l[1]) }; nouvelle = true; }
       cats[cat].n++;
       points.push({ nom: String(l[0] == null ? '' : l[0]), groupes: l[1], lat: l[3], lon: l[4], id: l[5], cat: cat });
     });
-    construireCategories();
-    if (triManuel) trierListe();
+    lignesRecues = [];
+    if (nouvelle || fini) {
+      // Nouvelle catégorie, ou tout est là : on refait la liste, dans l'ordre et avec les bonnes couleurs
+      // (les catégories cochées par le visiteur le restent)
+      liste.textContent = '';
+      construireCategories();
+      if (triManuel) trierListe();
+      points.forEach(function (p) { if (p.m) p.m.setIcon(cats[p.cat].icone); });
+    } else {
+      Object.keys(cats).forEach(function (n) { cats[n].nb.textContent = cats[n].n.toLocaleString('fr-FR'); });
+    }
     statut.textContent = fini
       ? points.length.toLocaleString('fr-FR') + ' lieux dans ' + Object.keys(cats).length + ' catégories' +
         (echecs ? ' · ' + echecs + ' carré(s) non chargé(s)' : '')
