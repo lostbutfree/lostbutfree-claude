@@ -562,7 +562,7 @@
     $('l-nom').textContent = s.n;
     var geste = attendGeste && etat === 'pause';
     if (etat === 'lecture' || etat === 'pause') attendGeste = false;
-    $('l-etat').textContent = MOTS[etat] || (geste ? 'Appuie sur lecture pour l\'écouter' : '') || [parHeure(s), s.v].filter(Boolean).join(' · ');
+    $('l-etat').textContent = MOTS[etat] || (geste ? 'Appuie sur ▶ pour écouter' : '') || [parHeure(s), s.v].filter(Boolean).join(' · ');
     compterData(etat, s);
     document.title = (Lecteur.actif ? s.n + ' · ' : '') + 'Radio · Lost but Free';
     if (etat === 'lecture') ecrire('radio-derniere', s);
