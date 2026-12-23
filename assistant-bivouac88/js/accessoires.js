@@ -1,4 +1,4 @@
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/+esm';
+import * as THREE from '../lib/three-0.160.0.module.min.js';
 
 // Accessoires de saison de Niamh : petits objets 3D fabriqués ici, en
 // code (pas de fichier à télécharger), et accrochés à un os de son

@@ -20,7 +20,7 @@
    À CHANGER quand la liste PRECACHE change : VERSION (n'importe quelle
    nouvelle valeur). Pour le reste, les mises à jour arrivent seules.
    ===================================================================== */
-var VERSION = 'v2.0.0-compte';
+var VERSION = 'v2.0.1-audit';
 
 var PORTEE = self.registration.scope;              // .../ (prod) ou .../<dépôt de dev>/ (dev)
 var PREFIXE = 'b88|' + new URL(PORTEE).pathname + '|';
@@ -37,7 +37,7 @@ PLAFONDS[DONNEES] = 300;
 var PRECACHE = [
   './', 'index.html', 'bivouac88/resume.html', 'bivouac88/etapes.html', 'bivouac88/etape.html', 'bivouac88/stats.html', 'bivouac88/carte-poi.html',
   'bivouac88/journal.html', 'bivouac88/peche/meteo.html',
-  'style.css', 'commun.js', 'ambiance.css', 'boutons.css', 'ambiance.js', 'site.webmanifest', 'bivouac88/site.webmanifest',
+  'style.css', 'theme.js', 'commun.js', 'ambiance.css', 'boutons.css', 'pages-simples.css', 'ambiance.js', 'site.webmanifest', 'bivouac88/site.webmanifest',
   'lib/leaflet.min.css', 'lib/leaflet-cartes.min.css', 'lib/leaflet.min.js', 'lib/MarkerCluster.min.css',
   'lib/MarkerCluster.Default.min.css', 'lib/leaflet.markercluster.min.js',
   'bivouac88/journal/carnet.css', 'bivouac88/journal/carnet.js', 'bivouac88/journal/journal-3d.css', 'bivouac88/journal/journal-3d.js', 'bivouac88/js/mes-spots.js',
@@ -179,7 +179,7 @@ self.addEventListener('fetch', function (e) {
     }
     // Bibliothèques (Leaflet, d3…) et polices : elles ne changent jamais sans
     // changer de nom, inutile de redemander au serveur à chaque page.
-    if (/^(lib|polices)\//.test(url.href.slice(PORTEE.length))) { e.respondWith(cacheDabord(req, STATIQUE, true)); return; }
+    if (/^(lib|polices|assistant-bivouac88\/lib)\//.test(url.href.slice(PORTEE.length))) { e.respondWith(cacheDabord(req, STATIQUE, true)); return; }
     if (/\.(m?js|css)$/.test(url.pathname)) { e.respondWith(reseauDabord(req, STATIQUE, null, true)); return; }
     e.respondWith(cacheDabord(req, STATIQUE, true));
     return;
@@ -203,9 +203,5 @@ self.addEventListener('fetch', function (e) {
   // Photos (étapes, journal, galerie)
   if (url.hostname === 'lh3.googleusercontent.com') { e.respondWith(cacheDabord(req, PHOTOS, false, true)); return; }
 
-  // Bibliothèques et polices versionnées
-  if (url.hostname === 'cdn.jsdelivr.net' || url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com' || url.hostname === 'www.gstatic.com') {
-    e.respondWith(cacheDabord(req, STATIQUE, url.hostname === 'fonts.googleapis.com'));
-  }
   // Tout le reste (statistiques Cloudflare, Worker d'authentification…) : réseau normal.
 });

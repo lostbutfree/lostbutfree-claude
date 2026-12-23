@@ -1,6 +1,6 @@
 // Cuit des FBX Mixamo (Without Skin) en GLB au format de Niamh : le mouvement est
 // reporté sur son squelette par adapterClip (js/character.js), dans Chromium (Playwright),
-// three@0.160.0 servi depuis <dossier>/npm/node_modules/three. Signale aussi les doublons
+// three est celui du site (lib/), l'exporteur GLTF vient de <dossier>/npm/node_modules/three@0.160.0. Signale aussi les doublons
 // (distance de poses avec les animations existantes : < 2 = même mouvement).
 // node outils/cuire-mixamo.cjs <dossier> <racine du repo> <dossier FBX> <dossier sortie>
 // puis : node outils/alleger-animations.mjs <dossier sortie> Assets/animations
@@ -10,7 +10,7 @@ const [S, REPO, FBXDIR, OUT] = process.argv.slice(2);
 const NM = S + '/npm/node_modules/three';
 const CDN = 'https://cdn.jsdelivr.net/npm/three@0.160.0/';
 const page_html = `<!doctype html><html><head>
-<script type="importmap">{"imports":{"three":"${CDN}+esm"}}</script></head><body>
+<script type="importmap">{"imports":{"three":"http://local/assistant-bivouac88/lib/three-0.160.0.module.min.js"}}</script></head><body>
 <script type="module" src="http://local/assistant-bivouac88/js/character.js"></script></body></html>`;
 const fbx = fs.readdirSync(FBXDIR).filter(f => /\.fbx$/i.test(f)).sort();
 const existants = JSON.parse(fs.readFileSync(REPO + '/assistant-bivouac88/Assets/animations/animations.json', 'utf8'));
@@ -24,20 +24,18 @@ const existants = JSON.parse(fs.readFileSync(REPO + '/assistant-bivouac88/Assets
     const u = r.request().url().split('?')[0];
     if (u.startsWith(CDN)) {
       let rel = u.slice(CDN.length);
-      if (rel === '+esm') return r.fulfill({ path: NM + '/build/three.module.js', contentType: 'text/javascript' });
       if (rel.endsWith('/+esm')) rel = rel.slice(0, -5);
       let src = fs.readFileSync(NM + '/' + rel, 'utf8');
       src = src.replace(/from\s+(['"])(\.{1,2}\/[^'"]+)\1/g, (m, q, spec) => `from '${new URL(spec, CDN + rel).href}'`);
       return r.fulfill({ body: src, contentType: 'text/javascript' });
     }
-    if (u.includes('gstatic.com/draco')) return r.fulfill({ path: NM + '/examples/jsm/libs/draco/' + path.basename(u) });
     if (u === 'http://local/test.html') return r.fulfill({ body: page_html, contentType: 'text/html' });
     if (u.startsWith('http://local/fbx/')) return r.fulfill({ path: FBXDIR + '/' + decodeURIComponent(u.slice(17)) });
     if (u.startsWith('http://local/')) {
       const f = REPO + '/' + decodeURIComponent(u.slice(13));
       if (f.endsWith('character.js')) {
         let src = fs.readFileSync(f, 'utf8');
-        src = src.replace("import { FBXLoader }", "import { GLTFExporter } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/exporters/GLTFExporter.js/+esm';\nimport { FBXLoader }");
+        src = `import { GLTFExporter } from '${CDN}examples/jsm/exporters/GLTFExporter.js/+esm';\nimport { FBXLoader } from '../lib/three-FBXLoader-0.160.0.min.js';\n` + src;
         src += `
 const OS_SIG = ['mixamorigHips','mixamorigSpine1','mixamorigHead','mixamorigLeftArm','mixamorigRightArm','mixamorigLeftForeArm','mixamorigRightForeArm','mixamorigLeftUpLeg','mixamorigRightUpLeg','mixamorigLeftLeg','mixamorigRightLeg'];
 function signature(clip) {

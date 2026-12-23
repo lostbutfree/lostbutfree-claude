@@ -19,13 +19,3 @@ export function vignette(id) {
   return DOSSIER + 'vignettes/' + encodeURIComponent(id) + '.webp';
 }
 
-// Petite image d'un objet (élément <img>)
-export function imageObjet(id, titre = '') {
-  const img = document.createElement('img');
-  img.src = vignette(id);
-  img.alt = titre;
-  img.loading = 'lazy';
-  img.decoding = 'async';
-  img.draggable = false;
-  return img;
-}

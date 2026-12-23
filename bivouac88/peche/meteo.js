@@ -259,9 +259,11 @@ function $(id) { return document.getElementById(id); }
     for (q = 0; q < N.length; q++) { if (s >= N[q][0]) return N[q][1]; }
     return N[N.length - 1][1];
   }
+  // Position envoyée au service météo : arrondie à 1 km environ (promis dans vie-privee/)
+  function arrondi(x) { return Number(x).toFixed(2); }
   // Historique de l'air (7 jours passés + 7 à venir) : sert à estimer l'eau et à repérer un coup de froid
   function chargerHistorique(lat, lng) {
-    var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lng
+    var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + arrondi(lat) + '&longitude=' + arrondi(lng)
       + '&daily=temperature_2m_max,temperature_2m_min&past_days=21&forecast_days=7&timezone=auto';
     HIST_P = fetch(url)
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
@@ -1087,7 +1089,7 @@ function $(id) { return document.getElementById(id); }
   function chargerMeteo(lat, lng, silencieux) {
     var app = $('meteo');
     if (!silencieux) app.innerHTML = '<div class="etat">Chargement météo…</div>';
-    var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lng
+    var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + arrondi(lat) + '&longitude=' + arrondi(lng)
       + '&current=is_day,temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m'
       + '&hourly=is_day,weather_code,uv_index,temperature_2m,precipitation_probability,precipitation,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m,visibility'
       + '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max,sunrise,sunset,uv_index_max,sunshine_duration,daylight_duration'

@@ -57,9 +57,11 @@
 <script type="importmap">
 {
   "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/+esm",
-    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
-    "@pixiv/three-vrm": "https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.6.1/lib/three-vrm.module.min.js"
+    "three": "./lib/three-0.160.0.module.min.js",
+    "three/addons/loaders/GLTFLoader.js": "./lib/three-GLTFLoader-0.160.0.min.js",
+    "three/addons/loaders/DRACOLoader.js": "./lib/three-DRACOLoader-0.160.0.min.js",
+    "three/addons/controls/OrbitControls.js": "./lib/three-OrbitControls-0.160.0.min.js",
+    "@pixiv/three-vrm": "./lib/three-vrm-3.6.1.module.min.js"
   }
 }
 </script>
@@ -148,7 +150,7 @@ scene.add(sol);
 // Décor 3D (même catalogue que l'Atelier) : ici 1 unité = 1 m, pieds en 0.
 const chargeurDecor = new GLTFLoader();
 const draco = new DRACOLoader();
-draco.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.6/');
+draco.setDecoderPath('./lib/draco/');
 chargeurDecor.setDRACOLoader(draco);
 const decor3d = installerDecor({ scene, loader: chargeurDecor, pxParMetre: () => 1, pieds: () => ({ x: 0, y: 0 }) });
 import('./js/decor-panneau.js').then(({ monterPanneauDecor }) => monterPanneauDecor(document.getElementById('decor-3d'), { nom: 'garde-robe', options: { incline: false } }));

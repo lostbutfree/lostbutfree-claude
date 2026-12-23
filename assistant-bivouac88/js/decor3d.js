@@ -28,7 +28,7 @@
 //   characterDecorRetirer(nom, fondu)
 //   characterDecorListe() → noms des décors posés
 
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/+esm';
+import * as THREE from '../lib/three-0.160.0.module.min.js';
 
 const DOSSIER = new URL('../Assets/decor/', import.meta.url).href;
 const TEINTE_KENNEY = new THREE.Color(0.7, 0.58, 0.5);

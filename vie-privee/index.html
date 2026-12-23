@@ -2,83 +2,55 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#12100e">
 <title>Vie privée · Lost but Free</title>
 <meta name="description" content="Ce que les sites Lost but Free, Bivouac88 et Lost in Frames gardent sur toi, où, et comment tout effacer.">
+<link rel="canonical" href="https://lostbutfree.github.io/vie-privee/">
+<meta property="og:title" content="Vie privée · Lost but Free">
+<meta property="og:description" content="Ce que les sites Lost but Free, Bivouac88 et Lost in Frames gardent sur toi, où, et comment tout effacer.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Lost but Free">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:url" content="https://lostbutfree.github.io/vie-privee/">
+<meta property="og:image" content="https://lostbutfree.github.io/images/og-lost-but-free.png">
+<meta property="og:image:alt" content="Logo Lost but Free : un vélo au pied des montagnes">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="../images/lbf-favicon.ico" sizes="any">
-<style>
-  @font-face { font-family: 'Fraunces'; src: url('../polices/fraunces-latin-0e9bf5.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
-  :root { --fond: #12100e; --carte: #1b1612; --trait: #342a22; --papier: #f2ebd9; --doux: #ded2bd; --discret: #9c907b; --accent: #e58e26; --or: #d9a65a; --rouge: #e0705a; --vert: #5ba370; }
-  * { box-sizing: border-box; }
-  body { margin: 0; min-height: 100vh; background: radial-gradient(120% 60% at 50% 0%, #2a1f16 0%, transparent 60%), var(--fond); color: var(--doux);
-    font: 16px/1.55 system-ui, -apple-system, 'Segoe UI', sans-serif; -webkit-font-smoothing: antialiased; padding: 0 16px 48px; }
-  header { max-width: 560px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; padding: 18px 0; }
-  header a { color: var(--discret); text-decoration: none; font-size: 14px; }
-  header a:hover { color: var(--accent); }
-  .marque { display: flex; align-items: center; gap: 10px; color: var(--papier) !important; font-family: 'Fraunces', Georgia, serif; font-size: 18px; }
-  .marque img { width: 34px; height: 34px; border-radius: 50%; }
-  main { max-width: 560px; margin: 0 auto; }
-  h1 { font-family: 'Fraunces', Georgia, serif; font-weight: 600; color: var(--papier); font-size: clamp(26px, 5vw, 34px); margin: 18px 0 6px; }
-  .intro { color: var(--discret); margin: 0 0 22px; }
-  .carte { background: var(--carte); border: 1px solid var(--trait); border-radius: 10px; padding: 22px; margin-bottom: 16px; }
-  .onglets { display: flex; gap: 6px; margin-bottom: 18px; }
-  .onglets button { flex: 1; background: none; border: 1px solid var(--trait); color: var(--discret); border-radius: 8px; padding: 9px; font: inherit; cursor: pointer; }
-  .onglets button.on { border-color: var(--accent); color: var(--papier); background: rgba(229,142,38,.1); }
-  label { display: block; font-size: 14px; color: var(--discret); margin: 12px 0 5px; }
-  input[type=email], input[type=password], input[type=text] { width: 100%; padding: 11px 12px; border-radius: 8px; border: 1px solid var(--trait); background: #0e0c0a; color: var(--papier); font: inherit; }
-  input:focus { outline: none; border-color: var(--accent); }
-  .aide { font-size: 13px; color: var(--discret); margin: 6px 0 0; }
-  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; margin-top: 18px; padding: 11px 18px; border-radius: 8px; border: 1px solid var(--accent); background: var(--accent); color: #1a120a; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; }
-  .btn.fantome { background: none; color: var(--papier); border-color: var(--trait); }
-  .btn:disabled { opacity: .55; cursor: wait; }
-  .lien { background: none; border: none; color: var(--discret); text-decoration: underline; font: inherit; font-size: 14px; cursor: pointer; padding: 0; margin-top: 14px; display: inline-block; }
-  .msg { margin: 14px 0 0; font-size: 14px; } .msg.err { color: var(--rouge); } .msg.ok { color: var(--vert); }
-  .secours { font: 600 clamp(15px, 3.8vw, 19px)/1.4 ui-monospace, Menlo, Consolas, monospace; letter-spacing: .04em; color: var(--papier); background: #0e0c0a; border: 1px dashed var(--or); border-radius: 8px; padding: 14px; text-align: center; word-break: break-all; margin: 14px 0; }
-  .coche { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; font-size: 14px; color: var(--doux); }
-  .apps { display: grid; gap: 10px; margin-top: 6px; }
-  .app { display: flex; align-items: center; gap: 14px; padding: 12px; border: 1px solid var(--trait); border-radius: 10px; color: inherit; text-decoration: none; }
-  .app:hover { border-color: var(--accent); }
-  .app img { width: 48px; height: 48px; border-radius: 12px; flex: none; }
-  .app .ico { width: 48px; height: 48px; border-radius: 12px; flex: none; display: grid; place-items: center; font-size: 24px; background: var(--lbf-or, #e9b35a); color: #1b1408; }
-  .app b { color: var(--papier); display: block; } .app small { color: var(--discret); }
-  .qui { display: flex; align-items: center; gap: 12px; }
-  .rond { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: #1a120a; font: 700 20px 'Fraunces', Georgia, serif; flex: none; }
-  h2 { font-family: 'Fraunces', Georgia, serif; color: var(--papier); font-size: 19px; font-weight: 600; margin: 0 0 10px; }
-  [hidden] { display: none !important; }
-  .pied { margin: 28px 0 10px; text-align: center; font-size: 13px; color: var(--discret); }
-  .pied a { color: var(--discret); }
-  details.carte summary { cursor: pointer; color: var(--papier); font-family: 'Fraunces', Georgia, serif; font-size: 17px; }
-  details.carte[open] summary { margin-bottom: 8px; }
-  .btn.danger { background: none; color: var(--rouge, #e06b5b); border-color: var(--rouge, #e06b5b); }
-  main p, main li { color: var(--doux); }
-  main h2 { margin-top: 26px; }
-  main a { color: var(--accent); }
-  ul { padding-left: 20px; }
-</style>
+<script src="../theme.js"></script>
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../ambiance.css">
+<link rel="stylesheet" href="../boutons.css">
+<link rel="stylesheet" href="../pages-simples.css">
 </head>
-<body>
+<body class="ambiance charte-jour">
 <header>
-  <a class="marque" href="../index.html"><img src="../images/lbf-icon-192.png" alt=""> Lost but Free</a>
+  <a class="enseigne" href="../index.html"><img src="../images/lbf-icon-192.png" alt=""> Lost but Free</a>
   <a href="../bivouac88/resume.html">← Suivre l’aventure</a>
 </header>
 <main>
-  <h1>Vie privée</h1>
+  <h1 class="titre-page">Vie privée</h1>
   <p class="intro">Ces sites, c’est moi, Tito, tout seul : pas d’entreprise, pas de pub, rien à vendre. Voici ce qui est gardé sur toi, et comment tout effacer.</p>
 
+  <section class="carte panneau">
   <h2>Sans compte</h2>
   <ul>
     <li>Tu lis tout sans rien donner. Aucun cookie publicitaire, aucun pistage.</li>
     <li>Je compte les visites avec la mesure d’audience de Cloudflare, sans cookie et sans savoir qui tu es.</li>
     <li>Tes réglages (thème, filtres…) restent dans ton navigateur.</li>
-    <li>Ta position n’est demandée que si tu touches « Autour de moi » ou la météo-pêche, et elle ne quitte pas ton appareil.</li>
+    <li>Ta position n’est demandée que avec ton accord. Elle reste sur ton appareil, sauf dans deux cas où elle part arrondie à 1 km environ, sans ton nom : la météo (Open-Meteo) et le nom de ta ville dans le livre d’or (OpenStreetMap).</li>
+    <li>Les cartes viennent d’OpenStreetMap et les photos du voyage de Google : comme pour tout site, ils voient ton adresse IP quand une image se charge.</li>
     <li>Livre d’or : sur la carte, on voit ton pseudo, ton mot, ta ville et la date, jamais ton e-mail ni ta position exacte.</li>
     <li>Notifications (une par semaine au maximum) : si tu les actives dans <a href="../suivre/">Être prévenu</a>, notre petit relais garde seulement l’adresse technique que ton navigateur lui donne pour te joindre, sans nom ni e-mail. « Ne plus être prévenu » l’efface.</li>
     <li>Radio : quand tu lances une station, ton appareil se connecte directement à son serveur, qui voit ton adresse IP comme pour tout site. Certaines passent par notre petit relais, qui n'enregistre rien. Tes radios gardées et ton compteur de data restent dans ton navigateur. Avec un compte, tes radios gardées suivent aussi d'un appareil à l'autre, chiffrées comme le reste de ton espace. « Autour de moi » utilise ta position sur ton appareil, sans l'envoyer.</li>
   </ul>
+  </section>
 
+  <section class="carte panneau">
   <h2>Avec un compte Lost but Free</h2>
   <ul>
     <li><b>Ton adresse e-mail</b> sert à te connecter et à t’envoyer les liens de vérification ou de phrase oubliée. Rien d’autre : pas de lettre d’info, jamais partagée.</li>
@@ -87,7 +59,9 @@
     <li>Le compte (ton adresse e-mail) est géré par Google Firebase, en formule gratuite. Les données chiffrées sont stockées en Europe, en Belgique.</li>
     <li>Une copie chiffrée reste sur ton appareil pour marcher hors ligne. « Me déconnecter de cet appareil » efface la clé de cet appareil.</li>
   </ul>
+  </section>
 
+  <section class="carte panneau">
   <h2>Lost in Frames</h2>
   <ul>
     <li>Ta médiathèque reste sur ton appareil. Avec un compte, elle est synchronisée chiffrée, comme ci-dessus.</li>
@@ -96,7 +70,9 @@
     <li>Les notes de la communauté sont anonymes : seule la moyenne est montrée. Pareil pour les séries suivies et les films vus : on montre combien, jamais qui.</li>
     <li>Une réplique que tu déposes sur une fiche est lisible par les autres membres, sans ton nom.</li>
   </ul>
+  </section>
 
+  <section class="carte panneau">
   <h2>Les prises partagées</h2>
   <ul>
     <li>Une prise de « Mes prises » reste privée tant que tu ne choisis pas de la partager, prise par prise.</li>
@@ -104,13 +80,17 @@
     <li>Jamais ta position. Au plus, si tu le choisis, le nom et le milieu du plan d’eau connu le plus proche.</li>
     <li>« Non, elle reste privée » retire la copie tout de suite.</li>
   </ul>
+  </section>
 
+  <section class="carte panneau">
   <h2>Livre d’or et commentaires, avec un compte</h2>
   <ul>
     <li>Ton pseudo est déjà rempli, tu peux le changer avant d’envoyer.</li>
     <li>Un mot du livre d’or signé connecté laisse en ligne une empreinte illisible (un code calculé à partir du pseudo et du mot), seulement pour afficher « membre » à côté de ton nom une fois le mot publié.</li>
   </ul>
+  </section>
 
+  <section class="carte panneau">
   <h2>Le salon Lost &amp; Found</h2>
   <ul>
     <li>Ce salon est public : il s’affiche sur le site et sur le serveur Discord de Lost but Free. Tout le monde y lit ton pseudo, ton avatar, ton message et son heure.</li>
@@ -119,11 +99,17 @@
     <li>Les messages sont gardés par Discord, et un petit relais chez Cloudflare les transmet. Il retient seulement ton pseudo, ton avatar, quels messages tu as écrits et tes réactions récentes, pour pouvoir les effacer.</li>
     <li>Si tu écris depuis Discord, ce sont les règles de Discord qui s’appliquent à ton compte Discord.</li>
   </ul>
+  </section>
 
+  <section class="carte panneau">
   <h2>Tout effacer</h2>
   <p>Dans <a href="../espace/">Mon espace</a>, « Supprimer mon compte » efface tout ce qui est en ligne, tes messages du salon, tes prises partagées, tes notes et tes répliques de Lost in Frames compris, puis le compte lui-même, sans passer par moi.</p>
   <p>Une question, ou un mot du livre d’or à faire retirer ? Laisse-moi un nouveau mot dans le <a href="../livre-dor/carte-vivante.html">livre d’or</a> qui le demande : je le lirai sans le publier.</p>
-  <p class="pied"><a href="https://www.leetchi.com/fr/c/bivouac88-4670104" target="_blank" rel="noopener">☕ Soutenir le voyage</a><br>Mise à jour : décembre 2026</p>
+  </section>
+
+  <p class="aide">Mise à jour : décembre 2026</p>
+  <footer class="pied"><nav class="pied-liens" aria-label="Pied de page"><a href="https://www.leetchi.com/fr/c/bivouac88-4670104" target="_blank" rel="noopener">Soutenir</a><a href="../suivre/">Être prévenu</a><a href="../vie-privee/" aria-current="page">Vie privée</a></nav></footer>
 </main>
+<script src="../ambiance.js"></script>
 </body>
 </html>

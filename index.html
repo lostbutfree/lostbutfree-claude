@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://static.cloudflareinsights.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://lh3.googleusercontent.com https://lbf-salon-test.lostbutfree.workers.dev; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://static.cloudflareinsights.com https://cloudflareinsights.com https://cdn.jsdelivr.net https://www.gstatic.com https://bivouac88-auth.lostbutfree.workers.dev https://lbf-salon-test.lostbutfree.workers.dev https://lbf-salon.lostbutfree.workers.dev https://identitytoolkit.googleapis.com https://securetoken.googleapis.com blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://lh3.googleusercontent.com https://lbf-salon-test.lostbutfree.workers.dev; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://static.cloudflareinsights.com https://cloudflareinsights.com https://bivouac88-auth.lostbutfree.workers.dev https://lbf-salon-test.lostbutfree.workers.dev https://lbf-salon.lostbutfree.workers.dev https://identitytoolkit.googleapis.com https://securetoken.googleapis.com blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
 <!-- Polices en un seul appel, chargé tôt (avant : @import en chaîne dans style.css puis ambiance.css) -->
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#12100e">
@@ -405,14 +405,6 @@
       content: "";
     }
 
-    .hub-eyebrow {
-      margin: 0 0 clamp(13px, 1vw + 9px, 20px);
-      color: var(--papier-doux, #ded2bd);
-      font-family: var(--mono, monospace);
-      font-size: clamp(9px, .3vw + 8px, 11px);
-      letter-spacing: clamp(.17em, .4vw, .24em);
-      text-transform: uppercase;
-    }
 
     .hub-hero h1 {
       margin: 0;
@@ -448,31 +440,7 @@
       text-shadow: 0 2px 12px rgba(0, 0, 0, .5);
     }
 
-    .hub-button {
-      display: inline-flex;
-      min-height: 44px;
-      margin-top: clamp(23px, 1.5vw + 18px, 34px);
-      padding: 12px clamp(18px, 1vw + 14px, 23px);
-      align-items: center;
-      justify-content: center;
-      border: 1px solid var(--accent, #e58e26);
-      border-radius: 3px;
-      background: var(--accent, #e58e26);
-      color: #17120d;
-      font-family: var(--mono, monospace);
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: .08em;
-      text-decoration: none;
-      text-transform: uppercase;
-      transition: background .2s ease, color .2s ease, transform .2s ease;
-    }
 
-    .hub-button:hover,
-    .hub-button:focus-visible {
-      transform: translateY(-2px);
-      background: var(--accent-hover, #f39c38);
-    }
 
     /* Structure et sections */
     main.hub-main {
@@ -506,8 +474,7 @@
       text-transform: uppercase;
     }
 
-    .hub-section-heading h2,
-    .hub-story-copy h2 {
+    .hub-section-heading h2 {
       margin: 0 0 clamp(13px, .6vw + 11px, 18px);
       color: var(--papier, #f2ebd9);
       font-family: var(--serif, Georgia, serif);
@@ -516,8 +483,7 @@
       line-height: 1.13;
     }
 
-    .hub-section-heading p,
-    .hub-story-copy p {
+    .hub-section-heading p {
       margin: 0;
       color: var(--discret, #9c907b);
       font-size: clamp(13px, .3vw + 12px, 15px);
@@ -606,44 +572,11 @@
     }
 
     /* Bandeau éditorial */
-    .hub-story {
-      border-top: 1px solid var(--trait-subtil, #251e18);
-      border-bottom: 1px solid var(--trait-subtil, #251e18);
-      background: var(--carte, #1b1612);
-    }
 
-    .hub-story-inner {
-      display: grid;
-      width: min(1100px, 100% - clamp(36px, 2vw + 30px, 44px));
-      margin: 0 auto;
-      padding: clamp(44px, 4vw + 30px, 78px) 0;
-      grid-template-columns: minmax(0, 1.1fr) minmax(260px, .9fr);
-      align-items: center;
-      gap: clamp(22px, 4vw + 8px, 60px);
-    }
 
-    .hub-story-copy h2 {
-      max-width: 570px;
-    }
 
-    .hub-story-copy p + p {
-      margin-top: 15px;
-    }
 
-    .hub-story-note {
-      padding: clamp(20px, 1.2vw + 16px, 30px);
-      border-left: 2px solid var(--accent, #e58e26);
-      background: var(--fond, #12100e);
-    }
 
-    .hub-story-note p {
-      margin: 0;
-      color: var(--papier-doux, #ded2bd);
-      font-family: var(--serif, Georgia, serif);
-      font-size: clamp(17px, .4vw + 16px, 20px);
-      font-style: italic;
-      line-height: 1.6;
-    }
 
     /* Phrase manifeste : la voix de la marque, plus grande que le reste */
     .hub-manifeste {
@@ -884,15 +817,12 @@
         text-decoration: none;
       }
 
-      .hub-story-inner { grid-template-columns: 1fr; }
 
       /* Interlignes un peu plus serrés sur petit écran */
       .hub-hero > p:not(.hub-eyebrow) { line-height: 1.55; }
-      .hub-section-heading p,
-      .hub-story-copy p { line-height: 1.7; }
+      .hub-section-heading p { line-height: 1.7; }
       .hub-card p { line-height: 1.65; }
       .hub-direct-chiffres { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-      .hub-story-note p { line-height: 1.5; }
       .hub-content { padding-top: 42px; }
       .hub-eco { padding-top: 14px; }
     }

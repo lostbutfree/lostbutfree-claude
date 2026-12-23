@@ -285,7 +285,7 @@ titre.textContent = 'Ta position';
 var texte = document.createElement('p');
 texte.textContent =
   'Pour te montrer la carte et la météo autour de toi, Bivouac88 peut utiliser ta position. ' +
-  'Les coordonnées sont transmises à Open-Meteo pour les prévisions. ' +
+  'Open-Meteo la reçoit, arrondie à 1 km environ, pour les prévisions. ' +
   'OpenStreetMap peut déduire la zone affichée sur la carte. ' +
   'Bivouac88 ne reçoit ni ne conserve tes coordonnées. Ton choix est gardé 30 jours.';
 

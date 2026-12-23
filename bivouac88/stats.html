@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://bivouac88-auth.lostbutfree.workers.dev https://cdn.jsdelivr.net https://www.gstatic.com blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://bivouac88-auth.lostbutfree.workers.dev blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <link rel="canonical" href="https://lostbutfree.github.io/bivouac88/stats.html">
@@ -364,7 +364,7 @@
   <!-- 4. Graphiques à onglets -->
   <section class="section reveal">
     <h2 class="titre-section">Étape par étape</h2>
-    <div class="onglets" role="tablist">
+    <div class="onglets" role="group" aria-label="Choix du graphique">
       <button class="onglet actif" data-cible="g-km" type="button">Distance (km)</button>
       <button class="onglet" data-cible="g-d" type="button">Dénivelé (m)</button>
       <button class="onglet" data-cible="g-t" type="button" id="onglet-temp" style="display:none;">Température (°C)</button>

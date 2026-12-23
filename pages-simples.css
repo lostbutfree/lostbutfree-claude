@@ -1,0 +1,30 @@
+/* Pages de texte du site (Vie privée, Être prévenu) : même habillage que Mon espace.
+   À charger après style.css, ambiance.css et boutons.css. */
+body { --doux: var(--papier-doux); --orne: var(--titre-orne); --discret: #a89c86; --rouge: #e88570; --vert: #7cc391;
+  min-height: 100vh; margin: 0; padding: 0 16px 48px; color: var(--doux); font: 16px/1.6 var(--serif); }
+[data-theme="light"] body.charte-jour { --discret: #574430; --rouge: #a5351c; --vert: #2f6b3c; }
+header, main { position: relative; z-index: 1; max-width: 800px; margin: 0 auto; }
+main { padding: 0; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 0; }
+header a { display: inline-flex; align-items: center; min-height: 40px; color: var(--discret); text-decoration: none; font-size: 14px; white-space: nowrap; }
+header a:hover { color: var(--accent); }
+.enseigne { gap: 10px; color: var(--papier) !important; font-size: clamp(16px, 4.6vw, 18px); }
+.enseigne img { width: 36px; height: 36px; border-radius: 50%; }
+h1 { margin: 14px 0 16px; color: var(--papier); font-size: clamp(28px, 7vw, 38px); font-weight: 600; line-height: 1.1; }
+h2 { margin: 0 0 8px; color: var(--papier); font-size: 20px; font-weight: 600; }
+.titre-page::after { margin-bottom: 20px; }
+.intro { margin: 0 0 24px; }
+.carte { margin-bottom: 18px; padding: clamp(20px, 5vw, 32px); }
+.carte p { margin: 0 0 14px; }
+.carte > :last-child { margin-bottom: 0; }
+.carte ul { margin: 0; padding-left: 20px; }
+.carte li + li { margin-top: 8px; }
+main a:not(.btn) { color: var(--accent); }
+.aide { margin: 6px 0 0; color: var(--discret); font-size: 14px; }
+.msg:empty { display: none; }
+.msg.err { color: var(--rouge); }
+.msg.ok { color: var(--vert); }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 10px 20px; border-radius: 6px; font: 600 16px/1.3 var(--serif); cursor: pointer; text-decoration: none; }
+.btn:disabled { opacity: .55; cursor: wait; }

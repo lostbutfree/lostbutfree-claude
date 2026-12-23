@@ -11,19 +11,19 @@
 <link rel="icon" href="../images/lbf-favicon.ico" sizes="any">
 <!-- Même habillage que le reste du site (fond, grain, flocons, mode jour). Pas de commun.js ici :
      il charge Niamh et l'API du voyage, rien de tout ça sur la page où l'on tape sa phrase secrète. -->
-<script>try { document.documentElement.setAttribute('data-theme', localStorage.getItem('theme') || 'dark'); } catch (e) { document.documentElement.setAttribute('data-theme', 'dark'); }</script>
+<script src="../theme.js"></script>
 <link rel="stylesheet" href="../style.css">
 <link rel="stylesheet" href="../ambiance.css">
 <style>
   /* Posées sur body : le mode jour y change les couleurs du site */
   body { --doux: var(--papier-doux); --creux: color-mix(in srgb, #000 34%, var(--carte)); --or: var(--lbf-or); --orne: var(--titre-orne); --rouge: #e88570; --vert: #7cc391; --discret: #a89c86;
     --plat: color-mix(in srgb, var(--lbf-or) 7%, var(--carte)); min-height: 100vh; color: var(--doux); font: 16px/1.55 var(--serif); padding: 0 16px 48px; }
-  [data-theme="light"] body.charte-jour { --creux: #fffaf0; --rouge: #a5351c; --vert: #2f6b3c; --discret: #5f4b36; }
+  [data-theme="light"] body.charte-jour { --creux: #fffaf0; --rouge: #a5351c; --vert: #2f6b3c; --discret: #574430; }
   main p { margin: 0 0 14px; }
   header, main { position: relative; z-index: 1; max-width: 800px; margin: 0 auto; }
   main { padding: 0; }
   header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 0; }
-  header a { color: var(--discret); text-decoration: none; font-size: 14px; white-space: nowrap; }
+  header a { display: inline-flex; align-items: center; min-height: 40px; color: var(--discret); text-decoration: none; font-size: 14px; white-space: nowrap; }
   header a:hover { color: var(--accent); }
   .enseigne { display: flex; align-items: center; gap: 10px; color: var(--papier) !important; font-size: clamp(16px, 4.6vw, 18px); }
   .enseigne img { width: 36px; height: 36px; border-radius: 50%; }

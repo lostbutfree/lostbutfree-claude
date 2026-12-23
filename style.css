@@ -330,7 +330,7 @@ h1.titre-page {
 /* Numéro de version : discret, entre parenthèses après « Made with ♥ by Tito ».
    La seule ligne à changer est `VERSION` en tête de commun.js. */
 .pied-version {
-  opacity: 0.45;
+  opacity: 0.8;
   cursor: default;
 }
 
