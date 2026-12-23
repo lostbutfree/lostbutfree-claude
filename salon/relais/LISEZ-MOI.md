@@ -41,6 +41,7 @@ Un pseudo appartient à une adresse e-mail vérifiée : le même pseudo marche a
 Ouvre `https://lbf-salon-test.lostbutfree.workers.dev/installer?cle=TA-PHRASE`.
 Le relais crée `#bienvenue`, `#annonces`, `#lost-and-found`, `#entraide` et `#moderation`, passe le serveur en mode Communauté, poste le message de bienvenue, enregistre les commandes de modération et branche tout.
 La page affiche ce qu'il a fait. On peut la relancer sans risque.
+Le salon partagé peut être renommé dans Discord (il s'appelle maintenant `🔥│au-coin-du-feu`) : le relais le retrouve par son identifiant.
 
 ### 5. Facultatif
 Depuis ton serveur Geek : ouvre `#annonces` sur le serveur Lost but Free → **Suivre** → choisis le salon du serveur Geek.

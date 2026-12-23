@@ -62,6 +62,7 @@ globalThis.fetch = async (url, o = {}) => {
   if (p === '/guilds/G/members/@me') { globalThis.NOM_BOT = corps.nick; return r({}); }
   if (url.endsWith('salon/questions.json')) return r(['Q un ?', 'Q deux ?']);
   if (/\/channels\/\w+\/messages$/.test(p) && !GET) return r({ id: String(nid++) });
+  if (/\/permissions\/APP$/.test(p)) { (globalThis.VOIX ||= []).push(p.split('/')[2]); return r(null, 204); }
   if (/crosspost$/.test(p)) return r({});
   if (/\/channels\/\w+\/messages$/.test(p)) return r(msgs.slice(0, 50));
   if (p === '/guilds/G/roles' && GET) return r([{ id: 'RM', name: 'Membre', permissions: '1024' }].concat(globalThis.ROLES || []));
@@ -276,6 +277,7 @@ assert.equal(globalThis.NOM_BOT, 'Aidan'); assert.match((await B('radio:autre'))
 // espaces par rôle : fermés, un compteur, ouverture à 25, une seule annonce
 const esps = () => globalThis.SALONS.filter(c => /^X/.test(c.id) && c.type === 0), velo = esps()[0];
 assert.deepEqual(esps().map(c => c.name), ['🔒│vélo', '🔒│bivouac', '🔒│pêche', '🔒│festival', '🔒│nomade']); assert.ok(esps().every(c => c.msgs.length === 1));   // accueil lancé deux fois : rien en double
+assert.ok(esps().every(c => c.permission_overwrites.some(x => x.id === 'APP' && x.allow === '3072'))); assert.ok(globalThis.VOIX.includes('CB'));   // le bot peut écrire là où personne n'écrit, sans être administrateur
 const clos = BigInt(velo.permission_overwrites.find(x => x.id === 'G').deny); assert.ok([10n, 11n, 35n, 38n].every(b => clos & 1n << b));
 const monde = n => { globalThis.MEMBRES = [{ user: { id: '1', bot: true }, roles: [RV] }].concat(Array.from({ length: n }, (_, k) => ({ user: { id: String(5000 + k), username: 'm' + k }, roles: ['RM', RV] }))); };
 const ouvertures = () => appels.filter(a => a === 'POST /channels/' + JSON.parse(kv.get('config')).annonces + '/messages').length;
