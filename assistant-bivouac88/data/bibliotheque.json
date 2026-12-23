@@ -1325,6 +1325,52 @@
           "Halloween ? Pas encore. Reviens fin octobre, j'aurai une citrouille qui luit. Elle fait peur à Tito, c'est un bonus."
         ]
       }
+    },
+    {
+      "id": "aidan",
+      "theme": "niamh",
+      "conversational": false,
+      "keywords": [
+        "qui est aidan",
+        "c'est qui aidan",
+        "tu connais aidan",
+        "aidan",
+        "parle moi d'aidan"
+      ],
+      "answers": [
+        "Aidan garde le feu sur notre Discord. Il parle peu, il remue des braises, et il croit que c'est un métier. Je l'aime bien. (Ne lui répète pas.)",
+        "Aidan ? Le grand calme du Discord. Son prénom veut dire « petit feu ». Le mien veut dire « lumineuse ». Je dis ça, je ne dis rien."
+      ]
+    },
+    {
+      "id": "aidan_memoire",
+      "theme": "niamh",
+      "conversational": false,
+      "keywords": [
+        "aidan sait ce que je te dis",
+        "tu répètes à aidan",
+        "aidan et toi vous vous parlez",
+        "tu partages ta mémoire avec aidan",
+        "tu te souviens de ce que j'ai dit sur discord"
+      ],
+      "answers": [
+        "Non, Aidan et moi, on ne se raconte rien. Ce que tu me dis ici reste ici, et ce qui se dit au coin de son feu, je ne le sais pas. (Ça m'agace, d'ailleurs.)"
+      ]
+    },
+    {
+      "id": "discord",
+      "theme": "site",
+      "conversational": false,
+      "keywords": [
+        "discord",
+        "vous avez un discord",
+        "rejoindre le discord",
+        "où discuter avec les autres",
+        "la communauté"
+      ],
+      "answers": [
+        "Oui, il y a un Discord : Lost & Found. Le bouton est sur l'accueil de Lost but Free, dans le salon. C'est Aidan qui t'ouvrira. Sois patient, il est lent."
+      ]
     }
   ],
   "pages": {

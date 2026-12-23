@@ -48,6 +48,8 @@ globalThis.fetch = async (url, o = {}) => {
   if (p.startsWith('/webhooks/WH/TOK/messages/')) { const id = p.split('/').pop(); const i = msgs.findIndex(m => m.id === id); if (i >= 0) msgs.splice(i, 1); return r(null, 204); }
   if (p === '/webhooks/WH/TOK') { const m = { id: String(nid++), type: 0, webhook_id: 'WH', author: { id: 'WH', username: corps.username }, avatar_url: corps.avatar_url, content: corps.content || '', embeds: corps.embeds || [], timestamp: new Date().toISOString() }; msgs.unshift(m); return r(m); }
   if (url.endsWith('radio/hasard.json')) return globalThis.RADIOS ? r(globalThis.RADIOS) : r({}, 404);
+  if (url.endsWith('salon/aidan.json')) return globalThis.AIDAN ? r(globalThis.AIDAN) : r({}, 404);
+  if (p === '/guilds/G/members/@me') { globalThis.NOM_BOT = corps.nick; return r({}); }
   if (url.endsWith('salon/questions.json')) return r(['Q un ?', 'Q deux ?']);
   if (/\/channels\/\w+\/messages$/.test(p) && !GET) return r({ id: String(nid++) });
   if (/crosspost$/.test(p)) return r({});
@@ -241,7 +243,7 @@ assert.ok(globalThis.PUSH.some(x => JSON.parse(Buffer.from(/t=[^.]+\.([^.]+)/.ex
 globalThis.MSG_CB = [{ id: 'MB', author: { id: 'APP', username: 'bot', bot: true }, content: 'Les règles.', components: [{ type: 1, components: [{ type: 2, style: 3, label: 'J’entre', custom_id: 'entrer' }] }] }];
 globalThis.SALONS.push({ id: 'CB', name: '👋│bienvenue', type: 0 });
 [s, d] = await J(await A('cle admin', { accueil: true })); console.log(d.resultats.join(' '));
-assert.deepEqual(globalThis.ROLES.map(x => x.name), ['🚲 Vélo', '⛺ Bivouac', '🎣 Pêche', '🎶 Fête', '🧭 Nomade']); assert.ok(globalThis.ROLES.every(x => x.permissions === '0'));
+assert.deepEqual(globalThis.ROLES.map(x => x.name), ['🚲 Vélo', '⛺ Bivouac', '🎣 Pêche', '🎪 Festival', '🧭 Nomade']); assert.ok(globalThis.ROLES.every(x => x.permissions === '0'));
 assert.equal(globalThis.DROITS, String(1024 + 2 ** 31));
 assert.deepEqual(globalThis.MSG_CB[0].components[0].components.map(x => x.custom_id), ['entrer', 'profils', 'radio']); assert.match(globalThis.MSG_CB[0].content, /^Les règles\.\n\n\*\*Nouveau sur Discord/);
 const texteB = globalThis.MSG_CB[0].content; await A('cle admin', { accueil: true }); assert.equal(globalThis.ROLES.length, 5); assert.equal(globalThis.MSG_CB[0].content, texteB);   // relancée : rien en double
@@ -255,10 +257,12 @@ assert.match((await J(await I({ type: 2, data: { name: 'radio' } })))[1].data.co
 globalThis.RADIOS = { pays: { BE: 'Belgique' }, radios: [['Radio *X* & Co', 'Namur', 'BE', '50.47,4.87', 'Rock']] };
 [s, d] = await J(await I({ type: 2, data: { name: 'radio' } })); assert.equal(d.type, 4); assert.equal(d.data.flags, 64); assert.equal(d.data.content, '📻 **Radio X & Co**\nNamur, Belgique · Rock');
 assert.equal(d.data.components[0].components[0].url, env.SITE + 'radio/#r=BE;50.47,4.87;Radio%20*X*%20%26%20Co'); assert.equal((await B('radio:autre')).type, 7);
+globalThis.AIDAN = { radio: ['Le feu aime.'], question: ['Asseyez-vous.'] };
+assert.equal(globalThis.NOM_BOT, 'Aidan'); assert.match((await B('radio:autre')).data.content, /Rock\n\*Le feu aime\.\*$/);
 // question de la semaine : le vendredi dès 18 h, une fois, et silence si personne n'a parlé depuis
 const posees = () => msgs.filter(x => /question de la semaine/.test(x.content)).map(x => x.content.split(' : ')[1]);
 allerA('2027-02-05T16:45:00Z'); await V(); assert.deepEqual(posees(), []);
-allerA('2027-02-05T17:00:00Z'); await V(); await V(); assert.deepEqual(posees(), ['Q un ?']);
+allerA('2027-02-05T17:00:00Z'); await V(); await V(); assert.deepEqual(posees(), ['Q un ?']); assert.equal(msgs[0].author.username, 'Aidan'); assert.match(msgs[0].content, /^Asseyez-vous\.\n💬/);
 const tous = msgs.splice(0); msgs.push(tous.find(x => /question/.test(x.content)));   // le faux Discord ignore « after »
 allerA('2027-02-12T17:00:00Z'); await V(); assert.deepEqual(posees(), ['Q un ?']);   // personne n'a répondu
 msgs.unshift({ id: '950', type: 0, author: { id: 'D', username: 'dan' }, content: 'des pâtes froides', timestamp: new Date().toISOString() });

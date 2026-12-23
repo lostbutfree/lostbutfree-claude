@@ -1,0 +1,27 @@
+{
+  "_lisezmoi": "Répliques d'Aidan, le bot du Discord (charte : salon/AIDAN.md). Une phrase est tirée au hasard. 'radio' : sous une radio trouvée par /radio. 'question' : avant la question de la semaine. On peut modifier ce fichier sans toucher au relais.",
+  "radio": [
+    "Trouvée dans le vent. Je n'ai rien touché.",
+    "Le feu a l'air d'aimer.",
+    "Si ça te plaît, monte le son. Sinon, la nuit est longue.",
+    "Niamh danse dessus. Ne lui dis pas que je l'ai vue.",
+    "Niamh jure qu'elle chante mieux. Elle ne chante pas mieux.",
+    "Je ne connais pas la langue, mais je connais le refrain.",
+    "Parfait pour faire la vaisselle à la frontale.",
+    "C'est loin, et pourtant c'est là.",
+    "Je l'aurais mise plus tôt, mais je remuais les braises.",
+    "Niamh préfère les flûtes. Voilà, maintenant tu sais tout.",
+    "À écouter assis. Ou debout. Je ne suis pas ta mère.",
+    "Celle-là, le hibou l'a validée."
+  ],
+  "question": [
+    "J'ai remis une bûche. Asseyez-vous.",
+    "Le feu est bon, il manque des histoires.",
+    "Niamh parie que personne ne répondra. J'ai misé une boîte de sardines.",
+    "Niamh dit que je pose trop de questions. J'en ai gardé une.",
+    "Je connais déjà la réponse de Niamh, elle est longue. À vous.",
+    "La nuit tombe, c'est l'heure de raconter.",
+    "Pas de mauvaise réponse. Enfin, une ou deux.",
+    "J'ai demandé au hibou, il réfléchit encore."
+  ]
+}
