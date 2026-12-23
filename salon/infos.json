@@ -1,0 +1,303 @@
+{
+ "_lisezmoi": "Infos publiées par Aidan dans les espaces par rôle du Discord. « dates » : chaque message part à son heure (au plus 36 h de retard), avec le @ du rôle. « flux » : nouveaux articles, un résumé par semaine au plus (« jour » en anglais, dès 17 h) ; « garder » = mots cherchés dans le titre et les catégories. À compléter pour 2028. Modifiable sans toucher au relais.",
+ "flux": {
+  "festival": {
+   "titre": "🎪 **Du neuf côté festivals**",
+   "jour": "Thu",
+   "sources": [
+    {
+     "nom": "J’aime les festivals",
+     "url": "https://jaimelesfestivals.fr/feed/"
+    },
+    {
+     "nom": "Soul Kitchen",
+     "url": "https://www.soul-kitchen.fr/feed",
+     "garder": "<title>[^<]*(festival|20\\d\\d : la programmation)"
+    }
+   ]
+  },
+  "velo": {
+   "titre": "🚲 **À lire cette semaine**",
+   "jour": "Tue",
+   "sources": [
+    {
+     "nom": "Bike Café",
+     "url": "https://bike-cafe.fr/feed/",
+     "garder": "voyage|bikepack|bivouac|aventure|rallye|travers|périple|randonn|livre|itinéraire|sacoche|tente"
+    }
+   ]
+  }
+ },
+ "dates": [
+  {
+   "quand": "2027-01-02T10:00+01:00",
+   "espace": "peche",
+   "texte": "🎣 **Qui mord en janvier ?**\nLe brochet (jusqu’à la fin du mois en France), la perche et la lotte. L’eau est froide : tout au ralenti, près du fond.\n[Météo-pêche du jour](<https://lostbutfree.github.io/bivouac88/peche/meteo.html>)"
+  },
+  {
+   "quand": "2027-01-03T17:00+01:00",
+   "espace": "bivouac",
+   "texte": "🌠 **Cette nuit : les Quadrantides**\nLa première grande pluie d’étoiles filantes de l’année, et la lune ne gêne presque pas. Le meilleur moment : la fin de nuit, avant l’aube. Couvre-toi."
+  },
+  {
+   "quand": "2027-01-05T10:00+01:00",
+   "espace": "nomade",
+   "texte": "🧺 **À cueillir en janvier**\n🌧️ **Nord, Ouest et Belgique** : mâche sauvage, mouron des oiseaux, pleurotes sur les troncs.\n⛰️ **Montagne** : repos, sauf quelques cynorhodons ramollis par le gel.\n☀️ **Sud** : roquette sauvage, jeunes pissenlits, pieds-de-mouton en forêt douce.\n-# On ne mange que ce qu’on reconnaît à coup sûr. Un doute, on laisse. Et on demande au propriétaire."
+  },
+  {
+   "quand": "2027-01-08T17:00+01:00",
+   "espace": "festival",
+   "texte": "📅 **2027 : les dates déjà annoncées**\n**Juin** : We Love Green (Paris, 4 au 6), Festi’neuch (Neuchâtel, 10 au 13), Hellfest (Clisson, 17 au 20)\n**Juillet** : Les Ardentes (Liège, 1 au 4), Main Square (Arras, 2 au 4), Eurockéennes (Belfort, 2 au 5), Dour (7 au 11), Vieilles Charrues (Carhaix, 15 au 18)\n**Août** : No Logo (près de Besançon) et No Logo BZH (près de Saint-Malo), 6 au 8, V and B Fest’ (Château-Gontier, 19 au 22)\nQui va où ?\n-# Dates annoncées fin 2026. Vérifie toujours sur le site du festival avant de réserver."
+  },
+  {
+   "quand": "2027-01-22T12:00+01:00",
+   "espace": "bivouac",
+   "texte": "🌕 **Pleine lune ce soir, et c’est une super lune**\nUn peu plus proche et plus brillante que d’habitude. Elle se lève quand le soleil se couche : c’est là qu’elle paraît énorme."
+  },
+  {
+   "quand": "2027-01-27T17:00+01:00",
+   "espace": "peche",
+   "texte": "🔒 **Le brochet ferme dimanche soir en France**\nDernier jour le 31 janvier. Réouverture le samedi 24 avril. Le sandre suit souvent les mêmes dates.\nDates générales pour la France : l’arrêté du département a le dernier mot. En Belgique, chaque région a les siennes."
+  },
+  {
+   "quand": "2027-02-01T10:00+01:00",
+   "espace": "peche",
+   "texte": "🎣 **Qui mord en février ?**\nMois calme. La perche et la lotte tiennent bon. Le brochet est fermé en France.\n[Météo-pêche du jour](<https://lostbutfree.github.io/bivouac88/peche/meteo.html>)"
+  },
+  {
+   "quand": "2027-02-05T10:00+01:00",
+   "espace": "nomade",
+   "texte": "🧺 **À cueillir en février**\n🌧️ **Nord, Ouest et Belgique** : premières orties, pissenlits, l’ail des ours pointe en fin de mois.\n⛰️ **Montagne** : repos, tout dort sous la neige.\n☀️ **Sud** : violettes, pissenlits, premières asperges sauvages en fin de mois.\n-# On ne mange que ce qu’on reconnaît à coup sûr. Un doute, on laisse. Et on demande au propriétaire."
+  },
+  {
+   "quand": "2027-02-20T12:00+01:00",
+   "espace": "bivouac",
+   "texte": "🌕 **Pleine lune cette nuit**\nLa dernière super lune de l’hiver. Vers minuit, elle passe aussi dans la pénombre de la Terre : un voile très léger, il faut de bons yeux."
+  },
+  {
+   "quand": "2027-03-01T10:00+01:00",
+   "espace": "peche",
+   "texte": "🎣 **Qui mord en mars ?**\nGardon et chevaine se réveillent, la perche aussi. La truite ouvre dans deux semaines en France.\n[Météo-pêche du jour](<https://lostbutfree.github.io/bivouac88/peche/meteo.html>)"
+  },
+  {
+   "quand": "2027-03-05T10:00+01:00",
+   "espace": "nomade",
+   "texte": "🧺 **À cueillir en mars**\n🌧️ **Nord, Ouest et Belgique** : ail des ours, orties, violettes, primevères.\n⛰️ **Montagne** : pissenlits dans les vallées.\n☀️ **Sud** : asperges sauvages, roquette.\n⚠️ L’ail des ours pousse près du muguet, de l’arum et du colchique, qui sont toxiques. Froisse chaque feuille : ça doit sentir l’ail. Et vérifie-les une par une.\n-# On ne mange que ce qu’on reconnaît à coup sûr. Un doute, on laisse. Et on demande au propriétaire."
+  },
+  {
+   "quand": "2027-03-10T17:00+01:00",
+   "espace": "peche",
+   "texte": "🎉 **Ouverture de la truite samedi, le 13 mars**\nEn 1re catégorie, en France. Cannes, carte de pêche, et réveil.\nDates générales pour la France : l’arrêté du département a le dernier mot. En Belgique, chaque région a les siennes."
+  },
+  {
+   "quand": "2027-03-22T12:00+01:00",
+   "espace": "bivouac",
+   "texte": "🌕 **Pleine lune ce soir**\nLa frontale peut rester dans le sac."
+  },
+  {
+   "quand": "2027-04-01T10:00+02:00",
+   "espace": "peche",
+   "texte": "🎣 **Qui mord en avril ?**\nLa truite, le gardon, l’ablette, et les premières carpes quand l’eau se réchauffe.\n[Météo-pêche du jour](<https://lostbutfree.github.io/bivouac88/peche/meteo.html>)"
+  },
+  {
+   "quand": "2027-04-05T10:00+02:00",
+   "espace": "nomade",
+   "texte": "🧺 **À cueillir en avril**\n🌧️ **Nord, Ouest et Belgique** : ail des ours, alliaire, pousses de houblon, premières morilles.\n⛰️ **Montagne** : pissenlits, morilles dans les vallées.\n☀️ **Sud** : asperges sauvages, thym.\n⚠️ Les morilles sont toxiques crues : toujours bien cuites.\n-# On ne mange que ce qu’on reconnaît à coup sûr. Un doute, on laisse. Et on demande au propriétaire."
+  },
+  {
+   "quand": "2027-04-20T12:00+02:00",
+   "espace": "bivouac",
+   "texte": "🌕 **Pleine lune cette nuit**\nNuit claire. Et souvent nuit froide, prévois une couche de plus."
+  },
+  {
+   "quand": "2027-04-21T17:00+02:00",
+   "espace": "peche",
+   "texte": "🎉 **Le brochet rouvre samedi, le 24 avril**\nEn 2e catégorie, en France.\nDates générales pour la France : l’arrêté du département a le dernier mot. En Belgique, chaque région a les siennes."
+  },
+  {
+   "quand": "2027-04-22T17:00+02:00",
+   "espace": "bivouac",
+   "texte": "🌠 **Cette nuit : les Lyrides**\nPluie modeste, et la lune sera très présente. Regarde en début de soirée, avant qu’elle monte."
+  },
+  {
+   "quand": "2027-05-01T10:00+02:00",
+   "espace": "peche",
+   "texte": "🎣 **Qui mord en mai ?**\nTout le monde est de sortie : carpe, tanche, brème, barbeau, brochet. Certains frayent encore, laisse-les tranquilles.\n[Météo-pêche du jour](<https://lostbutfree.github.io/bivouac88/peche/meteo.html>)"
+  },
+  {
+   "quand": "2027-05-05T10:00+02:00",
+   "espace": "nomade",
+   "texte": "🧺 **À cueillir en mai**\n🌧️ **Nord, Ouest et Belgique** : fleurs de sureau, fleurs d’acacia (robinier), mousserons de la Saint-Georges.\n⛰️ **Montagne** : morilles, jeunes pousses d’épicéa, orties.\n☀️ **Sud** : thym en fleur, fleurs de sureau, câpres en bouton.\n-# On ne mange que ce qu’on reconnaît à coup sûr. Un doute, on laisse. Et on demande au propriétaire."
+  },
+  {
+   "quand": "2027-05-05T17:00+02:00",
+   "espace": "bivouac",
+   "texte": "🌠 **Cette nuit : les Êta Aquarides**\nCe sont des poussières de la comète de Halley. Ciel bien noir cette année. Il faut se lever tôt : juste avant l’aube, et plutôt dans le Sud."
+  },
+  {
+   "quand": "2027-05-12T17:00+02:00",
+   "espace": "peche",
+   "texte": "🎉 **L’ombre ouvre samedi, le 15 mai**\nEn France. Un poisson fragile : mains mouillées, et on le relâche vite.\nDates générales pour la France : l’arrêté du département a le dernier mot. En Belgique, chaque région a les siennes."
+  },
+  {
+   "quand": "2027-05-20T12:00+02:00",
+   "espace": "bivouac",
+   "texte": "🌕 **Pleine lune ce soir**\nParfait pour monter la tente en retard."
+  },
+  {
+   "quand": "2027-05-31T17:00+02:00",
+   "espace": "festival",
+   "texte": "🎪 **En juin**\nWe Love Green (Paris, 4 au 6), Festi’neuch (Neuchâtel, 10 au 13), Hellfest (Clisson, 17 au 20). Qui y va ?\n-# Dates annoncées fin 2026. Vérifie toujours sur le site du festival avant de réserver."
+  },
+  {
+   "quand": "2027-06-01T10:00+02:00",
+   "espace": "peche",
+   "texte": "🎣 **Qui mord en juin ?**\nCarpe, tanche, silure, brochet, sandre. Vise le matin tôt ou la tombée du jour.\n[Météo-pêche du jour](<https://lostbutfree.github.io/bivouac88/peche/meteo.html>)"
+  },
+  {
+   "quand": "2027-06-05T10:00+02:00",
+   "espace": "nomade",
+   "texte": "🧺 **À cueillir en juin**\n🌧️ **Nord, Ouest et Belgique** : fraises des bois, fleurs de sureau et de tilleul.\n⛰️ **Montagne** : premières fraises, orties, premières girolles.\n☀️ **Sud** : merises, thym, sarriette, origan.\n-# On ne mange que ce qu’on reconnaît à coup sûr. Un doute, on laisse. Et on demande au propriétaire."
+  },
+  {
+   "quand": "2027-06-18T12:00+02:00",
+   "espace": "bivouac",
+   "texte": "🌕 **Pleine lune cette nuit**\nEn juin, elle reste basse sur l’horizon, souvent dorée."
+  },
+  {
+   "quand": "2027-06-28T17:00+02:00",
+   "espace": "festival",
+   "texte": "🎪 **En juillet**\nLes Ardentes (Liège, 1 au 4), Main Square (Arras, 2 au 4), Eurockéennes (Belfort, 2 au 5), Dour (7 au 11), Vieilles Charrues (Carhaix, 15 au 18). Bouchons d’oreilles et gourde.\n-# Dates annoncées fin 2026. Vérifie toujours sur le site du festival avant de réserver."
+  },
+  {
+   "quand": "2027-07-01T10:00+02:00",
+   "espace": "peche",
+   "texte": "🎣 **Qui mord en juillet ?**\nSilure, carpe, barbeau, black-bass. Pendant la canicule, le poisson manque d’oxygène : on le relâche vite, ou on le laisse en paix.\n[Météo-pêche du jour](<https://lostbutfree.github.io/bivouac88/peche/meteo.html>)"
+  },
+  {
+   "quand": "2027-07-05T10:00+02:00",
+   "espace": "nomade",
+   "texte": "🧺 **À cueillir en juillet**\n🌧️ **Nord, Ouest et Belgique** : framboises, girolles après la pluie, salicorne sur la côte.\n⛰️ **Montagne** : myrtilles, framboises, girolles.\n☀️ **Sud** : amandes fraîches, fenouil sauvage, origan.\nLes baies au ras du sol : à laver, et mieux, à cuire (parasites du renard).\n-# On ne mange que ce qu’on reconnaît à coup sûr. Un doute, on laisse. Et on demande au propriétaire."
+  },
+  {
+   "quand": "2027-07-18T12:00+02:00",
+   "espace": "bivouac",
+   "texte": "🌕 **Pleine lune ce soir**\nBonne nuit pour rouler à la fraîche. Lumières allumées quand même."
+  },
+  {
+   "quand": "2027-07-26T12:00+02:00",
+   "espace": "bivouac",
+   "texte": "🌘 **Éclipse de Soleil lundi prochain, le 2 août**\nTotale dans le sud de l’Espagne, partielle chez nous, en fin de matinée (maximum vers 11 h). Part du Soleil cachée : environ 44 % à Bruxelles, 51 % à Paris, 63 % à Lyon, 73 % à Marseille.\n⚠️ Lunettes spéciales éclipse obligatoires, du début à la fin. C’est le moment d’en trouver."
+  },
+  {
+   "quand": "2027-07-29T17:00+02:00",
+   "espace": "bivouac",
+   "texte": "🌠 **Étoiles filantes toute la semaine**\nLes Delta Aquarides passent, les Perséides commencent, et le ciel est noir. Une bonne semaine pour dormir sans la toile."
+  },
+  {
+   "quand": "2027-08-01T10:00+02:00",
+   "espace": "peche",
+   "texte": "🎣 **Qui mord en août ?**\nBarbeau, chevaine, silure, carpe. À l’aube, ou la nuit là où c’est permis.\n[Météo-pêche du jour](<https://lostbutfree.github.io/bivouac88/peche/meteo.html>)"
+  },
+  {
+   "quand": "2027-08-01T17:00+02:00",
+   "espace": "bivouac",
+   "texte": "🌘 **L’éclipse, c’est demain matin**\nDe 10 h à midi environ, maximum vers 11 h. Jamais sans lunettes spéciales éclipse, même si le Soleil est presque caché. Sans lunettes : regarde la lumière sous un arbre, le sol se couvre de petits croissants."
+  },
+  {
+   "quand": "2027-08-02T17:00+02:00",
+   "espace": "festival",
+   "texte": "🎪 **En août**\nNo Logo (près de Besançon) et No Logo BZH (près de Saint-Malo), 6 au 8, puis V and B Fest’ (Château-Gontier, 19 au 22).\n-# Dates annoncées fin 2026. Vérifie toujours sur le site du festival avant de réserver."
+  },
+  {
+   "quand": "2027-08-05T10:00+02:00",
+   "espace": "nomade",
+   "texte": "🧺 **À cueillir en août**\n🌧️ **Nord, Ouest et Belgique** : mûres, premières noisettes, baies de sureau (toujours cuites).\n⛰️ **Montagne** : myrtilles, framboises, cèpes après l’orage.\n☀️ **Sud** : figues, mûres, fenouil sauvage.\n-# On ne mange que ce qu’on reconnaît à coup sûr. Un doute, on laisse. Et on demande au propriétaire."
+  },
+  {
+   "quand": "2027-08-12T17:00+02:00",
+   "espace": "bivouac",
+   "texte": "🌠 **C’est cette nuit : les Perséides**\nLa grande pluie de l’été. La lune se couche vers 2 h en Belgique, un peu plus tard dans le Sud : après, le ciel est à vous. Loin des villes, sur le dos, sans téléphone."
+  },
+  {
+   "quand": "2027-08-17T12:00+02:00",
+   "espace": "bivouac",
+   "texte": "🌕 **Pleine lune ce soir**\nLe hibou va encore se plaindre."
+  },
+  {
+   "quand": "2027-09-01T10:00+02:00",
+   "espace": "peche",
+   "texte": "🎣 **Qui mord en septembre ?**\nLa perche chasse en bande, le brochet et le sandre se remettent à manger. Dernières semaines pour la truite en 1re catégorie.\n[Météo-pêche du jour](<https://lostbutfree.github.io/bivouac88/peche/meteo.html>)"
+  },
+  {
+   "quand": "2027-09-05T10:00+02:00",
+   "espace": "nomade",
+   "texte": "🧺 **À cueillir en septembre**\n🌧️ **Nord, Ouest et Belgique** : noisettes, mûres, cèpes, pommes sauvages.\n⛰️ **Montagne** : cèpes, girolles, airelles.\n☀️ **Sud** : figues, jujubes, premiers cèpes.\n-# On ne mange que ce qu’on reconnaît à coup sûr. Un doute, on laisse. Et on demande au propriétaire."
+  },
+  {
+   "quand": "2027-09-15T12:00+02:00",
+   "espace": "bivouac",
+   "texte": "🌕 **Pleine lune cette nuit**\nLes nuits rallongent, le feu redevient utile."
+  },
+  {
+   "quand": "2027-09-15T17:00+02:00",
+   "espace": "peche",
+   "texte": "🔒 **La truite ferme dimanche soir en France**\nDernier jour le 19 septembre en 1re catégorie. Laisse-les faire des petits.\nDates générales pour la France : l’arrêté du département a le dernier mot. En Belgique, chaque région a les siennes."
+  },
+  {
+   "quand": "2027-10-01T10:00+02:00",
+   "espace": "peche",
+   "texte": "🎣 **Qui mord en octobre ?**\nLe mois des carnassiers : brochet, sandre, perche. Le gardon mord bien aussi.\n[Météo-pêche du jour](<https://lostbutfree.github.io/bivouac88/peche/meteo.html>)"
+  },
+  {
+   "quand": "2027-10-05T10:00+02:00",
+   "espace": "nomade",
+   "texte": "🧺 **À cueillir en octobre**\n🌧️ **Nord, Ouest et Belgique** : châtaignes, noix, cèpes, trompettes de la mort.\n⛰️ **Montagne** : cèpes, chanterelles, airelles.\n☀️ **Sud** : châtaignes, arbouses, lactaires.\n⚠️ La châtaigne a une bogue très piquante et une pointe. Le marron d’Inde, sans pointe, est toxique.\n-# On ne mange que ce qu’on reconnaît à coup sûr. Un doute, on laisse. Et on demande au propriétaire."
+  },
+  {
+   "quand": "2027-10-15T12:00+02:00",
+   "espace": "bivouac",
+   "texte": "🌕 **Pleine lune ce soir**\nLes bois sont presque clairs. Presque."
+  },
+  {
+   "quand": "2027-10-21T17:00+02:00",
+   "espace": "bivouac",
+   "texte": "🌠 **Cette nuit : les Orionides**\nEncore des poussières de la comète de Halley. La lune sera de la partie en deuxième moitié de nuit : tourne-lui le dos."
+  },
+  {
+   "quand": "2027-11-02T10:00+01:00",
+   "espace": "peche",
+   "texte": "🎣 **Qui mord en novembre ?**\nBrochet, sandre, perche. Moins de touches, plus gros poissons.\n[Météo-pêche du jour](<https://lostbutfree.github.io/bivouac88/peche/meteo.html>)"
+  },
+  {
+   "quand": "2027-11-05T10:00+01:00",
+   "espace": "nomade",
+   "texte": "🧺 **À cueillir en novembre**\n🌧️ **Nord, Ouest et Belgique** : trompettes de la mort, pieds-de-mouton, prunelles après le gel.\n⛰️ **Montagne** : cynorhodons, dernières chanterelles.\n☀️ **Sud** : arbouses, châtaignes, pieds-de-mouton.\n-# On ne mange que ce qu’on reconnaît à coup sûr. Un doute, on laisse. Et on demande au propriétaire."
+  },
+  {
+   "quand": "2027-11-13T12:00+01:00",
+   "espace": "bivouac",
+   "texte": "🌕 **Pleine lune cette nuit**\nSi le ciel se dégage. En novembre, c’est lui qui décide."
+  },
+  {
+   "quand": "2027-12-01T10:00+01:00",
+   "espace": "peche",
+   "texte": "🎣 **Qui mord en décembre ?**\nBrochet, perche, lotte. Et un thermos.\n[Météo-pêche du jour](<https://lostbutfree.github.io/bivouac88/peche/meteo.html>)"
+  },
+  {
+   "quand": "2027-12-05T10:00+01:00",
+   "espace": "nomade",
+   "texte": "🧺 **À cueillir en décembre**\n🌧️ **Nord, Ouest et Belgique** : pleurotes, cynorhodons, mâche sauvage.\n⛰️ **Montagne** : repos, et une soupe.\n☀️ **Sud** : dernières arbouses, pignons, roquette sauvage.\n-# On ne mange que ce qu’on reconnaît à coup sûr. Un doute, on laisse. Et on demande au propriétaire."
+  },
+  {
+   "quand": "2027-12-13T17:00+01:00",
+   "espace": "bivouac",
+   "texte": "🌠 **Cette nuit : les Géminides**\nLa plus belle pluie de l’année sur le papier, mais c’est la pleine lune. Seules les plus brillantes passeront."
+  },
+  {
+   "quand": "2027-12-22T17:00+01:00",
+   "espace": "bivouac",
+   "texte": "🌠 **Cette nuit : les Ursides**\nUne petite pluie tranquille, autour de la Petite Ourse. Nuit la plus longue de l’année, ou presque : il y a le temps."
+  }
+ ]
+}
