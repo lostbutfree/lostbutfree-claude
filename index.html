@@ -1063,7 +1063,7 @@
             <span class="hub-eco-desc">Le tour d'Europe à vélo : les étapes, le carnet, les spots et la météo-pêche.</span>
             <span class="hub-card-suite">Suivre le voyage <span>→</span></span>
           </a>
-          <a class="hub-eco-case panneau apparait" style="--retard:.08s" href="https://lostinframes.github.io/" data-lif target="_blank" rel="noopener">
+          <a class="hub-eco-case panneau apparait" style="--retard:.08s" href="https://lostinframes.github.io/" data-lif target="_blank" rel="opener">
             <span class="hub-eco-ico"><img src="images/lost-in-frames-240.webp" alt="" width="120" height="120" loading="lazy"></span>
             <span class="hub-card-number">LE SOIR · L'APPLI</span>
             <span class="hub-eco-titre">Lost <i>in</i> Frames</span>
@@ -1289,14 +1289,15 @@
     // (22/12 : Lost in Frames et le Discord ont pris les deux autres places).
     // Exemple d'entrée : { etat: 'Bientôt', titre: 'Un nom', texte: 'Une phrase.' }
     /* Petit rond « Mon espace » : l'initiale du compte s'il est ouvert sur cet appareil (lecture locale, aucun réseau). */
-    (function () {
+    function rondCompte() {
       const b = document.getElementById('btn-compte'); if (!b) return;
       let s = null; const LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lbf:'; try { s = JSON.parse(localStorage.getItem(LBFP + 'lif_session') || 'null'); } catch (e) {}
       if (!s || !s.email || !s.emailVerified) return;
       b.classList.add('connecte'); b.title = 'Mon espace · ' + s.email;
       b.innerHTML = '<span class="hub-nav-initiale" aria-hidden="true"></span>';
       b.firstChild.textContent = s.email.charAt(0).toUpperCase();
-    })();
+    }
+    rondCompte(); addEventListener('lbf:connecte', rondCompte);
 
 
     /* Données publiques du parcours, chargées UNE fois pour la page et
@@ -1502,6 +1503,8 @@
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setMenu(false); });
 
   </script>
+  <script src="./compte/kv.js"></script>
+  <script src="./compte/partage.js"></script>
   <script src="./salon/salon.js"></script>
   <script src="./ambiance.js"></script>
   <script type="module" src="./assistant-bivouac88/js/widget.js"></script>
