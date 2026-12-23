@@ -20,7 +20,7 @@
    À CHANGER quand la liste PRECACHE change : VERSION (n'importe quelle
    nouvelle valeur). Pour le reste, les mises à jour arrivent seules.
    ===================================================================== */
-var VERSION = 'v1.9.0-suivre';
+var VERSION = 'v1.9.1-lettre';
 
 var PORTEE = self.registration.scope;              // .../ (prod) ou .../<dépôt de dev>/ (dev)
 var PREFIXE = 'b88|' + new URL(PORTEE).pathname + '|';
@@ -41,7 +41,7 @@ var PRECACHE = [
   'lib/leaflet.min.css', 'lib/leaflet-cartes.min.css', 'lib/leaflet.min.js', 'lib/MarkerCluster.min.css',
   'lib/MarkerCluster.Default.min.css', 'lib/leaflet.markercluster.min.js',
   'bivouac88/journal/carnet.css', 'bivouac88/journal/carnet.js', 'bivouac88/journal/journal-3d.css', 'bivouac88/journal/journal-3d.js', 'bivouac88/js/mes-spots.js',
-  'espace/', 'vie-privee/', 'suivre/', 'suivre/suivre.js', 'salon/salon.js', 'salon/salon.css', 'compte/kv.js', 'compte/crypto.js', 'compte/sync_firebase.js', 'compte/account.js', 'compte/perso.js', 'bivouac88/peche/carnet.js', 'bivouac88/peche/prises.js',
+  'espace/', 'vie-privee/', 'suivre/', 'suivre/suivre.js', 'suivre/semaine.html', 'suivre/semaine.css', 'suivre/semaine.js', 'salon/salon.js', 'salon/salon.css', 'compte/kv.js', 'compte/crypto.js', 'compte/sync_firebase.js', 'compte/account.js', 'compte/perso.js', 'bivouac88/peche/carnet.js', 'bivouac88/peche/prises.js',
   'images/logo-velo-boussole-512.png', 'images/lost_but_free.webp', 'images/lost_but_free-360.webp', 'images/accueil-foret.webp',
   'images/favicon.ico', 'images/favicon-32x32.png', 'images/favicon-16x16.png',
   'images/apple-touch-icon.png', 'images/icon-192.png', 'images/lbf-icon-192.png',
@@ -145,9 +145,9 @@ self.addEventListener('push', function (e) {
     .then(function (d) { return d.dernier; }).catch(function () { return null; })
     .then(function (n) {
       // Le navigateur exige d'afficher quelque chose, même si le relais n'a pas répondu.
-      n = n || { titre: 'Du nouveau sur la route', texte: 'À découvrir sur le site.', chemin: 'bivouac88/resume.html' };
+      n = n || { titre: 'La lettre de la semaine', texte: 'À découvrir sur le site.', chemin: 'suivre/semaine.html' };
       return self.registration.showNotification(n.titre, {
-        body: n.texte, icon: PORTEE + 'images/lbf-icon-192.png', tag: 'lbf-suivre', renotify: true, lang: 'fr', data: { chemin: n.chemin }
+        body: n.texte, icon: PORTEE + 'images/lbf-icon-192.png', badge: PORTEE + 'images/notif-pastille.png', image: PORTEE + 'images/notif-lettre.webp', tag: 'lbf-suivre', renotify: true, lang: 'fr', data: { chemin: n.chemin }
       });
     }));
 });

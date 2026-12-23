@@ -222,7 +222,7 @@ allerA('2027-01-10T16:45:00Z'); await V(); assert.equal(kv.has('notif:file'), fa
 allerA('2027-01-10T17:00:00Z'); await V(); assert.equal(kv.has('notif:file'), true);
 await minute(); assert.equal(globalThis.PUSH.length, 20); await minute(); assert.equal(globalThis.PUSH.length, 21); await minute(); assert.equal(globalThis.PUSH.length, 21);
 assert.equal(abonnes(), 20);   // l'abonnement mort est retiré
-[s, d] = await J(await R('/suivre')); assert.equal(d.dernier.titre, 'La semaine de Lost but Free'); console.log(d.dernier.texte); assert.ok(!JSON.stringify(d).includes('VILLE') && !JSON.stringify(d).includes('privee'));
+[s, d] = await J(await R('/suivre')); assert.equal(d.dernier.texte, '1 page du carnet · 2 étapes · 103 km'); assert.equal(d.dernier.numero, 1); assert.deepEqual(d.dernier.etapes.map(e => e.jour), [1, 2]); console.log(d.dernier.texte); assert.ok(!JSON.stringify(d).includes('VILLE') && !JSON.stringify(d).includes('privee'));
 allerA('2027-01-10T18:00:00Z'); globalThis.PUBLIC.etapes.push({ jour: 3, fait: true, km: 10 }); await V(); allerA('2027-01-11T18:00:00Z'); await V(); assert.equal(kv.has('notif:file'), false);
 allerA('2027-01-17T17:30:00Z'); await V(); assert.equal(kv.has('notif:file'), true); await minute(); await minute();
 allerA('2027-01-24T17:30:00Z'); await V(); assert.equal(kv.has('notif:file'), false);   // semaine vide : rien
