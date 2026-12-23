@@ -16,6 +16,7 @@
    - GET  /installer?cle=…   prépare le serveur Discord, une fois (voir LISEZ-MOI.md)
    - POST /admin             inventaire et réglages du serveur (en-tête X-Cle = ADMIN_SECRET), pour Claude
    - le vendredi à 18 h      pose une question dans le salon partagé (salon/questions.json), sauf si personne n'a parlé depuis la précédente
+   - chaque heure, à 7        publie les infos des espaces (salon/infos.json : dates prêtes, et résumé hebdo d'articles)
    - toutes les 15 min       annonce les nouvelles pages du journal, les mots du livre d'or, les prises partagées
                              et les étapes faites (12 h après, sans ville)
                              et met à jour le flux RSS (page suivre/ du site)
@@ -679,7 +680,7 @@ async function garde(env) {
 }
 
 // ---------- administration du serveur par Claude (avec Tito) ----------
-// POST /admin, en-tête X-Cle = ADMIN_SECRET. Corps : { inventaire: true }, { accueil: true } ou { ops: [{ m, c, b }] }.
+// POST /admin, en-tête X-Cle = ADMIN_SECRET. Corps : { inventaire: true }, { accueil: true }, { infos: true } ou { ops: [{ m, c, b }] }.
 // Seulement des chemins du serveur du bot ({g} = son id) ou de ses salons. Jamais : supprimer le serveur, bannir, expulser, purger.
 async function admin(env, req) {
   if (!env.ADMIN_SECRET || !egal(req.headers.get('X-Cle') || '', env.ADMIN_SECRET)) return json({ erreur: 'Clé manquante ou fausse.' }, 403);
@@ -699,6 +700,7 @@ async function admin(env, req) {
       roles: roles.map(r => ({ id: r.id, nom: r.name, permissions: r.permissions, couleur: r.color, position: r.position, gere: r.managed, separe: r.hoist, mentionnable: r.mentionable })),
       salons: salons.map(c => ({ id: c.id, nom: c.name, type: c.type, parent: c.parent_id, position: c.position, sujet: c.topic, lent: c.rate_limit_per_user, droits: c.permission_overwrites })), derniers });
   }
+  if (corps.infos) return json({ resultats: await infos(env, true) });
   if (corps.accueil) return json({ resultats: await accueil(env, gid, salons) });
   const permis = new Set(salons.map(c => c.id));
   const resultats = [];
@@ -807,16 +809,16 @@ const SEUIL = 25;
 // Le bot n'est pas administrateur : là où personne n'écrit, il lui faut son propre droit (voir, écrire).
 const voix = id => ({ id, type: 1, allow: '3072', deny: '0' });
 const ESPACES = {
-  velo: ['Mécanique, chargement, longues routes, et ce bruit bizarre dans le pédalier.', 'des articles et récits de voyage à vélo', 'Niamh dit que sa monture va plus vite. Elle n’a pas de monture.'],
-  bivouac: ['Tentes, réchauds, coins de nuit réussis et nuits ratées.', 'les pleines lunes et les pluies d’étoiles filantes à ne pas manquer', 'Le bois est rentré. Il manque du monde autour.'],
+  velo: ['Mécanique, chargement, longues routes, et ce bruit bizarre dans le pédalier.', 'les articles et récits de voyage à vélo', 'Niamh dit que sa monture va plus vite. Elle n’a pas de monture.'],
+  bivouac: ['Tentes, réchauds, coins de nuit réussis et nuits ratées.', 'les pleines lunes, les étoiles filantes, les éclipses', 'Le bois est rentré. Il manque du monde autour.'],
   peche: ['Coups du soir, montages, et le poisson qui était grand comme ça.', 'les ouvertures et fermetures, et les poissons du mois', 'Le hibou a pêché plus que moi. On n’en parle pas.'],
-  festival: ['Concerts, campings de festival, et qui y va cet été.', 'les festivals de la saison, région par région', 'Niamh a déjà choisi sa tenue. Pour les six prochains.'],
+  festival: ['Concerts, campings de festival, et qui y va cet été.', 'les festivals annoncés, les dates et les têtes d’affiche', 'Niamh a déjà choisi sa tenue. Pour les six prochains.'],
   nomade: ['La vie sans point de chute : bons plans, papiers, petits boulots.', 'la cueillette du mois, région par région', 'Pas d’adresse, mais un feu. C’est déjà bien.'] };
 const ferme = c => String(c.name || '').startsWith('🔒│');
 function texteEspace([cle, emoji, nom], n, ouvert) {
   const [quoi, flux, mot] = ESPACES[cle], plein = Math.min(10, n && Math.max(1, Math.floor(n * 10 / SEUIL)));
-  return emoji + ' **L’espace ' + nom + '**\n' + quoi + '\n\n📬 **À venir ici** : ' + flux + '.\n\n' + (ouvert ? '🔓 **C’est ouvert !** Installez-vous.' :
-    '🔒 **Les portes s’ouvrent à ' + SEUIL + ' membres** avec le rôle ' + nom + '.\n' + '🟩'.repeat(plein) + '⬜'.repeat(10 - plein) + ' **' + n + ' / ' + SEUIL + '**') + '\n\n*' + mot + '*';
+  return emoji + ' **L’espace ' + nom + '**\n' + quoi + '\n\n📬 **Ici arrivent déjà** : ' + flux + '.\n\n' + (ouvert ? '🔓 **C’est ouvert !** Installez-vous.' :
+    '🔒 **La discussion s’ouvre à ' + SEUIL + ' membres** avec le rôle ' + nom + '.\n' + '🟩'.repeat(plein) + '⬜'.repeat(10 - plein) + ' **' + n + ' / ' + SEUIL + '**') + '\n\n*' + mot + '*';
 }
 const corpsEspace = (p, n, ouvert) => ({ content: texteEspace(p, n, ouvert), components: [{ type: 1, components: [bouton('espace:' + p[0], 'Je prends le rôle ' + p[2], p[1], 3)] }], allowed_mentions: { parse: [] } });
 async function espaces(env, gid, salons, cfg) {
@@ -833,7 +835,12 @@ async function espaces(env, gid, salons, cfg) {
     const m = (await discord(env, '/channels/' + c.id + '/messages?limit=50')).find(x => JSON.stringify(x.components || []).includes('"espace:'));
     const n = (etat[p[0]] || {}).n || 0;
     const r = await discord(env, '/channels/' + c.id + '/messages' + (m ? '/' + m.id : ''), { method: m ? 'PATCH' : 'POST', body: corpsEspace(p, n, !ferme(c)) });
-    etat[p[0]] = { id: c.id, msg: m ? m.id : r.id, n };
+    const msg = m ? m.id : r.id;
+    etat[p[0]] = { id: c.id, msg, n };
+    if (!m || !m.pinned) {   // épinglé, pour rester trouvable sous les infos ; on retire la ligne « a épinglé un message »
+      await discord(env, '/channels/' + c.id + '/messages/pins/' + msg, { method: 'PUT' });
+      for (const x of await discord(env, '/channels/' + c.id + '/messages?limit=5')) if (x.type === 6) await discord(env, '/channels/' + c.id + '/messages/' + x.id, { method: 'DELETE' });
+    }
   }
   await env.SALON.put('espaces', JSON.stringify(etat));
   return 'Espaces en place.';
@@ -857,6 +864,58 @@ async function compteurs(env, salons, membres) {
     e.n = n; change = true;
   }
   if (change) await env.SALON.put('espaces', JSON.stringify(etat));
+}
+// Les infos des espaces, une fois par heure (salon/infos.json, sur le site) :
+// « dates » : un message prêt, publié à son heure ; « flux » : les nouveaux articles de sites choisis, un résumé par semaine au plus.
+// Chaque message mentionne le rôle de l'espace. KV infos = { faits: [...], flux: { velo: { t, attente: [{ titre, url, t }] } } }.
+const JOURS_ARTICLE = 21 * 864e5;
+const net = t => String(t).replace(/<!\[CDATA\[|\]\]>/g, '').replace(/&#(x?)([0-9a-f]+);/gi, (m, x, n) => String.fromCodePoint(parseInt(n, x ? 16 : 10))).replace(/&(amp|quot|apos|lt|gt|nbsp|rsquo|lsquo|ndash|mdash|hellip);/g, (m, n) => ({ amp: '&', quot: '"', apos: '’', lt: '<', gt: '>', nbsp: ' ', rsquo: '’', lsquo: '‘', ndash: '–', mdash: '—', hellip: '…' }[n])).replace(/[\[\]*_`~|<>\\]/g, '').replace(/\s+/g, ' ').trim();
+function articles(xml, garder) {
+  const balise = (b, n) => (new RegExp('<' + n + '[^>]*>([\\s\\S]*?)</' + n + '>').exec(b) || [])[1] || '';
+  return xml.split(/<item[ >]/).slice(1).map(x => x.slice(0, 4000).split('<description')[0]).map(b => ({ titre: net(balise(b, 'title')).slice(0, 140), url: net(balise(b, 'link')), t: Date.parse(balise(b, 'pubDate')) || 0, tout: b }))
+    .filter(a => a.titre && /^https:\/\/[^\s()]+$/.test(a.url) && (!garder || new RegExp(garder, 'i').test(a.tout))).map(({ titre, url, t }) => ({ titre, url, t }));
+}
+async function infos(env, tout) {
+  const cfg = await config(env), lieux = JSON.parse(await env.SALON.get('espaces') || 'null');
+  if (!cfg || !cfg.profils || !lieux || cfg.pause) return ['Rien à faire.'];
+  const d = await fetch(env.SITE + 'salon/infos.json').then(r => r.ok ? r.json() : null).catch(() => null);
+  if (!d) return ['salon/infos.json introuvable.'];
+  const brut = await env.SALON.get('infos'), m = JSON.parse(brut || '{"faits":[],"flux":{}}'), maintenant = Date.now(), journal = [];
+  const poster = async (cle, texte) => {
+    const role = cfg.profils[cle];
+    await discord(env, '/channels/' + lieux[cle].id + '/messages', { method: 'POST', body: { content: '<@&' + role + '> ' + texte, allowed_mentions: { roles: [role] } } });
+    journal.push(cle + ' : ' + texte.split('\n')[0]);
+  };
+  try {
+    for (const e of d.dates || []) {
+      const t = Date.parse(e.quand), id = e.espace + '|' + e.quand;
+      if (!lieux[e.espace] || !(t <= maintenant && maintenant - t < 36 * 3600e3) || m.faits.includes(id)) continue;
+      await poster(e.espace, e.texte);
+      m.faits = m.faits.concat(id).slice(-60);
+    }
+    const ici = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Brussels', weekday: 'short', hour: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(maintenant));
+    const part = n => ici.find(p => p.type === n).value;
+    const sources = Object.entries(d.flux || {}).flatMap(([cle, f]) => f.sources.map(s => [cle, s]));
+    for (let k = 0; k < sources.length; k++) {
+      if (!tout && Math.floor(maintenant / 36e5) % sources.length !== k) continue;   // une source par heure : le palier gratuit limite le calcul
+      const [cle, s] = sources[k], f = m.flux[cle] = m.flux[cle] || { t: 0, attente: [], vus: [] };
+      const xml = await fetch(s.url, { headers: { 'User-Agent': 'lecteur-rss/1.0' } }).then(r => r.ok ? r.text() : '').catch(() => '');
+      const neufs = articles(xml, s.garder).filter(a => maintenant - a.t < JOURS_ARTICLE && !f.vus.includes(a.url));
+      if (!xml) journal.push('Pas de réponse : ' + s.url);
+      f.attente = f.attente.concat(neufs.map(a => Object.assign(a, { nom: s.nom }))); f.vus = f.vus.concat(neufs.map(a => a.url)).slice(-80);
+    }
+    for (const [cle, f] of Object.entries(d.flux || {})) {
+      const x = m.flux[cle];
+      if (!lieux[cle] || !x || !x.attente.length || x.t && !(part('weekday') === f.jour && Number(part('hour')) >= 17 && maintenant - x.t > 5 * 864e5)) continue;
+      const choix = x.attente.sort((a, b) => b.t - a.t).slice(0, 6);
+      await poster(cle, f.titre + '\n' + choix.map(a => '• [' + a.titre + '](<' + a.url + '>) · ' + a.nom).join('\n'));
+      x.t = maintenant; x.attente = [];
+    }
+  } finally {
+    const apres = JSON.stringify(m);
+    if (apres !== brut) await env.SALON.put('infos', apres);
+  }
+  return journal.length ? journal : ['Rien de neuf.'];
 }
 async function rejoindre(env, i, cle) {
   const cfg = await config(env), p = PROFILS.find(x => x[0] === cle), id = cfg && cfg.profils && cfg.profils[cle];
@@ -938,5 +997,6 @@ export default {
     if (evt.cron !== '* * * * *' || minute % 15 === 0) { await veille(env).catch(e => console.error(e)); await question(env).catch(e => console.error(e)); }
     else await pousser(env).catch(e => console.error(e));   // jamais dans le même passage que les annonces
     await garde(env).catch(e => console.error(e));
+    if (minute === 7) await infos(env).catch(e => console.error(e));
   }
 };

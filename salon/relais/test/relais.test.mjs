@@ -48,6 +48,8 @@ globalThis.fetch = async (url, o = {}) => {
   if (p === '/guilds/G/channels' && /^🎒|^🔒/.test(corps.name)) { const c = { id: 'X' + (nid++), ...corps, msgs: [] }; globalThis.SALONS.push(c); return r(c); }
   const esp = /^\/channels\/(X\d+)(.*)$/.exec(p), sal = esp && globalThis.SALONS.find(c => c.id === esp[1]);
   if (sal && esp[2] === '/messages') { if (GET) return r(sal.msgs); const m = { id: 'ME' + (nid++), author: { bot: true }, ...corps }; sal.msgs.push(m); return r(m); }
+  if (sal && esp[2].startsWith('/messages/pins/')) { sal.msgs.find(x => x.id === esp[2].split('/')[3]).pinned = true; sal.msgs.unshift({ id: 'SYS' + sal.id, type: 6, author: { bot: true } }); return r(null, 204); }
+  if (sal && /\/messages\/SYS/.test(esp[2])) { sal.msgs.shift(); return r(null, 204); }
   if (sal && esp[2].startsWith('/messages/')) { Object.assign(sal.msgs[0], corps); return r({}); }
   if (sal && esp[2].startsWith('/permissions/')) { (sal.ouvertA ||= []).push(esp[2].split('/')[2]); return r(null, 204); }
   if (sal && !esp[2]) { Object.assign(sal, corps); return r(sal); }
@@ -60,6 +62,8 @@ globalThis.fetch = async (url, o = {}) => {
   if (url.endsWith('radio/hasard.json')) return globalThis.RADIOS ? r(globalThis.RADIOS) : r({}, 404);
   if (url.endsWith('salon/aidan.json')) return globalThis.AIDAN ? r(globalThis.AIDAN) : r({}, 404);
   if (p === '/guilds/G/members/@me') { globalThis.NOM_BOT = corps.nick; return r({}); }
+  if (url.endsWith('salon/infos.json')) return globalThis.INFOS ? r(globalThis.INFOS) : r({}, 404);
+  if (url.startsWith('https://flux.test/')) return new Response(globalThis.RSS || '', { status: globalThis.RSS ? 200 : 500 });
   if (url.endsWith('salon/questions.json')) return r(['Q un ?', 'Q deux ?']);
   if (/\/channels\/\w+\/messages$/.test(p) && !GET) return r({ id: String(nid++) });
   if (/\/permissions\/APP$/.test(p)) { (globalThis.VOIX ||= []).push(p.split('/')[2]); return r(null, 204); }
@@ -296,5 +300,20 @@ const tous = msgs.splice(0); msgs.push(tous.find(x => /question/.test(x.content)
 allerA('2027-02-12T17:00:00Z'); await V(); assert.deepEqual(posees(), ['Q un ?']);   // personne n'a répondu
 msgs.unshift({ id: '950', type: 0, author: { id: 'D', username: 'dan' }, content: 'des pâtes froides', timestamp: new Date().toISOString() });
 allerA('2027-02-19T17:00:00Z'); await V(); assert.deepEqual(posees(), ['Q deux ?', 'Q un ?']);
+// infos des espaces : à leur heure, une seule fois, avec le @ du rôle ; articles en un résumé par semaine
+assert.ok(esps().every(c => c.msgs.length === 1 && c.msgs[0].pinned));   // compteur épinglé, ligne « a épinglé » retirée
+const H = () => W.scheduled({ cron: '* * * * *', scheduledTime: Math.floor(Date.now() / 36e5) * 36e5 + 7 * 60e3 }, env, ctx), dit = k => esps()[k].msgs.slice(1).map(x => x.content);
+const item = (t, u, j, c = '') => '<item><title>' + t + '</title><link>' + u + '</link><pubDate>' + new Date(Date.parse(j)).toUTCString() + '</pubDate><category><![CDATA[' + c + ']]></category><description>voyage</description></item>';
+globalThis.INFOS = { dates: [{ quand: '2027-03-01T10:00+01:00', espace: 'bivouac', texte: 'Lune.' }, { quand: '2027-02-01T10:00+01:00', espace: 'peche', texte: 'Trop vieux.' }], flux: { velo: { titre: 'À lire', jour: 'Tue', sources: [{ nom: 'Mag', url: 'https://flux.test/a', garder: 'voyage' }] } } };
+globalThis.RSS = '<rss>' + item('Un [voyage] &#8211; suite &amp; fin', 'https://a.fr/1', '2027-02-27') + item('Test de pneus', 'https://a.fr/2', '2027-02-27', 'Matos') + item('Vieux voyage', 'https://a.fr/3', '2026-12-01') + item('Piège voyage', 'javascript:alert(1)', '2027-02-27') + '</rss>';
+allerA('2027-03-01T08:07:00Z'); await H(); assert.deepEqual(dit(1), []);
+assert.deepEqual(dit(0), ['<@&' + RV + '> À lire\n• [Un voyage – suite & fin](<https://a.fr/1>) · Mag']); assert.deepEqual(velo.msgs[1].allowed_mentions, { roles: [RV] });
+allerA('2027-03-01T09:07:00Z'); await H(); await H(); assert.equal(dit(1).length, 1); assert.match(dit(1)[0], /^<@&R\w+> Lune\.$/); assert.deepEqual(dit(2), []);
+globalThis.RSS += item('Autre voyage', 'https://a.fr/4', '2027-03-01'); allerA('2027-03-02T17:07:00Z'); await H(); assert.equal(dit(0).length, 1);   // moins de 5 jours
+allerA('2027-03-09T16:07:00Z'); await H(); await H(); assert.equal(dit(0).length, 2); assert.match(dit(0)[1], /Autre voyage/); assert.ok(!/suite/.test(dit(0)[1]));
+globalThis.RSS = ''; allerA('2027-03-16T17:07:00Z'); await H(); assert.equal(dit(0).length, 2);   // rien de neuf, source muette : silence
+// le vrai fichier est lisible et ses dates sont valables
+const vraies = JSON.parse(await (await import('node:fs/promises')).readFile(new URL('../../infos.json', import.meta.url), 'utf8'));
+assert.ok(vraies.dates.every(e => Date.parse(e.quand) && ['velo', 'bivouac', 'peche', 'festival', 'nomade'].includes(e.espace) && e.texte.length < 1900)); assert.equal(new Set(vraies.dates.map(e => e.espace + e.quand)).size, vraies.dates.length);
 Date.now = vrai;
 console.log('TOUT EST BON');
