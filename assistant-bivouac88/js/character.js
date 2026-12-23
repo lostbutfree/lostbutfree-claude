@@ -1278,8 +1278,10 @@ function evitement(gauche, droite, bas, haut) {
   return evite;
 }
 
-function gardeEcran(dt) {
-  if (!GARDE_ACTIVE || !runner) return;
+// Rectangle de son corps à l'écran d'après son squelette, donc juste dans
+// toutes les poses (y depuis le bas). null si elle n'est pas prête.
+function cadreCorps() {
+  if (!vrm || !runner || !personnage) return null;
   runner.updateWorldMatrix(true, true);
   const echelle = personnage.scale.x * runner.scale.x;
   let gauche = Infinity, droite = -Infinity, bas = Infinity, haut = -Infinity;
@@ -1294,7 +1296,14 @@ function gardeEcran(dt) {
     bas = Math.min(bas, pointGarde.y - r);
     haut = Math.max(haut, pointGarde.y + r);
   }
-  if (!Number.isFinite(gauche)) return;
+  return Number.isFinite(gauche) ? { gauche, droite, bas, haut, echelle } : null;
+}
+
+function gardeEcran(dt) {
+  if (!GARDE_ACTIVE || !runner) return;
+  const cadre = cadreCorps();
+  if (!cadre) return;
+  let { gauche, droite, bas, haut } = cadre;
   // la mesure inclut le décalage actuel : on raisonne sans lui
   gauche -= garde.x; droite -= garde.x; bas -= garde.y; haut -= garde.y;
   // Elle ne se met pas devant une carte ou les filtres : elle s'écarte sur
@@ -1641,6 +1650,54 @@ function isOverCharacter(mx, my) {
   );
 }
 
+// Y a-t-il vraiment un bout de Niamh sous le doigt ? On redessine l'image et on
+// lit ses pixels autour du point (seulement au moment d'un appui).
+function surSaSilhouette(mx, my, rayon) {
+  const rect = renderer.domElement.getBoundingClientRect();
+  const gl = renderer.getContext();
+  const ex = gl.drawingBufferWidth / rect.width;
+  const ey = gl.drawingBufferHeight / rect.height;
+  const l = Math.max(1, Math.round(2 * rayon * ex));
+  const h = Math.max(1, Math.round(2 * rayon * ey));
+  const pixels = new Uint8Array(l * h * 4);
+  renderer.render(scene, camera);
+  gl.readPixels(Math.round((mx - rect.left - rayon) * ex), Math.round((rect.bottom - my - rayon) * ey), l, h, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+  for (let i = 3; i < pixels.length; i += 4) if (pixels[i] > 60) return true;
+  return false;
+}
+
+// Ce que l'appui vise. Sur elle : c'est pour elle, jamais pour le bouton caché
+// derrière. Juste à côté : le lien ou le bouton visible garde son clic, et s'il
+// n'y en a pas, c'est encore pour elle. Une fenêtre posée devant elle (sa
+// bulle, son champ de question) passe toujours avant.
+const CLIQUABLE = 'a, button, input, select, textarea, label, summary, [role="button"], [onclick], [tabindex="0"], .cliquable, .leaflet-container';
+function appuiPourNiamh(mx, my, tactile) {
+  // Son corps mesuré sur la pose du moment : la zone réglée scène par scène
+  // laissait passer des clics sur son buste ou ses jambes.
+  const c = cadreCorps();
+  if (!c) return isOverCharacter(mx, my);
+  const dans = (m) => mx >= c.gauche - m && mx <= c.droite + m && height - my >= c.bas - m && height - my <= c.haut + m;
+  if (!dans(0.3 * c.echelle)) return false; // la robe déborde du squelette
+  container.style.pointerEvents = 'auto';
+  const devant = document.elementFromPoint(mx, my);
+  container.style.pointerEvents = 'none';
+  if (devant !== renderer.domElement && devant !== container) return false;
+  if (surSaSilhouette(mx, my, tactile ? 10 : 4)) return true;
+  if (!dans(0)) return false;
+  const dessous = document.elementFromPoint(mx, my);
+  return !(dessous && dessous.closest(CLIQUABLE));
+}
+
+// Bloquer « pointerdown » ne suffit pas : le navigateur envoie quand même le
+// « click » qui suit à l'élément du dessous, et la page changeait.
+let clicAAvaler = false;
+window.addEventListener('click', (event) => {
+  if (!clicAAvaler || event.detail === 0) return; // detail 0 : clavier
+  clicAAvaler = false;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+}, true);
+
 function updatePointerEvents() {
   // Le canvas ne bloque jamais les clics de la page.
   // La détection du personnage est faite au niveau du document.
@@ -1654,11 +1711,13 @@ window.addEventListener('mousemove', (event) => {
 });
 
 document.addEventListener('pointerdown', (event) => {
-const rect = renderer.domElement.getBoundingClientRect();
 const mx = event.clientX;
 const my = event.clientY;
 
-  if (window.B88_NIAMH_CACHEE || canvasCache || !isOverCharacter(mx, my)) return;
+  clicAAvaler = false;
+  if (window.B88_NIAMH_CACHEE || canvasCache || renderer.domElement.style.opacity === '0') return;
+  if (ADMIN_MODE ? !isOverCharacter(mx, my) : !appuiPourNiamh(mx, my, event.pointerType === 'touch')) return;
+  clicAAvaler = !ADMIN_MODE;
 
   // Le clic concerne le personnage : on évite
   // qu'il soit transmis à l'élément situé dessous.
@@ -1684,10 +1743,13 @@ const my = event.clientY;
     posY = startPosY - dy; // axe Y inversé (coordonnées Three.js)
   }
 
-  function stopPointer() {
+  function stopPointer(fin) {
     document.removeEventListener('pointermove', movePointer);
     document.removeEventListener('pointerup', stopPointer);
     document.removeEventListener('pointercancel', stopPointer);
+
+    // Le doigt a fait défiler la page en partant d'elle : ce n'est pas un appui.
+    if (fin.type === 'pointercancel' && !dragged) { clicAAvaler = false; return; }
 
     if (dragged) {
       document.dispatchEvent(new CustomEvent('b88:character-drag'));
