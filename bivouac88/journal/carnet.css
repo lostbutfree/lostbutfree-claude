@@ -884,8 +884,6 @@ html.carnet-js .carnet:not(.livre-actif) > .carnet-attente::before {
   .onglets-chap { min-height: 31px; }
   .barre button { padding: 0 10px; font-size: 10.5px; }
   .ligne-haut { margin-bottom: 4px; }
-  /* Le bouton de la visite recouvrirait la page pendant la lecture. */
-  body.carnet-ouvert .b88-tour-launch { display: none; }
 
   .carnet { --l: 29px; }
   .feuille { --x-marge: 34px; --p-g: 13px; --p-d: 17px; --p-haut: 38px; --p-bas: 14px; }

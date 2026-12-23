@@ -1,19 +1,12 @@
-
 /*
- * BIVOUAC88 — Moteur de visite guidée
- * Indépendant de l'assistant flottant.
+ * Visite guidée de Lost but Free.
  *
- * Une visite par page, courte (3 à 5 étapes), et enchaînable : à la fin
- * d'une visite, le bouton propose de continuer sur la page suivante.
- * Celui qui veut tout voir fait le tour complet, les autres s'arrêtent.
+ * Une seule visite, courte, sur le hub : elle montre où se trouve chaque
+ * chose, sans promener le visiteur de page en page (choix de Tito, 23/12/2026).
+ * Demandée depuis une autre page (par Niamh), elle ramène au hub.
  *
- * Pour ajouter ou modifier une visite : le tableau VISITES ci-dessous,
- * rien d'autre. Une étape dont la cible n'existe pas (ou n'est pas
- * visible) est automatiquement sautée.
- *
- * ATTENTION — resume.html : ses 9 étapes sont liées aux scènes de Niamh,
- * qui écoute des signaux nommés « b88:1sur9 » … « b88:9sur9 ». Changer
- * leur nombre ou leur ordre casse ses scènes.
+ * Pour la modifier : le tableau « etapes » ci-dessous, rien d'autre. Une
+ * étape dont la cible n'existe pas (ou n'est pas visible) est sautée.
  */
 
 (function () {
@@ -23,214 +16,49 @@
   // Page affichée dans l'Atelier de Niamh : pas de visite guidée.
   if (new URLSearchParams(location.search).get('atelier') === '1' && window.parent !== window) return;
 
-  var PAGE = location.pathname.split('/').pop() || 'index.html';
   var PARAM_RELANCE = new URLSearchParams(location.search).get('visite');
   // Chemin relatif vers la racine du site (utile depuis peche/)
   var RACINE = (window.B88 && window.B88.racine) || '';
 
-  // ---- Les visites, page par page ----
-  var VISITES = {
+  var SUR_LE_HUB = !!document.querySelector('.hub-hero');
 
-    'index.html': {
-      suivante: { url: 'bivouac88/resume.html', nom: 'Aperçu' },
-      etapes: [
-        {
-          target: '.hub-hero',
-          title: 'Bienvenue chez Lost but Free',
-          text: 'Lost but Free, c’est l’état d’esprit : partir, avancer, et voir ce qui vient. Bivouac88 en est le premier projet.'
-        },
-        {
-          target: '#ecosysteme',
-          title: 'Une vie sur la route',
-          text: 'Le voyage le jour, Lost in Frames pour les soirées sous la tente, Lost & Found pour discuter, et Mon espace pour garder tes spots et ton carnet.'
-        },
-        {
-          target: '.hub-direct',
-          title: 'Le voyage en direct',
-          text: 'Ces chiffres se mettent à jour tout seuls au fil de la route : kilomètres parcourus, étapes faites, et la prochaine destination une fois le voyage commencé.'
-        },
-        {
-          target: '.hub-cards',
-          title: 'Les trois entrées',
-          text: 'Trois portes vers le voyage : le parcours en direct, le détail de chaque étape, et le journal de bord au quotidien.'
-        }
-      ]
-    },
-
-    // 9 étapes — ne pas en changer le nombre ni l'ordre (scènes de Niamh)
-    'resume.html': {
-      suivante: { url: 'bivouac88/etapes.html', nom: 'Étapes' },
-      etapes: [
+  var etapes = !SUR_LE_HUB ? [] : [
     {
-      title: 'Bonjour et bienvenue !',
-      text: 'Bienvenue sur Bivouac88 ! Je vais te présenter les différentes parties du projet et les informations disponibles sur ce tour d’Europe à vélo.'
+      target: '.hub-hero',
+      title: 'Bienvenue',
+      text: 'Lost but Free, c’est une vie sur la route, à vélo et sous la tente. Le voyage, les gens et les outils sont réunis ici. Je te montre où tout se trouve.'
     },
     {
-      target: '#compte',
-      title: 'Le compte à rebours',
-      text: 'Ce compteur indique le temps restant avant le départ. Une fois le voyage commencé, cette partie pourra évoluer avec le projet.'
+      target: '.hub-eco-grille',
+      title: 'Quatre portes',
+      text: 'Bivouac88 pour suivre le voyage. Lost in Frames pour tes films et séries. Lost & Found pour discuter. Mon espace pour garder tes affaires.'
     },
     {
-      target: '#bloc-prochaine',
-      title: 'La prochaine étape',
-      text: 'Une fois le voyage commencé, cette carte montre la toute prochaine étape. Avant le départ, la destination reste secrète.'
+      target: '.hub-direct',
+      title: 'Où en est le voyage',
+      text: 'D’abord le compte à rebours. Une fois en route, les étapes et les kilomètres se mettent à jour tout seuls.'
     },
     {
-      target: '.hero-stats-rangee',
-      title: 'Les chiffres du voyage',
-      text: 'Ces quatre indicateurs permettent de suivre rapidement les étapes réalisées, les kilomètres parcourus, la distance restante et le dénivelé.'
+      target: '.hub-cards',
+      title: 'Bivouac88',
+      text: 'Le tour d’Europe à vélo : le voyage d’un coup d’œil, les étapes une par une, et le journal de bord. Les prochaines étapes restent secrètes.'
     },
     {
-      targets: ['.zone-carte-etapes', '#journal'],
-      title: 'La carte et les étapes',
-      text: 'La carte permet de visualiser le parcours. À côté, retrouve la liste des étapes et les informations associées à chaque journée de route.'
+      target: '#salon',
+      title: 'Le salon',
+      text: 'La même conversation que sur Discord. Tout le monde peut lire. Pour écrire, il faut un compte.'
     },
     {
-      target: '.stats-secondaires',
-      title: 'Les statistiques détaillées',
-      text: 'Retrouve ici des informations complémentaires : distance moyenne, plus longue étape, plus gros dénivelé et temps passé sur la route.'
+      target: '#btn-compte',
+      title: 'Mon espace',
+      text: 'Ton pseudo, ton avatar, tes spots et tes prises, plus une radio du monde entier. Le compte est gratuit et jamais obligatoire.'
     },
     {
-      target: '.menu-site',
-      title: 'La navigation',
-      text: 'Le menu permet de parcourir les différentes rubriques : résumé, étapes, statistiques, journal de bord, météo et pêche, ainsi que les points d’intérêt.'
-    },
-    {
-      targets: ['.btn-don', '.btn-partage'],
-      title: 'Soutenir et partager',
-      text: 'Tu peux soutenir le projet ou partager facilement le site autour de toi. Chaque partage aide à faire connaître l’aventure.'
-    },
-    {
-      title: 'Voilà, tu connais le chemin !',
-      text: 'Tu peux maintenant explorer librement le site. Les informations évolueront au fil du voyage. Merci de suivre l’aventure Bivouac88 !'
+      targets: ['.hub-burger', '.hub-nav-links'],
+      title: 'Le menu',
+      text: 'Toutes les pages du voyage sont là, avec la météo-pêche et la carte des spots : eau, abris, réparateurs. Bonne balade !'
     }
-  ]
-    },
-
-    'etapes.html': {
-      suivante: { url: 'bivouac88/stats.html', nom: 'Compteur' },
-      etapes: [
-        {
-          target: '#recap-piste',
-          title: 'Où en est le voyage',
-          text: 'En haut, l’avancement du parcours d’un coup d’œil : le nombre d’étapes déjà parcourues sur le total prévu.'
-        },
-        {
-          target: '#journal .etape',
-          title: 'Une carte par journée',
-          text: 'Chaque carte est une journée de route : le trajet, les kilomètres, le dénivelé, la météo du jour et quelques mots écrits le soir.'
-        },
-        {
-          targets: ['.bouton-plus', '.mystere'],
-          title: 'Les étapes à venir restent secrètes',
-          text: 'Ce bouton déroule toute la liste. Par sécurité, seules les étapes déjà faites sont dévoilées, plus la toute prochaine une fois le voyage commencé : la suite du trajet n’est publiée qu’une fois parcourue.'
-        },
-        {
-          target: '.comment-form',
-          title: 'Laisser un mot',
-          text: 'Un encouragement, un conseil, un bon coin à connaître : tu peux réagir sous chaque étape. Ça fait toujours plaisir à lire le soir.'
-        }
-      ]
-    },
-
-    'stats.html': {
-      suivante: { url: 'bivouac88/journal.html', nom: 'Carnet' },
-      etapes: [
-        {
-          target: '#hero-stats',
-          title: 'Le voyage en chiffres',
-          text: 'Les kilomètres avalés, l’avancement, le dénivelé cumulé, et des comparaisons pour se rendre compte de ce que ça représente.'
-        },
-        {
-          target: '#rail-records',
-          title: 'Les étapes qui marquent',
-          text: 'La plus longue journée, le plus gros dénivelé, la meilleure moyenne : les records du voyage, mis à jour au fil de la route.'
-        },
-        {
-          target: '#rythme',
-          title: 'Le rythme du voyage',
-          text: 'Chaque case est une étape, et sa largeur dépend des kilomètres. Le repère montre où en est le voyage aujourd’hui.'
-        },
-        {
-          target: '#section-meteo',
-          title: 'La météo rencontrée',
-          text: 'Le temps qu’il a vraiment fait sur la route : le jour le plus chaud, le plus froid, la pluie reçue et les rafales encaissées.'
-        }
-      ]
-    },
-
-    // Journal : visite sans Niamh (elle ne se charge pas sur cette page)
-    'journal.html': {
-      suivante: { url: 'bivouac88/peche/meteo.html', nom: 'Météo-pêche' },
-      etapes: [
-        {
-          target: '[data-niamh="banniere"]',
-          title: 'Le journal de bord',
-          text: 'Le carnet du voyage : les préparatifs, la route et les coulisses, racontés au fil des jours.'
-        },
-        {
-          target: '[data-niamh="carnet"]',
-          title: 'Un vrai carnet',
-          text: 'Ouvre le carnet et tourne les pages comme un livre papier : textes, photos et tampons des étapes.'
-        }
-      ]
-    },
-
-    'carte-poi.html': {
-      suivante: null,
-      etapes: [
-        {
-          target: '#carte',
-          title: 'La carte des points utiles',
-          text: 'Des dizaines de milliers de lieux repérés le long du parcours : eau potable, toilettes, abris, réparateurs, commerces et bons coins.'
-        },
-        {
-          target: '#panneau',
-          title: 'Filtrer et chercher',
-          text: 'Ce panneau trie les lieux par catégorie et permet de chercher un endroit précis. Sur téléphone il démarre replié pour laisser la carte respirer : touche la flèche pour l’ouvrir.'
-        },
-        {
-          targets: ['.btn-plein'],
-          title: 'Plein écran et repérage',
-          text: 'La carte peut passer en plein écran, et « Vous êtes ici » la recentre sur ta position si tu l’autorises.'
-        }
-      ]
-    },
-
-    'meteo.html': {
-      suivante: { url: 'bivouac88/carte-poi.html', nom: 'Spots' },
-      etapes: [
-        {
-          target: '.onglets',
-          title: 'Deux onglets',
-          text: 'Météo : le temps qu’il fait et si ça mord. Points d’eau : la carte et la liste des lacs et étangs autour, pour savoir où aller.'
-        },
-        {
-          target: '.hero-meteo',
-          title: 'Le temps qu’il fait',
-          text: 'La météo en direct là où se trouve le voyage, ou près de toi si tu autorises ta position. Vent, pluie, rafales et lever du soleil.'
-        },
-        {
-          target: '#hero-peche',
-          title: 'Le module pêche',
-          text: 'Le module pêche : choisis l’espèce visée pour avoir sa note du moment, calculée d’après la météo et la température de l’eau estimée, avec les meilleurs créneaux et les règles du coin.'
-        },
-        {
-          target: '#poissons-mois',
-          title: 'Les poissons du mois',
-          text: 'Les espèces en saison au mois en cours. C’est indicatif : les règles de pêche du coin priment toujours.'
-        }
-      ]
-    }
-  };
-
-  var config = VISITES[PAGE] || null;
-  var etapes = config ? config.etapes : [];
-  var CLE = 'b88-visite-' + PAGE.replace(/\.html$/, '') + '-v1';
-
-  function dejaVue() {
-    try { return localStorage.getItem(CLE) === '1'; } catch (e) { return false; }
-  }
+  ];
 
   var index = 0;
   var actif = false;
@@ -363,11 +191,12 @@
         max-height: calc(100svh - 50px);
         overflow-y: auto;
         padding: 22px;
-        border-radius: 13px;
-        background: #201d18;
-        color: #eee;
-        box-shadow: 0 10px 40px rgba(0,0,0,.5);
-        font-family: Arial, Helvetica, sans-serif;
+        border: 1px solid var(--or-trait, rgba(217,166,90,.4));
+        border-radius: 10px;
+        background: linear-gradient(180deg, color-mix(in srgb, var(--lbf-or, #d9a65a) 9%, var(--carte, #1b1612)), var(--carte, #1b1612));
+        color: var(--papier, #f2ebd9);
+        box-shadow: 0 18px 50px rgba(0,0,0,.6);
+        font-family: 'Fraunces', Georgia, serif;
         pointer-events: auto;
       }
       .b88-tour-top {
@@ -376,33 +205,36 @@
         align-items: center;
       }
       .b88-tour-label {
-        color: #e58e26;
-        font-size: 10px;
-        font-weight: bold;
-        letter-spacing: 2px;
+        color: var(--lbf-or, #d9a65a);
+        font: 600 12px/1.4 'Cinzel', Georgia, serif;
+        letter-spacing: .14em;
       }
       .b88-tour-close {
         border: 0;
         background: transparent;
-        color: #fff;
-        font-size: 25px;
+        color: inherit;
+        width: 44px;
+        height: 44px;
+        margin: -12px -12px -12px 0;
+        font-size: 26px;
         cursor: pointer;
       }
       .b88-tour-counter {
-        margin-top: 16px;
-        color: #e58e26;
-        font-size: 11px;
+        margin: 0 auto 0 12px;
+        color: var(--discret, #a89c86);
+        font-size: 14px;
       }
       .b88-tour-title {
-        margin: 8px 0;
-        color: #fff;
-        font-size: 21px;
+        margin: 10px 0 6px;
+        color: inherit;
+        font-size: 24px;
+        font-weight: 600;
       }
       .b88-tour-description {
         margin: 0;
-        color: #ccc;
-        font-size: 14px;
-        line-height: 1.6;
+        color: var(--papier-doux, #ded2bd);
+        font-size: 16px;
+        line-height: 1.5;
       }
       .b88-tour-controls {
         margin-top: 22px;
@@ -415,55 +247,17 @@
         display: flex;
         gap: 8px;
       }
+      /* Couleurs et relief : boutons.css */
       .b88-tour-controls button {
-        padding: 9px 13px;
-        border: 1px solid #51483b;
-        border-radius: 5px;
-        background: #302a22;
-        color: #fff;
-        font-size: 12px;
+        min-height: 44px;
+        padding: 9px 16px;
+        border-radius: 7px;
+        font: 600 15px/1.2 'Fraunces', Georgia, serif;
         cursor: pointer;
-      }
-      .b88-tour-controls .b88-tour-next {
-        background: #e58e26;
-        border-color: #e58e26;
-        color: #12100e;
-        font-weight: bold;
       }
       .b88-tour-controls button:disabled {
         opacity: .35;
         cursor: default;
-      }
-      .b88-tour-controls button:hover:not(:disabled) {
-        filter: brightness(1.15);
-      }
-        .b88-tour-launch {
-        position: fixed;
-        left: 20px;
-        bottom: 20px;
-        z-index: 9999;
-        padding: 11px 16px;
-        border: 1px solid #e58e26;
-        border-radius: 8px;
-        background: #201d18;
-        color: #e58e26;
-        font-size: 13px;
-        font-weight: bold;
-        cursor: pointer;
-        box-shadow: 0 4px 15px rgba(0,0,0,.35);
-      }
-      .b88-tour-launch:hover {
-        background: #e58e26;
-        color: #12100e;
-      }
-      /* Téléphone : bouton plus discret, au-dessus de la barre système */
-      @media (max-width: 767px) {
-        .b88-tour-launch {
-          left: 12px;
-          bottom: calc(12px + env(safe-area-inset-bottom, 0px));
-          padding: 8px 12px;
-          font-size: 12px;
-        }
       }
       @media (max-width: 480px) {
         .b88-tour-card {
@@ -549,7 +343,7 @@
     cibles = [];
   }
 
-  function terminer(memoriser) {
+  function terminer() {
     actif = false;
 
     // Invalide tous les déclenchements différés d'une ancienne étape.
@@ -582,12 +376,6 @@
       carte.remove();
       carte = null;
     }
-
-    if (memoriser) {
-      try {
-        localStorage.setItem(CLE, '1');
-      } catch (e) {}
-    }
   }
 
   function creerPanneau() {
@@ -606,22 +394,22 @@
     carte.className = 'b88-tour-card';
     carte.setAttribute('role', 'dialog');
     carte.setAttribute('aria-modal', 'true');
-    carte.setAttribute('aria-label', 'Visite guidée Bivouac88');
+    carte.setAttribute('aria-label', 'Visite guidée');
 
     carte.innerHTML = `
       <div class="b88-tour-top">
-        <span class="b88-tour-label">VISITE GUIDÉE</span>
+        <span class="b88-tour-label">Visite guidée</span>
+        <span class="b88-tour-counter"></span>
         <button class="b88-tour-close" type="button"
                 aria-label="Quitter la visite">×</button>
       </div>
-      <div class="b88-tour-counter"></div>
       <h3 class="b88-tour-title"></h3>
       <p class="b88-tour-description"></p>
       <div class="b88-tour-controls">
         <button class="b88-tour-skip" type="button">Quitter</button>
         <div>
-          <button class="b88-tour-previous" type="button">← Retour</button>
-          <button class="b88-tour-next" type="button">Suivant →</button>
+          <button class="b88-tour-previous" type="button">Retour</button>
+          <button class="b88-tour-next" type="button">Suivant</button>
         </div>
       </div>
     `;
@@ -634,12 +422,12 @@
 
     carte.querySelector('.b88-tour-close')
       .addEventListener('click', function () {
-        terminer(false);
+        terminer();
       });
 
     carte.querySelector('.b88-tour-skip')
       .addEventListener('click', function () {
-        terminer(false);
+        terminer();
       });
 
     carte.querySelector('.b88-tour-previous')
@@ -656,7 +444,7 @@
 
     if (event.key === 'Escape') {
       document.removeEventListener('keydown', toucheClavier);
-      terminer(false);
+      terminer();
     }
   }
 
@@ -675,6 +463,19 @@
     });
   }
 
+  // Amène le bloc présenté dans la place libre au-dessus de la carte de la
+  // visite ; s'il est plus haut que cette place, on montre son début.
+  function amenerCible() {
+    var haut = 0;
+    if (cibles.length) {
+      var b = cibles[0].getBoundingClientRect();
+      var libre = carte.getBoundingClientRect().top - 24;
+      haut = window.scrollY + b.top - Math.max(16, (libre - b.height) / 2);
+    }
+    var calme = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: Math.max(0, haut), behavior: calme ? 'auto' : 'smooth' });
+  }
+
   function afficherEtape() {
     if (!actif || !carte) return;
 
@@ -687,8 +488,7 @@
     var etape = etapes[index];
 
     if (!etape) {
-      // Tout a été sauté (page pas encore prête) : on ne mémorise rien
-      terminer(index > 0 && cibles.length > 0);
+      terminer();   // tout a été sauté (page pas encore prête)
       return;
     }
 
@@ -708,20 +508,8 @@
       element.classList.add('b88-tour-highlight');
     });
 
-    if (cibles.length) {
-      cibles[0].scrollIntoView({
-        behavior: 'smooth',
-        block: 'center'
-      });
-    } else {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    // Le trou suit la cible : tout de suite, puis à la fin du défilement.
-    majTrou();
-
     carte.querySelector('.b88-tour-counter').textContent =
-      (index + 1) + ' / ' + etapes.length;
+      rang(index) + ' / ' + rang(etapes.length - 1);
 
     carte.querySelector('.b88-tour-title').textContent = etape.title;
     carte.querySelector('.b88-tour-description').textContent = etape.text;
@@ -729,29 +517,30 @@
     carte.querySelector('.b88-tour-previous').disabled = index === 0;
 
     var dernier = prochaineVisible(index) < 0;
-    carte.querySelector('.b88-tour-next').textContent = !dernier
-      ? 'Suivant →'
-      : (config && config.suivante ? 'Continuer sur ' + config.suivante.nom + ' →' : 'Terminer');
+    carte.querySelector('.b88-tour-next').textContent = dernier ? 'Terminer' : 'Suivant';
+    amenerCible();
+    majTrou();
 
     // La scène de Niamh ne démarre qu'une fois le défilement terminé.
     attendreFinDefilement(generation, function () {
-      // Sur resume.html, etapes.length vaut 9 : les signaux restent
-      // « b88:1sur9 » … « b88:9sur9 », ceux qu'attendent les scènes de Niamh.
       majTrou();
       publierEtatVisite('b88:' + (index + 1) + 'sur' + etapes.length);
     });
   }
 
   // Prochaine étape affichable après i (son bloc existe et se voit), ou -1.
-  // Sert à savoir si l'étape en cours est vraiment la dernière : un bloc
-  // caché (ex. météo des stats avant la première étape faite) ne doit pas
-  // arrêter la visite au lieu de passer à la page suivante.
+  // Un bloc caché (ex. les chiffres du voyage sans réseau) est passé.
   function prochaineVisible(i) {
     for (var j = i + 1; j < etapes.length; j++) {
       var e = etapes[j];
       if (!(e.target || e.targets) || trouverCibles(e).length) return j;
     }
     return -1;
+  }
+
+  // Numéro affiché : seules les étapes visibles comptent.
+  function rang(i) {
+    return etapes.slice(0, i + 1).filter(function (e) { return trouverCibles(e).length; }).length;
   }
 
   function suivant() {
@@ -765,27 +554,19 @@
     }
 
     document.removeEventListener('keydown', toucheClavier);
-    terminer(true);
+    terminer();
 
-    // Fin de la visite de cette page : une scène de Niamh peut s'y
-    // accrocher (déclencheur « événement », nom « b88:visite-fin »).
-    // Sur une page qui enchaîne, la navigation suit aussitôt : une scène
-    // de fin n'a de sens que sur la dernière page de la chaîne.
     document.dispatchEvent(new CustomEvent('b88:visite-fin'));
-
-    // Enchaînement : on reprend la visite sur la page suivante
-    if (config && config.suivante) {
-      location.href = RACINE + config.suivante.url + '?visite=1';
-    }
   }
 
   function precedent() {
     if (!actif || index <= 0) return;
-    index--;
+    // Un bloc caché est sauté aussi en revenant en arrière
+    do { index--; } while (index > 0 && !trouverCibles(etapes[index]).length);
     afficherEtape();
   }
 
-  // Arrivée depuis la page précédente : la page vient d'être chargée et
+  // Demandée depuis une autre page : le hub vient d'être chargée et
   // certains blocs (carte, graphiques) n'ont pas encore leur taille. Lancer
   // la visite tout de suite ferait sauter les étapes faute de cible visible.
   function demarrerQuandPret() {
@@ -805,9 +586,12 @@
   }
 
   function demarrer() {
-    if (!etapes.length) return false;
+    if (!SUR_LE_HUB) {
+      location.href = RACINE + 'index.html?visite=1';
+      return true;
+    }
 
-    if (actif) terminer(false);
+    if (actif) terminer();
 
     injecterStyle();
 
@@ -834,9 +618,9 @@
   });
   
 function initialiser() {
-    if (!etapes.length) return;
+    if (!SUR_LE_HUB) return;
 
-    // Arrivée depuis la page précédente : la visite reprend toute seule
+    // Demandée depuis une autre page : elle démarre toute seule
     if (PARAM_RELANCE === '1') {
       demarrerQuandPret();
       // L'adresse est nettoyée : un rafraîchissement ne relance pas la visite
@@ -846,29 +630,13 @@ function initialiser() {
       } catch (e) {}
       return;
     }
-
-    // L'accueil a déjà son propre bouton « Visite guidée » dans la page
-    if (PAGE === 'index.html') return;
-
-    injecterStyle();
-    if (document.getElementById('b88-tour-launch')) return;
-
-    var bouton = document.createElement('button');
-    bouton.id = 'b88-tour-launch';
-    bouton.className = 'b88-tour-launch';
-    bouton.type = 'button';
-    bouton.textContent = dejaVue() ? '▶ Revoir la visite' : '▶ Visite guidée';
-
-    bouton.addEventListener('click', function () { demarrer(); });
-
-    document.body.appendChild(bouton);
   }
 
   window.B88Tour = {
     start: demarrer,
     stop: function () {
       document.removeEventListener('keydown', toucheClavier);
-      terminer(false);
+      terminer();
     }
   };
 

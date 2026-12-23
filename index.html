@@ -582,41 +582,18 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: clamp(12px, .8vw + 9px, 18px);
-      width: min(100%, 320px);
-      min-width: min(100%, 270px);
-      padding: clamp(15px, .3vw + 14px, 17px) clamp(18px, 1.2vw + 14px, 28px);
-      border: 1px solid var(--accent, #e58e26);
-      border-radius: 4px;
-      background: var(--accent, #e58e26);
-      color: #17120d;
-      font-family: var(--mono, monospace);
-      font-size: clamp(11px, .2vw + 10.5px, 12px);
-      font-weight: 700;
-      letter-spacing: .12em;
+      gap: 12px;
+      min-height: 54px;
+      padding: 12px 30px;
+      border-radius: 8px;
+      font: 700 15px/1.2 'Cinzel', Georgia, serif;
+      letter-spacing: .1em;
       cursor: pointer;
-      transition: transform .25s ease, background .25s ease, box-shadow .25s ease;
+      outline: 1px solid rgba(70, 30, 0, .32);   /* second filet, à l'intérieur */
+      outline-offset: -6px;
     }
-
-    .hub-guided-button:hover,
-    .hub-guided-button:focus-visible {
-      transform: translateY(-3px);
-      background: var(--accent-hover, #f39c38);
-      box-shadow: 0 8px 25px rgba(229, 142, 38, .2);
-    }
-
-    .hub-guided-icon {
-      font-size: 13px;
-    }
-
-    .hub-guided-arrow {
-      font-size: 19px;
-      transition: transform .25s ease;
-    }
-
-    .hub-guided-button:hover .hub-guided-arrow {
-      transform: translateX(5px);
-    }
+    .hub-guided-button:focus-visible { outline: 2px solid var(--papier, #f2ebd9); outline-offset: 4px; }
+    .hub-guided-button svg { width: 24px; height: 24px; flex: none; }
 
     .hub-guided-wrapper p {
       margin: clamp(10px, .4vw + 9px, 13px) 0 0;
@@ -954,13 +931,9 @@
       border-radius: 3px;
       background: transparent;
       color: var(--papier, #f2ebd9);
-      font-family: var(--mono, monospace);
-      font-size: 11px;
-      letter-spacing: .08em;
-      text-transform: uppercase;
+      font: 600 15px/1.4 var(--serif, Georgia, serif);
       cursor: pointer;
     }
-    .hub-galerie-plus:hover { border-color: var(--accent, #e58e26); }
     .hub-galerie-plus[hidden] { display: none; }
     .hub-visionneuse {
       position: fixed;
@@ -1009,6 +982,7 @@
     .hub-visionneuse .v-suiv { right: 8px; top: 50%; transform: translateY(-50%); }
   </style>
   <link rel="stylesheet" href="./ambiance.css">
+  <link rel="stylesheet" href="./boutons.css">
   <style>
     /* ---- Montée en qualité (ambiance.css) : réglages propres au hub ---- */
     .ambiance .hub-page { position: relative; z-index: 1; }
@@ -1189,11 +1163,10 @@
 
         <div class="hub-guided-wrapper">
       <button class="hub-guided-button reflet" type="button" id="hub-visite">
-      <span class="hub-guided-icon" aria-hidden="true">▶</span>
-      <span>VISITE GUIDÉE</span>
-      <span class="hub-guided-arrow" aria-hidden="true">→</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><path d="m15.8 8.2-2.3 5.3-5.3 2.3 2.3-5.3z" fill="currentColor"/></svg>
+      <span>Visite guidée</span>
   </button>
-          <p>Le site expliqué page par page, en quelques minutes</p>
+          <p>Le tour du propriétaire, en une minute</p>
         </div>
       </section>
 
@@ -1288,12 +1261,11 @@
       burger.setAttribute('aria-label', open ? 'Fermer le menu' : 'Ouvrir le menu');
     }
     burger.addEventListener('click', () => setMenu(!menu.classList.contains('open')));
-    // Visite guidée : démarre celle du hub, qui enchaîne ensuite sur le Résumé
+    // Visite guidée : tout se passe sur le hub (assistant-bivouac88/js/tour.js)
     const btnVisite = document.getElementById('hub-visite');
     if (btnVisite) {
       btnVisite.addEventListener('click', () => {
         if (window.B88Tour) B88Tour.start();
-        else location.href = 'bivouac88/resume.html?visite=1';
       });
     }
 

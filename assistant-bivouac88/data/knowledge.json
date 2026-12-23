@@ -344,7 +344,7 @@
         "comment visiter"
       ],
       "answers": [
-        "La visite guidée te montre chaque page en quelques étapes, et je t'accompagne. Le bouton « Visite guidée » est en bas de l'écran. Tu peux la quitter quand tu veux, je ne le prendrai pas mal. (Un peu.)"
+        "La visite guidée se passe sur l'accueil de Lost but Free : en une minute, tu sais où tout se trouve. Je t'y emmène si tu veux. Tu peux la quitter quand tu veux, je ne le prendrai pas mal. (Un peu.)"
       ],
       "action": {
         "type": "tour",
