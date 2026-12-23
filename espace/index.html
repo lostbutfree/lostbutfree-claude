@@ -126,6 +126,7 @@
 <script src="../compte/sync_firebase.js"></script>
 <script src="../compte/account.js"></script>
 <script src="../compte/perso.js"></script>
+<script src="../compte/partage.js"></script>
 <script>
 var LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lbf:';
 (function () {
@@ -224,7 +225,7 @@ var LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lb
       '<h2 class="orne">Mes affaires</h2><div class="apps">' +
       '<a class="app panneau" href="../bivouac88/carte-poi.html"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 21.5c4.4-5 6.8-8.6 6.8-12a6.8 6.8 0 1 0-13.6 0c0 3.4 2.4 7 6.8 12z"/><path d="m12 6.2 1.05 2.15 2.35.33-1.7 1.66.4 2.35L12 11.58l-2.1 1.11.4-2.35-1.7-1.66 2.35-.33z"/></svg></span><span><b>Mes spots</b><small>Tes coins à toi, sur la carte. Privés.</small></span></a>' +
       '<a class="app panneau" href="../bivouac88/peche/meteo.html#prises"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M2.5 12c2.8-4 6-5.7 9.3-5.7 3 0 5.2 1.7 6.7 3.7l3-2.6v9.2l-3-2.6c-1.5 2-3.7 3.7-6.7 3.7-3.3 0-6.5-1.7-9.3-5.7z"/><path d="M7.5 11v.02M11.5 9.2c.9 1.8.9 3.800 0 5.6"/></svg></span><span><b>Mes prises</b><small>Tes poissons, avec photo et lieu. Privés.</small></span></a>' +
-      '<a class="app panneau" href="' + LIF + '" target="_blank" rel="noopener"><img src="../images/lost-in-frames-240.webp" alt=""><span><b>Lost in Frames</b><small>Films, séries et animes.</small></span></a>' +
+      '<a class="app panneau" href="' + LIF + '" target="_blank" rel="opener"><img src="../images/lost-in-frames-240.webp" alt=""><span><b>Lost in Frames</b><small>Films, séries et animes.</small></span></a>' +
       RADIO + '</div>' +
       '<h2 class="orne">Réglages</h2><section class="carte panneau reglages">' +
       '<details><summary>Changer ma phrase secrète</summary><div>' +
@@ -332,6 +333,11 @@ var LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lb
     };
   }
 
+  // Ouvert par Lost in Frames pour partager la connexion (?pour=lif) : une fois connecté ici, l'appli reçoit le compte et ferme cette fenêtre
+  var POUR_LIF = new URLSearchParams(location.search).get('pour') === 'lif';
+  if (POUR_LIF) document.getElementById('intro').textContent = 'Connecte-toi une seule fois ici : Lost in Frames s\u2019ouvrira avec le même compte.';
+  window.addEventListener('lbf:connecte', function () { afficher(); });
+
   async function afficher(note) {
     document.getElementById('intro').hidden = false;   // caché une fois connecté
     if (ctx.oobCode) return vueReset();
@@ -340,6 +346,11 @@ var LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lb
     if (!st.verified || st.pendingKeyring) return vueVerif(st);
     if (!st.unlocked) { await A.lock(); return vueInvite(); }
     vueConnecte(st);
+    if (POUR_LIF && window.opener) LBFPartage.donner(window.opener);
+    else if (POUR_LIF) {   // certains téléphones coupent le lien entre l'appli installée et cette page
+      var p = document.createElement('p'); p.className = 'msg ok'; vue.prepend(p);
+      p.textContent = 'Ton compte est prêt. Ton navigateur n\u2019a pas laissé passer la connexion toute seule : retourne dans Lost in Frames et choisis « Me connecter ici avec ma phrase ».';
+    }
   }
 
   // ---------- liens reçus par e-mail (?mode=verifyEmail|resetPassword&oobCode=…) ----------
