@@ -30,7 +30,7 @@ const { geoContains, geoBounds } = await import(require.resolve('d3-geo'));
 const RACINE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const stations = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
 
-const RELAIS = false; // true dès que le relais lbf-radio est installé (radio/relais/LISEZ-MOI.md)
+const RELAIS = true; // true dès que le relais lbf-radio est installé (radio/relais/LISEZ-MOI.md)
 const MAX_PAR_VILLE = 150, MAX_PAR_PAYS = 300;
 const RAYON_KM = 60;
 const CODECS = { 'MP3': 'MP3', 'AAC': 'AAC', 'AAC+': 'AAC+', 'OGG': 'OGG' };
