@@ -241,7 +241,7 @@ assert.ok(globalThis.PUSH.some(x => JSON.parse(Buffer.from(/t=[^.]+\.([^.]+)/.ex
 globalThis.MSG_CB = [{ id: 'MB', author: { id: 'APP', username: 'bot', bot: true }, content: 'Les règles.', components: [{ type: 1, components: [{ type: 2, style: 3, label: 'J’entre', custom_id: 'entrer' }] }] }];
 globalThis.SALONS.push({ id: 'CB', name: '👋│bienvenue', type: 0 });
 [s, d] = await J(await A('cle admin', { accueil: true })); console.log(d.resultats.join(' '));
-assert.deepEqual(globalThis.ROLES.map(x => x.name), ['🚲 Vélo', '⛺ Bivouac', '🎣 Pêche', '🎶 Fête', '🧭 Nomade']); assert.ok(globalThis.ROLES.every(x => x.permissions === '0'));
+assert.deepEqual(globalThis.ROLES.map(x => x.name), ['🚲 Vélo', '⛺ Bivouac', '🎣 Pêche', '🎪 Festival', '🧭 Nomade']); assert.ok(globalThis.ROLES.every(x => x.permissions === '0'));
 assert.equal(globalThis.DROITS, String(1024 + 2 ** 31));
 assert.deepEqual(globalThis.MSG_CB[0].components[0].components.map(x => x.custom_id), ['entrer', 'profils', 'radio']); assert.match(globalThis.MSG_CB[0].content, /^Les règles\.\n\n\*\*Nouveau sur Discord/);
 const texteB = globalThis.MSG_CB[0].content; await A('cle admin', { accueil: true }); assert.equal(globalThis.ROLES.length, 5); assert.equal(globalThis.MSG_CB[0].content, texteB);   // relancée : rien en double

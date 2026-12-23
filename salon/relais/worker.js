@@ -351,7 +351,7 @@ async function interactions(env, req) {
     if ((i.member.roles || []).includes(role.id)) return choixProfils(await config(env), i.member.roles, 4, 'Tu es déjà membre. ');
     await discord(env, '/guilds/' + i.guild_id + '/members/' + i.member.user.id + '/roles/' + role.id, { method: 'PUT', headers: { 'X-Audit-Log-Reason': 'Règles acceptées' } });
     const entraide = (await discord(env, '/guilds/' + i.guild_id + '/channels')).find(c => nomDe(c) === 'entraide');
-    if (entraide) await discord(env, '/channels/' + entraide.id + '/messages', { method: 'POST', body: { content: '🌲 Bienvenue <@' + i.member.user.id + '> ! Installe-toi près du feu. Ici on parle vélo, bivouac et matériel, et dans <#' + ((await config(env)) || {}).salon + '> la conversation est partagée avec le site. C’est quoi ton truc : la route, la pêche, la fête ?', allowed_mentions: { users: [i.member.user.id] } } }).catch(() => {});
+    if (entraide) await discord(env, '/channels/' + entraide.id + '/messages', { method: 'POST', body: { content: '🌲 Bienvenue <@' + i.member.user.id + '> ! Installe-toi près du feu. Ici on parle vélo, bivouac et matériel, et dans <#' + ((await config(env)) || {}).salon + '> la conversation est partagée avec le site. C’est quoi ton truc : la route, la pêche, les festivals ?', allowed_mentions: { users: [i.member.user.id] } } }).catch(() => {});
     return choixProfils(await config(env), i.member.roles, 4, 'Bienvenue ! Tu as maintenant accès à la Communauté. ');
   }
   if (i.type === 3 && i.data && i.member) {
@@ -724,7 +724,7 @@ const COMMANDES = [
     { type: 1, name: 'etat', description: 'Le salon est-il ouvert côté site ?' }] },
   { name: 'radio', type: 1, description: 'Une radio au hasard, quelque part dans le monde' }];
 // Rôles sans aucun droit : ils disent seulement qui on est. On peut en prendre plusieurs.
-const PROFILS = [['velo', '🚲', 'Vélo', 0x3fa66b], ['bivouac', '⛺', 'Bivouac', 0xe58e26], ['peche', '🎣', 'Pêche', 0x3f8fc4], ['fete', '🎶', 'Fête', 0xc45fb0], ['nomade', '🧭', 'Nomade', 0xd9b44a]];
+const PROFILS = [['velo', '🚲', 'Vélo', 0x3fa66b], ['bivouac', '⛺', 'Bivouac', 0xe58e26], ['peche', '🎣', 'Pêche', 0x3f8fc4], ['festival', '🎪', 'Festival', 0xc45fb0], ['nomade', '🧭', 'Nomade', 0xd9b44a]];
 const bouton = (custom_id, label, emoji, style = 2) => ({ type: 2, style, label, emoji: { name: emoji }, custom_id });
 // type 4 : nouveau message, visible seulement par la personne ; type 7 : le même message, mis à jour
 const discret = (type, content, boutons) => json({ type, data: { content, flags: 64, components: [{ type: 1, components: boutons }], allowed_mentions: { parse: [] } } });
