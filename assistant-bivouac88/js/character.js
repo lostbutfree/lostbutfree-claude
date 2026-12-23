@@ -1650,20 +1650,31 @@ function isOverCharacter(mx, my) {
   );
 }
 
-// Y a-t-il vraiment un bout de Niamh sous le doigt ? On redessine l'image et on
-// lit ses pixels autour du point (seulement au moment d'un appui).
-function surSaSilhouette(mx, my, rayon) {
-  const rect = renderer.domElement.getBoundingClientRect();
-  const gl = renderer.getContext();
-  const ex = gl.drawingBufferWidth / rect.width;
-  const ey = gl.drawingBufferHeight / rect.height;
-  const l = Math.max(1, Math.round(2 * rayon * ex));
-  const h = Math.max(1, Math.round(2 * rayon * ey));
-  const pixels = new Uint8Array(l * h * 4);
-  renderer.render(scene, camera);
-  gl.readPixels(Math.round((mx - rect.left - rayon) * ex), Math.round((rect.bottom - my - rayon) * ey), l, h, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
-  for (let i = 3; i < pixels.length; i += 4) if (pixels[i] > 60) return true;
-  return false;
+// Y a-t-il vraiment un bout de Niamh sous le doigt ? Sa silhouette est suivie
+// d'après son squelette : des segments entre deux os, avec une épaisseur (en
+// mètres) à chaque bout. Surtout pas en relisant les pixels de l'image : Brave
+// brouille cette lecture (protection contre le pistage) et le clic passait
+// au travers d'elle.
+const SILHOUETTE = [
+  ['head', 'head', 0.19, 0.19, 0.08],
+  ['head', 'hips', 0.13, 0.17],
+  ['leftUpperArm', 'leftLowerArm', 0.08, 0.08], ['leftLowerArm', 'leftHand', 0.08, 0.09],
+  ['rightUpperArm', 'rightLowerArm', 0.08, 0.08], ['rightLowerArm', 'rightHand', 0.08, 0.09],
+  ['hips', 'leftLowerLeg', 0.17, 0.17], ['leftLowerLeg', 'leftFoot', 0.17, 0.17],
+  ['hips', 'rightLowerLeg', 0.17, 0.17], ['rightLowerLeg', 'rightFoot', 0.17, 0.17],
+];
+function surSaSilhouette(mx, my, marge) {
+  const x = mx, y = height - my;
+  const echelle = personnage.scale.x * runner.scale.x;
+  const os = (nom) => vrm.humanoid.getRawBoneNode(nom)?.getWorldPosition(new THREE.Vector3());
+  return SILHOUETTE.some(([de, vers, r1, r2, monte = 0]) => {
+    const a = os(de), b = os(vers);
+    if (!a || !b) return false;
+    const vx = b.x - a.x, vy = b.y - a.y, l2 = vx * vx + vy * vy;
+    const ay = a.y + monte * echelle;
+    const t = l2 ? Math.min(1, Math.max(0, ((x - a.x) * vx + (y - ay) * vy) / l2)) : 0;
+    return Math.hypot(x - a.x - t * vx, y - ay - t * vy) <= (r1 + (r2 - r1) * t) * echelle + marge;
+  });
 }
 
 // Ce que l'appui vise. Sur elle : c'est pour elle, jamais pour le bouton caché
