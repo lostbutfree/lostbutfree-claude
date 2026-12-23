@@ -245,7 +245,8 @@ for (const s of stations) {
   const leger = antenne ? (LOFI.has(antenne[1]) ? [`https://icecast.radiofrance.fr/${antenne[1]}-lofi.mp3`, 32] : null) : legers[base(s)];
   if (leger && !(debit && debit <= leger[1])) ligne.push(adresses[1] || '', ...leger);
   else if (adresses[1]) ligne.push(adresses[1]);
-  toutes.push({ cc, nom, ligne, ville: ville ? nomFr(ville) : '' });
+  const entree = { cc, nom, ligne, ville: ville ? nomFr(ville) : '', tags: s.tags };
+  toutes.push(entree);
   let liste;
   if (ville) {
     const cle = ville.la.toFixed(2) + ',' + ville.lo.toFixed(2);
@@ -254,6 +255,7 @@ for (const s of stations) {
   } else liste = partout[cc] = partout[cc] || [];
   if (liste.length >= (ville ? MAX_PAR_VILLE : MAX_PAR_PAYS)) continue;
   liste.push(ligne);
+  entree.garde = true;
   gardees++;
 }
 
@@ -290,6 +292,38 @@ console.log(`${stations.length} reçues, ${gardees} gardées, ${villes.length} v
 fs.writeFileSync(path.join(RACINE, 'relais', 'flux.json'), JSON.stringify(enHttp));
 console.log(`${enHttp.length} en http, ${RELAIS ? 'par le relais' : 'écartées'}`);
 
+// Noms de toutes les radios, pour la recherche : { CC: { "la,lo" ou "*": "nom\nnom…" } }
+fs.writeFileSync(path.join(RACINE, 'noms.json'), JSON.stringify(Object.fromEntries(Object.entries(pays).map(([cc, l]) =>
+  [cc, Object.fromEntries(Object.entries(l).map(([cle, s]) => [cle, s.map(x => x[0]).join('\n')]))]))));
+
+// Par style, une trentaine de radios « pour commencer » : les plus aimées de l'annuaire, deux tiers
+// d'Europe, sans qu'un pays ou un réseau prenne toute la place, et au moins dix légères (mode Éco).
+// Même format que les ambiances.
+const enLigne = t => [...t.ligne.slice(0, 5), t.ligne[5] || '', t.ligne[6] || '', t.ligne[7] || 0, t.cc, t.ville];
+const FRANC = { f: /\bfolk\b|celtic|celtique|\btrad\b|chanson|world music|fado|flamenco|acoustic|americana|bluegrass/i };
+const meilleures = {};
+for (const k of Object.keys(STYLES)) {
+  const parPays = {}, parReseau = {}, noms = new Set(), retenues = [];
+  const quota = { ici: 20, ailleurs: 10 };
+  let legeres = 0;
+  for (const t of toutes) {
+    const l = t.ligne, r = domaine(l[1]), nom = uni(t.nom).replace(/ .*/, '');
+    // Style reconnu en premier, nom lisible ici, pas de radio de Noël ni de prière rangée ailleurs
+    if (!t.garde || l[4][0] !== k || !/^[\p{Script=Latin}\p{N}\p{P}\p{S}\p{Zs}]+$/u.test(t.nom) || /erotica|christmas|xmas|navidad|weihnacht|no[eë]l\b/i.test(t.nom)) continue;
+    if (k !== 't' && /quran|coran|surah/i.test(t.nom)) continue;
+    if (FRANC[k] && !FRANC[k].test(t.nom + ' ' + t.tags)) continue;
+    const ou = zoneDe[t.cc] === 'Europe' ? 'ici' : 'ailleurs', leg = legere(l);
+    if (!quota[ou] && !(leg && legeres < 10)) continue;
+    if ((parPays[t.cc] || 0) >= 4 || (parReseau[r] || 0) >= 2 || noms.has(nom)) continue;
+    parPays[t.cc] = (parPays[t.cc] || 0) + 1; parReseau[r] = (parReseau[r] || 0) + 1; if (nom !== 'radio') noms.add(nom);
+    if (quota[ou]) quota[ou]--;
+    if (leg) legeres++;
+    retenues.push(enLigne(t));
+  }
+  meilleures[k] = retenues;
+}
+fs.writeFileSync(path.join(RACINE, 'styles.json'), JSON.stringify(meilleures));
+
 // Nos listes par ambiance : [nom, flux, codec, débit, styles, autre flux, flux léger, son débit, pays, ville]
 fs.writeFileSync(path.join(RACINE, 'ambiances.json'), JSON.stringify(ambiances.map(a => ({
   id: a.id, nom: a.nom, phrase: a.phrase,
@@ -298,6 +332,6 @@ fs.writeFileSync(path.join(RACINE, 'ambiances.json'), JSON.stringify(ambiances.m
     const l = toutes.filter(t => t.cc === cc && https(t.ligne[1]) && t.nom.toLowerCase().startsWith(nom));
     const t = l.find(t => t.nom.toLowerCase() === nom) || l[0];
     if (!t) { console.warn('Introuvable, « ' + a.nom + ' » :', x); return null; }
-    return [...t.ligne.slice(0, 5), t.ligne[5] || '', t.ligne[6] || '', t.ligne[7] || 0, cc, t.ville];
+    return enLigne(t);
   }).filter(Boolean)
 }))));

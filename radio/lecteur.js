@@ -113,6 +113,7 @@
     basculer: function () { if (voulu) pause(); else jouer(); },
     suivre: function (f) { abonnes.push(f); },
     get station() { return station; },
+    set volume(v) { audio.volume = v; },
     debit: function (s) { return eco && s.l ? s.ld : s.d; },
     get eco() { return eco; },
     set eco(v) { eco = v; if (voulu && station.l) jouer(); else if (station) dire(voulu ? 'lecture' : 'pause'); },

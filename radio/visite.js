@@ -50,7 +50,7 @@
     if (!cadre) {
       cadre = document.createElement('iframe');
       cadre.id = 'site'; cadre.title = 'Le site'; cadre.allow = 'fullscreen; geolocation; clipboard-write; web-share';
-      cadre.src = '../';
+      cadre.src = $('retour').href;
       cadre.addEventListener('load', function () { brancher(); if (!cadre.hidden) nommer(); });
       document.body.insertBefore(cadre, $('lecteur'));
       var n = 0, t = setInterval(function () { brancher(); if (++n > 50) clearInterval(t); }, 100);
@@ -64,12 +64,19 @@
     e.preventDefault(); ouvrir();
   });
   $('l-globe').onclick = function () { aller(false); };
+  $('l-texte').addEventListener('click', function (e) {
+    if (document.body.classList.contains('visite')) { e.stopImmediatePropagation(); aller(false); }
+  }, true);
   $('l-quitter').onclick = function () {
     var u = '../'; try { u = cadre.contentWindow.location.href; } catch (e) {}
     Lecteur.pause(); location.href = u;
   };
 
   // Bouton retour du téléphone : d'abord les pages visitées, puis le globe
+  document.addEventListener('click', function (e) {             // Vie privée : même règle que « Retour au site »
+    var a = e.target.closest && e.target.closest('#credit a, .sources a'); if (!a || a.target || !lancee) return;
+    e.preventDefault(); ouvrir(); cadre.contentWindow.location.href = a.href;
+  });
   history.replaceState({ site: false }, '');
   window.addEventListener('popstate', function (e) { montrer(!!(cadre && e.state && e.state.site)); });
 })();
