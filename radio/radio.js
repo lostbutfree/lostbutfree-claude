@@ -560,7 +560,9 @@
     $('lecteur').classList.toggle('joue', Lecteur.actif);
     $('l-jouer').setAttribute('aria-label', Lecteur.actif ? 'Pause' : 'Lire');
     $('l-nom').textContent = s.n;
-    $('l-etat').textContent = MOTS[etat] || [parHeure(s), s.v].filter(Boolean).join(' · ');
+    var geste = attendGeste && etat === 'pause';
+    if (etat === 'lecture' || etat === 'pause') attendGeste = false;
+    $('l-etat').textContent = MOTS[etat] || (geste ? 'Appuie sur lecture pour l\'écouter' : '') || [parHeure(s), s.v].filter(Boolean).join(' · ');
     compterData(etat, s);
     document.title = (Lecteur.actif ? s.n + ' · ' : '') + 'Radio · Lost but Free';
     if (etat === 'lecture') ecrire('radio-derniere', s);
@@ -632,6 +634,21 @@
       if (v) aller(v.lo, v.la, Math.max(zoom, 6));
     }).catch(function () { afficher(r.nom, 'Pas de réseau pour charger cette radio. Réessaie dans un moment.', []); });
   }
+  /* Lien direct vers une radio, donné par le bot Discord (/radio) : #r=PAYS;ville;nom.
+     Le navigateur demande souvent un geste avant le premier son : la barre l'explique. */
+  var attendGeste = false;
+  function ouvrirLien() {
+    var m = /^#r=([A-Z]{2});([^;]+);(.+)$/.exec(location.hash); if (!m) return;
+    var nom; try { nom = decodeURIComponent(m[3]); } catch (e) { return; }
+    var v = villes.filter(function (x) { return x.cc === m[1] && x.cle === m[2]; })[0]; if (!v) return;
+    ouvrirVille(v);
+    lirePays(v.cc).then(function (d) {
+      var l = (d[v.cle] || []).map(function (s) { return station(s, v.nom + ', ' + nomPays(v.cc), v.cc, v.cle); });
+      var s = l.filter(function (x) { return x.n === nom; })[0]; if (!s) return;
+      attendGeste = true; Lecteur.jouer(s, l);
+    }).catch(function () {});              // ouvrirVille affiche déjà la panne
+  }
+  window.addEventListener('hashchange', ouvrirLien);
   function fermerResultats() { $('resultats').hidden = true; }
   function chercher() {
     var q = plat($('saisie').value.trim()), ul = $('resultats');
@@ -706,7 +723,7 @@
         r: 1.6 + Math.min(2.6, Math.sqrt(v[4]) * .4),
         x: Math.cos(la) * Math.cos(lo), y: Math.cos(la) * Math.sin(lo), z: Math.sin(la) };
     });
-    $('attente').hidden = true; proposer();
+    $('attente').hidden = true; proposer(); ouvrirLien();
     redessiner();
   }).catch(function () { $('attente').textContent = 'Le globe n\'a pas pu se charger. Vérifie le réseau, puis recharge la page.'; });
 

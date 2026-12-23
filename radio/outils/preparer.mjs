@@ -16,6 +16,8 @@
      npm install --no-save all-the-cities d3-geo
      node radio/outils/preparer.mjs stations.json ne_10m_admin_1_states_provinces.geojson ne_10m_admin_0_countries.geojson
 
+   Puis, pour le bot Discord : node radio/outils/hasard.mjs
+
    Écrit radio/villes.json (points du globe) et radio/pays/XX.json (stations
    d'un pays, chargées seulement quand on touche une de ses villes). */
 import fs from 'node:fs';

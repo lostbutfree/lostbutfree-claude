@@ -12,9 +12,10 @@
    - GET  /flux.xml          flux RSS : nouvelles pages du carnet et étapes terminées, sans titre ni lieu
    - GET  /suivre            clé publique des notifications et dernier résumé de la semaine (lus par sw.js)
    - POST /suivre            s'abonner aux notifications, ou se désabonner ({ adresse, oui })
-   - POST /interactions      commandes Discord : « Bloquer sur le site », /site pause…
+   - POST /interactions      commandes Discord : « Bloquer sur le site », /site pause…, /radio, et les boutons de #bienvenue
    - GET  /installer?cle=…   prépare le serveur Discord, une fois (voir LISEZ-MOI.md)
    - POST /admin             inventaire et réglages du serveur (en-tête X-Cle = ADMIN_SECRET), pour Claude
+   - le vendredi à 18 h      pose une question dans le salon partagé (salon/questions.json), sauf si personne n'a parlé depuis la précédente
    - toutes les 15 min       annonce les nouvelles pages du journal, les mots du livre d'or, les prises partagées
                              et les étapes faites (12 h après, sans ville)
                              et met à jour le flux RSS (page suivre/ du site)
@@ -347,13 +348,19 @@ async function interactions(env, req) {
   if (i.type === 3 && i.data && i.data.custom_id === 'entrer' && i.member) {
     const role = (await discord(env, '/guilds/' + i.guild_id + '/roles')).find(r => r.name === 'Membre');
     if (!role) return reponse('L’entrée n’est pas encore prête, reviens un peu plus tard.');
-    if ((i.member.roles || []).includes(role.id)) return reponse('Tu es déjà membre. Bienvenue !');
+    if ((i.member.roles || []).includes(role.id)) return choixProfils(await config(env), i.member.roles, 4, 'Tu es déjà membre. ');
     await discord(env, '/guilds/' + i.guild_id + '/members/' + i.member.user.id + '/roles/' + role.id, { method: 'PUT', headers: { 'X-Audit-Log-Reason': 'Règles acceptées' } });
     const entraide = (await discord(env, '/guilds/' + i.guild_id + '/channels')).find(c => nomDe(c) === 'entraide');
-    if (entraide) await discord(env, '/channels/' + entraide.id + '/messages', { method: 'POST', body: { content: '🌲 Bienvenue <@' + i.member.user.id + '> ! Installe-toi près du feu. Ici on parle vélo, bivouac et matériel, et dans <#' + ((await config(env)) || {}).salon + '> la conversation est partagée avec le site.', allowed_mentions: { users: [i.member.user.id] } } }).catch(() => {});
-    return reponse('Bienvenue ! Tu as maintenant accès à la Communauté.');
+    if (entraide) await discord(env, '/channels/' + entraide.id + '/messages', { method: 'POST', body: { content: '🌲 Bienvenue <@' + i.member.user.id + '> ! Installe-toi près du feu. Ici on parle vélo, bivouac et matériel, et dans <#' + ((await config(env)) || {}).salon + '> la conversation est partagée avec le site. C’est quoi ton truc : la route, la pêche, la fête ?', allowed_mentions: { users: [i.member.user.id] } } }).catch(() => {});
+    return choixProfils(await config(env), i.member.roles, 4, 'Bienvenue ! Tu as maintenant accès à la Communauté. ');
+  }
+  if (i.type === 3 && i.data && i.member) {
+    const bouton = i.data.custom_id;
+    if (bouton === 'radio' || bouton === 'radio:autre') return radioAuHasard(env, bouton === 'radio' ? 4 : 7);
+    if (bouton === 'profils' || /^profil:/.test(bouton)) return profils(env, i, bouton.split(':')[1]);
   }
   if (i.type !== 2) return reponse('Commande inconnue.');
+  if (i.data.name === 'radio') return radioAuHasard(env, 4);
   const cfg = await config(env), d = i.data;
   if (d.name === 'Bloquer sur le site' || d.name === 'Débloquer sur le site') {
     const uid = await env.SALON.get('msg:' + d.target_id);
@@ -485,15 +492,9 @@ async function installer(env, req) {
     webhook, invitation, nom, nomAnnonces: 'Lost but Free', clePublique: appli.verify_key, pause: !!ancien.pause, bienvenuePostee: true });
   await env.SALON.put('config', JSON.stringify(cfg));
 
-  // commandes de modération (réservées à ceux qui peuvent gérer les messages)
-  await discord(env, '/applications/' + appli.id + '/guilds/' + gid + '/commands', { method: 'PUT', body: [
-    { name: 'Bloquer sur le site', type: 3, default_member_permissions: String(1 << 13) },
-    { name: 'Débloquer sur le site', type: 3, default_member_permissions: String(1 << 13) },
-    { name: 'site', type: 1, description: 'Le salon partagé, côté site', default_member_permissions: String(1 << 13), options: [
-      { type: 1, name: 'pause', description: 'Plus personne n’écrit depuis le site (on lit toujours)' },
-      { type: 1, name: 'reprise', description: 'Le site peut de nouveau écrire' },
-      { type: 1, name: 'etat', description: 'Le salon est-il ouvert côté site ?' }] }] });
-  journal.push('Commandes « Bloquer sur le site », « Débloquer sur le site » et /site enregistrées.');
+  // commandes : la modération (réservée à ceux qui peuvent gérer les messages) et /radio, pour tous
+  await discord(env, '/applications/' + appli.id + '/guilds/' + gid + '/commands', { method: 'PUT', body: COMMANDES });
+  journal.push('Commandes « Bloquer sur le site », « Débloquer sur le site », /site et /radio enregistrées.');
   // lire le texte des messages + recevoir les commandes à cette adresse
   await discord(env, '/applications/@me', { method: 'PATCH', body: { flags: (appli.flags || 0) | (1 << 19), interactions_endpoint_url: u.origin + '/interactions' } });
   journal.push('Lecture des messages et commandes branchées sur ' + u.origin + '/interactions.');
@@ -675,7 +676,7 @@ async function garde(env) {
 }
 
 // ---------- administration du serveur par Claude (avec Tito) ----------
-// POST /admin, en-tête X-Cle = ADMIN_SECRET. Corps : { inventaire: true } ou { ops: [{ m, c, b }] }.
+// POST /admin, en-tête X-Cle = ADMIN_SECRET. Corps : { inventaire: true }, { accueil: true } ou { ops: [{ m, c, b }] }.
 // Seulement des chemins du serveur du bot ({g} = son id) ou de ses salons. Jamais : supprimer le serveur, bannir, expulser, purger.
 async function admin(env, req) {
   if (!env.ADMIN_SECRET || !egal(req.headers.get('X-Cle') || '', env.ADMIN_SECRET)) return json({ erreur: 'Clé manquante ou fausse.' }, 403);
@@ -695,6 +696,7 @@ async function admin(env, req) {
       roles: roles.map(r => ({ id: r.id, nom: r.name, permissions: r.permissions, couleur: r.color, position: r.position, gere: r.managed, separe: r.hoist, mentionnable: r.mentionable })),
       salons: salons.map(c => ({ id: c.id, nom: c.name, type: c.type, parent: c.parent_id, position: c.position, sujet: c.topic, lent: c.rate_limit_per_user, droits: c.permission_overwrites })), derniers });
   }
+  if (corps.accueil) return json({ resultats: await accueil(env, gid, salons) });
   const permis = new Set(salons.map(c => c.id));
   const resultats = [];
   for (const op of corps.ops || []) {
@@ -710,6 +712,98 @@ async function admin(env, req) {
     } catch (e) { resultats.push({ op: m + ' ' + c, erreur: e.message }); break; }
   }
   return json({ resultats });
+}
+
+// ---------- accueil : profils, radio au hasard, question de la semaine ----------
+const COMMANDES = [
+  { name: 'Bloquer sur le site', type: 3, default_member_permissions: String(1 << 13) },
+  { name: 'Débloquer sur le site', type: 3, default_member_permissions: String(1 << 13) },
+  { name: 'site', type: 1, description: 'Le salon partagé, côté site', default_member_permissions: String(1 << 13), options: [
+    { type: 1, name: 'pause', description: 'Plus personne n’écrit depuis le site (on lit toujours)' },
+    { type: 1, name: 'reprise', description: 'Le site peut de nouveau écrire' },
+    { type: 1, name: 'etat', description: 'Le salon est-il ouvert côté site ?' }] },
+  { name: 'radio', type: 1, description: 'Une radio au hasard, quelque part dans le monde' }];
+// Rôles sans aucun droit : ils disent seulement qui on est. On peut en prendre plusieurs.
+const PROFILS = [['velo', '🚲', 'Vélo', 0x3fa66b], ['bivouac', '⛺', 'Bivouac', 0xe58e26], ['peche', '🎣', 'Pêche', 0x3f8fc4], ['fete', '🎶', 'Fête', 0xc45fb0], ['nomade', '🧭', 'Nomade', 0xd9b44a]];
+const bouton = (custom_id, label, emoji, style = 2) => ({ type: 2, style, label, emoji: { name: emoji }, custom_id });
+// type 4 : nouveau message, visible seulement par la personne ; type 7 : le même message, mis à jour
+const discret = (type, content, boutons) => json({ type, data: { content, flags: 64, components: [{ type: 1, components: boutons }], allowed_mentions: { parse: [] } } });
+
+function choixProfils(cfg, roles, type, debut = '') {
+  const ids = cfg && cfg.profils;
+  if (!ids) return reponse(debut || 'Les rôles arrivent bientôt.');
+  return discret(type, debut + 'C’est quoi ton truc ? Prends un ou plusieurs rôles (en vert, ceux que tu as).',
+    PROFILS.map(([cle, emoji, nom]) => bouton('profil:' + cle, nom, emoji, (roles || []).includes(ids[cle]) ? 3 : 2)));
+}
+async function profils(env, i, cle) {
+  const cfg = await config(env), roles = i.member.roles || [];
+  if (!cle) return cfg && cfg.membre && !roles.includes(cfg.membre) ? reponse('Clique d’abord sur « J’entre », puis choisis tes rôles.') : choixProfils(cfg, roles, 4);
+  const id = cfg && cfg.profils && cfg.profils[cle];
+  if (!id) return reponse('Ce rôle n’existe plus.');
+  const a = roles.includes(id);
+  await discord(env, '/guilds/' + i.guild_id + '/members/' + i.member.user.id + '/roles/' + id, { method: a ? 'DELETE' : 'PUT' });
+  return choixProfils(cfg, a ? roles.filter(r => r !== id) : roles.concat(id), 7);
+}
+
+let radiosMem = null;
+async function radioAuHasard(env, type) {
+  if (!radiosMem) radiosMem = await fetch(env.SITE + 'radio/hasard.json').then(r => r.ok ? r.json() : null).catch(() => null);
+  if (!radiosMem) return reponse('La radio ne répond pas, réessaie dans un moment.');
+  const l = radiosMem.radios, [nom, ville, cc, cle, style] = l[Math.floor(Math.random() * l.length)];
+  const url = env.SITE + 'radio/#r=' + cc + ';' + cle + ';' + encodeURIComponent(nom);
+  return discret(type, '📻 **' + nom.replace(/[*_`~|<>\\]/g, '') + '**\n' + ville + ', ' + radiosMem.pays[cc] + ' · ' + style,
+    [{ type: 2, style: 5, label: 'Écouter', url }, bouton('radio:autre', 'Une autre', '🎲')]);
+}
+
+// Une question par semaine, le vendredi dès 18 h (heure belge). Si personne n'a parlé depuis la précédente, le bot se tait.
+async function question(env) {
+  const ici = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Brussels', weekday: 'short', hour: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(Date.now()));
+  const part = n => ici.find(p => p.type === n).value;
+  if (part('weekday') !== 'Fri' || Number(part('hour')) < 18) return;
+  const cfg = await config(env), avant = JSON.parse(await env.SALON.get('question') || 'null');
+  if (!cfg || cfg.pause || avant && Date.now() - avant.t < 5 * 864e5) return;
+  if (avant) {
+    const suite = await discord(env, '/channels/' + cfg.salon + '/messages?limit=100&after=' + avant.id);
+    if (!suite.some(m => m.webhook_id ? m.author.username.endsWith(SUFFIXE) : !m.author.bot)) return;
+  }
+  const liste = await fetch(env.SITE + 'salon/questions.json').then(r => r.ok ? r.json() : null).catch(() => null);
+  if (!liste || !liste.length) return;
+  const n = avant ? avant.n + 1 : 0;
+  const r = await fetch(DISCORD + '/webhooks/' + cfg.webhook.id + '/' + cfg.webhook.token + '?wait=true', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username: cfg.nomAnnonces, content: '💬 La question de la semaine : ' + liste[n % liste.length], allowed_mentions: { parse: [] } }) });
+  if (!r.ok) throw new Error('question ' + r.status);
+  await env.SALON.put('question', JSON.stringify({ n, id: (await r.json()).id, t: Date.now() }));
+  copieMem = null;
+}
+
+// Met en place les rôles, /radio et les boutons de #bienvenue. On peut la relancer sans risque.
+async function accueil(env, gid, salons) {
+  const cfg = await config(env), journal = [];
+  if (!cfg) return ['Lancer /installer d’abord.'];
+  const roles = await discord(env, '/guilds/' + gid + '/roles'), appli = await discord(env, '/applications/@me');
+  const ids = cfg.profils || {};
+  for (const [cle, emoji, nom, color] of PROFILS) {
+    if (roles.some(r => r.id === ids[cle])) continue;
+    ids[cle] = (await discord(env, '/guilds/' + gid + '/roles', { method: 'POST', body: { name: emoji + ' ' + nom, color, permissions: '0', hoist: false, mentionable: false } })).id;
+    journal.push('Rôle ' + nom + ' créé.');
+  }
+  const membre = roles.find(r => r.name === 'Membre'), droit = 1n << 31n;   // utiliser les commandes, pour /radio
+  if (membre && !(BigInt(membre.permissions) & droit)) {
+    try { await discord(env, '/guilds/' + gid + '/roles/' + membre.id, { method: 'PATCH', body: { permissions: String(BigInt(membre.permissions) | droit) } }); journal.push('Les membres peuvent utiliser /radio.'); }
+    catch (e) { journal.push('Droit « Utiliser les commandes » à donner à la main au rôle Membre (' + e.statut + ').'); }
+  }
+  await env.SALON.put('config', JSON.stringify(Object.assign(cfg, { profils: ids, membre: membre && membre.id })));
+  await discord(env, '/applications/' + appli.id + '/guilds/' + gid + '/commands', { method: 'PUT', body: COMMANDES });
+  journal.push('Commandes enregistrées.');
+  // le message qui porte « J'entre » : on garde son texte et son bouton, on ajoute le reste
+  const bienvenue = salons.find(c => nomDe(c) === 'bienvenue');
+  const m = bienvenue && (await discord(env, '/channels/' + bienvenue.id + '/messages?limit=50')).find(x => JSON.stringify(x.components || []).includes('"entrer"'));
+  if (!m) return journal.concat('Message « J’entre » introuvable dans #bienvenue.');
+  const entrer = m.components.flatMap(l => l.components || []).find(b => b.custom_id === 'entrer');
+  const corps = { components: [{ type: 1, components: [entrer, bouton('profils', 'Mes rôles', '🎒'), bouton('radio', 'Surprends-moi', '📻')] }] };
+  if (!/Nouveau sur Discord/.test(m.content)) corps.content = (m.content ? m.content + '\n\n' : '') + '**Nouveau sur Discord ?** Clique sur « J’entre », puis écris dans <#' + cfg.salon + '>. C’est tout.';
+  await discord(env, '/channels/' + bienvenue.id + '/messages/' + m.id, { method: 'PATCH', body: corps });
+  return journal.concat('Boutons de #bienvenue en place.');
 }
 
 // ---------- aiguillage ----------
@@ -742,7 +836,7 @@ export default {
   // cron « * * * * * » : le journal de #moderation chaque minute, les notifications en attente chaque minute, les annonces toutes les 15 minutes
   async scheduled(evt, env, ctx) {
     const minute = new Date(evt.scheduledTime || Date.now()).getUTCMinutes();
-    if (evt.cron !== '* * * * *' || minute % 15 === 0) await veille(env).catch(e => console.error(e));
+    if (evt.cron !== '* * * * *' || minute % 15 === 0) { await veille(env).catch(e => console.error(e)); await question(env).catch(e => console.error(e)); }
     else await pousser(env).catch(e => console.error(e));   // jamais dans le même passage que les annonces
     await garde(env).catch(e => console.error(e));
   }
