@@ -899,7 +899,7 @@ async function infos(env, tout) {
     for (let k = 0; k < sources.length; k++) {
       if (!tout && Math.floor(maintenant / 36e5) % sources.length !== k) continue;   // une source par heure : le palier gratuit limite le calcul
       const [cle, s] = sources[k], f = m.flux[cle] = m.flux[cle] || { t: 0, attente: [], vus: [] };
-      const xml = await fetch(s.url, { headers: { 'User-Agent': 'LostButFree/1.0 (lecteur RSS)' } }).then(r => r.ok ? r.text() : '').catch(() => '');
+      const xml = await fetch(s.url, { headers: { 'User-Agent': 'lecteur-rss/1.0' } }).then(r => r.ok ? r.text() : '').catch(() => '');
       const neufs = articles(xml, s.garder).filter(a => maintenant - a.t < JOURS_ARTICLE && !f.vus.includes(a.url));
       if (!xml) journal.push('Pas de réponse : ' + s.url);
       f.attente = f.attente.concat(neufs.map(a => Object.assign(a, { nom: s.nom }))); f.vus = f.vus.concat(neufs.map(a => a.url)).slice(-80);
