@@ -10,5 +10,6 @@
   { "nom": "Livre d'or", "chemin": "livre-dor/carte-vivante.html" },
   { "nom": "Mon espace", "chemin": "espace/" },
   { "nom": "Vie privée", "chemin": "vie-privee/" },
+  { "nom": "Être prévenu", "chemin": "suivre/" },
   { "nom": "Radio", "chemin": "radio/" }
 ]

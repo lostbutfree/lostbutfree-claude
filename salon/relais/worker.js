@@ -9,12 +9,16 @@
    - POST /reagir            réagir à un message depuis le site (compte Lost but Free vérifié)
    - POST /ecrire            écrire depuis le site (compte Lost but Free vérifié)
    - POST /effacer-moi       effacer ses messages (appelé quand on supprime son compte)
+   - GET  /flux.xml          flux RSS : nouvelles pages du carnet et étapes terminées, sans titre ni lieu
+   - GET  /suivre            clé publique des notifications et dernier résumé de la semaine (lus par sw.js)
+   - POST /suivre            s'abonner aux notifications, ou se désabonner ({ adresse, oui })
    - POST /interactions      commandes Discord : « Bloquer sur le site », /site pause…
    - GET  /installer?cle=…   prépare le serveur Discord, une fois (voir LISEZ-MOI.md)
    - POST /admin             inventaire et réglages du serveur (en-tête X-Cle = ADMIN_SECRET), pour Claude
    - toutes les 15 min       annonce les nouvelles pages du journal, les mots du livre d'or, les prises partagées
                              et les étapes faites (12 h après, sans ville)
-   - chaque minute           journal de #moderation : arrivées, départs, messages supprimés ou modifiés, sanctions
+                             et met à jour le flux RSS (page suivre/ du site)
+   - chaque minute           envoie les notifications en attente (un résumé par semaine au plus, par petits lots), et tient le journal de #moderation : arrivées, départs, messages supprimés ou modifiés, sanctions
 
    Réglages (Cloudflare → le Worker → Settings) :
    - secrets  DISCORD_TOKEN (jeton du bot), INSTALL_SECRET (une phrase au choix, pour /installer), ADMIN_SECRET (facultatif, pour /admin)
@@ -410,13 +414,14 @@ async function veille(env) {
   let dateAjoutee = false;
   for (const e of faites) {
     const id = 'e:' + e.jour; tous.push(id);
-    if (dejaVus.has(id)) continue;
+    if (dejaVus.has(id)) continue;   // sa date est déjà notée
     if (!dates[e.jour]) { dates[e.jour] = Date.now(); dateAjoutee = true; }
     if (Date.now() - dates[e.jour] < RETARD_ETAPE) continue;
     const chiffres = [e.km ? Number(e.km).toLocaleString('fr-BE') + ' km' : '', e.denivele ? '+' + Number(e.denivele).toLocaleString('fr-BE') + ' m' : '', e.temps || ''].filter(Boolean).join(' · ');
     nouveaux.unshift({ id, genre: 'Étape terminée', titre: '🚲 Étape ' + e.jour + ' dans les jambes', texte: chiffres, lien: env.SITE + 'bivouac88/etape.html?n=' + encodeURIComponent(e.jour) });
   }
   if (dateAjoutee) await env.SALON.put('etapes:dates', JSON.stringify(dates));
+  await majFlux(env, j, pub, faites, dates).catch(e => console.error(e));   // avant Discord : une panne là-bas ne bloque pas le flux
   if (!j && !l && !pr && !pub) return;
   if (!vus) { await env.SALON.put('vus', JSON.stringify(tous)); return; }   // première fois : rien d'ancien n'est annoncé
   const deja = new Set(vus), aFaire = nouveaux.filter(a => !deja.has(a.id)).slice(0, 5);
@@ -495,6 +500,99 @@ async function installer(env, req) {
   await veille(env).catch(e => journal.push('Annonces : ' + e.message));
   journal.push('Fini. Salon partagé : #' + slug + '. Invitation : ' + invitation);
   return new Response(journal.join('\n'), { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+}
+
+// ---------- suivre sans Discord ni Instagram : flux RSS et notifications (page suivre/) ----------
+// Ni titre, ni chapitre, ni ville : seulement « nouvelle page » (J-12, Jour 34) ou « étape 5 » et ses chiffres.
+// KV : flux = { items, vus, dernier résumé, attente, envoi } · vapid = clés des notifications (créées ici) · n:<empreinte> = une
+// adresse de notification (dans les métadonnées, pour tout lire en une fois) · notif:file = envoi en cours.
+const LOT_NOTIFS = 20;              // par minute : le palier gratuit limite les requêtes d'un passage
+const SERVICES_PUSH = /^(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|([a-z0-9-]+\.)*push\.apple\.com|([a-z0-9-]+\.)*notify\.windows\.com)$/;
+const enB64url = o => btoa(typeof o === 'string' ? o : String.fromCharCode(...new Uint8Array(o))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+async function majFlux(env, j, pub, faites, dates) {
+  if (!await env.SALON.get('vapid')) {
+    const k = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+    await env.SALON.put('vapid', JSON.stringify({ publique: enB64url(await crypto.subtle.exportKey('raw', k.publicKey)), privee: await crypto.subtle.exportKey('jwk', k.privateKey) }));
+  }
+  const brut = await env.SALON.get('flux'), avant = JSON.parse(brut || 'null');
+  // une source qui ne répond pas garde ce qu'on savait d'elle
+  const garder = lettre => (avant ? avant.items : []).filter(i => i.id.startsWith(lettre));
+  const pages = j && Array.isArray(j.pages) ? j.pages.map(p => ({ id: 'j:' + p.id, titre: 'Nouvelle page du carnet' + (p.tampon ? ' · ' + p.tampon : ''), texte: 'Une nouvelle page est à lire dans le carnet de route.', chemin: 'bivouac88/journal.html#p=' + encodeURIComponent(p.id), t: Number(p.t) || 0 })) : garder('j:');
+  const etapes = pub && Array.isArray(pub.etapes) ? faites.filter(e => dates[e.jour] && Date.now() - dates[e.jour] >= RETARD_ETAPE).map(e => ({ id: 'e:' + e.jour, titre: 'Étape ' + e.jour + ' terminée',
+    texte: [e.km ? Number(e.km).toLocaleString('fr-BE') + ' km' : '', e.denivele ? '+' + Number(e.denivele).toLocaleString('fr-BE') + ' m' : ''].filter(Boolean).join(' · ') || 'À voir sur le site.',
+    chemin: 'bivouac88/etape.html?n=' + encodeURIComponent(e.jour), t: dates[e.jour] + RETARD_ETAPE })) : garder('e:');
+  const items = pages.concat(etapes).sort((a, b) => b.t - a.t).slice(0, 50);
+  const vus = new Set(avant ? avant.vus : []), neufs = items.filter(i => !vus.has(i.id));
+  // premier passage : l'existant entre dans le flux sans notification (sauf si le carnet n'a pas répondu)
+  if (!avant && !(j && Array.isArray(j.pages))) return;
+  neufs.forEach(i => vus.add(i.id));
+  // Jamais une notification par nouveauté (choix de Tito) : un seul résumé, le dimanche à 18 h, et rien si la semaine est vide.
+  let dernier = avant ? avant.dernier : null, attente = avant ? avant.attente.concat(neufs.map(i => i.id)) : [], envoi = avant ? avant.envoi : 0;
+  const ici = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Brussels', weekday: 'short', hour: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(Date.now()));
+  const part = n => ici.find(p => p.type === n).value;
+  const aEnvoyer = attente.filter(id => items.some(i => i.id === id));   // une page retirée entre-temps ne compte plus
+  const partir = part('weekday') === 'Sun' && Number(part('hour')) >= 18 && Date.now() - envoi > 5 * 864e5 && aEnvoyer.length > 0;
+  if (partir) {
+    const np = aEnvoyer.filter(id => id.startsWith('j:')).length, ne = aEnvoyer.length - np;
+    const compte = (n, un, des) => n ? (n === 1 ? un : n + ' ' + des) : '';
+    dernier = { titre: 'La semaine de Lost but Free', texte: 'À découvrir : ' + [compte(np, 'une nouvelle page du carnet', 'nouvelles pages du carnet'), compte(ne, 'une étape terminée', 'étapes terminées')].filter(Boolean).join(' et ') + '.', chemin: np ? 'bivouac88/journal.html' : 'bivouac88/etapes.html' };
+    attente = []; envoi = Date.now();
+  }
+  const apres = JSON.stringify({ items, vus: [...vus].slice(-2000), dernier, attente, envoi });
+  if (apres !== brut) await env.SALON.put('flux', apres);
+  if (partir) await env.SALON.put('notif:file', '{}');
+}
+async function fluxRss(env) {
+  const f = JSON.parse(await env.SALON.get('flux') || '{"items":[]}');
+  const x = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const xml = '<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>Lost but Free</title><link>' + x(env.SITE) + '</link><description>Les nouvelles pages du carnet et les étapes terminées du voyage à vélo de Tito.</description><language>fr</language><ttl>60</ttl>\n' +
+    f.items.map(i => '<item><title>' + x(i.titre) + '</title><link>' + x(env.SITE + i.chemin) + '</link><guid isPermaLink="false">lostbutfree-' + x(i.id) + '</guid><pubDate>' + new Date(i.t).toUTCString() + '</pubDate><description>' + x(i.texte) + '</description></item>\n').join('') + '</channel></rss>';
+  return new Response(xml, { headers: { 'Content-Type': 'application/rss+xml; charset=utf-8', 'Cache-Control': 'public, max-age=600' } });
+}
+let inscriptions = [];              // freine les abonnements en rafale, pour ménager les écritures KV
+async function suivre(env, req) {
+  if (req.method === 'GET') {
+    const v = JSON.parse(await env.SALON.get('vapid') || 'null'), f = JSON.parse(await env.SALON.get('flux') || 'null');
+    return json({ cle: v ? v.publique : '', dernier: f ? f.dernier : null }, 200, { 'Cache-Control': 'no-store' });
+  }
+  const c = await req.json().catch(() => null) || {};
+  let u; try { u = new URL(String(c.adresse || '')); } catch (e) { return json({ erreur: 'Adresse de notification invalide.' }, 400); }
+  if (u.protocol !== 'https:' || u.port || u.username || !SERVICES_PUSH.test(u.hostname) || u.href.length > 900) return json({ erreur: 'Ce navigateur n’est pas pris en charge.' }, 400);
+  const cle = 'n:' + enB64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(u.href)));
+  const existe = await env.SALON.get(cle);
+  if (c.oui === false) { if (existe) await env.SALON.delete(cle); return json({ ok: true }); }
+  if (!existe) {
+    const t = Date.now(); inscriptions = inscriptions.filter(x => t - x < 60e3);
+    if (inscriptions.length >= 20) return json({ erreur: 'Beaucoup de monde en même temps : réessaie dans une minute.' }, 429);
+    inscriptions.push(t);
+    await env.SALON.put(cle, '1', { metadata: { u: u.href } });
+  }
+  return json({ ok: true });
+}
+// Notification vide : le téléphone est réveillé, puis sw.js lit la nouvelle sur /suivre. Rien ne passe par Google ou Apple.
+async function pousser(env) {
+  const brut = await env.SALON.get('notif:file');
+  if (!brut) return;
+  const v = JSON.parse(await env.SALON.get('vapid')), file = JSON.parse(brut);
+  const lot = await env.SALON.list(Object.assign({ prefix: 'n:', limit: LOT_NOTIFS }, file.suite ? { cursor: file.suite } : {}));
+  // la suite est notée avant l'envoi : un passage interrompu ne notifie jamais deux fois
+  if (lot.list_complete) await env.SALON.delete('notif:file'); else await env.SALON.put('notif:file', JSON.stringify({ suite: lot.cursor }));
+  const cle = await crypto.subtle.importKey('jwk', v.privee, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+  const jetons = {};
+  const jeton = async aud => {
+    const t = enB64url('{"typ":"JWT","alg":"ES256"}') + '.' + enB64url(JSON.stringify({ aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: env.SITE }));
+    return t + '.' + enB64url(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, cle, new TextEncoder().encode(t)));
+  };
+  for (const k of lot.keys) {
+    const u = k.metadata && k.metadata.u; if (!u) continue;
+    try {
+      const aud = new URL(u).origin;
+      jetons[aud] = jetons[aud] || await jeton(aud);
+      const r = await fetch(u, { method: 'POST', headers: { Authorization: 'vapid t=' + jetons[aud] + ', k=' + v.publique, TTL: '259200', Topic: 'lostbutfree', Urgency: 'normal' } });
+      if (r.status === 404 || r.status === 410) await env.SALON.delete(k.name);   // abonnement retiré par la personne
+      else if (!r.ok) console.error('notification ' + r.status + ' ' + aud);
+    } catch (e) { console.error(e); }
+  }
 }
 
 // ---------- garde : journal de #moderation (toutes les minutes) ----------
@@ -626,6 +724,8 @@ export default {
         rep = json(cfg ? { nom: cfg.nom, invitation: cfg.invitation, pause: !!cfg.pause, pret: true, enLigne: await presence(env, cfg), reactions: true } : { nom: env.NOM || NOM_DEFAUT, pret: false }, 200, { 'Cache-Control': 'public, max-age=30' });
       } else if (u.pathname === '/messages') rep = await messages(env, req, ctx);
       else if (/^\/photo\/\d{5,25}$/.test(u.pathname)) rep = await photo(env, u.pathname.slice(7));
+      else if (u.pathname === '/flux.xml') rep = await fluxRss(env);
+      else if (u.pathname === '/suivre' && (req.method === 'GET' || req.method === 'POST')) rep = await suivre(env, req);
       else if (u.pathname === '/reagir' && req.method === 'POST') rep = await reagir(env, req, ctx);
       else if (u.pathname === '/ecrire' && req.method === 'POST') rep = await ecrire(env, req);
       else if (u.pathname === '/effacer-moi' && req.method === 'POST') rep = await effacerMoi(env, req);
@@ -636,10 +736,11 @@ export default {
       return cors(env, req, json({ erreur: 'Le salon ne répond pas pour l’instant.' }, 502));
     }
   },
-  // cron « * * * * * » : le journal de #moderation chaque minute, les annonces toutes les 15 minutes
+  // cron « * * * * * » : le journal de #moderation chaque minute, les notifications en attente chaque minute, les annonces toutes les 15 minutes
   async scheduled(evt, env, ctx) {
     const minute = new Date(evt.scheduledTime || Date.now()).getUTCMinutes();
     if (evt.cron !== '* * * * *' || minute % 15 === 0) await veille(env).catch(e => console.error(e));
+    else await pousser(env).catch(e => console.error(e));   // jamais dans le même passage que les annonces
     await garde(env).catch(e => console.error(e));
   }
 };

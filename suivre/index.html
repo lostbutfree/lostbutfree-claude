@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://lbf-salon-test.lostbutfree.workers.dev; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#12100e">
+<title>Être prévenu · Lost but Free</title>
+<meta name="description" content="Suivre le voyage à vélo de Tito sans réseau social : une notification par semaine au maximum, ou un flux RSS.">
+<link rel="canonical" href="https://lostbutfree.github.io/suivre/">
+<link rel="alternate" type="application/rss+xml" title="Lost but Free" href="https://lbf-salon-test.lostbutfree.workers.dev/flux.xml">
+<link rel="icon" href="../images/lbf-favicon.ico" sizes="any">
+<link rel="manifest" href="../site.webmanifest">
+<link rel="apple-touch-icon" href="../images/lbf-apple-touch-icon.png">
+<style>
+  @font-face { font-family: 'Fraunces'; src: url('../polices/fraunces-latin-0e9bf5.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+  :root { --fond: #12100e; --carte: #1b1612; --trait: #342a22; --papier: #f2ebd9; --doux: #ded2bd; --discret: #9c907b; --accent: #e58e26; --or: #d9a65a; --rouge: #e0705a; --vert: #5ba370; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: radial-gradient(120% 60% at 50% 0%, #2a1f16 0%, transparent 60%), var(--fond); color: var(--doux);
+    font: 16px/1.55 system-ui, -apple-system, 'Segoe UI', sans-serif; -webkit-font-smoothing: antialiased; padding: 0 16px 48px; }
+  header { max-width: 560px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; padding: 18px 0; }
+  header a { color: var(--discret); text-decoration: none; font-size: 14px; }
+  header a:hover { color: var(--accent); }
+  .marque { display: flex; align-items: center; gap: 10px; color: var(--papier) !important; font-family: 'Fraunces', Georgia, serif; font-size: 18px; }
+  .marque img { width: 34px; height: 34px; border-radius: 50%; }
+  main { max-width: 560px; margin: 0 auto; }
+  h1 { font-family: 'Fraunces', Georgia, serif; font-weight: 600; color: var(--papier); font-size: clamp(26px, 5vw, 34px); margin: 18px 0 6px; }
+  .intro { color: var(--discret); margin: 0 0 22px; }
+  .carte { background: var(--carte); border: 1px solid var(--trait); border-radius: 10px; padding: 22px; margin-bottom: 16px; }
+  .aide { font-size: 13px; color: var(--discret); margin: 6px 0 0; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; margin-top: 18px; padding: 11px 18px; border-radius: 8px; border: 1px solid var(--accent); background: var(--accent); color: #1a120a; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; }
+  .btn.fantome { background: none; color: var(--papier); border-color: var(--trait); }
+  .btn:disabled { opacity: .55; cursor: wait; }
+  .msg { margin: 14px 0 0; font-size: 14px; } .msg.err { color: var(--rouge); } .msg.ok { color: var(--vert); }
+  h2 { font-family: 'Fraunces', Georgia, serif; color: var(--papier); font-size: 19px; font-weight: 600; margin: 0 0 10px; }
+  [hidden] { display: none !important; }
+  .pied { margin: 28px 0 10px; text-align: center; font-size: 13px; color: var(--discret); }
+  .pied a { color: var(--discret); }
+  main p, main li { color: var(--doux); }
+  main a { color: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <a class="marque" href="../index.html"><img src="../images/lbf-icon-192.png" alt=""> Lost but Free</a>
+  <a href="../bivouac88/resume.html">← Suivre l’aventure</a>
+</header>
+<main>
+  <h1>Être prévenu</h1>
+  <p class="intro">Les nouvelles pages du carnet et les étapes terminées, sans réseau social, sans compte et sans e-mail.</p>
+
+  <section class="carte">
+    <h2>Une notification</h2>
+    <p id="notif-texte">Une seule par semaine, le dimanche soir, et rien si la semaine a été calme.</p>
+    <button class="btn" id="notif-bouton" type="button" hidden>Me prévenir ici</button>
+    <p class="msg" id="notif-msg" role="status"></p>
+  </section>
+
+  <section class="carte">
+    <h2>Le flux RSS</h2>
+    <p>Pour ceux qui ont une appli de lecture (Feedly, Inoreader, Thunderbird…) : colle ce lien dedans.</p>
+    <button class="btn fantome" id="rss-bouton" type="button">Copier le lien du flux</button>
+    <p class="msg" id="rss-msg" role="status"></p>
+  </section>
+
+  <p class="aide">Les étapes sont annoncées après coup, et jamais avec un nom de lieu.</p>
+  <p class="pied"><a href="../vie-privee/">Vie privée</a> · <a href="../index.html">Lost but Free</a></p>
+</main>
+<script src="suivre.js"></script>
+</body>
+</html>
