@@ -323,8 +323,9 @@ h1.titre-page {
 }
 .pied a:hover { color: var(--accent); text-decoration-color: var(--accent); }
 /* Liens écartés et hauts d'au moins 40 px : faciles à viser au doigt */
-.pied-liens { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 clamp(14px, 4vw, 30px); }
+.pied-liens { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 clamp(10px, 3vw, 18px); }
 .pied-liens a { display: inline-flex; align-items: center; min-height: 40px; white-space: nowrap; }
+.pied-liens a + a::before { content: ""; width: 5px; height: 5px; margin-right: clamp(10px, 3vw, 18px); border-radius: 50%; background: var(--accent, #e58e26); opacity: .75; }
 
 /* Numéro de version : discret, entre parenthèses après « Made with ♥ by Tito ».
    La seule ligne à changer est `VERSION` en tête de commun.js. */
