@@ -45,6 +45,12 @@ globalThis.fetch = async (url, o = {}) => {
   if (p === '/channels/CMOD/messages' && !GET) { (globalThis.JOURNAL ||= []).push(corps); return r({ id: '1' }); }
   if (p === '/channels/CE/messages' && !GET) { (globalThis.ACCUEIL ||= []).push(corps); return r({ id: '2' }); }
   if (p === '/guilds/G/channels' && corps.name === '📻│radio') { const c = { id: 'CRADIO', ...corps }; globalThis.SALONS.push(c); return r(c); }
+  if (p === '/guilds/G/channels' && /^🎒|^🔒/.test(corps.name)) { const c = { id: 'X' + (nid++), ...corps, msgs: [] }; globalThis.SALONS.push(c); return r(c); }
+  const esp = /^\/channels\/(X\d+)(.*)$/.exec(p), sal = esp && globalThis.SALONS.find(c => c.id === esp[1]);
+  if (sal && esp[2] === '/messages') { if (GET) return r(sal.msgs); const m = { id: 'ME' + (nid++), author: { bot: true }, ...corps }; sal.msgs.push(m); return r(m); }
+  if (sal && esp[2].startsWith('/messages/')) { Object.assign(sal.msgs[0], corps); return r({}); }
+  if (sal && esp[2].startsWith('/permissions/')) { (sal.ouvertA ||= []).push(esp[2].split('/')[2]); return r(null, 204); }
+  if (sal && !esp[2]) { Object.assign(sal, corps); return r(sal); }
   if (p === '/guilds/G/channels') return r({ id: 'C' + (nid++), name: corps.name, type: corps.type });
   if (/\/channels\/\w+\/webhooks$/.test(p)) return r({ id: 'WH', token: 'TOK' });
   if (/\/invites$/.test(p)) return r({ code: 'abc' });
@@ -267,6 +273,19 @@ globalThis.RADIOS = { pays: { BE: 'Belgique' }, radios: [['Radio *X* & Co', 'Nam
 assert.equal(d.data.components[0].components[0].url, env.SITE + 'radio/#r=BE;50.47,4.87;Radio%20*X*%20%26%20Co'); assert.equal((await B('radio:autre')).type, 7);
 globalThis.AIDAN = { radio: ['Le feu aime.'], question: ['Asseyez-vous.'] };
 assert.equal(globalThis.NOM_BOT, 'Aidan'); assert.match((await B('radio:autre')).data.content, /Rock\n\*Le feu aime\.\*$/);
+// espaces par rôle : fermés, un compteur, ouverture à 25, une seule annonce
+const esps = () => globalThis.SALONS.filter(c => /^X/.test(c.id) && c.type === 0), velo = esps()[0];
+assert.deepEqual(esps().map(c => c.name), ['🔒│vélo', '🔒│bivouac', '🔒│pêche', '🔒│festival', '🔒│nomade']); assert.ok(esps().every(c => c.msgs.length === 1));   // accueil lancé deux fois : rien en double
+const clos = BigInt(velo.permission_overwrites.find(x => x.id === 'G').deny); assert.ok([10n, 11n, 35n, 38n].every(b => clos & 1n << b));
+const monde = n => { globalThis.MEMBRES = [{ user: { id: '1', bot: true }, roles: [RV] }].concat(Array.from({ length: n }, (_, k) => ({ user: { id: String(5000 + k), username: 'm' + k }, roles: ['RM', RV] }))); };
+const ouvertures = () => appels.filter(a => a === 'POST /channels/' + JSON.parse(kv.get('config')).annonces + '/messages').length;
+monde(3); await G(); assert.match(velo.msgs[0].content, /🟩⬜{9} \*\*3 \/ 25/);
+appels.length = 0; await G(); assert.ok(!appels.some(a => a.startsWith('PATCH')));   // rien ne bouge : rien d'écrit
+monde(24); await G(); assert.match(velo.msgs[0].content, /24 \/ 25/); assert.equal(velo.name, '🔒│vélo'); assert.equal(ouvertures(), 0);
+monde(25); await G(); assert.equal(velo.name, '🚲│vélo'); assert.deepEqual(velo.ouvertA, [RV]); assert.match(velo.msgs[0].content, /C’est ouvert/); assert.equal(ouvertures(), 1);
+await G(); monde(26); await G(); monde(20); await G(); assert.equal(ouvertures(), 1); assert.match(velo.msgs[0].content, /C’est ouvert/); assert.match(esps()[1].msgs[0].content, /0 \/ 25/);
+await A('cle admin', { accueil: true }); assert.equal(esps().length, 5); assert.match(velo.msgs[0].content, /C’est ouvert/);
+appels.length = 0; assert.match((await B('espace:velo')).data.content, /tu as le rôle Vélo/); assert.ok(appels.includes('PUT /guilds/G/members/U9/roles/' + RV)); assert.match((await B('espace:velo', ['RM', RV])).data.content, /déjà/);
 // question de la semaine : le vendredi dès 18 h, une fois, et silence si personne n'a parlé depuis
 const posees = () => msgs.filter(x => /question de la semaine/.test(x.content)).map(x => x.content.split(' : ')[1]);
 allerA('2027-02-05T16:45:00Z'); await V(); assert.deepEqual(posees(), []);

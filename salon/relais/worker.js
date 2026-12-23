@@ -357,6 +357,7 @@ async function interactions(env, req) {
   if (i.type === 3 && i.data && i.member) {
     const bouton = i.data.custom_id;
     if (bouton === 'radio' || bouton === 'radio:autre') return radioAuHasard(env, bouton === 'radio' ? 4 : 7);
+    if (/^espace:/.test(bouton)) return rejoindre(env, i, bouton.slice(7));
     if (bouton === 'profils' || /^profil:/.test(bouton)) return profils(env, i, bouton.split(':')[1]);
   }
   if (i.type !== 2) return reponse('Commande inconnue.');
@@ -631,10 +632,11 @@ async function garde(env) {
       for (const id of Object.keys(avant)) if (!maintenant[id]) journal.push({ color: COULEURS.depart, title: '➖ Départ', description: avant[id] + ' (<@' + id + '>)' });
     }
     await ecrire('garde:membres', avant, maintenant);
+    await compteurs(env, salons, membres).catch(e => console.error(e));
   } catch (e) { if (e.statut !== 403) throw e; }
 
   // messages supprimés ou modifiés, dans les salons où l'on écrit
-  for (const c of salons.filter(c => c.type === 0 && c.id !== modo.id)) {
+  for (const c of salons.filter(c => c.type === 0 && c.id !== modo.id && !ferme(c))) {
     let msgs;
     try { msgs = await discord(env, '/channels/' + c.id + '/messages?limit=50'); } catch (e) { continue; }
     const avant = await lire('garde:msg:' + c.id), maintenant = {};
@@ -798,7 +800,67 @@ async function salonRadio(env, gid, salons, cfg) {
   return 'Salon radio en place.';
 }
 
-// Met en place les rôles, /radio, le salon radio et les boutons de #bienvenue. On peut la relancer sans risque.
+// Les espaces par rôle : fermés (🔒, on lit sans écrire) jusqu'à SEUIL membres du rôle, puis ouverts tout seuls.
+// Le nom du salon dit s'il est fermé. KV espaces = { velo: { id, msg, n } } : salon, message du compteur, dernier compte affiché.
+const SEUIL = 25;
+const ESPACES = {
+  velo: ['Mécanique, chargement, longues routes, et ce bruit bizarre dans le pédalier.', 'des articles et récits de voyage à vélo', 'Niamh dit que sa monture va plus vite. Elle n’a pas de monture.'],
+  bivouac: ['Tentes, réchauds, coins de nuit réussis et nuits ratées.', 'les pleines lunes et les pluies d’étoiles filantes à ne pas manquer', 'Le bois est rentré. Il manque du monde autour.'],
+  peche: ['Coups du soir, montages, et le poisson qui était grand comme ça.', 'les ouvertures et fermetures, et les poissons du mois', 'Le hibou a pêché plus que moi. On n’en parle pas.'],
+  festival: ['Concerts, campings de festival, et qui y va cet été.', 'les festivals de la saison, région par région', 'Niamh a déjà choisi sa tenue. Pour les six prochains.'],
+  nomade: ['La vie sans point de chute : bons plans, papiers, petits boulots.', 'la cueillette du mois, région par région', 'Pas d’adresse, mais un feu. C’est déjà bien.'] };
+const ferme = c => String(c.name || '').startsWith('🔒│');
+function texteEspace([cle, emoji, nom], n, ouvert) {
+  const [quoi, flux, mot] = ESPACES[cle], plein = Math.min(10, n && Math.max(1, Math.floor(n * 10 / SEUIL)));
+  return emoji + ' **L’espace ' + nom + '**\n' + quoi + '\n\n📬 **À venir ici** : ' + flux + '.\n\n' + (ouvert ? '🔓 **C’est ouvert !** Installez-vous.' :
+    '🔒 **Les portes s’ouvrent à ' + SEUIL + ' membres** avec le rôle ' + nom + '.\n' + '🟩'.repeat(plein) + '⬜'.repeat(10 - plein) + ' **' + n + ' / ' + SEUIL + '**') + '\n\n*' + mot + '*';
+}
+const corpsEspace = (p, n, ouvert) => ({ content: texteEspace(p, n, ouvert), components: [{ type: 1, components: [bouton('espace:' + p[0], 'Je prends le rôle ' + p[2], p[1], 3)] }], allowed_mentions: { parse: [] } });
+async function espaces(env, gid, salons, cfg) {
+  const partage = salons.find(c => c.id === cfg.salon) || {}, droits = (partage.permission_overwrites || []).filter(d => d.id !== gid);
+  const prive = droits.concat({ id: gid, type: 0, allow: '0', deny: String(1024 + 2048 + 2 ** 35 + 2 ** 38) });   // voir, écrire, fils
+  const creer = async b => { const c = await discord(env, '/guilds/' + gid + '/channels', { method: 'POST', body: Object.assign({ permission_overwrites: prive }, b) }); salons.push(c); return c; };
+  const cat = salons.find(c => c.type === 4 && /Espaces/.test(c.name)) || await creer({ name: '🎒 → Espaces ←', type: 4 });
+  const etat = JSON.parse(await env.SALON.get('espaces') || '{}');
+  for (const p of PROFILS) {
+    const c = salons.find(x => x.type === 0 && x.parent_id === cat.id && nomDe(x) === normal(p[2])) || await creer({ name: '🔒│' + p[2].toLowerCase(), type: 0, parent_id: cat.id, topic: 'S’ouvre à ' + SEUIL + ' membres avec le rôle ' + p[2] + '.' });
+    const m = (await discord(env, '/channels/' + c.id + '/messages?limit=50')).find(x => JSON.stringify(x.components || []).includes('"espace:'));
+    const n = (etat[p[0]] || {}).n || 0;
+    const r = await discord(env, '/channels/' + c.id + '/messages' + (m ? '/' + m.id : ''), { method: m ? 'PATCH' : 'POST', body: corpsEspace(p, n, !ferme(c)) });
+    etat[p[0]] = { id: c.id, msg: m ? m.id : r.id, n };
+  }
+  await env.SALON.put('espaces', JSON.stringify(etat));
+  return 'Espaces en place.';
+}
+// Chaque minute, depuis la garde : le compteur ne bouge que si le nombre change ; à SEUIL, le salon s'ouvre et #annonces le dit une fois.
+async function compteurs(env, salons, membres) {
+  const etat = JSON.parse(await env.SALON.get('espaces') || 'null'), cfg = await config(env);
+  if (!etat || !cfg || !cfg.profils) return;
+  let change = false;
+  for (const p of PROFILS) {
+    const e = etat[p[0]], role = cfg.profils[p[0]], c = e && salons.find(x => x.id === e.id);
+    if (!c) continue;
+    const n = membres.filter(m => !m.user.bot && (m.roles || []).includes(role)).length, ouvrir = ferme(c) && n >= SEUIL;
+    if (n === e.n && !ouvrir) continue;
+    if (ouvrir || ferme(c)) await discord(env, '/channels/' + c.id + '/messages/' + e.msg, { method: 'PATCH', body: corpsEspace(p, n, ouvrir) });
+    if (ouvrir) {
+      await discord(env, '/channels/' + c.id + '/permissions/' + role, { method: 'PUT', body: { type: 0, allow: String(1024 + 2048 + 2 ** 38), deny: '0' } });
+      await discord(env, '/channels/' + c.id, { method: 'PATCH', body: { name: p[1] + '│' + p[2].toLowerCase(), topic: ESPACES[p[0]][0] } });   // dès ici, il n'est plus « fermé » : pas de deuxième annonce
+      await discord(env, '/channels/' + cfg.annonces + '/messages', { method: 'POST', body: { content: '🔓 **L’espace ' + p[2] + ' est ouvert !** Vous êtes ' + n + ' : rendez-vous dans <#' + c.id + '>.', allowed_mentions: { parse: [] } } });
+    }
+    e.n = n; change = true;
+  }
+  if (change) await env.SALON.put('espaces', JSON.stringify(etat));
+}
+async function rejoindre(env, i, cle) {
+  const cfg = await config(env), p = PROFILS.find(x => x[0] === cle), id = cfg && cfg.profils && cfg.profils[cle];
+  if (!p || !id) return reponse('Ce rôle n’existe plus.');
+  if ((i.member.roles || []).includes(id)) return reponse('Tu as déjà le rôle ' + p[2] + '. Ramène du monde !');
+  await discord(env, '/guilds/' + i.guild_id + '/members/' + i.member.user.id + '/roles/' + id, { method: 'PUT' });
+  return reponse(p[1] + ' C’est noté, tu as le rôle ' + p[2] + '. Le compteur se met à jour dans la minute.');
+}
+
+// Met en place les rôles, /radio, le salon radio, les espaces et les boutons de #bienvenue. On peut la relancer sans risque.
 async function accueil(env, gid, salons) {
   const cfg = await config(env), journal = [];
   if (!cfg) return ['Lancer /installer d’abord.'];
@@ -819,6 +881,7 @@ async function accueil(env, gid, salons) {
   await discord(env, '/applications/' + appli.id + '/guilds/' + gid + '/commands', { method: 'PUT', body: COMMANDES });
   journal.push('Commandes enregistrées.');
   journal.push(await salonRadio(env, gid, salons, cfg));
+  journal.push(await espaces(env, gid, salons, cfg));
   // le message qui porte « J'entre » : on garde son texte et son bouton, on ajoute le reste
   const bienvenue = salons.find(c => nomDe(c) === 'bienvenue');
   const msgs = bienvenue ? await discord(env, '/channels/' + bienvenue.id + '/messages?limit=50') : [];
