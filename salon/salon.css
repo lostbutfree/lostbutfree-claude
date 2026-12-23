@@ -46,7 +46,7 @@ button.salon-re:hover { border-color: var(--accent, #e58e26); }
 .salon-bas p { margin: 0; color: var(--discret, #9c907b); font-size: 13px; line-height: 1.5; }
 .salon-bas p b { color: var(--papier, #f2ebd9); }
 .salon-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-.salon-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--accent, #e58e26); background: var(--accent, #e58e26); color: #1a120a; font: 600 14px system-ui, sans-serif; text-decoration: none; cursor: pointer; }
+.salon-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--accent, #e58e26); background: var(--accent, #e58e26); color: #1a120a; font: 600 15px/1.3 var(--serif, 'Fraunces', Georgia, serif); text-decoration: none; cursor: pointer; }
 .salon-btn.f { background: none; color: var(--papier, #f2ebd9); border-color: var(--trait-actif, #5c4a3b); }
 .salon-btn:disabled { opacity: .55; cursor: wait; }
 .salon-ecrire { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; }

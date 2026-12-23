@@ -1,0 +1,92 @@
+/* =====================================================================
+   Boutons du site : deux familles, le même relief partout.
+   - plein  : orange, pour l'action principale ;
+   - contour : sombre à filet doré, pour le reste.
+   Chaque bouton est posé sur une tranche (l'ombre franche du dessous) et
+   s'enfonce quand on appuie. Ce fichier ne touche ni à la taille ni à la
+   place des boutons : ça reste dans chaque page.
+   Le « #b » des sélecteurs n'existe pas : il fait seulement passer ces
+   règles devant celles des pages.
+   ===================================================================== */
+:root {
+  --b-haut: color-mix(in srgb, #ffe2a8 42%, var(--accent, #e58e26));
+  --b-milieu: var(--accent, #e58e26);
+  --b-bas: color-mix(in srgb, #5a2500 22%, var(--accent, #e58e26));
+  --b-tranche: color-mix(in srgb, #1a0a00 58%, var(--accent, #e58e26));
+  --b-encre: #1d1106;
+  --b-or: var(--lbf-or, #d9a65a);
+  --b-lueur: rgba(255, 226, 168, .16);
+  --b-tranche-or: #090706;
+  --b-ombre: rgba(0, 0, 0, .6);
+}
+[data-theme="light"] body.charte-jour {
+  --b-haut: color-mix(in srgb, #ffd08a 34%, var(--accent));
+  --b-milieu: var(--accent);
+  --b-bas: color-mix(in srgb, #5a2500 22%, var(--accent));
+  --b-tranche: color-mix(in srgb, #1a0a00 52%, var(--accent));
+  --b-encre: #fffaf0;
+  --b-or: var(--lbf-or);
+  --b-lueur: rgba(255, 255, 255, .85);
+  --b-tranche-or: #b2976b;
+  --b-ombre: rgba(70, 45, 15, .4);
+}
+
+/* ---------- Plein ---------- */
+:is(#b, .hub-guided-button, .hub-nav-don, .btn-don, .btn:not(.fantome, .danger), .salon-btn:not(.f), .b88-geo-accepter,
+  .b88-tour-next, .carnet-btn:not(.secondaire), .popup-go:not(.secondaire), .comment-form button, #poser, #premier, .f-envoyer) {
+  border: 1px solid var(--b-haut);
+  background: linear-gradient(180deg, var(--b-haut), var(--b-milieu) 48%, var(--b-bas));
+  color: var(--b-encre);
+  text-shadow: none;
+  box-shadow: inset 0 1px 0 rgba(255, 246, 220, .55), inset 0 -1px 0 rgba(60, 25, 0, .3), 0 3px 0 var(--b-tranche), 0 9px 16px -7px var(--b-ombre);
+}
+
+/* ---------- Contour ---------- */
+:is(#b, .hub-nav-partage, .hub-nav-insta, .hub-nav-theme, .hub-burger, .btn-partage, .bouton-theme, .menu-site__burger, .btn.fantome, .btn.danger,
+  .salon-btn.f, .hub-galerie-plus, .b88-geo-refuser, .b88-tour-skip, .b88-tour-previous, .carnet-btn.secondaire, .popup-go.secondaire,
+  .bouton-lien, .bouton-carte-recentrer, .btn-plein, .fleche-suite, .bouton-plus button, .onglet, #plus.plus, .vers-eau, .pm-viser, #hasard) {
+  border: 1px solid color-mix(in srgb, var(--b-or) 48%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--b-or) 17%, var(--carte, #1b1612)), color-mix(in srgb, var(--b-or) 5%, var(--carte, #1b1612)));
+  color: var(--b-or);
+  box-shadow: inset 0 1px 0 var(--b-lueur), 0 3px 0 var(--b-tranche-or), 0 9px 16px -9px var(--b-ombre);
+}
+:is(#b, .btn.danger) { border-color: currentColor; color: #e88570; }
+:is(#b, .hub-nav-compte.connecte) { border-color: var(--b-or); background: linear-gradient(180deg, color-mix(in srgb, #fff 24%, var(--b-or)), var(--b-or)); }
+
+/* ---------- Survol, appui, clavier ---------- */
+:is(#b, .hub-guided-button, .hub-nav-don, .btn-don, .btn, .salon-btn, .b88-geo-accepter, .b88-geo-refuser, .b88-tour-next, .b88-tour-skip, .b88-tour-previous,
+  .carnet-btn, .popup-go, .comment-form button, #poser, #premier, .f-envoyer, .hub-nav-partage, .hub-nav-insta, .hub-nav-theme, .hub-burger, .btn-partage,
+  .bouton-theme, .menu-site__burger, .hub-galerie-plus, .bouton-lien, .bouton-carte-recentrer, .btn-plein, .fleche-suite, .bouton-plus button, .onglet,
+  #plus.plus, .vers-eau, .pm-viser, #hasard) {
+  transform: none;
+  transition: translate .09s ease, box-shadow .09s ease, filter .18s ease, border-color .18s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+@media (hover: hover) {
+  :is(#b, .hub-guided-button, .hub-nav-don, .btn-don, .btn, .salon-btn, .b88-geo-accepter, .b88-geo-refuser, .b88-tour-next, .b88-tour-skip, .b88-tour-previous,
+    .carnet-btn, .popup-go, .comment-form button, #poser, #premier, .f-envoyer, .hub-nav-partage, .hub-nav-insta, .hub-nav-theme, .hub-burger, .btn-partage,
+    .bouton-theme, .menu-site__burger, .hub-galerie-plus, .bouton-lien, .bouton-carte-recentrer, .btn-plein, .fleche-suite, .bouton-plus button, .onglet,
+    #plus.plus, .vers-eau, .pm-viser, #hasard):hover:not(:disabled) { filter: brightness(1.1); }
+}
+:is(#b, .hub-guided-button, .hub-nav-don, .btn-don, .btn, .salon-btn, .b88-geo-accepter, .b88-geo-refuser, .b88-tour-next, .b88-tour-skip, .b88-tour-previous,
+  .carnet-btn, .popup-go, .comment-form button, #poser, #premier, .f-envoyer, .hub-nav-partage, .hub-nav-insta, .hub-nav-theme, .hub-burger, .btn-partage,
+  .bouton-theme, .menu-site__burger, .hub-galerie-plus, .bouton-lien, .bouton-carte-recentrer, .btn-plein, .fleche-suite, .bouton-plus button, .onglet,
+  #plus.plus, .vers-eau, .pm-viser, #hasard):active:not(:disabled) {
+  translate: 0 3px;
+  filter: brightness(.94);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, .35), 0 0 0 var(--b-tranche-or), 0 2px 4px -2px var(--b-ombre);
+}
+/* L'onglet choisi reste enfoncé */
+:is(#b, .onglet.actif) {
+  translate: 0 2px;
+  border-color: var(--b-or);
+  background: color-mix(in srgb, var(--b-or) 20%, var(--carte, #1b1612));
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, .35), 0 1px 0 var(--b-tranche-or);
+}
+/* Inactif : posé à plat */
+:is(#b, .btn, .salon-btn, .carnet-btn, .comment-form button, .b88-tour-previous, .pm-viser):disabled { box-shadow: none; filter: saturate(.6); }
+@media (prefers-reduced-motion: reduce) {
+  :is(#b, .hub-guided-button, .btn, .btn-don, .hub-nav-don, .salon-btn, .onglet, .btn-partage) { transition: none; }
+}
+/* Restes de pastilles en police machine à écrire : même forme que les autres */
+:is(#b, .comment-form button, .bouton-plus button, .carnet-btn, .pm-viser, .vers-eau, #plus.plus) { border-radius: 7px; font-family: 'Fraunces', Georgia, serif; font-weight: 600; font-size: 15px; }
