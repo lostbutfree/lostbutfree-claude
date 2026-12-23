@@ -270,7 +270,7 @@ assert.equal(globalThis.NOM_BOT, 'Aidan'); assert.match((await B('radio:autre'))
 // question de la semaine : le vendredi dès 18 h, une fois, et silence si personne n'a parlé depuis
 const posees = () => msgs.filter(x => /question de la semaine/.test(x.content)).map(x => x.content.split(' : ')[1]);
 allerA('2027-02-05T16:45:00Z'); await V(); assert.deepEqual(posees(), []);
-allerA('2027-02-05T17:00:00Z'); await V(); await V(); assert.deepEqual(posees(), ['Q un ?']); assert.equal(msgs[0].author.username, 'Aidan'); assert.match(msgs[0].content, /^Asseyez-vous\.\n💬/);
+allerA('2027-02-05T17:00:00Z'); await V(); await V(); assert.deepEqual(posees(), ['Q un ?']); assert.equal(msgs[0].author.username, 'Aidan'); assert.equal(msgs[0].avatar_url, env.SITE + 'images/aidan.jpg'); assert.match(msgs[0].content, /^Asseyez-vous\.\n💬/);
 const tous = msgs.splice(0); msgs.push(tous.find(x => /question/.test(x.content)));   // le faux Discord ignore « after »
 allerA('2027-02-12T17:00:00Z'); await V(); assert.deepEqual(posees(), ['Q un ?']);   // personne n'a répondu
 msgs.unshift({ id: '950', type: 0, author: { id: 'D', username: 'dan' }, content: 'des pâtes froides', timestamp: new Date().toISOString() });
