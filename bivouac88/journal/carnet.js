@@ -620,6 +620,10 @@
     function cur() { var c = 0; for (var i = 0; i < L; i++) if (ang[i] >= 90) c++; return c; }
 
     var charge = [];
+    // Livre fermé : les images des pages attendent que la couverture soit
+    // affichée, elles ne doivent pas la retarder.
+    var imagesPermises = false;
+    function permettreImages() { if (!imagesPermises && !mort) { imagesPermises = true; cache = []; render(); } }
     /* Dessin : appelé à chaque image de l'animation */
     function render() {
       var ng = 0, nd = 0, q = cur(), osd = 0, osg = 0;
@@ -636,7 +640,7 @@
         var s = Math.sin(a * Math.PI / 180);
         var z = vol ? 1000 + k : (a >= 90 ? (k === 0 ? 1 : k + 2) : L - k + 3);
         var vis = vol || k === 0 || (k >= q - 2 && k <= q + 1);
-        if (k > 0 && vis && !charge[k]) { charge[k] = true; charger(leaves[k]); }
+        if (k > 0 && vis && !charge[k] && imagesPermises) { charge[k] = true; charger(leaves[k]); }
         var tr;
         if (vol && !reduit) {
           var t = tilt[k] !== null ? tilt[k] : s * 1.4;
@@ -717,7 +721,7 @@
       ongletsChap.appendChild(b);
       c.bouton = b;
     });
-    if (chaps.length) carnet.parentNode.insertBefore(ongletsChap, carnet);
+    if (chaps.length || donnees.provisoire) carnet.parentNode.insertBefore(ongletsChap, carnet);
 
     function libelle(i) {
       if (i < 0) return '';
@@ -867,8 +871,11 @@
        arrêtée, sinon directement à la première entrée (un seul appui pour
        lire). La garde et le sommaire restent quelques pages en arrière. */
     function ouvrir(cible) {
+      // Couverture affichée avant les pages : l'ouverture attend leur arrivée.
+      if (donnees.provisoire) { donnees.provisoire(); return; }
       if (actifs || verrou || drag || cur() !== 0) return;
       if (cible == null) cible = indexDepart();
+      permettreImages();
       caler();
       cote = 'g';
       anim(0, 180, dureePour(0, 180), { fini: function () {
@@ -910,7 +917,7 @@
       avaleClic = false;
       if (drag || actifs || verrou || !e.isPrimary || (e.button !== undefined && e.button > 0)) return;
       var c = e.target.closest('.coin');
-      if (!c && e.pointerType === 'mouse') return;
+      if (!c && e.pointerType === 'mouse' || donnees.provisoire) return;
       drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, sens: c ? (c === cd ? 1 : -1) : 0, coin: !!c, g: null, parti: false, pts: [] };
       noter(e);
     });
@@ -970,7 +977,7 @@
       tilt[k] = null;
       if (tourne) premier();
       if (!deuxPages()) cote = cible >= 90 ? 'g' : 'd';
-      if (k === 0 && cible === 180) caler();
+      if (k === 0 && cible === 180) { caler(); permettreImages(); }
       anim(k, cible, 160 + Math.abs(cible - ici) / 180 * 500, { fini: function () {
         if (k === 0 && cible === 180) allerPage(Math.max(0, indexDepart()));
       } });
@@ -1006,11 +1013,16 @@
       cote = c0.cote;
       if (reprise.caler) requestAnimationFrame(caler);
     }
+    if (!donnees.provisoire) {
+      if (cur() > 0) imagesPermises = true;
+      else setTimeout(permettreImages, 2500);
+    }
     render();
     etat();
 
     return {
       tourner: tourner,
+      ouvrir: function () { ouvrir(); },
       occupe: function () { return !!(actifs || verrou || drag); },
       ferme: function () { return cur() === 0; },
       position: function () {
@@ -1140,17 +1152,33 @@
     garde.appendChild(int);
 
     var invite = cadre.querySelector('.couverture-invite');
-    var signet = lire(CLE_SIGNET), neuves = donnees.entrees.filter(function (e) { return e.neuve; }).length;
-    if (neuves) invite.textContent = neuves > 1 ? neuves + ' nouvelles pages à lire' : 'Une nouvelle page à lire';
-    else if (donnees.entrees.length > 1 && donnees.entrees.some(function (e, i) { return i && e.id === signet; })) invite.textContent = 'Reprendre la lecture';
+    function annoncer(d) {
+      var signet = lire(CLE_SIGNET), neuves = d.entrees.filter(function (e) { return e.neuve; }).length;
+      invite.textContent = neuves > 1 ? neuves + ' nouvelles pages à lire'
+        : neuves ? 'Une nouvelle page à lire'
+        : d.entrees.some(function (e, i) { return i && e.id === signet; }) ? 'Reprendre la lecture'
+        : 'Ouvrir le carnet';
+    }
 
-    var lien = idAdresse();
-    var livre = monter(donnees, couv, cadre, garde, lien != null ? { id: lien, page: -1, caler: true } : null);
+    // Lien direct : on attend les pages. Sinon la couverture, tout de suite.
+    var lien = idAdresse(), voulu = false;
+    if (lien == null) donnees.provisoire = function () { voulu = true; invite.textContent = 'J’ouvre le carnet…'; };
+    var livre = lien == null ? monter(donnees, couv, cadre, garde, null) : null;
+
+    function remplir(d) {
+      donnees = d;
+      if (livre) livre.demonter();
+      annoncer(d);
+      livre = monter(d, couv, cadre, garde, lien != null ? { id: lien, page: -1, caler: true } : null);
+      taille = livre.taille();
+      if (voulu) livre.ouvrir();
+    }
     window.carnetPret = true;
 
     document.addEventListener('keydown', function (e) {
       if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
       if (document.querySelector('.photo-plein')) return;
+      if (!livre) return;
       if (e.key === 'ArrowRight') livre.tourner(1);
       else if (e.key === 'ArrowLeft') livre.tourner(-1);
     });
@@ -1158,7 +1186,7 @@
     // Un lien #p=… suivi alors que le carnet est déjà ouvert
     window.addEventListener('hashchange', function () {
       var id = idAdresse();
-      if (id == null) return;
+      if (id == null || !livre || donnees.provisoire) return;
       livre.demonter();
       livre = monter(donnees, couv, cadre, garde, { id: id, page: -1, caler: true });
       taille = livre.taille();
@@ -1166,8 +1194,9 @@
 
     // Les pages dépendent de la taille de l'écran : on les refait si elle
     // change (téléphone tourné, fenêtre agrandie), au même endroit.
-    var taille = livre.taille(), t = null;
+    var taille = livre ? livre.taille() : '', t = null;
     function verifier() {
+      if (!livre) return;
       if (livre.occupe()) { t = setTimeout(verifier, 300); return; }
       if (livre.taille() === taille) return;
       var pos = livre.position();
@@ -1177,7 +1206,10 @@
     }
     window.addEventListener('resize', function () { clearTimeout(t); t = setTimeout(verifier, 250); });
 
-    return { ferme: function () { return livre.ferme() && !livre.occupe(); } };
+    return {
+      remplir: remplir,
+      ferme: function () { return livre.ferme() && !livre.occupe(); }
+    };
   }
 
   /* Une photo s'ouvre en grand par-dessus le carnet. */
@@ -1234,15 +1266,17 @@
   if (!enCache || !Array.isArray(enCache.pages)) enCache = null;
 
   var reseau = chargerPages().catch(function () { return null; });
+  var livre = demarrer(preparerDonnees([], { parEtape: {}, depart: 0 }));
   Promise.all([enCache || reseau, chargerEtapes(), polices()]).then(function (r) {
     if (!r[0]) erreurCarnet();
     var donnees = preparerDonnees(r[0] ? r[0].pages : [], r[1]);
     return mesurerPhotos(donnees).then(function () {
-      var livre = demarrer(donnees);
+      livre.remplir(donnees);
       if (enCache) reseau.then(function (d) { if (d && d.txt !== brut && livre.ferme()) location.reload(); });
     });
   }).catch(function (err) {
     if (window.console) console.error('[Carnet]', err);
+    erreurCarnet();
     document.documentElement.classList.remove('carnet-js');
   });
 })();
