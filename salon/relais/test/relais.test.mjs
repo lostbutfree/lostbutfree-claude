@@ -36,6 +36,8 @@ globalThis.fetch = async (url, o = {}) => {
   if (p === '/guilds/G/channels' && GET) return r(globalThis.SALONS || []);
   if (p === '/guilds/G/members') return globalThis.MEMBRES ? r(globalThis.MEMBRES) : r({ message: 'Missing Access' }, 403);
   if (p === '/guilds/G/audit-logs') return r(globalThis.AUDIT || { audit_log_entries: [], users: [] });
+  if (p === '/channels/CB/messages' && GET) return r(globalThis.MSG_CB);
+  if (p === '/channels/CB/messages/MB') { Object.assign(globalThis.MSG_CB[0], corps); return r({}); }
   if (p === '/channels/CE/messages' && GET) return r(globalThis.MSG_CE || []);
   if (p === '/channels/CMOD/messages' && !GET) { (globalThis.JOURNAL ||= []).push(corps); return r({ id: '1' }); }
   if (p === '/channels/CE/messages' && !GET) { (globalThis.ACCUEIL ||= []).push(corps); return r({ id: '2' }); }
@@ -45,11 +47,15 @@ globalThis.fetch = async (url, o = {}) => {
   if (/\/commands$/.test(p)) return r([]);
   if (p.startsWith('/webhooks/WH/TOK/messages/')) { const id = p.split('/').pop(); const i = msgs.findIndex(m => m.id === id); if (i >= 0) msgs.splice(i, 1); return r(null, 204); }
   if (p === '/webhooks/WH/TOK') { const m = { id: String(nid++), type: 0, webhook_id: 'WH', author: { id: 'WH', username: corps.username }, avatar_url: corps.avatar_url, content: corps.content || '', embeds: corps.embeds || [], timestamp: new Date().toISOString() }; msgs.unshift(m); return r(m); }
+  if (url.endsWith('radio/hasard.json')) return globalThis.RADIOS ? r(globalThis.RADIOS) : r({}, 404);
+  if (url.endsWith('salon/questions.json')) return r(['Q un ?', 'Q deux ?']);
   if (/\/channels\/\w+\/messages$/.test(p) && !GET) return r({ id: String(nid++) });
   if (/crosspost$/.test(p)) return r({});
   if (/\/channels\/\w+\/messages$/.test(p)) return r(msgs.slice(0, 50));
-  if (p === '/guilds/G/roles') return r([{ id: 'RM', name: 'Membre' }]);
-  if (/\/members\/\w+\/roles\/RM$/.test(p)) return r(null, 204);
+  if (p === '/guilds/G/roles' && GET) return r([{ id: 'RM', name: 'Membre', permissions: '1024' }].concat(globalThis.ROLES || []));
+  if (p === '/guilds/G/roles') { const x = Object.assign({ id: 'R' + (nid++) }, corps); (globalThis.ROLES ||= []).push(x); return r(x); }
+  if (p === '/guilds/G/roles/RM') { globalThis.DROITS = corps.permissions; return r({}); }
+  if (/\/members\/\w+\/roles\/R\w+$/.test(p)) return r(null, 204);
   throw new Error('inattendu ' + p);
 };
 const env = { SALON, DISCORD_TOKEN: 'x', INSTALL_SECRET: 'secret phrase', FIREBASE_PROJECT: 'proj-test', FIREBASE_KEY: 'cle-publique', SITE: 'https://lostbutfree.github.io/lostbutfree-claude/', API: 'https://script.google.com/x/exec' };
@@ -231,5 +237,31 @@ const [, tk, kk] = /^vapid t=(\S+), k=(\S+)$/.exec(globalThis.PUSH[0].h.Authoriz
 const pk = await C.subtle.importKey('raw', Buffer.from(kk, 'base64url'), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']), [th, tp, ts] = tk.split('.');
 assert.ok(await C.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, pk, Buffer.from(ts, 'base64url'), Buffer.from(th + '.' + tp)));
 assert.ok(globalThis.PUSH.some(x => JSON.parse(Buffer.from(/t=[^.]+\.([^.]+)/.exec(x.h.Authorization)[1], 'base64url')).aud === new URL(x.url).origin));
+// accueil : rôles, boutons, radio
+globalThis.MSG_CB = [{ id: 'MB', author: { id: 'APP', username: 'bot', bot: true }, content: 'Les règles.', components: [{ type: 1, components: [{ type: 2, style: 3, label: 'J’entre', custom_id: 'entrer' }] }] }];
+globalThis.SALONS.push({ id: 'CB', name: '👋│bienvenue', type: 0 });
+[s, d] = await J(await A('cle admin', { accueil: true })); console.log(d.resultats.join(' '));
+assert.deepEqual(globalThis.ROLES.map(x => x.name), ['🚲 Vélo', '⛺ Bivouac', '🎣 Pêche', '🎶 Fête', '🧭 Nomade']); assert.ok(globalThis.ROLES.every(x => x.permissions === '0'));
+assert.equal(globalThis.DROITS, String(1024 + 2 ** 31));
+assert.deepEqual(globalThis.MSG_CB[0].components[0].components.map(x => x.custom_id), ['entrer', 'profils', 'radio']); assert.match(globalThis.MSG_CB[0].content, /^Les règles\.\n\n\*\*Nouveau sur Discord/);
+const texteB = globalThis.MSG_CB[0].content; await A('cle admin', { accueil: true }); assert.equal(globalThis.ROLES.length, 5); assert.equal(globalThis.MSG_CB[0].content, texteB);   // relancée : rien en double
+const B = async (custom_id, roles = ['RM']) => (await J(await I({ type: 3, guild_id: 'G', data: { custom_id }, member: { user: { id: 'U9' }, roles } })))[1];
+const RV = globalThis.ROLES[0].id, RP = globalThis.ROLES[2].id, verts = x => x.data.components[0].components.filter(b => b.style === 3).map(b => b.label);
+d = await B('entrer', []); assert.equal(d.type, 4); assert.equal(d.data.flags, 64); assert.equal(d.data.components[0].components.length, 5); assert.deepEqual(verts(d), []);
+assert.match((await B('profils', [])).data.content, /J’entre/);
+appels.length = 0; d = await B('profil:peche', ['RM', RV]); assert.equal(d.type, 7); assert.deepEqual(verts(d), ['Vélo', 'Pêche']); assert.ok(appels.includes('PUT /guilds/G/members/U9/roles/' + RP));   // plusieurs à la fois
+appels.length = 0; d = await B('profil:velo', ['RM', RV, RP]); assert.deepEqual(verts(d), ['Pêche']); assert.ok(appels.includes('DELETE /guilds/G/members/U9/roles/' + RV));
+assert.match((await J(await I({ type: 2, data: { name: 'radio' } })))[1].data.content, /ne répond pas/);
+globalThis.RADIOS = { pays: { BE: 'Belgique' }, radios: [['Radio *X* & Co', 'Namur', 'BE', '50.47,4.87', 'Rock']] };
+[s, d] = await J(await I({ type: 2, data: { name: 'radio' } })); assert.equal(d.type, 4); assert.equal(d.data.flags, 64); assert.equal(d.data.content, '📻 **Radio X & Co**\nNamur, Belgique · Rock');
+assert.equal(d.data.components[0].components[0].url, env.SITE + 'radio/#r=BE;50.47,4.87;Radio%20*X*%20%26%20Co'); assert.equal((await B('radio:autre')).type, 7);
+// question de la semaine : le vendredi dès 18 h, une fois, et silence si personne n'a parlé depuis
+const posees = () => msgs.filter(x => /question de la semaine/.test(x.content)).map(x => x.content.split(' : ')[1]);
+allerA('2027-02-05T16:45:00Z'); await V(); assert.deepEqual(posees(), []);
+allerA('2027-02-05T17:00:00Z'); await V(); await V(); assert.deepEqual(posees(), ['Q un ?']);
+const tous = msgs.splice(0); msgs.push(tous.find(x => /question/.test(x.content)));   // le faux Discord ignore « after »
+allerA('2027-02-12T17:00:00Z'); await V(); assert.deepEqual(posees(), ['Q un ?']);   // personne n'a répondu
+msgs.unshift({ id: '950', type: 0, author: { id: 'D', username: 'dan' }, content: 'des pâtes froides', timestamp: new Date().toISOString() });
+allerA('2027-02-19T17:00:00Z'); await V(); assert.deepEqual(posees(), ['Q deux ?', 'Q un ?']);
 Date.now = vrai;
 console.log('TOUT EST BON');
