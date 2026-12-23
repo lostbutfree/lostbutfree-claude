@@ -68,3 +68,8 @@ section { margin-top: 30px; }
 .pied { text-align: center; font-size: 14px; line-height: 2; color: #d9c6a5; margin: 26px 0 0; }
 a:focus-visible { outline: 2px solid var(--tampon); outline-offset: 3px; }
 .pied a:focus-visible { outline-color: #f4ecd8; }
+
+/* Place gardée pendant que le carnet s'ouvre, pour que la suite ne saute pas */
+.du-carnet[aria-busy] { min-height: calc(var(--n) * 520px); }
+@media (min-width: 600px) { .du-carnet[aria-busy] { min-height: calc(var(--n) * 340px); } }
+.lettre[aria-busy] { min-height: 1400px; }
