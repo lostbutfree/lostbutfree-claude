@@ -189,9 +189,19 @@
       }
     }
 
-    var scenesVues = [];                // les deux dernières, pour varier
+    /* Un même dessin ne revient qu'après plusieurs autres. Le vélo est sur
+       deux paysages : ils comptent comme un seul motif. */
+    var ECART = 6, scenesVues = [], motifsVus = [];
+    function sujet(x) { return x === 'route' ? 'velo' : x; }
     function neuve(liste) {
-      return liste.filter(function (x) { return scenesVues.indexOf(x) < 0; })[0] || liste[0];
+      var toutes = liste.concat(THEMES.map(function (t) { return t[0]; }));
+      return toutes.filter(function (x) { return scenesVues.indexOf(sujet(x)) < 0; })[0] || liste[0];
+    }
+    function motifNeuf(graine) {
+      var libres = MOTIFS.filter(function (x) { return motifsVus.indexOf(x) < 0; });
+      var m = libres[graine % libres.length];
+      motifsVus = [m].concat(motifsVus).slice(0, 4);
+      return m;
     }
     function ajouterDecor(p, scene) {
       var libre = p.totalH - p.haut - rempli(p) - 4;
@@ -201,7 +211,7 @@
       // plus petit, plutôt que de couper les sommets.
       var entier = objets || libre < naturel * 0.9;
       var h = Math.min(libre, entier ? naturel : Math.max(naturel, Math.min(naturel * 1.45, libre * 0.72)));
-      scenesVues = [scene].concat(scenesVues).slice(0, 2);
+      scenesVues = [sujet(scene)].concat(scenesVues).slice(0, ECART);
       var d = div('decor' + (entier ? ' entier' : ''));
       d.setAttribute('aria-hidden', 'true');
       d.style.height = Math.round(h) + 'px';
@@ -359,7 +369,7 @@
         var libre = q.totalH - q.haut - rempli(q) - h;
         if (libre > 70) {
           var t = Math.min(150, libre * 0.84);
-          ajouterMotif(q, MOTIFS[gg % MOTIFS.length], t, { right: q.totalW * 0.2, top: q.haut + rempli(q) + (libre - t) / 2 }, (gg % 40) - 20);
+          ajouterMotif(q, motifNeuf(gg), t, { right: q.totalW * 0.2, top: q.haut + rempli(q) + (libre - t) / 2 }, (gg % 40) - 20);
         } else if (!h && gg % 3 === 0) {
           ajouterMotif(q, 'cafe', q.totalW * 0.34, { right: -q.totalW * 0.1, top: q.totalH * 0.55 }, gg % 360);
         }
@@ -436,7 +446,7 @@
         var trou = o.totalH - o.haut - rempli(o) - h;
         if (trou > 90) {
           var t = Math.min(170, trou * 0.85);
-          ajouterMotif(o, MOTIFS[hasard(c.nom) % MOTIFS.length], t, { left: (o.totalW - t) / 2, top: o.haut + rempli(o) + (trou - t) / 2 }, (hasard(c.nom) % 16) - 8);
+          ajouterMotif(o, motifNeuf(hasard(c.nom)), t, { left: (o.totalW - t) / 2, top: o.haut + rempli(o) + (trou - t) / 2 }, (hasard(c.nom) % 16) - 8);
         }
       }
       c.entrees.forEach(poserEntree);
