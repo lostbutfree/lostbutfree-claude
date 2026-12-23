@@ -671,7 +671,27 @@
        petit écran, elle se coupe en deux moitiés équilibrées */
     .hub-moi p > span { display: block; text-wrap: balance; }
     .hub-moi p + p { margin-top: .9em; }
-    .hub-moi .hub-moi-salut { color: var(--papier-doux, #ded2bd); font-style: italic; }
+    /* Les envies, puis Tito : même rythme (une ligne = une idée), les envies un ton au-dessus */
+    #esprit .hub-section-heading { margin-bottom: 0; }
+    #esprit h2 { text-wrap: balance; }
+    #esprit .hub-envies {
+      max-width: 620px;
+      margin: 18px auto 0;
+      font-family: var(--serif, Georgia, serif);
+      font-size: clamp(16px, .35vw + 14.8px, 19px);
+      line-height: 1.75;
+      color: var(--papier-doux, #ded2bd);
+    }
+    #esprit .hub-envies > span { display: block; text-wrap: balance; }
+    #esprit .hub-moi::before {
+      content: "";
+      display: block;
+      width: 64px;
+      height: 1px;
+      margin: clamp(24px, 1.5vw + 16px, 34px) auto;
+      background: linear-gradient(90deg, transparent, var(--accent, #e58e26), transparent);
+    }
+    .hub-moi .hub-moi-salut { color: var(--papier-doux, #ded2bd); font-style: italic; font-size: 1.15em; }
     .hub-moi .hub-moi-chute { color: var(--accent, #e58e26); font-style: italic; }
 
     /* ---- Chiffres en direct du projet en cours ---- */
@@ -1177,12 +1197,7 @@
         <div class="hub-section-heading apparait">
           <p class="hub-kicker orne">Lost but Free</p>
           <h2>Partir, et voir ce qui vient</h2>
-          <p>
-            Travailler depuis la route, pêcher, jouer à la pétanque dans un village
-            dont je n'ai jamais entendu le nom, partager des expériences avec les gens
-            rencontrés en chemin. Lost but Free n'est pas un programme :
-            c'est une façon d'avancer, qui peut s'exprimer de bien des manières.
-          </p>
+          <p class="hub-envies"><span>Travailler depuis la route, pêcher quand l'eau s'y prête</span><span>Jouer à la pétanque dans un village au nom inconnu</span><span>Partager un bout de chemin avec ceux qu'on croise</span></p>
         </div>
 
         <!-- Présentation de Tito (texte revu et validé le 11/12/2026) -->
