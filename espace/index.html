@@ -11,56 +11,103 @@
 <link rel="icon" href="../images/lbf-favicon.ico" sizes="any">
 <style>
   @font-face { font-family: 'Fraunces'; src: url('../polices/fraunces-latin-0e9bf5.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
-  :root { --fond: #12100e; --carte: #1b1612; --trait: #342a22; --papier: #f2ebd9; --doux: #ded2bd; --discret: #9c907b; --accent: #e58e26; --or: #d9a65a; --rouge: #e0705a; --vert: #5ba370; }
+  @font-face { font-family: 'Cinzel'; src: url('../polices/cinzel-latin-63551c.woff2') format('woff2'); font-weight: 400 900; font-display: swap; }
+  :root { --fond: #12100e; --carte: #1b1612; --creux: #0f0d0b; --trait: #342a22; --papier: #f2ebd9; --doux: #ded2bd; --discret: #a89c86; --accent: #e58e26; --or: #d9a65a; --or-trait: rgba(217, 166, 90, .34); --rouge: #e88570; --vert: #7cc391;
+    --serif: 'Fraunces', Georgia, serif; --orne: 'Cinzel', 'Fraunces', Georgia, serif; }
   * { box-sizing: border-box; }
   body { margin: 0; min-height: 100vh; background: radial-gradient(120% 60% at 50% 0%, #2a1f16 0%, transparent 60%), var(--fond); color: var(--doux);
-    font: 16px/1.55 system-ui, -apple-system, 'Segoe UI', sans-serif; -webkit-font-smoothing: antialiased; padding: 0 16px 48px; }
-  header { max-width: 560px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; padding: 18px 0; }
-  header a { color: var(--discret); text-decoration: none; font-size: 14px; }
+    font: 16px/1.55 var(--serif); -webkit-font-smoothing: antialiased; padding: 0 16px 48px; }
+  header, main { max-width: 640px; margin: 0 auto; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 0; }
+  header a { color: var(--discret); text-decoration: none; font-size: 14px; white-space: nowrap; }
   header a:hover { color: var(--accent); }
-  .marque { display: flex; align-items: center; gap: 10px; color: var(--papier) !important; font-family: 'Fraunces', Georgia, serif; font-size: 18px; }
-  .marque img { width: 34px; height: 34px; border-radius: 50%; }
-  main { max-width: 560px; margin: 0 auto; }
-  h1 { font-family: 'Fraunces', Georgia, serif; font-weight: 600; color: var(--papier); font-size: clamp(26px, 5vw, 34px); margin: 18px 0 6px; }
+  .marque { display: flex; align-items: center; gap: 10px; color: var(--papier) !important; font-size: clamp(16px, 4.6vw, 18px); }
+  .marque img { width: 36px; height: 36px; border-radius: 50%; }
+  h1 { font-weight: 600; color: var(--papier); font-size: clamp(28px, 7vw, 38px); line-height: 1.1; margin: 14px 0 16px; }
+  h2 { color: var(--papier); font-size: 20px; font-weight: 600; margin: 0 0 8px; }
   .intro { color: var(--discret); margin: 0 0 22px; }
-  .carte { background: var(--carte); border: 1px solid var(--trait); border-radius: 10px; padding: 22px; margin-bottom: 16px; }
-  .onglets { display: flex; gap: 6px; margin-bottom: 18px; }
-  .onglets button { flex: 1; background: none; border: 1px solid var(--trait); color: var(--discret); border-radius: 8px; padding: 9px; font: inherit; cursor: pointer; }
-  .onglets button.on { border-color: var(--accent); color: var(--papier); background: rgba(229,142,38,.1); }
-  label { display: block; font-size: 14px; color: var(--discret); margin: 12px 0 5px; }
-  input[type=email], input[type=password], input[type=text] { width: 100%; padding: 11px 12px; border-radius: 8px; border: 1px solid var(--trait); background: #0e0c0a; color: var(--papier); font: inherit; }
-  input:focus { outline: none; border-color: var(--accent); }
-  .aide { font-size: 13px; color: var(--discret); margin: 6px 0 0; }
-  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; margin-top: 18px; padding: 11px 18px; border-radius: 8px; border: 1px solid var(--accent); background: var(--accent); color: #1a120a; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; }
-  .btn.fantome { background: none; color: var(--papier); border-color: var(--trait); }
-  .btn:disabled { opacity: .55; cursor: wait; }
-  .lien { background: none; border: none; color: var(--discret); text-decoration: underline; font: inherit; font-size: 14px; cursor: pointer; padding: 0; margin-top: 14px; display: inline-block; }
-  .msg { margin: 14px 0 0; font-size: 14px; } .msg.err { color: var(--rouge); } .msg.ok { color: var(--vert); }
-  .secours { font: 600 clamp(15px, 3.8vw, 19px)/1.4 ui-monospace, Menlo, Consolas, monospace; letter-spacing: .04em; color: var(--papier); background: #0e0c0a; border: 1px dashed var(--or); border-radius: 8px; padding: 14px; text-align: center; word-break: break-all; margin: 14px 0; }
-  .coche { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; font-size: 14px; color: var(--doux); }
-  .apps { display: grid; gap: 10px; margin-top: 6px; }
-  .app { display: flex; align-items: center; gap: 14px; padding: 12px; border: 1px solid var(--trait); border-radius: 10px; color: inherit; text-decoration: none; }
-  .app:hover { border-color: var(--accent); }
-  .app img { width: 48px; height: 48px; border-radius: 12px; flex: none; }
-  .app .ico { width: 48px; height: 48px; border-radius: 12px; flex: none; display: grid; place-items: center; font-size: 24px; background: var(--lbf-or, #e9b35a); color: #1b1408; }
-  .app b { color: var(--papier); display: block; } .app small { color: var(--discret); }
-  .qui { display: flex; align-items: center; gap: 12px; }
-  .rond { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: #1a120a; font: 700 20px 'Fraunces', Georgia, serif; flex: none; }
-  img.rond { object-fit: cover; }
-  .avatars { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 8px; margin-top: 8px; }
-  .avatars button, .couleurs button { padding: 3px; border: 2px solid transparent; border-radius: 50%; background: none; cursor: pointer; line-height: 0; }
-  .avatars button { justify-self: center; }
-  .avatars img { width: 50px; height: 50px; border-radius: 50%; }
-  .avatars button[aria-pressed=true], .couleurs button[aria-pressed=true] { border-color: var(--papier); }
-  .couleurs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-  .couleurs span { display: block; width: 30px; height: 30px; border-radius: 50%; }
-  h2 { font-family: 'Fraunces', Georgia, serif; color: var(--papier); font-size: 19px; font-weight: 600; margin: 0 0 10px; }
   [hidden] { display: none !important; }
-  .pied { margin: 28px 0 10px; text-align: center; font-size: 13px; color: var(--discret); }
+  :focus-visible { outline: 2px solid var(--or); outline-offset: 3px; }
+
+  /* Panneau : filet doré et coins, comme sur le reste du site */
+  .carte { position: relative; background: linear-gradient(180deg, #211a14, var(--carte)); border: 1px solid var(--or-trait); border-radius: 8px; padding: clamp(20px, 5vw, 28px); margin-bottom: 18px; box-shadow: 0 18px 40px -26px #000; }
+  .carte::before, .carte::after { content: ''; position: absolute; width: 16px; height: 16px; border: 1px solid var(--or); pointer-events: none; }
+  .carte::before { top: 6px; left: 6px; border-width: 1px 0 0 1px; }
+  .carte::after { right: 6px; bottom: 6px; border-width: 0 1px 1px 0; }
+  .titre { display: flex; align-items: center; gap: 14px; margin: 30px 0 14px; color: var(--or); font: 600 13px/1.4 var(--orne); letter-spacing: .16em; text-transform: uppercase; }
+  .titre::before, .titre::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--or-trait)); }
+  .titre::after { transform: scaleX(-1); }
+
+  /* Champs et boutons */
+  label { display: block; font-size: 15px; color: var(--doux); margin: 16px 0 6px; }
+  input:not([type=checkbox]) { width: 100%; padding: 12px 14px; border-radius: 6px; border: 1px solid #5a493a; background: var(--creux); color: var(--papier); font: inherit; font-size: 17px; }
+  input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(229, 142, 38, .18); }
+  .aide { font-size: 14px; color: var(--discret); margin: 8px 0 0; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; margin-top: 18px; padding: 10px 20px; border-radius: 6px; border: 1px solid #f0a449; background: linear-gradient(180deg, #ee9f42, var(--accent)); color: #1a120a; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; }
+  .btn:hover { filter: brightness(1.07); }
+  .btn.fantome { background: none; color: var(--papier); border-color: var(--or-trait); }
+  .btn.danger { background: none; color: var(--rouge); border-color: var(--rouge); }
+  .btn:disabled { opacity: .55; cursor: wait; }
+  .lien { background: none; border: none; color: var(--discret); text-decoration: underline; text-underline-offset: 3px; font: inherit; font-size: 15px; cursor: pointer; padding: 6px 0; margin-top: 10px; display: inline-block; }
+  .lien:hover { color: var(--accent); }
+  .msg { margin: 12px 0 0; font-size: 15px; } .msg:empty { display: none; } .msg.err { color: var(--rouge); } .msg.ok { color: var(--vert); }
+  .coche { display: flex; gap: 10px; align-items: flex-start; }
+  .secours { font: 600 clamp(15px, 3.8vw, 19px)/1.4 ui-monospace, Menlo, Consolas, monospace; letter-spacing: .04em; color: var(--papier); background: var(--creux); border: 1px dashed var(--or); border-radius: 6px; padding: 14px; text-align: center; overflow-wrap: anywhere; margin: 14px 0; }
+  .onglets { display: flex; margin-bottom: 20px; border-bottom: 1px solid var(--trait); }
+  .onglets button { flex: 1; min-height: 46px; margin-bottom: -1px; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--discret); font: inherit; font-size: clamp(15px, 4.2vw, 17px); white-space: nowrap; padding: 0 4px; cursor: pointer; }
+  .onglets button.on { border-color: var(--accent); color: var(--papier); font-weight: 600; }
+
+  /* Carte de voyageur : la forêt du site, l'avatar et le pseudo */
+  .moi { padding: 0; text-align: center; }
+  .moi-decor { height: clamp(104px, 27vw, 148px); border-radius: 7px 7px 0 0; background: linear-gradient(transparent 55%, #211a14), url('../images/accueil-foret.webp') center 62% / cover; }
+  .moi-corps { padding: 0 clamp(18px, 5vw, 30px) 26px; }
+  #mon-rond { position: relative; display: block; width: 116px; margin: -66px auto 0; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+  .rond { width: 116px; height: 116px; border-radius: 50%; display: grid; place-items: center; background: #3a2c1f; color: var(--papier); font: 600 48px/1 var(--serif); border: 4px solid #211a14; box-shadow: 0 0 0 1.5px var(--or), 0 12px 26px -10px #000; }
+  .crayon { position: absolute; right: 0; bottom: 4px; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: #1a120a; border: 3px solid #211a14; }
+  .crayon svg { width: 15px; height: 15px; }
+  .moi-nom { margin: 14px 0 0; font-size: clamp(27px, 7.5vw, 36px); line-height: 1.15; font-weight: 600; color: var(--papier); overflow-wrap: anywhere; }
+  .moi-mail { margin: 4px 0 0; font-size: 15px; color: var(--discret); overflow-wrap: anywhere; }
+  .moi .btn { margin-top: 16px; }
+  .atelier { text-align: left; margin-top: 24px; padding-top: 6px; border-top: 1px solid var(--trait); }
+  .champ-btn { display: flex; gap: 8px; }
+  .champ-btn input { flex: 1; min-width: 0; }
+  .champ-btn .btn { margin: 0; flex: none; }
+  .legende { margin: 26px 0 0; font-size: 15px; color: var(--doux); }
+  .avatars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px 8px; margin: 14px 0 0; }
+  @media (min-width: 520px) { .avatars { grid-template-columns: repeat(6, 1fr); } }
+  .avatars button, .couleurs button { position: relative; padding: 4px; border: 2px solid transparent; border-radius: 50%; background: none; cursor: pointer; line-height: 0; transition: transform .18s ease; }
+  .avatars button { justify-self: center; width: min(100%, 78px); }
+  .avatars img { width: 100%; height: auto; aspect-ratio: 1; border-radius: 50%; display: block; }
+  .avatars button:hover, .couleurs button:hover { transform: scale(1.06); }
+  .avatars button[aria-pressed=true], .couleurs button[aria-pressed=true] { border-color: var(--or); }
+  .avatars button[aria-pressed=true]::after { content: '✓'; position: absolute; right: -2px; bottom: -2px; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #1a120a; border: 2px solid var(--carte); font: 700 13px/20px system-ui, sans-serif; text-align: center; }
+  .couleurs { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0 -4px; }
+  .couleurs span { display: block; width: 34px; height: 34px; border-radius: 50%; }
+  @media (prefers-reduced-motion: reduce) { .avatars button, .couleurs button { transition: none; } }
+
+  /* Mes affaires */
+  .apps { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .app { display: flex; flex-direction: column; gap: 12px; padding: 18px 16px; border: 1px solid var(--or-trait); border-radius: 8px; background: linear-gradient(180deg, #211a14, var(--carte)); color: inherit; text-decoration: none; transition: border-color .2s ease, transform .2s ease; }
+  .app:hover { border-color: var(--or); transform: translateY(-2px); }
+  .app img, .app .ico { width: 52px; height: 52px; border-radius: 50%; flex: none; object-fit: cover; }
+  .app .ico { display: grid; place-items: center; color: var(--or); border: 1px solid var(--or-trait); background: radial-gradient(circle at 50% 35%, #3a2b1c, #1a140f); }
+  .app .ico svg { width: 26px; height: 26px; }
+  .app b { color: var(--papier); display: block; font-size: 18px; line-height: 1.25; font-weight: 600; } .app small { display: block; margin-top: 4px; color: var(--discret); font-size: 14px; line-height: 1.45; }
+  .apps.seule { grid-template-columns: 1fr; }
+  .apps.seule .app { flex-direction: row; align-items: center; }
+
+  /* Réglages : une seule liste */
+  .reglages { padding: 6px clamp(18px, 5vw, 26px); }
+  .reglages details + details, .reglages > .ligne { border-top: 1px solid var(--trait); }
+  .reglages summary, .ligne { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 56px; padding: 10px 0; background: none; border: 0; color: var(--papier); font: inherit; font-size: 17px; text-align: left; cursor: pointer; list-style: none; }
+  .reglages summary::-webkit-details-marker { display: none; }
+  .reglages summary::after { content: ''; width: 8px; height: 8px; margin-right: 4px; border: solid var(--or); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); transition: transform .2s ease; }
+  .reglages details[open] summary::after { transform: rotate(-135deg); }
+  .reglages summary:hover, .ligne:hover { color: var(--accent); }
+  .reglages details > div { padding: 0 0 22px; }
+  .reglages details p:first-child { margin-top: 0; }
+  .pied { margin: 30px 0 10px; text-align: center; font-size: 14px; line-height: 2; color: var(--discret); }
   .pied a { color: var(--discret); }
-  details.carte summary { cursor: pointer; color: var(--papier); font-family: 'Fraunces', Georgia, serif; font-size: 17px; }
-  details.carte[open] summary { margin-bottom: 8px; }
-  .btn.danger { background: none; color: var(--rouge, #e06b5b); border-color: var(--rouge, #e06b5b); }
 </style>
 </head>
 <body>
@@ -89,7 +136,7 @@ var LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lb
   var LIF = LBFP === 'lbf-test:' ? 'https://lostinframes.github.io/lostinframes-dev/' : 'https://lostinframes.github.io/';
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); }
   function $(s) { return vue.querySelector(s); }
-  function msg(t, ok) { var m = $('.msg'); if (m) { m.textContent = t || ''; m.className = 'msg ' + (ok ? 'ok' : 'err'); } }
+  function msg(t, ok) { var m = $('#msg-general') || $('.msg'); if (m) { m.textContent = t || ''; m.className = 'msg ' + (ok ? 'ok' : 'err'); } }
   function occupe(btn, oui) { if (btn) btn.disabled = oui; }
   async function agir(btn, fn) {
     occupe(btn, true); msg('');
@@ -98,7 +145,7 @@ var LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lb
   }
 
   // ---------- les vues ----------
-  var RADIO = '<a class="app" href="../radio/"><img src="../radio/icone-192.png" alt=""><span><b>Radio</b><small>Un globe à faire tourner : les radios du monde, par ville, pays, région ou style.</small></span></a>';
+  var RADIO = '<a class="app" href="../radio/"><img src="../radio/icone-192.png" alt=""><span><b>Radio</b><small>Un globe à faire tourner, les radios du monde à écouter.</small></span></a>';
   function vueInvite() {
     var c = ctx.onglet === 'creation';
     vue.innerHTML = '<div class="carte"><div class="onglets"><button data-o="connexion" class="' + (c ? '' : 'on') + '">Se connecter</button><button data-o="creation" class="' + (c ? 'on' : '') + '">Créer un compte</button></div>' +
@@ -108,7 +155,7 @@ var LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lb
       '<button class="btn" id="go">' + (c ? 'Créer mon compte' : 'Me connecter') + '</button>' +
       (c ? '' : '<br><button class="lien" id="oubli">Phrase oubliée ?</button>') +
       '<p class="msg"></p></div>' +
-      '<div class="carte"><h2>Sans compte</h2><div class="apps">' + RADIO + '</div></div>';
+      '<h2 class="titre">Sans compte</h2><div class="apps seule">' + RADIO + '</div>';
     vue.querySelectorAll('[data-o]').forEach(function (b) { b.onclick = function () { ctx.email = $('#mail').value; ctx.onglet = b.dataset.o; vueInvite(); }; });
     $('#go').onclick = function () {
       var email = $('#mail').value, phrase = $('#phrase').value; ctx.email = email;
@@ -160,30 +207,45 @@ var LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lb
   }
   function vueConnecte(st) {
     var ini = (st.email || '?').charAt(0).toUpperCase();
-    vue.innerHTML = '<div class="carte"><div class="qui"><span id="mon-rond"><span class="rond">' + esc(ini) + '</span></span><div><b style="color:var(--papier)">Connecté</b><br><small>' + esc(st.email) + '</small></div></div></div>' +
-      '<div class="carte"><h2>Mes applis</h2><div class="apps">' +
-      '<a class="app" href="' + LIF + '" target="_blank" rel="noopener"><img src="../images/lost-in-frames-240.webp" alt=""><span><b>Lost in Frames</b><small>Films, séries et animes. Ouverte à tous ; la synchro entre appareils est sur invitation pour l\u2019instant.</small></span></a>' +
-      '<a class="app" href="../bivouac88/carte-poi.html"><span class="ico">\u2605</span><span><b>Mes spots</b><small>Tes coins à toi, privés, posés sur la carte des spots de Bivouac88.</small></span></a>' +
-      '<a class="app" href="../bivouac88/peche/meteo.html#prises"><span class="ico">\ud83c\udfa3</span><span><b>Mes prises de pêche</b><small>Tes prises, avec photo et lieu, privées. Onglet « Mes prises » de Météo-pêche.</small></span></a>' +
-      RADIO +
-      '</div></div>' +
-      '<div class="carte"><h2>Mon pseudo</h2><p class="aide" style="margin-top:0">Le nom montré quand tu signes le livre d\u2019or. Il est rempli pour toi, tu peux toujours le changer au moment de signer.</p>' +
-      '<label for="pseudo">Pseudo</label><input id="pseudo" type="text" maxlength="30" autocomplete="nickname" value="' + esc(localStorage.getItem(LBFP + 'pseudo') || '') + '">' +
-      '<button class="btn" id="garder-pseudo">Garder ce pseudo</button><p class="msg" id="msg-pseudo"></p></div>' +
-      '<div class="carte"><h2>Mon avatar</h2><p class="aide" style="margin-top:0">Le dessin montré à côté de ton pseudo dans le salon Lost &amp; Found, sur le site et sur Discord.</p>' +
-      '<div class="avatars" id="avatars" role="group" aria-label="Dessin"></div><div class="couleurs" id="couleurs" role="group" aria-label="Couleur"></div>' +
-      '<button class="lien" id="sans-avatar" hidden>Enlever mon avatar</button><p class="msg" id="msg-avatar"></p></div>' +
-      '<div class="carte"><button class="btn fantome" id="sortir" style="margin-top:0">Me déconnecter de cet appareil</button><p class="aide">Ton espace reste en ligne, chiffré. Tu le retrouves en te reconnectant.</p><p class="msg"></p></div>' +
-      '<details class="carte"><summary>Changer ma phrase secrète</summary>' +
+    var moiNom = localStorage.getItem(LBFP + 'pseudo') || '';
+    document.getElementById('intro').hidden = true;
+    vue.innerHTML = '<section class="carte moi"><div class="moi-decor"></div><div class="moi-corps">' +
+      '<button type="button" id="mon-rond" aria-label="Changer mon avatar et mon pseudo" aria-controls="atelier"></button>' +
+      '<p class="moi-nom" id="moi-nom"></p><p class="moi-mail">' + esc(st.email) + '</p>' +
+      '<button class="btn fantome" type="button" id="modifier" aria-controls="atelier" aria-expanded="false">Modifier mon profil</button>' +
+      '<div class="atelier" id="atelier" hidden>' +
+      '<label for="pseudo">Mon pseudo</label><div class="champ-btn"><input id="pseudo" type="text" maxlength="30" autocomplete="nickname" value="' + esc(moiNom) + '"><button class="btn" id="garder-pseudo">Garder</button></div>' +
+      '<p class="aide">Il signe tes messages du salon et du livre d\u2019or.</p><p class="msg" id="msg-pseudo" role="status"></p>' +
+      '<p class="legende" id="l-dessin">Mon avatar</p><div class="avatars" id="avatars" role="group" aria-labelledby="l-dessin"></div>' +
+      '<p class="legende" id="l-couleur">Sa couleur</p><div class="couleurs" id="couleurs" role="group" aria-labelledby="l-couleur"></div>' +
+      '<p class="msg" id="msg-avatar" role="status"></p><button class="lien" id="sans-avatar" hidden>Enlever mon avatar</button></div>' +
+      '</div></section>' +
+      '<h2 class="titre">Mes affaires</h2><div class="apps">' +
+      '<a class="app" href="../bivouac88/carte-poi.html"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 21.5c4.4-5 6.8-8.6 6.8-12a6.8 6.8 0 1 0-13.6 0c0 3.4 2.4 7 6.8 12z"/><path d="m12 6.2 1.05 2.15 2.35.33-1.7 1.66.4 2.35L12 11.58l-2.1 1.11.4-2.35-1.7-1.66 2.35-.33z"/></svg></span><span><b>Mes spots</b><small>Tes coins à toi, sur la carte. Privés.</small></span></a>' +
+      '<a class="app" href="../bivouac88/peche/meteo.html#prises"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M2.5 12c2.8-4 6-5.7 9.3-5.7 3 0 5.2 1.7 6.7 3.7l3-2.6v9.2l-3-2.6c-1.5 2-3.7 3.7-6.7 3.7-3.3 0-6.5-1.7-9.3-5.7z"/><path d="M7.5 11v.02M11.5 9.2c.9 1.8.9 3.800 0 5.6"/></svg></span><span><b>Mes prises</b><small>Tes poissons, avec photo et lieu. Privés.</small></span></a>' +
+      '<a class="app" href="' + LIF + '" target="_blank" rel="noopener"><img src="../images/lost-in-frames-240.webp" alt=""><span><b>Lost in Frames</b><small>Films, séries et animes. Synchro sur invitation pour l\u2019instant.</small></span></a>' +
+      RADIO + '</div>' +
+      '<h2 class="titre">Réglages</h2><section class="carte reglages">' +
+      '<details><summary>Changer ma phrase secrète</summary><div>' +
       '<label for="p0">Phrase actuelle</label><input id="p0" type="password" autocomplete="current-password">' +
       '<label for="p1">Nouvelle phrase</label><input id="p1" type="password" autocomplete="new-password">' +
       '<label for="p2">La même, encore une fois</label><input id="p2" type="password" autocomplete="new-password">' +
       '<p class="aide">Ta clé de secours reste la même. Tes autres appareils te redemanderont la nouvelle phrase.</p>' +
-      '<button class="btn" id="changer">Changer ma phrase</button><p class="msg" id="msg-phrase"></p></details>' +
-      '<details class="carte"><summary>Supprimer mon compte</summary>' +
+      '<button class="btn" id="changer">Changer ma phrase</button><p class="msg" id="msg-phrase"></p></div></details>' +
+      '<details><summary>Me déconnecter</summary><div><p>Ton espace reste en ligne, chiffré. Tu le retrouves en te reconnectant.</p>' +
+      '<button class="btn fantome" id="sortir" style="margin-top:0">Me déconnecter de cet appareil</button><p class="msg" id="msg-general"></p></div></details>' +
+      '<details><summary>Supprimer mon compte</summary><div>' +
       '<p>Tout est effacé, en ligne et sur cet appareil : tes spots, tes prises et leurs photos, ton pseudo, ta clé, puis le compte lui-même. Si tu utilises Lost in Frames avec ce compte, ses données en ligne partent aussi. On ne peut pas revenir en arrière.</p>' +
       '<label for="pz">Ta phrase secrète, pour confirmer</label><input id="pz" type="password" autocomplete="current-password">' +
-      '<button class="btn danger" id="supprimer">Tout supprimer</button><p class="msg" id="msg-suppr"></p></details>';
+      '<button class="btn danger" id="supprimer">Tout supprimer</button><p class="msg" id="msg-suppr"></p></div></details></section>';
+    function montrerNom() { $('#moi-nom').textContent = localStorage.getItem(LBFP + 'pseudo') || 'Bienvenue !'; }
+    function atelier(oui) {
+      $('#atelier').hidden = !oui;
+      $('#modifier').setAttribute('aria-expanded', oui);
+      $('#modifier').textContent = oui ? 'Terminé' : localStorage.getItem(LBFP + 'pseudo') ? 'Modifier mon profil' : 'Choisir mon pseudo';
+    }
+    $('#modifier').onclick = $('#mon-rond').onclick = function () { atelier($('#atelier').hidden); };
+    montrerNom(); atelier(false);
     function message(id, t, ok) { var m = $('#' + id); m.textContent = t || ''; m.className = 'msg ' + (ok ? 'ok' : 'err'); }
     $('#changer').onclick = function () {
       var b = this; b.disabled = true; message('msg-phrase', '');
@@ -219,10 +281,11 @@ var LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lb
     function montrerAvatars() {
       if (!$('#avatars')) return;
       var moi = monAvatar(); if (moi) teinte = moi.c;
-      $('#avatars').innerHTML = Object.keys(DESSINS).map(function (d) { return '<button type="button" data-d="' + d + '" aria-pressed="' + !!(moi && moi.d === d) + '" aria-label="' + DESSINS[d] + '" title="' + DESSINS[d] + '"><img src="../images/avatars/' + d + '-' + teinte + '.png" alt="" width="50" height="50"></button>'; }).join('');
+      $('#avatars').innerHTML = Object.keys(DESSINS).map(function (d) { return '<button type="button" data-d="' + d + '" aria-pressed="' + !!(moi && moi.d === d) + '" aria-label="' + DESSINS[d] + '" title="' + DESSINS[d] + '"><img src="../images/avatars/' + d + '-' + teinte + '.png" alt="" width="128" height="128"></button>'; }).join('');
       $('#couleurs').innerHTML = Object.keys(TEINTES).map(function (c) { return '<button type="button" data-c="' + c + '" aria-pressed="' + (teinte === c) + '" aria-label="' + TEINTES[c][1] + '" title="' + TEINTES[c][1] + '"><span style="background:' + TEINTES[c][0] + '"></span></button>'; }).join('');
       $('#sans-avatar').hidden = !moi;
-      $('#mon-rond').innerHTML = moi ? '<img class="rond" src="../images/avatars/' + moi.d + '-' + moi.c + '.png" alt="">' : '<span class="rond">' + esc(ini) + '</span>';
+      $('#mon-rond').innerHTML = (moi ? '<img class="rond" src="../images/avatars/' + moi.d + '-' + moi.c + '.png" alt="">' : '<span class="rond">' + esc(ini) + '</span>') +
+        '<span class="crayon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"/></svg></span>';
       vue.querySelectorAll('#avatars button').forEach(function (b) { b.onclick = function () { choisirAvatar(b.dataset.d + '-' + teinte, '#avatars [data-d=' + b.dataset.d + ']'); }; });
       vue.querySelectorAll('#couleurs button').forEach(function (b) { b.onclick = function () {
         teinte = b.dataset.c; var m = monAvatar(), ici = '#couleurs [data-c=' + teinte + ']';
@@ -239,7 +302,7 @@ var LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lb
     montrerAvatars();
     function lu() {
       var p = profil.items().filter(function (x) { return x.id === 'pseudo'; })[0];
-      if (p && p.v) { localStorage.setItem(LBFP + 'pseudo', p.v); if (document.activeElement !== champ) champ.value = p.v; }
+      if (p && p.v) { localStorage.setItem(LBFP + 'pseudo', p.v); if (document.activeElement !== champ) champ.value = p.v; if ($('#moi-nom')) { montrerNom(); atelier(!$('#atelier').hidden); } }
       var a = profil.items().filter(function (x) { return x.id === 'avatar'; })[0];
       if (a) { if (a.v) localStorage.setItem(LBFP + 'avatar', a.v); else localStorage.removeItem(LBFP + 'avatar'); montrerAvatars(); }
     }
@@ -249,7 +312,7 @@ var LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lb
       if (v && v.length < 2) { m.className = 'msg err'; m.textContent = 'Au moins 2 caractères.'; return; }
       if (v) localStorage.setItem(LBFP + 'pseudo', v); else localStorage.removeItem(LBFP + 'pseudo');
       profil.pret.then(function () { if (profil.ok) profil.mettre({id: 'pseudo', v: v}); });
-      m.className = 'msg ok'; m.textContent = v ? 'C\u2019est noté.' : 'Pseudo effacé.';
+      m.className = 'msg ok'; m.textContent = v ? 'C\u2019est noté.' : 'Pseudo effacé.'; montrerNom();
     };
   }
   function vueReset() {
@@ -269,6 +332,7 @@ var LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lb
   }
 
   async function afficher(note) {
+    document.getElementById('intro').hidden = false;   // caché une fois connecté
     if (ctx.oobCode) return vueReset();
     var st = await A.status();
     if (!st.hasAccount) { vueInvite(); if (note) msg(note, true); return; }

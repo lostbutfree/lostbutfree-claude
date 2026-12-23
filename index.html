@@ -311,10 +311,19 @@
     }
     .hub-suivre-duo .hub-suivre-lien svg { flex: none; }
 
-    /* Petit téléphone : « Partager » cède la place, le natif reste via le menu */
-    @media (max-width: 460px) {   /* 460 : place pour le petit rond « Mon espace » */
-      .hub-nav-partage { display: none; }
+    /* Téléphone : la barre garde Soutenir, Mon espace, le thème et le menu, à droite
+       du logo sans jamais passer dessous. Instagram passe dans le menu, et le
+       partage reste celui du navigateur. */
+    .hub-nav-links .hub-lien-insta { display: none; }
+    @media (max-width: 680px) {
+      .hub-nav { padding-left: clamp(12px, 4vw, 22px); padding-right: clamp(12px, 4vw, 22px); }
+      .hub-nav-actions { gap: clamp(6px, 2vw, 10px); }
+      .hub-nav-partage, .hub-nav-insta:not(.hub-nav-compte) { display: none; }
+      .hub-nav-links .hub-lien-insta { display: flex; }
+      .ambiance .hub-nav-don { padding: 0 clamp(9px, 3vw, 15px); letter-spacing: clamp(.03em, .22vw, .1em); }
     }
+    @media (max-width: 380px) { .ambiance .hub-nav-don { padding: 0 6px; } }
+    @media (max-width: 350px) { .hub-nav-theme { display: none; } }
 
     /* Bouton burger */
     .hub-burger {
@@ -1072,6 +1081,7 @@
           <a href="bivouac88/journal.html">Carnet</a>
           <a href="bivouac88/peche/meteo.html">Météo-pêche</a>
           <a href="bivouac88/carte-poi.html">Spots</a>
+          <a class="hub-lien-insta" href="https://www.instagram.com/lostbutfree88" target="_blank" rel="noopener noreferrer">Instagram</a>
         </div>
         <a class="hub-nav-don" data-don href="#">Soutenir</a>
         <button class="hub-nav-partage" type="button" id="btn-partage-hub" title="Partager">Partager</button>
