@@ -23,9 +23,14 @@
   // Une lettre par style, posée par outils/preparer.mjs
   var STYLES = { i: 'Infos et débats', p: 'Pop et hits', r: 'Rock et métal', e: 'Électro', h: 'Hip-hop et soul', j: 'Jazz et blues', c: 'Classique',
     f: 'Folk et chanson', l: 'Latino et reggae', a: 'Calme', o: 'Souvenirs', u: 'Culture et locales', s: 'Sport', t: 'Religion' };
-  function decoder(txt) { var o = {}; (txt.match(/[a-z]\d+/g) || []).forEach(function (m) { o[m[0]] = Number(m.slice(1)); }); return o; }
+  function decoder(txt) { var o = {}; (txt.match(/[a-zA-Z]\d+/g) || []).forEach(function (m) { o[m[0]] = Number(m.slice(1)); }); return o; }
   // Combien de radios du style choisi, dans une ville ou un paquet { n, s }
-  function nombre(x) { return !x ? 0 : filtre ? x.s[filtre] || 0 : x.n; }
+  function nombre(x) {
+    if (!x) return 0;
+    if (Lecteur.eco) return x.s[filtre ? filtre.toUpperCase() : 'Z'] || 0;
+    return filtre ? x.s[filtre] || 0 : x.n;
+  }
+  function legere(s) { return !!s.l || (s.d > 0 && s.d <= 64); }
   function total(liste) { return liste.reduce(function (t, x) { return t + nombre(x); }, 0); }
 
   /* ---------- Dessin ---------- */
@@ -33,6 +38,7 @@
     var r = Math.min(window.devicePixelRatio || 1, 2);
     L = window.innerWidth; H = window.innerHeight;
     toile.width = Math.round(L * r); toile.height = Math.round(H * r);
+    if (window.Terre) Terre.mesurer(toile.width, toile.height);
     ctx.setTransform(r, 0, 0, r, 0, 0);
     base = Math.min(L * .46, H * .36);
     redessiner();
@@ -54,6 +60,10 @@
     ctx.clearRect(0, 0, L, H);
     if (terre) {
       var fin = zoom >= 2.5 && terreFine && !bouge && !vol;
+      var vraie = window.Terre && Terre.prete;
+      $('terre').hidden = !vraie;
+      if (vraie) Terre.dessiner(toile.width / L, R, m, centre);
+      else {
       // Océan
       ctx.beginPath(); ctx.arc(m[0], m[1], R, 0, 2 * Math.PI);
       var g = ctx.createRadialGradient(m[0] - R * .35, m[1] - R * .4, R * .1, m[0], m[1], R);
@@ -61,10 +71,15 @@
       ctx.fillStyle = g; ctx.fill();
       ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(255,240,168,.45)'; ctx.stroke();
       if (zoom < 4) { ctx.beginPath(); trace(meridiens); ctx.lineWidth = .5; ctx.strokeStyle = 'rgba(207,230,238,.14)'; ctx.stroke(); }
+      }
       // Terres
-      ctx.beginPath(); trace(fin ? terreFine : terre); ctx.fillStyle = '#2f6b4f'; ctx.fill();
+      ctx.beginPath(); trace(fin ? terreFine : terre);
+      if (!vraie) { ctx.fillStyle = '#2f6b4f'; ctx.fill(); }
+      // Sur l'image satellite, les traits n'aident que de près
+      ctx.globalAlpha = vraie ? Math.max(0, Math.min(1, (zoom - 1.4) / 3)) : 1;
       ctx.lineWidth = .8; ctx.strokeStyle = 'rgba(214,236,190,.5)'; ctx.stroke();
       ctx.beginPath(); trace(fin ? frontieresFines : frontieres); ctx.lineWidth = .6; ctx.strokeStyle = 'rgba(214,236,190,.35)'; ctx.stroke();
+      ctx.globalAlpha = 1;
       dessinerVilles(R, m);
     }
     if (vol || (tourne && terre && !document.hidden)) redessiner();
@@ -85,12 +100,15 @@
   function dessinerVilles(R, m) {
     placer(R, m);
     var k = Math.min(2.2, .75 + Math.log2(zoom) * .28);
-    ctx.fillStyle = '#ffd257'; ctx.beginPath();
-    villes.forEach(function (v) {
-      if (!v.vu) return;
-      var r = k * v.r; ctx.moveTo(v.px + r, v.py); ctx.arc(v.px, v.py, r, 0, 7);
+    // Points lumineux : un halo doré, puis un cœur clair
+    [[2.3, 'rgba(255,190,60,.2)'], [1, '#ffd257'], [.45, '#fffbe6']].forEach(function (c) {
+      ctx.fillStyle = c[1]; ctx.beginPath();
+      villes.forEach(function (v) {
+        if (!v.vu) return;
+        var r = k * v.r * c[0]; ctx.moveTo(v.px + r, v.py); ctx.arc(v.px, v.py, r, 0, 7);
+      });
+      ctx.fill();
     });
-    ctx.fill();
     if (choisie && choisie.vu) {
       ctx.beginPath(); ctx.arc(choisie.px, choisie.py, k * choisie.r + 6, 0, 7);
       ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
@@ -116,6 +134,8 @@
   function tourner(lo) { return ((lo + 540) % 360 + 360) % 360 - 180; }
   function borner(z) { return Math.max(.8, Math.min(ZMAX, z)); }
   function chargerFin() {
+    // L'image satellite fine pèse 4 fois plus : pas en mode Éco
+    if (window.Terre && zoom > 1.6 && !Lecteur.eco) Terre.affiner();
     if (fineDemandee || zoom < 2.5) return;
     fineDemandee = true;
     fetch('../livre-dor/pays.json').then(function (r) { return r.json(); }).then(function (w) {
@@ -191,15 +211,16 @@
 
   /* ---------- Liste d'une ville, ou de mes radios ---------- */
   var pays = {}, demandeVille = 0;
+  function station(s, lieu) { return { n: s[0], u: s[1], c: s[2], d: s[3], g: s[4], u2: s[5], l: s[6], ld: s[7], v: lieu }; }
   function stationsDe(cc, cle, lieu) {
     if (!pays[cc]) {
       pays[cc] = fetch('pays/' + cc + '.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
       pays[cc].catch(function () { delete pays[cc]; });
     }
     return pays[cc].then(function (d) {
-      return (d[cle] || []).filter(function (s) { return !filtre || s[4].indexOf(filtre) >= 0; }).map(function (s) {
-        return { n: s[0], u: s[1], c: s[2], d: s[3], g: s[4], u2: s[5], v: lieu };
-      });
+      return (d[cle] || []).filter(function (s) { return !filtre || s[4].indexOf(filtre) >= 0; })
+        .map(function (s) { return station(s, lieu); })
+        .filter(function (s) { return !Lecteur.eco || legere(s); });
     });
   }
   function ouvrirVille(v) {
@@ -209,16 +230,17 @@
     aller(v.lo, v.la, Math.max(zoom, 6));
     stationsDe(v.cc, v.cle, v.nom + ', ' + nomPays(v.cc)).then(function (l) {
       if (n !== demandeVille) return;
-      afficher(v.nom, l.length ? nomPays(v.cc) : 'Aucune radio de ce style ici.', l);
+      afficher(v.nom, l.length ? nomPays(v.cc) : Lecteur.eco ? 'Aucune radio légère ici. Coupe le mode Éco pour tout voir.' : 'Aucune radio de ce style ici.', l);
     }).catch(function () { panne(n, v.nom); });
   }
   function panne(n, titre) {
     if (n === demandeVille) afficher(titre, 'Pas de réseau pour charger ces radios. Réessaie dans un moment.', []);
   }
   function styles(s) { return String(s.g || '').split('').map(function (k) { return STYLES[k]; }).filter(Boolean).slice(0, 2).join(', '); }
+  function parHeure(s) { var d = Lecteur.debit(s); return d ? Math.round(d * .45) + ' Mo/h' : ''; }
   function detail(s, avecVille) {
     // débit en kb/s × 3600 s / 8 / 1000 = Mo par heure
-    return [avecVille ? s.v : styles(s), s.d ? Math.round(s.d * .45) + ' Mo/h' : ''].filter(Boolean).join(' · ');
+    return [avecVille ? s.v : styles(s), parHeure(s), Lecteur.seule(s) ? 's\'ouvre à part' : ''].filter(Boolean).join(' · ');
   }
   function afficher(titre, note, liste, avecVille) {
     $('p-titre').textContent = titre; $('p-note').textContent = note;
@@ -304,13 +326,81 @@
   }
   $('explorer').onclick = ouvrirMonde;
 
+  /* ---------- Ambiances : nos listes, choisies à la main (outils/ambiances.mjs) ---------- */
+  var DESSINS = {
+    bivouac: 'M3 19 12 5l9 14zM12 5v14M9 19l3-5 3 5', moral: 'M12 20C5 15 3.5 11.5 4.5 8.5 5.7 5.3 9.8 5 12 8.2 14.2 5 18.3 5.3 19.5 8.5c1 3-.5 6.5-7.5 11.5z',
+    cote: 'M2 19 14 7l3 3 5-5M17 5h5v5', soleil: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2',
+    pluie: 'M7 14a4 4 0 0 1 .5-8 5 5 0 0 1 9.5 1.5A3.3 3.3 0 0 1 17 14zM8 17l-1 3M12 17l-1 3M16 17l-1 3', folk: 'M20 4l-7.5 7.5M18 3l3 3M12.5 10a3 3 0 0 0-4.5.5C7 12 5.5 11.5 4.3 13a4.5 4.5 0 0 0 6.7 6.7c1.5-1.2 1-2.7 2.5-3.7a3 3 0 0 0 .5-4.5z',
+    monde: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18', nuit: 'M20 14.5A8.5 8.5 0 1 1 9.5 4 7 7 0 0 0 20 14.5z',
+    cafe: 'M4 9h12v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zM16 11h2a2 2 0 0 1 0 5h-2M8 3v3M12 3v3', perchees: 'M3 12c3 0 4-5 8-5 3 0 4 2 4 4 0 4-4 6-8 6M15 9l4-1-3 3M9 17v4M12 16v5'
+  };
+  var listes = null;
+  function lireListes() {
+    if (!listes) { listes = json('ambiances.json'); listes.catch(function () { listes = null; }); }
+    return listes;
+  }
+  function ouvrirAmbiances() {
+    var n = ++demandeVille; choisie = null; vue(ouvrirAmbiances);
+    afficher('Ambiances', '', []);
+    lireListes().then(function (l) {
+      if (n !== demandeVille) return;
+      lignes(l.map(function (a) {
+        var li = ligne(a.nom, 0, function () { ouvrirAmbiance(a); }), b = li.firstChild, s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path'), t = document.createElement('span');
+        s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', DESSINS[a.id] || DESSINS.monde); s.appendChild(p);
+        t.textContent = a.nom; b.lastChild.textContent = a.phrase; t.appendChild(b.lastChild);
+        b.textContent = ''; b.className = 'ambiance'; b.appendChild(s); b.appendChild(t);
+        return li;
+      }));
+    }).catch(function () { panne(n, 'Ambiances'); });
+  }
+  function ouvrirAmbiance(a) {
+    demandeVille++; choisie = null; vue(function () { ouvrirAmbiance(a); }, ouvrirAmbiances);
+    var toutes = a.radios.map(function (s) { return station(s, [s[9], nomPays(s[8])].filter(Boolean).join(', ')); });
+    var l = toutes.filter(function (s) { return !Lecteur.eco || legere(s); });
+    afficher(a.nom, l.length ? a.phrase : 'Pas de version légère pour cette liste. Coupe le mode Éco pour l\'écouter.', l, true);
+  }
+  $('ambiances').onclick = ouvrirAmbiances;
+
+  /* ---------- Data : mode Éco et compteur du mois (gardés sur cet appareil) ---------- */
+  var depuis = 0, debitEnCours = 0;
+  function moisEnCours() { return new Date().toISOString().slice(0, 7); }
+  function noterData() {
+    if (!depuis) return;
+    var t = Date.now(), c = lire('radio-data', {}), mois = moisEnCours();
+    if (c.mois !== mois) c = { mois: mois, ko: 0 };
+    c.ko += debitEnCours / 8 * (t - depuis) / 1000;
+    depuis = t; ecrire('radio-data', c);
+  }
+  function compterData(etat, s) {
+    noterData();
+    // Débit inconnu : on compte 128 kb/s, le plus courant
+    if (etat === 'lecture') { depuis = Date.now(); debitEnCours = Lecteur.debit(s) || 128; }
+    else depuis = 0;
+  }
+  setInterval(noterData, 60000);
+  window.addEventListener('pagehide', noterData);
+  function dataDuMois() {
+    noterData();
+    var c = lire('radio-data', {}), mo = c.mois === moisEnCours() ? c.ko / 1000 : 0;
+    return mo < 1 ? '' : 'Radio écoutée ce mois-ci : environ ' + (mo < 1000 ? Math.round(mo) + ' Mo' : (mo / 1000).toFixed(1).replace('.', ',') + ' Go') + '.';
+  }
+  function boutonEco() { $('eco').setAttribute('aria-pressed', String(Lecteur.eco)); }
+  var eco = document.createElement('button');
+  eco.type = 'button'; eco.id = 'eco'; eco.textContent = 'Éco'; eco.title = 'Seulement les radios légères : 29 Mo/h au plus';
+  $('styles').appendChild(eco);
+  eco.onclick = function () {
+    Lecteur.eco = !Lecteur.eco; ecrire('radio-eco', Lecteur.eco); boutonEco();
+    if (!$('panneau').hidden && ici) ici();
+    redessiner();
+  };
+
   /* ---------- Styles ---------- */
   [''].concat(Object.keys(STYLES)).forEach(function (k) {
     var b = document.createElement('button');
     b.type = 'button'; b.textContent = k ? STYLES[k] : 'Tous les styles'; b.setAttribute('aria-pressed', String(!k));
     b.onclick = function () {
       filtre = k;
-      document.querySelectorAll('#styles button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+      document.querySelectorAll('#styles button:not(#eco)').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
       if (!$('panneau').hidden && ici) ici();
       redessiner();
     };
@@ -325,7 +415,7 @@
   function garde(s) { return mes.some(function (x) { return x.u === s.u; }); }
   function montrerMes() {
     demandeVille++; choisie = null; vue(null);
-    afficher('Mes radios', mes.length ? '' : 'Touche l\'étoile pendant qu\'une radio joue pour la garder ici.', mes, true);
+    afficher('Mes radios', mes.length ? dataDuMois() : 'Touche l\'étoile pendant qu\'une radio joue pour la garder ici.', mes, true);
   }
   $('favoris').onclick = montrerMes;
   $('l-etoile').onclick = function () {
@@ -343,7 +433,8 @@
     $('lecteur').classList.toggle('joue', Lecteur.actif);
     $('l-jouer').setAttribute('aria-label', Lecteur.actif ? 'Pause' : 'Lire');
     $('l-nom').textContent = s.n;
-    $('l-etat').textContent = MOTS[etat] || [s.v, s.d ? Math.round(s.d * .45) + ' Mo/h' : ''].filter(Boolean).join(' · ');
+    $('l-etat').textContent = MOTS[etat] || [parHeure(s), s.v].filter(Boolean).join(' · ');
+    compterData(etat, s);
     document.title = (Lecteur.actif ? s.n + ' · ' : '') + 'Radio · Lost but Free';
     if (etat === 'lecture') ecrire('radio-derniere', s);
     etoile(); marquer();
@@ -401,6 +492,9 @@
       afficher('Autour de moi', 'Je n\'ai pas accès à ta position. Tu peux chercher ta ville à la place.', []);
     }, { maximumAge: 600000, timeout: 15000 });
   };
+
+  Lecteur.eco = lire('radio-eco', false) === true; boutonEco();
+  if (window.Terre) Terre.suivre(redessiner);
 
   /* ---------- Départ ---------- */
   function json(u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }

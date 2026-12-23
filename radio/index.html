@@ -20,6 +20,7 @@
 </header>
 
 <main>
+  <canvas id="terre" aria-hidden="true"></canvas>
   <canvas id="globe" aria-label="Globe des radios : touche un point pour voir les radios de cette ville, ou passe par la recherche."></canvas>
   <p id="attente" role="status">Le globe arrive…</p>
 
@@ -28,6 +29,7 @@
       <input id="saisie" type="search" placeholder="Ville ou pays" aria-label="Chercher une ville ou un pays" autocomplete="off" maxlength="60">
       <ul id="resultats" hidden></ul>
     </div>
+    <button type="button" id="ambiances" title="Ambiances" aria-label="Listes par ambiance"><svg viewBox="0 0 24 24"><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5.3 1.5 1 2.2 1.8 2.5C10.5 8.5 11 5.5 12 3zM5 21h14"/></svg></button>
     <button type="button" id="explorer" title="Explorer par zone, pays et région" aria-label="Explorer par zone, pays et région"><svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h13M10 18h10"/></svg></button>
     <button type="button" id="ici" title="Autour de moi" aria-label="Radios autour de moi"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
     <button type="button" id="favoris" title="Mes radios" aria-label="Mes radios"><svg viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z"/></svg></button>
@@ -60,11 +62,12 @@
   <button type="button" id="l-suiv" aria-label="Radio suivante"><svg viewBox="0 0 24 24"><path d="M6 6v12l9-6zM18 6v12"/></svg></button>
 </section>
 
-<footer id="credit">Radios : <a href="https://www.radio-browser.info" target="_blank" rel="noopener">Radio Browser</a> · Villes : <a href="https://www.geonames.org" target="_blank" rel="noopener">GeoNames</a> · Cartes : Natural Earth</footer>
+<footer id="credit">Radios : <a href="https://www.radio-browser.info" target="_blank" rel="noopener">Radio Browser</a> · Villes : <a href="https://www.geonames.org" target="_blank" rel="noopener">GeoNames</a> · Terre : NASA</footer>
 
 <script src="../lib/d3-array.min.js" defer></script>
 <script src="../lib/d3-geo.min.js" defer></script>
 <script src="../lib/topojson-client.min.js" defer></script>
+<script src="terre.js" defer></script>
 <script src="lecteur.js" defer></script>
 <script src="radio.js" defer></script>
 </body>
