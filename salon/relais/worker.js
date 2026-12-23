@@ -42,7 +42,7 @@ const EMOJIS = ['👍', '❤️', '😂', '🔥', '🚲'];   // réactions possi
 const RETARD_ETAPE = 12 * 3600e3;   // une étape n'est annoncée que 12 h après sa publication : Tito n'est plus à l'arrivée
 // avatars dessinés (images/avatars/<dessin>-<couleur>.png, choisis dans Mon espace)
 const AVATAR = /^(renard|hibou|ours|cerf|truite|grenouille|tente|feu|velo|montagne|lune|champignon)-(feu|foret|nuit|brique|sable|prune)$/;
-const RESERVES = ['tito', 'lostbutfree', 'bivouac', 'niamh', 'admin', 'modo', 'moderat', 'discord', 'clyde', 'everyone', 'here', 'lostinframes', 'system', 'systeme'];
+const RESERVES = ['tito', 'lostbutfree', 'bivouac', 'niamh', 'aidan', 'admin', 'modo', 'moderat', 'discord', 'clyde', 'everyone', 'here', 'lostinframes', 'system', 'systeme'];
 
 // ---------- petits outils ----------
 const json = (data, statut = 200, entetes = {}) => new Response(JSON.stringify(data), { status: statut, headers: Object.assign({ 'Content-Type': 'application/json; charset=utf-8' }, entetes) });
@@ -351,7 +351,7 @@ async function interactions(env, req) {
     if ((i.member.roles || []).includes(role.id)) return choixProfils(await config(env), i.member.roles, 4, 'Tu es déjà membre. ');
     await discord(env, '/guilds/' + i.guild_id + '/members/' + i.member.user.id + '/roles/' + role.id, { method: 'PUT', headers: { 'X-Audit-Log-Reason': 'Règles acceptées' } });
     const entraide = (await discord(env, '/guilds/' + i.guild_id + '/channels')).find(c => nomDe(c) === 'entraide');
-    if (entraide) await discord(env, '/channels/' + entraide.id + '/messages', { method: 'POST', body: { content: '🌲 Bienvenue <@' + i.member.user.id + '> ! Installe-toi près du feu. Ici on parle vélo, bivouac et matériel, et dans <#' + ((await config(env)) || {}).salon + '> la conversation est partagée avec le site. C’est quoi ton truc : la route, la pêche, les festivals ?', allowed_mentions: { users: [i.member.user.id] } } }).catch(() => {});
+    if (entraide) await discord(env, '/channels/' + entraide.id + '/messages', { method: 'POST', body: { content: '🌲 Bienvenue <@' + i.member.user.id + '> ! Moi, c’est Aidan, je garde le feu. Installe-toi. Ici on parle vélo, bivouac et matériel, et dans <#' + ((await config(env)) || {}).salon + '> la conversation est partagée avec le site. C’est quoi ton truc : la route, la pêche, les festivals ?', allowed_mentions: { users: [i.member.user.id] } } }).catch(() => {});
     return choixProfils(await config(env), i.member.roles, 4, 'Bienvenue ! Tu as maintenant accès à la Communauté. ');
   }
   if (i.type === 3 && i.data && i.member) {
@@ -745,13 +745,20 @@ async function profils(env, i, cle) {
   return choixProfils(cfg, a ? roles.filter(r => r !== id) : roles.concat(id), 7);
 }
 
+// Aidan, le personnage du bot : ses répliques sont dans salon/aidan.json
+let aidanMem = null;
+async function replique(env, quoi) {
+  if (!aidanMem) aidanMem = await fetch(env.SITE + 'salon/aidan.json').then(r => r.ok ? r.json() : null).catch(() => null);
+  const l = aidanMem && aidanMem[quoi] || [];
+  return l.length ? l[Math.floor(Math.random() * l.length)] : '';
+}
 let radiosMem = null;
 async function radioAuHasard(env, type) {
   if (!radiosMem) radiosMem = await fetch(env.SITE + 'radio/hasard.json').then(r => r.ok ? r.json() : null).catch(() => null);
   if (!radiosMem) return reponse('La radio ne répond pas, réessaie dans un moment.');
   const l = radiosMem.radios, [nom, ville, cc, cle, style] = l[Math.floor(Math.random() * l.length)];
-  const url = env.SITE + 'radio/#r=' + cc + ';' + cle + ';' + encodeURIComponent(nom);
-  return discret(type, '📻 **' + nom.replace(/[*_`~|<>\\]/g, '') + '**\n' + ville + ', ' + radiosMem.pays[cc] + ' · ' + style,
+  const mot = await replique(env, 'radio'), url = env.SITE + 'radio/#r=' + cc + ';' + cle + ';' + encodeURIComponent(nom);
+  return discret(type, '📻 **' + nom.replace(/[*_`~|<>\\]/g, '') + '**\n' + ville + ', ' + radiosMem.pays[cc] + ' · ' + style + (mot && '\n*' + mot + '*'),
     [{ type: 2, style: 5, label: 'Écouter', url }, bouton('radio:autre', 'Une autre', '🎲')]);
 }
 
@@ -768,9 +775,9 @@ async function question(env) {
   }
   const liste = await fetch(env.SITE + 'salon/questions.json').then(r => r.ok ? r.json() : null).catch(() => null);
   if (!liste || !liste.length) return;
-  const n = avant ? avant.n + 1 : 0;
+  const n = avant ? avant.n + 1 : 0, mot = await replique(env, 'question');
   const r = await fetch(DISCORD + '/webhooks/' + cfg.webhook.id + '/' + cfg.webhook.token + '?wait=true', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ username: cfg.nomAnnonces, content: '💬 La question de la semaine : ' + liste[n % liste.length], allowed_mentions: { parse: [] } }) });
+    body: JSON.stringify({ username: 'Aidan', content: (mot && mot + '\n') + '💬 La question de la semaine : ' + liste[n % liste.length], allowed_mentions: { parse: [] } }) });
   if (!r.ok) throw new Error('question ' + r.status);
   await env.SALON.put('question', JSON.stringify({ n, id: (await r.json()).id, t: Date.now() }));
   copieMem = null;
@@ -792,6 +799,7 @@ async function accueil(env, gid, salons) {
     try { await discord(env, '/guilds/' + gid + '/roles/' + membre.id, { method: 'PATCH', body: { permissions: String(BigInt(membre.permissions) | droit) } }); journal.push('Les membres peuvent utiliser /radio.'); }
     catch (e) { journal.push('Droit « Utiliser les commandes » à donner à la main au rôle Membre (' + e.statut + ').'); }
   }
+  await discord(env, '/guilds/' + gid + '/members/@me', { method: 'PATCH', body: { nick: 'Aidan' } }).then(() => journal.push('Le bot s’appelle Aidan.'), e => journal.push('Nom du bot pas changé (' + e.statut + ').'));
   await env.SALON.put('config', JSON.stringify(Object.assign(cfg, { profils: ids, membre: membre && membre.id })));
   await discord(env, '/applications/' + appli.id + '/guilds/' + gid + '/commands', { method: 'PUT', body: COMMANDES });
   journal.push('Commandes enregistrées.');
