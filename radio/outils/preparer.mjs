@@ -169,6 +169,10 @@ const parVille = new Map(), partout = {}, vus = new Set();
 let gardees = 0;
 stations.sort((a, b) => (b.votes || 0) - (a.votes || 0));
 for (const s of stations) {
+  // Radio France n'est souvent listée qu'en HLS, que tous les navigateurs ne lisent pas :
+  // chaque antenne a le même direct en MP3 simple.
+  const rf = /^https:\/\/stream\.radiofrance\.fr\/([a-z0-9]+)\//.exec(s.url_resolved || '');
+  if (rf) Object.assign(s, { url: '', url_resolved: `https://icecast.radiofrance.fr/${rf[1]}-midfi.mp3`, codec: 'MP3', bitrate: 128, hls: 0 });
   const la = Number(s.geo_lat), lo = Number(s.geo_long), codec = CODECS[s.codec];
   if (s.geo_lat == null || s.geo_long == null || !isFinite(la) || !isFinite(lo) || (la === 0 && lo === 0) || Math.abs(la) > 85 || Math.abs(lo) > 180) continue;
   if (!codec || s.hls || !s.lastcheckok || s.ssl_error) continue;
