@@ -240,7 +240,7 @@
   function parHeure(s) { var d = Lecteur.debit(s); return d ? Math.round(d * .45) + ' Mo/h' : ''; }
   function detail(s, avecVille) {
     // débit en kb/s × 3600 s / 8 / 1000 = Mo par heure
-    return [avecVille ? s.v : styles(s), parHeure(s), Lecteur.seule(s) ? 's\'ouvre à part' : ''].filter(Boolean).join(' · ');
+    return [avecVille ? s.v : styles(s), parHeure(s)].filter(Boolean).join(' · ');
   }
   function afficher(titre, note, liste, avecVille) {
     $('p-titre').textContent = titre; $('p-note').textContent = note;

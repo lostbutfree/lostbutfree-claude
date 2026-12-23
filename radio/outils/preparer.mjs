@@ -2,8 +2,8 @@
 
    Sources :
    - annuaire libre Radio Browser (https://www.radio-browser.info), filtré :
-     flux qui répondent. Les flux http simples sont gardés (« s'ouvre à part ») :
-     une page https n'a pas le droit de les jouer elle-même ;
+     flux qui répondent. Une page https n'a pas le droit de jouer un flux http :
+     ceux-là passent par le relais (radio/relais/), ou sont écartés sans lui ;
    - villes : paquet npm all-the-cities (données GeoNames, CC BY 4.0).
 
    - régions et zones : Natural Earth 1:10m, admin_1 et admin_0 (domaine public).
@@ -30,6 +30,7 @@ const { geoContains, geoBounds } = await import(require.resolve('d3-geo'));
 const RACINE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const stations = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
 
+const RELAIS = false; // true dès que le relais lbf-radio est installé (radio/relais/LISEZ-MOI.md)
 const MAX_PAR_VILLE = 150, MAX_PAR_PAYS = 300;
 const RAYON_KM = 60;
 const CODECS = { 'MP3': 'MP3', 'AAC': 'AAC', 'AAC+': 'AAC+', 'OGG': 'OGG' };
@@ -256,6 +257,16 @@ for (const s of stations) {
   gardees++;
 }
 
+// Flux http : les seules adresses que le relais accepte
+const listes = [...[...parVille.values()].map(v => v.liste), ...Object.values(partout)];
+const enHttp = listes.flat().filter(l => !https(l[1])).map(l => l[1]);
+if (!RELAIS) {
+  for (const l of listes) l.splice(0, l.length, ...l.filter(x => https(x[1])));
+  for (const [cle, v] of parVille) if (!v.liste.length) parVille.delete(cle);
+  for (const cc of Object.keys(partout)) if (!partout[cc].length) delete partout[cc];
+  gardees -= enHttp.length;
+}
+
 const regions = [], pays = {}, villes = [];
 const numero = r => { if (!r) return -1; const i = regions.indexOf(r); return i >= 0 ? i : regions.push(r) - 1; };
 for (const [cle, { ville, liste }] of parVille) {
@@ -275,6 +286,9 @@ fs.writeFileSync(path.join(RACINE, 'villes.json'), JSON.stringify({
   partout: Object.fromEntries(Object.entries(partout).map(([cc, l]) => [cc, [l.length, compter(l)]]))
 }));
 console.log(`${stations.length} reçues, ${gardees} gardées, ${villes.length} villes, ${Object.keys(pays).length} pays`);
+
+fs.writeFileSync(path.join(RACINE, 'relais', 'flux.json'), JSON.stringify(enHttp));
+console.log(`${enHttp.length} en http, ${RELAIS ? 'par le relais' : 'écartées'}`);
 
 // Nos listes par ambiance : [nom, flux, codec, débit, styles, autre flux, flux léger, son débit, pays, ville]
 fs.writeFileSync(path.join(RACINE, 'ambiances.json'), JSON.stringify(ambiances.map(a => ({

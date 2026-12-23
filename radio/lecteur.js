@@ -5,13 +5,16 @@
    Une station : { n: nom, u: flux, u2: autre adresse, c: codec, d: débit kb/s,
                    g: styles (lettres), v: ville, l: flux léger, ld: son débit }
    Mode Éco (Lecteur.eco) : on joue le flux léger quand il existe.
-   Un flux http:// ne peut pas jouer dans une page https : il s'ouvre dans son
-   propre onglet, avec le lecteur du navigateur. */
+   Un flux http:// ne peut pas jouer dans une page https : il passe par notre
+   relais (relais/worker.js). */
 (function () {
   'use strict';
 
   var audio = new Audio();
   audio.preload = 'none';
+
+  var RELAIS = 'https://lbf-radio.lostbutfree.workers.dev/?u=';
+  function adresse(u) { return /^http:/.test(u) ? RELAIS + encodeURIComponent(u) : u; }
 
   var station = null, file = [], eco = false, dejaJoue = false;
   var voulu = false;            // l'utilisateur veut du son (≠ le son sort)
@@ -26,7 +29,7 @@
     oublier();
     // Toujours rouvrir le flux : après une pause, on reprend le direct et non la vieille mémoire tampon.
     var leger = eco && station.l;
-    audio.src = autre ? (leger ? station.u : station.u2 || station.u) : (leger || station.u);
+    audio.src = adresse(autre ? (leger ? station.u : station.u2 || station.u) : (leger || station.u));
     dire('connexion');
     garde = setTimeout(rebrancher, 20000);
     var p = audio.play();
@@ -57,12 +60,10 @@
     if ('mediaSession' in navigator) navigator.mediaSession.playbackState = voulu ? 'playing' : 'paused';
   }
 
-  function seule(s) { return /^http:/.test(s.u); }
   function jouer(s, liste) {
-    if (s && seule(s)) { if (voulu) pause(); window.open(s.u, 'lbf-direct'); return; }
     if (s) {
       station = s; autre = false; dejaJoue = false;
-      if (liste) file = liste.filter(function (x) { return !seule(x); });
+      if (liste) file = liste.slice();
       if ('mediaSession' in navigator && window.MediaMetadata) {
         navigator.mediaSession.metadata = new MediaMetadata({
           title: s.n, artist: s.v || 'Radio', album: 'Lost but Free',
@@ -112,7 +113,6 @@
     basculer: function () { if (voulu) pause(); else jouer(); },
     suivre: function (f) { abonnes.push(f); },
     get station() { return station; },
-    seule: seule,
     debit: function (s) { return eco && s.l ? s.ld : s.d; },
     get eco() { return eco; },
     set eco(v) { eco = v; if (voulu && station.l) jouer(); else if (station) dire(voulu ? 'lecture' : 'pause'); },
