@@ -323,7 +323,7 @@ accepter.focus();
 
 // Version du site : c'est la seule ligne à changer, elle s'affiche dans
 // le pied de page de toutes les pages.
-var VERSION = 'v1.1';
+var VERSION = 'v2.0';
 
 // Badge d'état du voyage (résumé, étapes, stats) : « Préparatifs » tant que
 // la date de départ n'est pas passée, « En route » ensuite.
