@@ -80,6 +80,9 @@
   .avatars button:hover, .couleurs button:hover { transform: scale(1.06); }
   .avatars button[aria-pressed=true], .couleurs button[aria-pressed=true] { border-color: var(--or); }
   .avatars button[aria-pressed=true]::after { content: '✓'; position: absolute; right: -2px; bottom: -2px; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #1a120a; border: 2px solid var(--carte); font: 700 13px/20px system-ui, sans-serif; text-align: center; }
+  /* l'avatar réservé à Tito : seul sur sa ligne, cerclé d'or */
+  .avatars .rien-qu-a-toi { grid-column: 1 / -1; display: flex; align-items: center; gap: 16px; margin-top: 6px; padding: 10px 14px 10px 8px; border: 1px solid var(--or); border-radius: 60px; justify-self: start; width: max-content; max-width: 100%; font-size: 15px; color: var(--doux); }
+  .avatars .rien-qu-a-toi button { flex: none; width: 78px; }
   .couleurs { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0 -4px; }
   .couleurs span { display: block; width: 34px; height: 34px; border-radius: 50%; }
   @media (prefers-reduced-motion: reduce) { .avatars button, .couleurs button { transition: none; } }
@@ -267,26 +270,29 @@ var LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lb
         var jetonSalon = null; try { jetonSalon = (await A.freshSession()).idToken; } catch (e) {}
         await A.deleteEverything($('#pz').value);
         if (jetonSalon) try { await fetch('https://lbf-salon-test.lostbutfree.workers.dev/effacer-moi', {method: 'POST', credentials: 'omit', headers: {Authorization: 'Bearer ' + jetonSalon}}); } catch (e) {}
-        ['pseudo', 'avatar', 'salon_reactions', 'spots_cache', 'carnet_cache', 'profil_cache', 'spots_a_envoyer', 'carnet_a_envoyer', 'profil_a_envoyer', 'pieces_a_envoyer'].map(function (k) { return LBFP + k; }).forEach(function (k) { localStorage.removeItem(k); });
+        ['pseudo', 'avatar', 'tito', 'salon_reactions', 'spots_cache', 'carnet_cache', 'profil_cache', 'spots_a_envoyer', 'carnet_a_envoyer', 'profil_a_envoyer', 'pieces_a_envoyer'].map(function (k) { return LBFP + k; }).forEach(function (k) { localStorage.removeItem(k); });
         try { indexedDB.deleteDatabase(LBF_TEST ? 'lbf-compte-test' : 'lbf-compte'); } catch (e) {}
         afficher('Ton compte et tout ce qu\u2019il contenait sont supprimés.');
       })().catch(function (e) { b.disabled = false; message('msg-suppr', e.message || String(e)); });
     };
-    $('#sortir').onclick = function () { agir(this, async function () { await A.lock(); ['pseudo', 'avatar', 'salon_reactions'].forEach(function (k) { localStorage.removeItem(LBFP + k); }); afficher(); }); };
+    $('#sortir').onclick = function () { agir(this, async function () { await A.lock(); ['pseudo', 'avatar', 'tito', 'salon_reactions'].forEach(function (k) { localStorage.removeItem(LBFP + k); }); afficher(); }); };
     // pseudo : gardé chiffré dans l'espace perso (boîte « profil »), recopié sur l'appareil pour le livre d'or
     var profil = LBFPerso.boite('profil'), champ = $('#pseudo');
     // avatar : un dessin et une couleur (images/avatars), jamais de photo. Enregistré dès qu'on le touche.
-    var DESSINS = {renard: 'Renard', hibou: 'Hibou', ours: 'Ours', cerf: 'Cerf', truite: 'Truite', grenouille: 'Grenouille', tente: 'Tente', feu: 'Feu de camp', velo: 'Vélo', montagne: 'Montagne', lune: 'Lune', champignon: 'Champignon'};
+    var DESSINS = {renard: 'Renard', hibou: 'Hibou', ours: 'Ours', cerf: 'Cerf', truite: 'Truite', grenouille: 'Grenouille', tente: 'Tente', feu: 'Feu de camp', velo: 'Vélo', montagne: 'Montagne', lune: 'Lune', champignon: 'Champignon',
+      raton: 'Raton laveur', herisson: 'Hérisson', loutre: 'Loutre', abeille: 'Abeille', boussole: 'Boussole', lanterne: 'Lanterne'};
+    // « tito » est réservé à Tito : le relais du salon reconnaît son compte, et refuse cet avatar à tous les autres. Montré sur le site de test pour pouvoir l'essayer.
+    if (LBF_TEST || localStorage.getItem(LBFP + 'tito') === '1') DESSINS.tito = 'Dragon de Tito';
     var TEINTES = {feu: ['#e58e26', 'Orange'], foret: ['#5d8f66', 'Vert'], nuit: ['#4a5c94', 'Bleu'], brique: ['#b9573f', 'Brique'], sable: ['#d8bd8f', 'Sable'], prune: ['#8a6189', 'Prune']};
     var teinte = 'feu';
     function monAvatar() { var m = /^([a-z]+)-([a-z]+)$/.exec(localStorage.getItem(LBFP + 'avatar') || ''); return m && DESSINS[m[1]] && TEINTES[m[2]] ? {d: m[1], c: m[2]} : null; }
     function montrerAvatars() {
       if (!$('#avatars')) return;
       var moi = monAvatar(); if (moi) teinte = moi.c;
-      $('#avatars').innerHTML = Object.keys(DESSINS).map(function (d) { return '<button type="button" data-d="' + d + '" aria-pressed="' + !!(moi && moi.d === d) + '" aria-label="' + DESSINS[d] + '" title="' + DESSINS[d] + '"><img src="../images/avatars/' + d + '-' + teinte + '.png" alt="" width="128" height="128"></button>'; }).join('');
+      $('#avatars').innerHTML = Object.keys(DESSINS).map(function (d) { return (d === 'tito' ? '<div class="rien-qu-a-toi">' : '') + '<button type="button" data-d="' + d + '" aria-pressed="' + !!(moi && moi.d === d) + '" aria-label="' + DESSINS[d] + '" title="' + DESSINS[d] + '"><img src="../images/avatars/' + d + '-' + teinte + '.png?v=2" alt="" width="192" height="192"></button>' + (d === 'tito' ? '<span>Rien que pour toi, Tito</span></div>' : ''); }).join('');
       $('#couleurs').innerHTML = Object.keys(TEINTES).map(function (c) { return '<button type="button" data-c="' + c + '" aria-pressed="' + (teinte === c) + '" aria-label="' + TEINTES[c][1] + '" title="' + TEINTES[c][1] + '"><span style="background:' + TEINTES[c][0] + '"></span></button>'; }).join('');
       $('#sans-avatar').hidden = !moi;
-      $('#mon-rond').innerHTML = (moi ? '<img class="rond" src="../images/avatars/' + moi.d + '-' + moi.c + '.png" alt="">' : '<span class="rond">' + esc(ini) + '</span>') +
+      $('#mon-rond').innerHTML = (moi ? '<img class="rond" src="../images/avatars/' + moi.d + '-' + moi.c + '.png?v=2" alt="">' : '<span class="rond">' + esc(ini) + '</span>') +
         '<span class="crayon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"/></svg></span>';
       vue.querySelectorAll('#avatars button').forEach(function (b) { b.onclick = function () { choisirAvatar(b.dataset.d + '-' + teinte, '#avatars [data-d=' + b.dataset.d + ']'); }; });
       vue.querySelectorAll('#couleurs button').forEach(function (b) { b.onclick = function () {
@@ -302,6 +308,13 @@ var LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lb
     }
     $('#sans-avatar').onclick = function () { choisirAvatar(''); };
     montrerAvatars();
+    if (!LBF_TEST) (async function () {
+      var t = (await A.freshSession()).idToken;
+      var r = await fetch('https://lbf-salon-test.lostbutfree.workers.dev/moi', {credentials: 'omit', headers: {Authorization: 'Bearer ' + t}});
+      if (!r.ok) return;
+      if ((await r.json()).tito) { localStorage.setItem(LBFP + 'tito', '1'); DESSINS.tito = 'Dragon de Tito'; } else { localStorage.removeItem(LBFP + 'tito'); delete DESSINS.tito; }
+      montrerAvatars();
+    })().catch(function () {});
     function lu() {
       var p = profil.items().filter(function (x) { return x.id === 'pseudo'; })[0];
       if (p && p.v) { localStorage.setItem(LBFP + 'pseudo', p.v); if (document.activeElement !== champ) champ.value = p.v; if ($('#moi-nom')) { montrerNom(); atelier(!$('#atelier').hidden); } }

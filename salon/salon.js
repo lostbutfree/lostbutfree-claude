@@ -91,7 +91,7 @@
     }
     var texte = emojis(m.texte);
     var src = m.source === 'site' ? '<span class="salon-src">site</span>' : '<span class="salon-src d">' + DISCORD_SVG + ' Discord</span>';
-    var rond = /^[a-z]+-[a-z]+$/.test(m.avatar || '') ? '<img class="salon-rond" src="' + ICI + 'images/avatars/' + m.avatar + '.png" alt="" width="34" height="34">'
+    var rond = /^[a-z]+-[a-z]+$/.test(m.avatar || '') ? '<img class="salon-rond" src="' + ICI + 'images/avatars/' + m.avatar + '.png?v=2" alt="" width="34" height="34">'
       : '<span class="salon-rond" style="background:' + esc(m.couleur || '#d9a65a') + '">' + esc((m.nom || '?').charAt(0).toUpperCase()) + '</span>';
     return '<div class="salon-m">' + rond + '<div>' +
       (m.reponseA ? '<p class="salon-rep">↪ en réponse à ' + esc(m.reponseA) + '</p>' : '') +
