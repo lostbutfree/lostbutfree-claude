@@ -338,8 +338,9 @@ accepter.focus();
   });
 }
 
-// Version du site : c'est la seule ligne à changer, elle s'affiche dans
-// le pied de page de toutes les pages.
+// Version du site, affichée dans le pied de page. Les pages sans commun.js (Mon espace,
+// Être prévenu, lettre de la semaine, Vie privée, radio, 404) l'ont en clair dans leur
+// HTML : pour la changer partout, chercher « pied-version ».
 var VERSION = 'v2.0';
 
 // Badge d'état du voyage (résumé, étapes, stats) : « Préparatifs » tant que

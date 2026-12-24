@@ -328,7 +328,7 @@ h1.titre-page {
 .pied-liens a + a::before { content: ""; width: 5px; height: 5px; margin-right: clamp(10px, 3vw, 18px); border-radius: 50%; background: var(--accent, #e58e26); opacity: .75; }
 
 /* Numéro de version : discret, entre parenthèses après « Made with ♥ by Tito ».
-   La seule ligne à changer est `VERSION` en tête de commun.js. */
+   À changer : `VERSION` dans commun.js, et les pages sans commun.js (chercher « pied-version »). */
 .pied-version {
   opacity: 0.8;
   cursor: default;
