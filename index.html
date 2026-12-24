@@ -280,14 +280,25 @@
     .hub-suivre b { color: var(--papier, #f2ebd9); font-size: 19px; line-height: 1.25; font-weight: 600; }
     .hub-suivre small { color: var(--discret, #9c907b); font-size: 14px; line-height: 1.45; text-wrap: balance; }
 
-    /* Téléphone : la barre garde Soutenir, le partage, Mon espace et le menu, à droite
-       du logo sans jamais passer dessous. Le thème passe dans le menu ; Instagram a déjà
-       son bloc plus bas et son lien en pied de page. */
+    /* Dès que le burger s'affiche, Partager et Instagram quittent la barre pour le menu,
+       en deux boutons sous la liste des pages (demande de Tito, 24/12). */
+    .hub-menu-boutons { display: none; }
+    @media (max-width: 1365.98px) {
+      .hub-nav-actions > .hub-nav-partage, .hub-nav-actions > .hub-nav-insta:not(.hub-nav-compte) { display: none; }
+      .hub-menu-boutons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 14px 0 10px; border-top: 1px solid var(--trait, #342a22); }
+      .hub-nav .hub-nav-links .hub-menu-boutons > * { display: flex; align-items: center; justify-content: center; gap: 9px; width: auto; height: 44px; padding: 0 10px;
+        font: 600 11px/1 var(--titre-orne, serif); letter-spacing: .1em; text-transform: uppercase; }
+      .hub-nav .hub-nav-links .hub-menu-boutons a { border-bottom: 1px solid color-mix(in srgb, var(--b-or) 48%, transparent); color: var(--b-or); }
+      .hub-nav .hub-nav-links .hub-menu-boutons a::after { content: none; }
+    }
+
+    /* Téléphone : la barre garde Soutenir, Mon espace et le menu, à droite du logo
+       sans jamais passer dessous. Le thème passe aussi dans le menu. */
     .hub-lien-theme { display: none; }
     @media (max-width: 680px) {
       .hub-nav { padding-left: clamp(12px, 4vw, 22px); padding-right: clamp(12px, 4vw, 22px); }
       .hub-nav-actions { gap: clamp(5px, 2vw, 10px); }
-      .hub-nav-theme, .hub-nav-insta:not(.hub-nav-compte) { display: none; }
+      .hub-nav-theme { display: none; }
       .hub-lien-theme { display: block; padding: 12px 2px; border: 0; border-top: 1px solid var(--trait, #342a22); background: none; color: var(--accent, #e58e26); font: 600 11px/1.6 var(--titre-orne, serif); letter-spacing: .14em; text-transform: uppercase; text-align: left; cursor: pointer; }
       .ambiance .hub-nav-don { padding: 0 clamp(9px, 3vw, 15px); letter-spacing: clamp(.03em, .22vw, .1em); }
     }
@@ -296,7 +307,7 @@
     @media (max-width: 380px) { .ambiance .hub-nav-don { padding: 0 6px; } }
     @media (max-width: 350px) {
       .hub-nav .hub-logo { width: 74px; }
-      .hub-nav-partage, .hub-nav-compte { width: 34px; }
+      .hub-nav-compte { width: 34px; }
       .hub-nav .hub-burger { width: 38px; padding: 8px; }
     }
 
@@ -974,6 +985,10 @@
           <a href="bivouac88/journal.html">Carnet</a>
           <a href="bivouac88/peche/meteo.html">Météo-pêche</a>
           <a href="bivouac88/carte-poi.html">Spots</a>
+          <div class="hub-menu-boutons">
+            <button class="hub-nav-partage" type="button" id="btn-partage-menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 5.5 20.5 12l-7 6.5v-4C8.5 14.5 5.5 16 3.5 19c.5-5.5 4-9 10-9.5z"/></svg><span>Partager</span></button>
+            <a class="hub-nav-insta" href="https://www.instagram.com/lostbutfree88" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none"/></svg><span>Instagram</span></a>
+          </div>
           <button class="hub-lien-theme" type="button" id="btn-theme-menu"><span class="vers-jour">Mode jour</span><span class="vers-nuit">Mode nuit</span></button>
         </div>
         <a class="hub-nav-don" data-don href="#">Soutenir</a>
@@ -1024,15 +1039,15 @@
             <span class="hub-eco-ico rond"><img src="images/lost-and-found-192.png" alt="" width="192" height="192" loading="lazy"></span>
             <span class="hub-card-number">ENSEMBLE · LE SALON</span>
             <span class="hub-eco-titre">Lost <i>&amp;</i> Found</span>
-            <span class="hub-eco-desc">Le salon partagé avec Discord, pour parler vélo, bivouac et matériel avec ceux qu'on croise.</span>
-            <span class="hub-card-suite">Rejoindre la discussion <span>→</span></span>
+            <span class="hub-eco-desc">Le coin du feu : vélo, bivouac, pêche, festivals. La même discussion, ici et sur Discord.</span>
+            <span class="hub-card-suite">Aller au salon <span>→</span></span>
           </a>
           <a class="hub-eco-case panneau apparait" style="--retard:.24s" href="espace/">
             <span class="hub-eco-ico moi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.8 20c1.2-3.6 4-5.4 7.2-5.4s6 1.8 7.2 5.4"/></svg></span>
-            <span class="hub-card-number">À SOI · LE COMPTE</span>
+            <span class="hub-card-number">À TOI · LE COMPTE</span>
             <span class="hub-eco-titre">Mon espace</span>
-            <span class="hub-eco-desc">Un compte unique pour tout : les spots gardés, le carnet de pêche, le pseudo. Chiffré, jamais obligatoire.</span>
-            <span class="hub-card-suite">Créer ou ouvrir <span>→</span></span>
+            <span class="hub-eco-desc">Ton coin à toi : tes spots, tes prises, tes radios, sur tous tes appareils. Gratuit, jamais obligatoire.</span>
+            <span class="hub-card-suite">Ouvrir mon coin <span>→</span></span>
           </a>
         </div>
       </section>
@@ -1221,10 +1236,11 @@
     document.getElementById('btn-theme-menu').addEventListener('click', () => document.getElementById('btn-theme').click());
 
     // Partager : même code que les autres pages (B88.partager)
-    const btnPartage = document.getElementById('btn-partage-hub');
-    if (btnPartage && window.B88 && B88.partager) {
-      btnPartage.addEventListener('click', () => B88.partager(btnPartage));
-    }
+    // (un bouton dans la barre sur grand écran, un autre dans le menu dès que le burger s'affiche)
+    ['btn-partage-hub', 'btn-partage-menu'].forEach(id => {
+      const btn = document.getElementById(id);
+      if (btn && window.B88 && B88.partager) btn.addEventListener('click', () => B88.partager(btn));
+    });
 
     /* ================= La suite : envies et projets à venir =================
        Pour en ajouter un : une ligne ici. Mettre etat: 'En cours' ou
