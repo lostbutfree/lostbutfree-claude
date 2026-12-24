@@ -106,6 +106,13 @@ env.ADRESSE_TITO = ' Tito@exemple.be ';
 assert.equal(msgs[0].author.username, 'Tito · site');
 [s, d] = await J(await R('/messages')); assert.equal(d.messages.find(m => m.nom === 'Tito').tito, true); assert.equal(d.messages.find(m => m.nom === 'Lilou').tito, false);
 [s, d] = await J(await E(t2, { texte: 'faux', pseudo: 'Tito' })); assert.equal(s, 400);
+// son avatar : /moi le reconnaît, lui seul peut le porter
+const M = t => R('/moi', { headers: { Authorization: 'Bearer ' + t } });
+[s, d] = await J(await M(tT)); assert.equal(s, 200); assert.equal(d.tito, true);
+[s, d] = await J(await M(t2)); assert.equal(s, 200); assert.equal(d.tito, false);
+[s, d] = await J(await R('/moi')); assert.equal(s, 401);
+kv.delete('u:uT'); [s, d] = await J(await E(tT, { texte: 'mon dragon', pseudo: 'Tito', avatar: 'tito-feu' })); assert.equal(s, 200, JSON.stringify(d)); assert.equal(msgs[0].avatar_url, env.SITE + 'images/avatars/tito-feu.png?v=2');
+[s, d] = await J(await R('/messages')); assert.equal(d.messages.find(m => m.nom === 'Tito').avatar, 'tito-feu'); msgs.shift(); kv.delete('avatars');
 [s, d] = await J(await E(await jeton('uV', { email: 'tito@exemple.be', email_verified: false }), { texte: 'faux', pseudo: 'Tito' })); assert.equal(s, 403);
 [s, d] = await J(await E(tT, { texte: 'coucou', pseudo: 'admin' })); assert.equal(s, 400);
 msgs.shift(); delete env.ADRESSE_TITO;
@@ -201,8 +208,9 @@ const relire = async () => { decalage += 11e3; store.clear(); return (await J(aw
 [s, d] = await J(await R('/etat')); assert.equal(d.enLigne, 4); assert.equal(d.reactions, true);
 const tv = await jeton('u7'), tw = await jeton('u8');
 [s, d] = await J(await E(tv, { texte: 'avec avatar', pseudo: 'Fanny', avatar: 'renard-foret' })); assert.equal(s, 200);
-const mv = msgs[0]; assert.equal(mv.avatar_url, env.SITE + 'images/avatars/renard-foret.png');
+const mv = msgs[0]; assert.equal(mv.avatar_url, env.SITE + 'images/avatars/renard-foret.png?v=2');
 [s, d] = await J(await E(tw, { texte: 'avatar bidon', pseudo: 'Paulo', avatar: '../../x' })); assert.equal(s, 200); assert.equal(msgs[0].avatar_url, undefined);
+const triche = await jeton('uTriche', { email: 'triche@exemple.be' }); [s, d] = await J(await E(triche, { texte: 'je suis le dragon', pseudo: 'Triche', avatar: 'tito-feu' })); assert.equal(s, 200); assert.equal(msgs[0].avatar_url, undefined); msgs.shift();
 msgs.unshift({ id: '900000001', type: 0, author: { id: 'D', username: 'dan' }, content: '', timestamp: new Date().toISOString(),
   attachments: [{ id: '777770', filename: 'a.jpg', content_type: 'image/jpeg', size: 5e5, width: 3000, height: 1500, url: 'https://cdn.discordapp.com/a.jpg', proxy_url: 'https://media.discordapp.net/a.jpg?ex=1' },
     { id: '777771', filename: 'SPOILER_b.jpg', content_type: 'image/jpeg', size: 5e5, url: 'https://cdn.discordapp.com/b.jpg' }],

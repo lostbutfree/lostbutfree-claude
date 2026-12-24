@@ -8,6 +8,7 @@
    - GET  /photo/<id>        une photo postée dans le salon (seulement celles des 50 derniers messages)
    - POST /reagir            réagir à un message depuis le site (compte Lost but Free vérifié)
    - POST /ecrire            écrire depuis le site (compte Lost but Free vérifié)
+   - GET  /moi               ce compte est-il celui de Tito ? (avatar réservé de Mon espace)
    - POST /effacer-moi       effacer ses messages (appelé quand on supprime son compte)
    - GET  /flux.xml          flux RSS : nouvelles pages du carnet et étapes terminées, sans titre ni lieu
    - GET  /suivre            clé publique des notifications et dernier résumé de la semaine (lus par sw.js)
@@ -42,8 +43,9 @@ const COPIE_MESSAGES = 10;          // secondes
 const SUFFIXE = ' · site';
 const EMOJIS = ['👍', '❤️', '😂', '🔥', '🚲'];   // réactions possibles depuis le site (les mêmes dans salon/salon.js)
 const RETARD_ETAPE = 12 * 3600e3;   // une étape n'est annoncée que 12 h après sa publication : Tito n'est plus à l'arrivée
-// avatars dessinés (images/avatars/<dessin>-<couleur>.png, choisis dans Mon espace)
-const AVATAR = /^(renard|hibou|ours|cerf|truite|grenouille|tente|feu|velo|montagne|lune|champignon)-(feu|foret|nuit|brique|sable|prune)$/;
+// avatars 3D (images/avatars/<dessin>-<couleur>.png, choisis dans Mon espace) ; « tito » est réservé à Tito
+const AVATAR = /^(renard|hibou|ours|cerf|truite|grenouille|tente|feu|velo|montagne|lune|champignon|raton|herisson|loutre|abeille|boussole|lanterne|tito)-(feu|foret|nuit|brique|sable|prune)$/;
+const AVATAR_V = '?v=2';   // à changer quand les images changent : Discord garde les anciennes sinon
 const RESERVES = ['tito', 'lostbutfree', 'bivouac', 'niamh', 'aidan', 'admin', 'modo', 'moderat', 'discord', 'clyde', 'everyone', 'here', 'lostinframes', 'system', 'systeme'];
 
 // ---------- petits outils ----------
@@ -144,7 +146,8 @@ function versSite(m, cfg, duSite = {}, avatars = {}) {
   }
   const nom = site ? m.author.username.replace(/ · site$/, '') : (m.author.global_name || m.author.username);
   const sortie = { id: m.id, t: m.timestamp, nom, source: site ? 'site' : 'discord', tito: site ? normal(nom) === 'tito' : m.author.id === cfg.proprio, couleur: couleur(nom), texte: texteLisible(m) };
-  if (site && AVATAR.test(avatars[normal(nom)] || '')) sortie.avatar = avatars[normal(nom)];
+  const sien = sortie.tito ? avatars.tito : site ? avatars[normal(nom)] : '';   // Tito garde son avatar quand il écrit depuis Discord
+  if (AVATAR.test(sien || '')) sortie.avatar = sien;
   const photos = (m.attachments || []).filter(estPhoto).slice(0, 4);
   if (photos.length) sortie.photos = photos.map(a => ({ id: a.id, l: a.width || 0, h: a.height || 0, alt: String(a.description || '').slice(0, 200) }));
   if ((m.attachments || []).length > photos.length || m.sticker_items && m.sticker_items.length) sortie.piece = true;
@@ -256,6 +259,12 @@ function pseudoValide(p, tito = false) {
   if (!n || RESERVES.some(r => n.includes(r))) return { erreur: 'Ce pseudo est réservé : choisis-en un autre dans Mon espace.' };
   return { pseudo: p };
 }
+// Mon espace demande si ce compte est celui de Tito, pour montrer son avatar réservé
+async function moi(env, req) {
+  const qui = await compte(env, req);
+  if (!qui) return json({ erreur: 'Jeton refusé.' }, 401);
+  return json({ tito: qui.verifie && estTito(env, qui) }, 200, { 'Cache-Control': 'no-store' });
+}
 async function ecrire(env, req) {
   const qui = await compte(env, req);
   if (!qui) return json({ erreur: 'Reconnecte-toi pour écrire.' }, 401);
@@ -283,7 +292,7 @@ async function ecrire(env, req) {
     if (fiche.pseudo && normal(fiche.pseudo) !== normal(pv.pseudo)) await env.SALON.delete('p:' + normal(fiche.pseudo));
     await env.SALON.put(clePseudo, qui.personne);
   }
-  const avatar = AVATAR.test(corps.avatar || '') ? corps.avatar : '';
+  const avatar = AVATAR.test(corps.avatar || '') && (!/^tito-/.test(corps.avatar) || estTito(env, qui)) ? corps.avatar : '';
   const avatars = await table(env, 'avatars'), cleAvatar = normal(pv.pseudo);
   if ((avatars[cleAvatar] || '') !== avatar) {
     if (avatar) avatars[cleAvatar] = avatar; else delete avatars[cleAvatar];
@@ -291,7 +300,7 @@ async function ecrire(env, req) {
   }
   const m = await fetch(DISCORD + '/webhooks/' + cfg.webhook.id + '/' + cfg.webhook.token + '?wait=true', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ username: pv.pseudo + SUFFIXE, avatar_url: avatar ? env.SITE + 'images/avatars/' + avatar + '.png' : undefined, content: texte, allowed_mentions: { parse: [] } })
+    body: JSON.stringify({ username: pv.pseudo + SUFFIXE, avatar_url: avatar ? env.SITE + 'images/avatars/' + avatar + '.png' + AVATAR_V : undefined, content: texte, allowed_mentions: { parse: [] } })
   }).then(r => r.ok ? r.json() : r.text().then(t => { throw new Error('webhook ' + r.status + ' ' + t.slice(0, 200)); }));
   fiche.pseudo = pv.pseudo; fiche.dernier = maintenant; fiche.msgs = (fiche.msgs || []).concat(m.id).slice(-300);
   await env.SALON.put('u:' + qui.uid, JSON.stringify(fiche));
@@ -985,6 +994,7 @@ export default {
       else if (u.pathname === '/flux.xml') rep = await fluxRss(env);
       else if (u.pathname === '/suivre' && (req.method === 'GET' || req.method === 'POST')) rep = await suivre(env, req);
       else if (u.pathname === '/reagir' && req.method === 'POST') rep = await reagir(env, req, ctx);
+      else if (u.pathname === '/moi' && req.method === 'GET') rep = await moi(env, req);
       else if (u.pathname === '/ecrire' && req.method === 'POST') rep = await ecrire(env, req);
       else if (u.pathname === '/effacer-moi' && req.method === 'POST') rep = await effacerMoi(env, req);
       else rep = json({ erreur: 'Rien ici.' }, 404);
