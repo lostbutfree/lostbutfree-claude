@@ -718,7 +718,7 @@
     /* ---- La suite : envies et projets à venir ---- */
     /* Petit rond « Mon espace » dans la barre du haut */
     .hub-nav-actions .hub-nav-compte.connecte { background: var(--lbf-or, var(--accent, #e58e26)); border-color: var(--lbf-or, var(--accent, #e58e26)); }
-    .hub-nav-initiale { font: 700 14px/1 var(--serif, Georgia, serif); color: #1a120a; }
+    .hub-nav-initiale { font: 700 14px/1 var(--serif, Georgia, serif); color: var(--b-encre, #1a120a); }
 
     /* Bandeau Lost in Frames (2e projet) */
     /* L'écosystème : 4 cases au même niveau (voyage, appli, communauté, compte) */
@@ -966,6 +966,38 @@
     .ambiance .hub-compte-cases .hub-chiffre b { font-size: clamp(26px, 2vw + 18px, 38px); }
     .ambiance .hub-suivre { border-color: var(--or-trait); }
     .ambiance .hub-suivre:hover { border-color: var(--lbf-or); }
+    /* Menu du burger : volontairement différent des cases du hub (Tito, 24/12). Pas de cadre ni de coins :
+       un volet lisse qui descend de la barre, au-dessus d'une page assombrie et floutée. */
+    .hub-nav-links > a > svg { display: none; }
+    @media (max-width: 1365.98px) {
+      .hub-nav::after { content: ""; position: absolute; z-index: 3; top: 100%; left: 0; right: 0; height: 100vh; background: rgba(8, 6, 4, .62);
+        -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px); opacity: 0; visibility: hidden; transition: opacity .25s ease, visibility .25s; }
+      .hub-nav:has(.hub-nav-links.open)::after { opacity: 1; visibility: visible; }
+      .ambiance .hub-nav-links { gap: 2px; min-width: 310px; padding: 14px 14px 16px; border: 0; border-radius: 0 0 20px 20px; --menu-clair: rgba(255, 236, 205, .07);
+        background: linear-gradient(180deg, #33281e, #271e17); box-shadow: inset 0 -1px 0 rgba(255, 226, 175, .1), 0 30px 70px -10px rgba(0, 0, 0, .75); }
+      [data-theme="light"] .ambiance .hub-nav-links { --menu-clair: rgba(127, 76, 15, .1); background: linear-gradient(180deg, #fffdf7, #fbf4e4); box-shadow: 0 30px 60px -12px rgba(50, 30, 8, .55); }
+      [data-theme="light"] .hub-nav::after { background: rgba(60, 40, 18, .42); }
+      /* trait de lumière sous la barre */
+      .ambiance .hub-nav-links::before { content: ""; position: absolute; top: 0; left: 8%; right: 8%; height: 2px; background: linear-gradient(90deg, transparent, var(--accent), transparent); }
+      .ambiance .hub-nav-links.open { animation: hub-menu .3s cubic-bezier(.2, .7, .2, 1); }
+      .ambiance .hub-nav .hub-nav-links > a { justify-content: flex-start; gap: 16px; padding: 11px 14px; border: 0; border-radius: 12px; font-family: var(--serif, Georgia, serif); font-size: 18px; font-weight: 500;
+        letter-spacing: .005em; text-transform: none; transition: background .2s ease, color .2s ease; }
+      .ambiance .hub-nav-links > a > svg { display: block; flex: none; width: 22px; height: 22px; color: var(--accent); }
+      .ambiance .hub-nav-links > a::after { content: none; }
+      .ambiance .hub-nav .hub-nav-links > a:hover, .ambiance .hub-nav .hub-nav-links > a:focus-visible, .ambiance .hub-nav .hub-nav-links > a:active { padding: 11px 14px; color: var(--accent); background: var(--menu-clair); }
+      .ambiance .hub-menu-boutons { margin-top: 10px; padding: 0; border: 0; }
+      .ambiance .hub-nav .hub-nav-links .hub-menu-boutons > * { height: 46px; border: 0; border-radius: 12px; background: var(--menu-clair); box-shadow: none; color: var(--papier, #f2ebd9);
+        font: 500 15px/1 var(--serif, Georgia, serif); letter-spacing: .005em; text-transform: none; }
+      .hub-menu-boutons svg { color: var(--accent); }
+    }
+    @media (max-width: 767px) {
+      .ambiance .hub-nav-links { left: 0; right: 0; min-width: 0; }
+      /* le logo dépasse de la barre : il se réduit pour ne pas être coupé par le menu ouvert */
+      .hub-logo { transform-origin: 0 100%; transition: transform .25s ease; }
+      .hub-nav:has(.hub-nav-links.open) .hub-logo { transform: translateY(calc(-100% - 8px)) scale(.54); }
+    }
+    @media (max-width: 680px) { .ambiance .hub-lien-theme { margin-top: 6px; padding: 12px; border: 0; color: var(--discret, #9c907b); font: 500 15px/1.3 var(--serif, Georgia, serif); letter-spacing: 0; text-transform: none; text-align: center; } }
+    @keyframes hub-menu { from { opacity: 0; translate: 0 -10px; } }
   </style>
   <script src="./commun.js"></script>
 </head>
@@ -979,12 +1011,12 @@
 </a>
       <div class="hub-nav-actions">
         <div class="hub-nav-links" id="menu-principal">
-          <a href="bivouac88/resume.html">Aperçu</a>
-          <a href="bivouac88/etapes.html">Étapes</a>
-          <a href="bivouac88/stats.html">Stats</a>
-          <a href="bivouac88/journal.html">Carnet</a>
-          <a href="bivouac88/peche/meteo.html">Météo-pêche</a>
-          <a href="bivouac88/carte-poi.html">Spots</a>
+          <a href="bivouac88/resume.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m15.4 8.6-2 4.8-4.8 2 2-4.8z"/></svg>Aperçu</a>
+          <a href="bivouac88/etapes.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="18.5" r="2"/><circle cx="18" cy="5.5" r="2"/><path d="M8 18.5h7.5a3.2 3.2 0 0 0 0-6.5h-7a3.2 3.2 0 0 1 0-6.5H16"/></svg>Étapes</a>
+          <a href="bivouac88/stats.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M7 16.5v-5M12 16.5V5M17 16.5V8.5"/></svg>Stats</a>
+          <a href="bivouac88/journal.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.8C10 5.3 7.300 4.800 4 5v13c3.300-.2 6 .3 8 1.800 2-1.500 4.700-2 8-1.800V5c-3.300-.2-6 .3-8 1.800zM12 6.800v13"/></svg>Carnet</a>
+          <a href="bivouac88/peche/meteo.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.500 12c3-4.300 9-5.500 13.200 0-4.200 5.500-10.200 4.300-13.200 0zM16.700 12l4-3.400v6.800z"/><circle cx="7.600" cy="11.300" r=".6"/></svg>Météo-pêche</a>
+          <a href="bivouac88/carte-poi.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.500c4-4.300 6.200-7.400 6.200-10.400a6.200 6.200 0 0 0-12.400 0c0 3 2.200 6.100 6.200 10.400z"/><circle cx="12" cy="10" r="2.200"/></svg>Spots</a>
           <div class="hub-menu-boutons">
             <button class="hub-nav-partage" type="button" id="btn-partage-menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 5.5 20.5 12l-7 6.5v-4C8.5 14.5 5.5 16 3.5 19c.5-5.5 4-9 10-9.5z"/></svg><span>Partager</span></button>
             <a class="hub-nav-insta" href="https://www.instagram.com/lostbutfree88" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none"/></svg><span>Instagram</span></a>
@@ -1224,6 +1256,9 @@
       burger.setAttribute('aria-label', open ? 'Fermer le menu' : 'Ouvrir le menu');
     }
     burger.addEventListener('click', () => setMenu(!menu.classList.contains('open')));
+    // toucher la page assombrie, ou Échap, referme le menu
+    document.querySelector('.hub-nav').addEventListener('click', e => { if (e.target === e.currentTarget) setMenu(false); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') setMenu(false); });
     // Visite guidée : tout se passe sur le hub (assistant-bivouac88/js/tour.js)
     const btnVisite = document.getElementById('hub-visite');
     if (btnVisite) {
