@@ -5,6 +5,8 @@ Un seul relais, `lbf-salon-test`, sert le site de test ET le vrai site (un seul 
 Il accepte les comptes des deux bases Firebase (variable `FIREBASE_PROJECTS = lost-in-frames,lost-in-frames-test`).
 Un pseudo appartient à une adresse e-mail vérifiée : le même pseudo marche avec le compte de test et le vrai compte.
 
+Le nom « Tito » est réservé : seul le compte dont l'adresse vérifiée est dans le secret `ADRESSE_TITO` du Worker peut l'utiliser depuis le site. Ne jamais écrire cette adresse dans le dépôt.
+
 **Le jour de la prod**, dans les réglages du Worker : `SITE = https://lostbutfree.github.io/` (liens des annonces),
 `FIREBASE_PROJECT = lost-in-frames` et `FIREBASE_KEY` = clé web de la vraie base (prises partagées annoncées).
 

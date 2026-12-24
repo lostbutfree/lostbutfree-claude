@@ -23,7 +23,8 @@
    - chaque minute           envoie les notifications en attente (un résumé par semaine au plus, par petits lots), et tient le journal de #moderation : arrivées, départs, messages supprimés ou modifiés, sanctions
 
    Réglages (Cloudflare → le Worker → Settings) :
-   - secrets  DISCORD_TOKEN (jeton du bot), INSTALL_SECRET (une phrase au choix, pour /installer), ADMIN_SECRET (facultatif, pour /admin)
+   - secrets  DISCORD_TOKEN (jeton du bot), INSTALL_SECRET (une phrase au choix, pour /installer), ADMIN_SECRET (facultatif, pour /admin),
+              ADRESSE_TITO (facultatif : adresse e-mail du compte de Tito, le seul qui peut signer « Tito » depuis le site)
    - textes   FIREBASE_PROJECT (base lue pour les prises partagées : lost-in-frames-test ou lost-in-frames),
               FIREBASE_PROJECTS (facultatif : bases dont les comptes peuvent écrire, séparées par des virgules,
               ex. lost-in-frames,lost-in-frames-test ; sinon FIREBASE_PROJECT seule), SITE (adresse du site, avec / final),
@@ -142,7 +143,7 @@ function versSite(m, cfg, duSite = {}, avatars = {}) {
     return { id: m.id, t: m.timestamp, annonce: { genre: e.author && e.author.name || '', titre: e.title || '', texte: e.description || '', lien: e.url || '' } };
   }
   const nom = site ? m.author.username.replace(/ · site$/, '') : (m.author.global_name || m.author.username);
-  const sortie = { id: m.id, t: m.timestamp, nom, source: site ? 'site' : 'discord', tito: !site && m.author.id === cfg.proprio, couleur: couleur(nom), texte: texteLisible(m) };
+  const sortie = { id: m.id, t: m.timestamp, nom, source: site ? 'site' : 'discord', tito: site ? normal(nom) === 'tito' : m.author.id === cfg.proprio, couleur: couleur(nom), texte: texteLisible(m) };
   if (site && AVATAR.test(avatars[normal(nom)] || '')) sortie.avatar = avatars[normal(nom)];
   const photos = (m.attachments || []).filter(estPhoto).slice(0, 4);
   if (photos.length) sortie.photos = photos.map(a => ({ id: a.id, l: a.width || 0, h: a.height || 0, alt: String(a.description || '').slice(0, 200) }));
@@ -246,10 +247,12 @@ async function reagir(env, req, ctx) {
 const relayerReaction = (env, cfg, id, emoji, oui) => discord(env, '/channels/' + cfg.salon + '/messages/' + id + '/reactions/' + encodeURIComponent(emoji) + '/@me', { method: oui ? 'PUT' : 'DELETE' }).catch(e => console.error(e));
 
 // ---------- écrire depuis le site ----------
-function pseudoValide(p) {
+const estTito = (env, qui) => !!env.ADRESSE_TITO && qui.personne === 'e:' + String(env.ADRESSE_TITO).trim().toLowerCase();
+function pseudoValide(p, tito = false) {
   p = String(p || '').replace(/\s+/g, ' ').trim();
   if (p.length < 2 || p.length > 30) return { erreur: 'Choisis un pseudo de 2 à 30 caractères dans Mon espace.' };
   const n = normal(p);
+  if (tito && n === 'tito') return { pseudo: p };   // son nom, réservé pour lui
   if (!n || RESERVES.some(r => n.includes(r))) return { erreur: 'Ce pseudo est réservé : choisis-en un autre dans Mon espace.' };
   return { pseudo: p };
 }
@@ -266,7 +269,7 @@ async function ecrire(env, req) {
   if (texte.length < 1) return json({ erreur: 'Ton message est vide.' }, 400);
   if (texte.length > MAX_TEXTE) return json({ erreur: 'Ton message est trop long (' + MAX_TEXTE + ' caractères au plus).' }, 400);
   if (/(https?:\/\/|www\.|discord\.gg|\b[a-z0-9-]+\.(com|net|org|io|xyz|ru|info|biz|top|gg|be|fr)\b)/i.test(texte)) return json({ erreur: 'Les liens ne passent pas depuis le site. Partage-les dans Discord.' }, 400);
-  const pv = pseudoValide(corps.pseudo);
+  const pv = pseudoValide(corps.pseudo, estTito(env, qui));
   if (pv.erreur) return json({ erreur: pv.erreur }, 400);
 
   const fiche = JSON.parse(await env.SALON.get('u:' + qui.uid) || '{}');

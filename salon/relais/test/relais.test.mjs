@@ -98,6 +98,17 @@ const E = (t, corps) => R('/ecrire', { method: 'POST', headers: { Origin: 'https
 const envoye = msgs[0]; assert.equal(envoye.author.username, 'Lilou · site');
 [s, d] = await J(await E(t1, { texte: 'encore', pseudo: 'Lilou' })); assert.equal(s, 429);
 [s, d] = await J(await E(t2, { texte: 'moi aussi', pseudo: 'lilou' })); assert.equal(s, 409);
+// « Tito » : réservé à son compte (ADRESSE_TITO), refusé à tous les autres
+const tT = await jeton('uT', { email: 'tito@exemple.be' });
+[s, d] = await J(await E(tT, { texte: 'coucou', pseudo: 'Tito' })); assert.equal(s, 400);
+env.ADRESSE_TITO = ' Tito@exemple.be ';
+[s, d] = await J(await E(tT, { texte: 'coucou', pseudo: 'Tito' })); assert.equal(s, 200, JSON.stringify(d));
+assert.equal(msgs[0].author.username, 'Tito · site');
+[s, d] = await J(await R('/messages')); assert.equal(d.messages.find(m => m.nom === 'Tito').tito, true); assert.equal(d.messages.find(m => m.nom === 'Lilou').tito, false);
+[s, d] = await J(await E(t2, { texte: 'faux', pseudo: 'Tito' })); assert.equal(s, 400);
+[s, d] = await J(await E(await jeton('uV', { email: 'tito@exemple.be', email_verified: false }), { texte: 'faux', pseudo: 'Tito' })); assert.equal(s, 403);
+[s, d] = await J(await E(tT, { texte: 'coucou', pseudo: 'admin' })); assert.equal(s, 400);
+msgs.shift(); delete env.ADRESSE_TITO;
 // un seul relais pour le test et le vrai site : deux bases acceptées, une personne = son adresse
 env.FIREBASE_PROJECTS = 'proj-test, proj-prod';
 const prodA = await jeton('pA', { aud: 'proj-prod', iss: 'https://securetoken.google.com/proj-prod', email: 'Mia@exemple.be' });
