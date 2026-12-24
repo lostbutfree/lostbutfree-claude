@@ -423,6 +423,8 @@
       var debut = performance.now(), ecart = precedente ? now - precedente : 0;
       precedente = now;
       dessiner('rapide');
+      // Une première image vraiment très lente suffit pour savoir : inutile d'en bloquer une seconde
+      if (performance.now() - debut > 150) imagesLentes = 2;
       if (t < 1 && (ecart > 80 || performance.now() - debut > 50) && ++imagesLentes >= 2) { vue = cible; t = 1; }
       if (t < 1) animation.id = requestAnimationFrame(pas);
       else { animation = null; dessinerEnDouceur(fini); }
@@ -489,7 +491,7 @@
         // Le navigateur garde les dessins en attente et peindrait tout à la fin, d'un bloc :
         // lire un point l'oblige à peindre ce morceau maintenant.
         coulisse.getImageData(0, 0, 1, 1);
-      } while (!fait && performance.now() - debut < 12);
+      } while (!fait && performance.now() - debut < 8);
       ctx = devant;
       if (!fait) { setTimeout(suite, 0); return; }
       ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -615,7 +617,7 @@
         var img = new Image();
         img.onload = function () {
           var c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
-          var g = c.getContext('2d'); g.drawImage(img, 0, 0);
+          var g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0);
           r.w = img.width; r.h = img.height; r.data = g.getImageData(0, 0, img.width, img.height).data;
           ok();
         };
@@ -1620,7 +1622,16 @@
     function mer(sx, sy) {
       // Le point d'écran tombe-t-il sur la mer ? (pour les reflets)
       var p = ecranVersPlateau(sx, sy), ll = projection.invert(p);
-      return ll && !d3.geoContains(terres, ll);
+      if (!ll) return false;
+      // L'altitude est déjà dans les images du relief : la lire est instantané, alors que chercher le
+      // point dans tous les pays du monde bloquait un téléphone jusqu'à 0,1 s
+      for (var i = 0; i < 3; i++) {
+        var R = RASTERS[['coeur', 'europe', 'monde'][i]];
+        if (!R.data || ll[0] < R.lon0 || ll[0] >= R.lon1 || ll[1] <= R.lat0 || ll[1] > R.lat1) continue;
+        var cx = Math.min(R.w - 1, Math.floor((ll[0] - R.lon0) / R.pas)), cy = Math.min(R.h - 1, Math.floor((R.lat1 - ll[1]) / R.pas));
+        return R.data[(cy * R.w + cx) * 4 + 1] < 128;
+      }
+      return !d3.geoContains(terres, ll);
     }
 
     function nouveauVol() {
@@ -1693,6 +1704,13 @@
       // Peinte six fois plus petite puis étirée : elle est floue de toute façon
       if (!aurore) aurore = document.createElement('canvas').getContext('2d');
       var l = Math.ceil(W / 6), h = Math.ceil(H * 0.42 / 6);
+      // Elle ondule très lentement : la repeindre une image sur quatre suffit
+      if (imageAurore++ % 4 === 0 || aurore.canvas.width !== l || aurore.canvas.height !== h) peindreAurore(l, h, force, haut, bas);
+      c2.save(); c2.globalCompositeOperation = 'lighter';
+      c2.drawImage(aurore.canvas, 0, 0, l * 6, h * 6);
+      c2.restore();
+    }
+    function peindreAurore(l, h, force, haut, bas) {
       aurore.canvas.width = l; aurore.canvas.height = h; // vide aussi la toile
       for (var x = 0; x < l; x++) {
         var u = x / l, ondule = Math.sin(u * 7 + tAurore * 0.35) * 0.5 + Math.sin(u * 17 - tAurore * 0.6) * 0.25;
@@ -1704,11 +1722,8 @@
         gr.addColorStop(0.7, 'rgba(70,230,160,' + a + ')'); gr.addColorStop(1, 'rgba(70,230,160,0)');
         aurore.fillStyle = gr; aurore.fillRect(x, y0, 1, y1 - y0);
       }
-      c2.save(); c2.globalCompositeOperation = 'lighter';
-      c2.drawImage(aurore.canvas, 0, 0, l * 6, h * 6);
-      c2.restore();
     }
-    var aurore = null;
+    var aurore = null, imageAurore = 0;
     var cadence = 30, avant = 0, lentes = 0;
     function pas(now) {
       // Appareil qui n'y arrive pas : on espace les images pour lui laisser le temps de répondre au doigt
@@ -1861,13 +1876,19 @@
     // L'Antarctique est écarté : en projection azimutale, son contour inversé recouvrirait tout le globe.
     var geos = t.objects.countries.geometries.filter(function (g) { return g.id !== '010'; });
     terres = topojson.merge(t, geos);
-    pays = topojson.feature(t, { type: 'GeometryCollection', geometries: geos });
-    frontieres = topojson.mesh(t, t.objects.countries, function (a, b) { return a !== b; });
-    return pause(t);
+    return pause(geos).then(function () {
+      pays = topojson.feature(t, { type: 'GeometryCollection', geometries: geos });
+      return pause();
+    }).then(function () {
+      frontieres = topojson.mesh(t, t.objects.countries, function (a, b) { return a !== b; });
+      return pause(t);
+    });
   }).then(function (t) {
     topo = t;
     mesurer();
     construireDecor();
+    return pause();
+  }).then(function () {
     Vie.demarrer();
     var cible = cadrageCible();
     // Arrivée : on part d'un peu plus haut et plus loin, puis la caméra se pose.

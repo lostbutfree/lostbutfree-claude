@@ -22,6 +22,12 @@ if (/localhost|127\.0\.0\.1/.test(BASE)) {
   BASE = 'http://localhost:8090/';
 }
 const note = s => s === 'voulu' ? 'cachée exprès' : s == null ? '–' : (s >= 90 ? '🟢 ' : s >= 50 ? '🟠 ' : '🔴 ') + s;
+// Tour de chauffe, jamais compté : le premier lancement de Chrome sur une machine froide est
+// plus lent, et c'est toujours la première page de la liste (le hub) qui en payait le prix.
+try {
+  execFileSync('npx', ['--no-install', 'lighthouse', BASE + PAGES[0].chemin, '--quiet', '--output=json', '--output-path=lh-chauffe.json',
+    '--only-categories=performance', '--chrome-flags=--headless=new --no-sandbox'], { stdio: 'ignore', timeout: 180000 });
+} catch (e) { /* tant pis : les vraies mesures suivent */ }
 const res = [];
 for (const page of PAGES) {
   for (const mode of MODES) {

@@ -12,7 +12,7 @@
   var villes = [], partout = {}, zones = {}, regions = [], filtre = '', terre = null, frontieres = null, terreFine = null, frontieresFines = null, fineDemandee = false;
   var L = 0, H = 0, base = 1, zoom = 1, ZMAX = 40;
   var centre = [8, 47];                     // longueur, latitude au milieu de l'écran
-  var choisie = null, bouge = false, demande = 0, vol = null, tourne = !calme;
+  var choisie = null, attente = 0, bouge = false, demande = 0, vol = null, tourne = !calme;
   var projection = d3.geoOrthographic().clipAngle(90).precision(.4);
   var trace = d3.geoPath(projection, ctx);
   var meridiens = d3.geoGraticule10();
@@ -56,11 +56,12 @@
   }
   function redessiner() { if (!demande) demande = requestAnimationFrame(dessiner); }
 
-  var dernierTour = 0, lentes = 0, vierge = false;
+  // Le globe reste immobile le temps que la page finisse d'arriver : elle répond au doigt tout de suite
+  var DEBUT_TOUR = 4000, dernierTour = 0, lentes = 0, vierge = false;
   function dessiner(t) {
     demande = 0;
     if (vol) avancerVol(t);
-    else if (tourne) {
+    else if (tourne && t >= DEBUT_TOUR) {
       // Rotation au repos : 30 images par seconde suffisent, et la batterie dure plus longtemps
       if (t - dernierTour < 30) { redessiner(); return; }
       // Appareil qui n'arrive pas à suivre : le globe s'arrête de tourner tout seul et reste facile à toucher
@@ -99,7 +100,8 @@
       }
       dessinerVilles(R, m, vraie);
     }
-    if (vol || (tourne && terre && !document.hidden)) redessiner();
+    if (vol || (tourne && terre && !document.hidden && t >= DEBUT_TOUR)) redessiner();
+    else if (tourne && t < DEBUT_TOUR && !attente) attente = setTimeout(function () { attente = 0; redessiner(); }, DEBUT_TOUR - t + 20);
   }
 
   // Position à l'écran de chaque ville visible (calcul direct, plus rapide que d3 pour des milliers de points)
