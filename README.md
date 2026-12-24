@@ -37,7 +37,7 @@ un helper `visible(e)`/`premierAVenir` (stats.html) ou `estSecrete`
 | `bivouac88/index.html` | Renvoie vers `bivouac88/resume.html` (adresse courte du projet) |
 | `bivouac88/resume.html` | Tableau de bord du voyage (carte, stats clés, journal résumé) |
 | `bivouac88/etapes.html` | Journal complet, étape par étape |
-| `bivouac88/stats.html` | Statistiques et records du parcours |
+| `bivouac88/stats.html` | Stats : panorama d'avancement, étapes, records, météo (`js/stats.js`) |
 | `bivouac88/carte-poi.html` | Carte des points d'intérêt (POI) |
 | `bivouac88/peche/meteo.html` | Météo + indice pêche |
 | `bivouac88/trace.html` | Visualiseur GPX minimal, embarquable (pas de menu/pied de page) |
