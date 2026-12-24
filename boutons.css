@@ -51,7 +51,7 @@
   box-shadow: inset 0 1px 0 var(--b-lueur), 0 3px 0 var(--b-tranche-or), 0 9px 16px -9px var(--b-ombre);
 }
 :is(#b, .btn.danger) { border-color: currentColor; color: #e88570; }
-:is(#b, .hub-nav-compte.connecte) { border-color: var(--b-or); background: linear-gradient(180deg, color-mix(in srgb, #fff 24%, var(--b-or)), var(--b-or)); }
+:is(#b#b, .hub-nav-compte.connecte) { border-color: var(--b-or); background: linear-gradient(180deg, color-mix(in srgb, #fff 24%, var(--b-or)), var(--b-or)); }
 
 /* ---------- Survol, appui, clavier ---------- */
 :is(#b, .hub-guided-button, .hub-nav-don, .btn-don, .btn, .salon-btn, .b88-geo-accepter, .b88-geo-refuser, .b88-tour-next, .b88-tour-skip, .b88-tour-previous,

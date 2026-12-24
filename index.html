@@ -718,7 +718,7 @@
     /* ---- La suite : envies et projets à venir ---- */
     /* Petit rond « Mon espace » dans la barre du haut */
     .hub-nav-actions .hub-nav-compte.connecte { background: var(--lbf-or, var(--accent, #e58e26)); border-color: var(--lbf-or, var(--accent, #e58e26)); }
-    .hub-nav-initiale { font: 700 14px/1 var(--serif, Georgia, serif); color: #1a120a; }
+    .hub-nav-initiale { font: 700 14px/1 var(--serif, Georgia, serif); color: var(--b-encre, #1a120a); }
 
     /* Bandeau Lost in Frames (2e projet) */
     /* L'écosystème : 4 cases au même niveau (voyage, appli, communauté, compte) */
@@ -966,6 +966,30 @@
     .ambiance .hub-compte-cases .hub-chiffre b { font-size: clamp(26px, 2vw + 18px, 38px); }
     .ambiance .hub-suivre { border-color: var(--or-trait); }
     .ambiance .hub-suivre:hover { border-color: var(--lbf-or); }
+    /* Menu du burger : même papier, même lueur et mêmes coins dorés que les cases du hub */
+    .hub-nav-links > a > svg { display: none; }
+    @media (min-width: 1366px) { .hub-nav-links > .coins { display: none; } }
+    @media (max-width: 1365.98px) {
+      .ambiance .hub-nav-links { top: calc(100% + 12px); gap: 0; min-width: 300px; padding: 12px; border: 1px solid var(--or-trait); border-radius: 8px;
+        background: radial-gradient(120% 60% at 50% 0%, var(--or-doux), transparent 65%), var(--panneau-fond);
+        box-shadow: var(--panneau-ombre), 0 26px 60px -12px rgba(0, 0, 0, .6), 0 0 44px -14px color-mix(in srgb, var(--lbf-or) 45%, transparent); }
+      .ambiance .hub-nav-links.open { animation: hub-menu .28s cubic-bezier(.2, .7, .2, 1); }
+      .ambiance .hub-nav .hub-nav-links > a { position: relative; justify-content: flex-start; gap: 14px; padding: 8px 10px; border: 0; border-radius: 6px; font-size: 12px;
+        transition: color .2s ease, background .25s ease; }
+      .ambiance .hub-nav-links > a > svg { display: block; flex: none; width: 34px; height: 34px; padding: 8px; border: 1px solid var(--or-trait); border-radius: 50%;
+        background: radial-gradient(circle at 50% 30%, var(--or-doux), transparent 72%); color: var(--lbf-or); transition: border-color .25s ease, box-shadow .25s ease; }
+      .ambiance .hub-nav-links > a::after { margin-left: auto; color: var(--lbf-or); opacity: .45; transition: translate .25s ease, opacity .25s ease; }
+      /* filet qui s'efface aux deux bouts, comme sous les titres du site */
+      .ambiance .hub-nav-links > a + a::before { content: ""; position: absolute; top: 0; left: 10px; right: 10px; height: 1px; background: linear-gradient(90deg, transparent, var(--or-trait) 25%, var(--or-trait) 75%, transparent); }
+      .ambiance .hub-nav .hub-nav-links > a:hover, .ambiance .hub-nav .hub-nav-links > a:focus-visible { padding: 8px 10px; color: var(--lbf-or);
+        background: linear-gradient(90deg, color-mix(in srgb, var(--lbf-or) 15%, transparent), transparent 85%); }
+      .ambiance .hub-nav-links > a:hover > svg, .ambiance .hub-nav-links > a:focus-visible > svg { border-color: var(--lbf-or); box-shadow: 0 0 16px -3px color-mix(in srgb, var(--lbf-or) 65%, transparent); }
+      .ambiance .hub-nav-links > a:hover::after, .ambiance .hub-nav-links > a:focus-visible::after { translate: 4px 0; opacity: 1; }
+      .ambiance .hub-menu-boutons { margin-top: 8px; padding: 14px 4px 8px; border: 0; background: linear-gradient(90deg, transparent, var(--or-trait) 20%, var(--or-trait) 80%, transparent) top / 100% 1px no-repeat; }
+    }
+    @media (max-width: 767px) { .ambiance .hub-nav-links { min-width: 0; } }
+    @media (max-width: 680px) { .ambiance .hub-lien-theme { padding: 12px 2px 8px; border: 0; color: var(--lbf-or); text-align: center; } }
+    @keyframes hub-menu { from { opacity: 0; translate: 0 -8px; } }
   </style>
   <script src="./commun.js"></script>
 </head>
@@ -978,13 +1002,13 @@
   <img src="images/lost_but_free-360.webp" srcset="images/lost_but_free-360.webp 360w, images/lost_but_free.webp 600w" sizes="(max-width: 767px) 150px, 200px" alt="Lost but Free" width="600" height="600" fetchpriority="high">
 </a>
       <div class="hub-nav-actions">
-        <div class="hub-nav-links" id="menu-principal">
-          <a href="bivouac88/resume.html">Aperçu</a>
-          <a href="bivouac88/etapes.html">Étapes</a>
-          <a href="bivouac88/stats.html">Stats</a>
-          <a href="bivouac88/journal.html">Carnet</a>
-          <a href="bivouac88/peche/meteo.html">Météo-pêche</a>
-          <a href="bivouac88/carte-poi.html">Spots</a>
+        <div class="hub-nav-links avec-coins" id="menu-principal">
+          <a href="bivouac88/resume.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m15.4 8.6-2 4.8-4.8 2 2-4.8z"/></svg>Aperçu</a>
+          <a href="bivouac88/etapes.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="18.5" r="2"/><circle cx="18" cy="5.5" r="2"/><path d="M8 18.5h7.5a3.2 3.2 0 0 0 0-6.5h-7a3.2 3.2 0 0 1 0-6.5H16"/></svg>Étapes</a>
+          <a href="bivouac88/stats.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M7 16.5v-5M12 16.5V5M17 16.5V8.5"/></svg>Stats</a>
+          <a href="bivouac88/journal.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.8C10 5.3 7.300 4.800 4 5v13c3.300-.2 6 .3 8 1.800 2-1.500 4.700-2 8-1.800V5c-3.300-.2-6 .3-8 1.800zM12 6.800v13"/></svg>Carnet</a>
+          <a href="bivouac88/peche/meteo.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.500 12c3-4.300 9-5.500 13.200 0-4.200 5.500-10.200 4.300-13.200 0zM16.700 12l4-3.400v6.800z"/><circle cx="7.600" cy="11.300" r=".6"/></svg>Météo-pêche</a>
+          <a href="bivouac88/carte-poi.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.500c4-4.300 6.200-7.400 6.200-10.400a6.200 6.200 0 0 0-12.400 0c0 3 2.200 6.100 6.200 10.400z"/><circle cx="12" cy="10" r="2.200"/></svg>Spots</a>
           <div class="hub-menu-boutons">
             <button class="hub-nav-partage" type="button" id="btn-partage-menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 5.5 20.5 12l-7 6.5v-4C8.5 14.5 5.5 16 3.5 19c.5-5.5 4-9 10-9.5z"/></svg><span>Partager</span></button>
             <a class="hub-nav-insta" href="https://www.instagram.com/lostbutfree88" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none"/></svg><span>Instagram</span></a>
