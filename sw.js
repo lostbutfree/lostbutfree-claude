@@ -14,13 +14,15 @@
      suivante, voire plus tard (2026-12-06 : ancienne Niamh qui restait).
    - Images, modèles 3D, bibliothèques : copie en cache tout de suite, mise
      à jour en arrière-plan pour la visite suivante.
-   - Tuiles de carte, photos Google, POI : gardées au fil des visites, avec
+   - Spots (poi/<carré>.json, spots-leger.json) : copie d'abord, relue au
+     serveur seulement quand elle est vieille ou que le carré a changé.
+   - Tuiles de carte, photos Google : gardées au fil des visites, avec
      un plafond pour ne pas remplir le téléphone.
 
    À CHANGER quand la liste PRECACHE change : VERSION (n'importe quelle
    nouvelle valeur). Pour le reste, les mises à jour arrivent seules.
    ===================================================================== */
-var VERSION = 'v2.0.1-audit';
+var VERSION = 'v2.1.2-stats';
 
 var PORTEE = self.registration.scope;              // .../ (prod) ou .../<dépôt de dev>/ (dev)
 var PREFIXE = 'b88|' + new URL(PORTEE).pathname + '|';
@@ -28,6 +30,7 @@ var STATIQUE = PREFIXE + 'statique|' + VERSION;
 var DONNEES = PREFIXE + 'donnees';
 var TUILES = PREFIXE + 'tuiles';
 var PHOTOS = PREFIXE + 'photos';
+var SPOTS = PREFIXE + 'spots';
 var PLAFONDS = {};
 PLAFONDS[TUILES] = 1200;
 PLAFONDS[PHOTOS] = 300;
@@ -38,8 +41,7 @@ var PRECACHE = [
   './', 'index.html', 'bivouac88/resume.html', 'bivouac88/etapes.html', 'bivouac88/etape.html', 'bivouac88/stats.html', 'bivouac88/carte-poi.html',
   'bivouac88/journal.html', 'bivouac88/peche/meteo.html',
   'style.css', 'theme.js', 'commun.js', 'ambiance.css', 'boutons.css', 'pages-simples.css', 'ambiance.js', 'site.webmanifest', 'bivouac88/site.webmanifest',
-  'lib/leaflet.min.css', 'lib/leaflet-cartes.min.css', 'lib/leaflet.min.js', 'lib/MarkerCluster.min.css',
-  'lib/MarkerCluster.Default.min.css', 'lib/leaflet.markercluster.min.js',
+  'lib/leaflet.min.css', 'lib/leaflet-cartes.min.css', 'lib/leaflet.min.js',
   'bivouac88/journal/carnet.css', 'bivouac88/journal/carnet.js', 'bivouac88/journal/journal-3d.css', 'bivouac88/journal/journal-3d.js', 'bivouac88/js/mes-spots.js',
   'espace/', 'vie-privee/', 'suivre/', 'suivre/suivre.js', 'suivre/semaine.html', 'suivre/semaine.css', 'suivre/semaine.js', 'salon/salon.js', 'salon/salon.css', 'compte/kv.js', 'compte/crypto.js', 'compte/sync_firebase.js', 'compte/account.js', 'compte/partage.js', 'compte/perso.js', 'bivouac88/peche/carnet.js', 'bivouac88/peche/prises.js',
   'images/logo-velo-boussole-512.png', 'images/lost_but_free.webp', 'images/lost_but_free-360.webp', 'images/accueil-foret.webp',
@@ -48,7 +50,7 @@ var PRECACHE = [
   'images/lbf-favicon.ico', 'images/lbf-favicon-32x32.png', 'images/lbf-favicon-16x16.png', 'images/lbf-apple-touch-icon.png',
   'bivouac88/peche/poissons.json', 'bivouac88/peche/especes-infos.json', 'bivouac88/peche/lacs.json', 'bivouac88/peche/pays.json', 'bivouac88/peche/lune.webp',
   'bivouac88/poi/carres.json',
-  'bivouac88/js/resume.js', 'bivouac88/js/carte-poi.js', 'bivouac88/js/carte-poi-2.js',
+  'bivouac88/js/resume.js', 'bivouac88/js/stats.js', 'bivouac88/js/carte-points.js', 'bivouac88/js/carte-poi.js', 'bivouac88/js/carte-poi-2.js',
   'bivouac88/peche/meteo.js', 'bivouac88/peche/meteo-2.js',
   'images/logo-entete.webp', 'images/lost_but_free-40.webp',
   'polices/fraunces-latin-0e9bf5.woff2', 'polices/cinzel-latin-63551c.woff2',
@@ -64,9 +66,15 @@ var DOSSIERS = { bivouac88: 1, lib: 1, images: 1, polices: 1, 'livre-dor': 1, sa
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(STATIQUE).then(function (c) {
     // Un fichier manquant ne doit pas bloquer tout le reste.
-    return Promise.all(PRECACHE.map(function (u) {
-      return c.add(new Request(u, { cache: 'reload' })).catch(function () {});
-    }));
+    // Trois à la fois : 80 fichiers demandés d'un coup prenaient toute la 4G
+    // pendant que le visiteur attendait sa page.
+    var file = PRECACHE.slice();
+    function suivant() {
+      var u = file.shift();
+      if (!u) return;
+      return c.add(new Request(u, { cache: 'reload' })).catch(function () {}).then(suivant);
+    }
+    return Promise.all([suivant(), suivant(), suivant()]);
   }).then(function () { return self.skipWaiting(); }));
 });
 
@@ -75,6 +83,13 @@ self.addEventListener('activate', function (e) {
     return Promise.all(cles.filter(function (k) {
       return k.indexOf(PREFIXE + 'statique|') === 0 && k !== STATIQUE;
     }).map(function (k) { return caches.delete(k); }));
+  }).then(function () {
+    // Les carrés de spots étaient rangés avec les autres données (avant v2.1)
+    return caches.open(DONNEES).then(function (c) {
+      return c.keys().then(function (cles) {
+        return Promise.all(cles.filter(function (r) { return /\/bivouac88\/poi\//.test(r.url); }).map(function (r) { return c.delete(r); }));
+      });
+    });
   }).then(function () { return self.clients.claim(); }));
 });
 
@@ -137,6 +152,28 @@ function cacheDabord(req, nomCache, revalider, cors) {
   });
 }
 
+// Spots : la copie de l'appareil d'abord (1,9 Mo à ne pas retélécharger à
+// chaque visite en 4G). L'adresse porte le nombre de lieux du carré (?n=) :
+// s'il change, c'est une nouvelle adresse, donc une nouvelle lecture. Au-delà
+// de `jours`, la copie sert encore mais elle est renouvelée en arrière-plan.
+function spots(e, req, jours) {
+  return caches.open(SPOTS).then(function (c) {
+    function lire() {
+      return fetch(req).then(function (rep) {
+        if (!rep.ok) return rep;
+        var copie = rep.clone();
+        e.waitUntil(c.delete(req, { ignoreSearch: true }).then(function () { return c.put(req, copie); }).catch(function () {}));
+        return rep;
+      });
+    }
+    return c.match(req).then(function (r) {
+      if (!r) return lire().catch(function () { return c.match(req, { ignoreSearch: true }).then(function (v) { return v || Response.error(); }); });
+      if (!(Date.now() - new Date(r.headers.get('date')).getTime() < jours * 864e5)) e.waitUntil(lire().catch(function () {}));
+      return r;
+    });
+  });
+}
+
 // ---------- Notifications (page suivre/) ----------
 // Le message reçu est vide : la nouvelle est lue ici, sur le relais. Jamais de lieu.
 var RELAIS = 'https://lbf-salon-test.lostbutfree.workers.dev';
@@ -173,8 +210,9 @@ self.addEventListener('fetch', function (e) {
     // ancien nom ou d'anciennes icônes restés en cache.
     if (/\.webmanifest$/.test(url.pathname)) { e.respondWith(reseauDabord(req, STATIQUE)); return; }
     if (/\.json$/.test(url.pathname)) {
-      // poi/<carré>.json : volumineux, gardés au fil des visites
-      e.respondWith(reseauDabord(req, /\/poi\/[^/]+\.json$/.test(url.pathname) && !/carres\.json$/.test(url.pathname) ? DONNEES : STATIQUE));
+      if (/\/spots-leger\.json$/.test(url.pathname)) { e.respondWith(spots(e, req, 1)); return; }
+      if (/\/poi\/[^/]+\.json$/.test(url.pathname) && !/carres\.json$/.test(url.pathname)) { e.respondWith(spots(e, req, 7)); return; }
+      e.respondWith(reseauDabord(req, STATIQUE));
       return;
     }
     // Bibliothèques (Leaflet, d3…) et polices : elles ne changent jamais sans

@@ -830,7 +830,7 @@ function $(id) { return document.getElementById(id); }
   });
   // ── Points d'eau (carte / liste) ──
   var POS = null, tous = [], PAGE = 20, affiches = PAGE;
-  var carte = null, couche = null, ongletActif = 'meteo', chargeOk = false, typeF = '', MARQUEURS = {}, ACTIF = null;
+  var carte = null, points = null, ongletActif = 'meteo', chargeOk = false, typeF = '', PAR_ID = {}, ACTIF = null;
   function sansNom(p) { return !p.nom || p.nom === 'Sans nom'; }
   function libelleType(t) { return t === 'peche' ? '🎣 Pêche' : '💧 Plan d\'eau'; }
   function normType(t) { return (t === 'peche' || String(t).indexOf('Pêche') >= 0) ? 'peche' : 'plan_eau'; }
@@ -868,14 +868,15 @@ function $(id) { return document.getElementById(id); }
   $('liste-lacs').addEventListener('click', function (e) {
     var v = e.target.closest ? e.target.closest('.voir') : null;
     if (!v || !carte) return;
-    var id = v.parentNode.getAttribute('data-id'), m = MARQUEURS[id];
-    if (!m) return;
+    var id = v.parentNode.getAttribute('data-id'), p = PAR_ID[id];
+    if (!p) return;
     marquerActif(id, false);
     if (!grandEcran()) {
       var r = $('carte').getBoundingClientRect();
       if (r.top < 60 || r.bottom > window.innerHeight) $('carte').scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
-    couche.zoomToShowLayer(m, function () { carte.panTo(m.getLatLng()); m.openPopup(); });
+    carte.setView([p.lat, p.lng], Math.max(carte.getZoom(), 14));
+    ouvrirPoint(p);
   });
   // Carte → liste : allume la ligne (et la fait défiler dans le panneau sur grand écran)
   function marquerActif(id, defiler) {
@@ -889,20 +890,21 @@ function $(id) { return document.getElementById(id); }
       if (r.top < rb.top + 40 || r.bottom > rb.bottom) box.scrollTop += r.top - rb.top - rb.height / 2;
     }
   }
+  function ouvrirPoint(p) {
+    L.popup({ offset: [0, -4] }).setLatLng([p.lat, p.lng]).setContent('<div class="pop"><div class="nom">' + esc(sansNom(p) ? 'Sans nom' : p.nom) + '</div>'
+      + '<div class="info">' + libelleType(p.type) + ' · ' + n(p.km, 1) + ' km</div>'
+      + '<a class="gm" href="' + lienGM(p) + '" target="_blank" rel="noopener">Y aller (Google Maps) ↗</a></div>').openOn(carte);
+  }
   function dessinerCarte(tab, recentrer) {
     if (!carte) return;
-    couche.clearLayers();
-    MARQUEURS = {};
-    tab.forEach(function (p) {
-      var coul = p.type === 'peche' ? '#e0813a' : '#3b8fd9';
-      var m = L.circleMarker([p.lat, p.lng], { radius: 7, weight: 2, fillOpacity: 0.85, color: coul, fillColor: coul });
-      m.bindPopup('<div class="pop"><div class="nom">' + esc(sansNom(p) ? 'Sans nom' : p.nom) + '</div>'
-        + '<div class="info">' + libelleType(p.type) + ' · ' + n(p.km, 1) + ' km</div>'
-        + '<a class="gm" href="' + lienGM(p) + '" target="_blank" rel="noopener">Y aller (Google Maps) ↗</a></div>');
-      m.on('click', function () { marquerActif(String(p.id), true); });
-      MARQUEURS[String(p.id)] = m;
-      couche.addLayer(m);
+    PAR_ID = {};
+    tab.forEach(function (p) { PAR_ID[String(p.id)] = p; });
+    // Mêmes grappes légères que la page Spots (js/carte-points.js)
+    points.mettre('eau', {
+      lat: tab.map(function (p) { return p.lat; }), lon: tab.map(function (p) { return p.lng; }),
+      cat: tab.map(function (p) { return p.type === 'peche' ? 0 : 1; }), tab: tab
     });
+    points.dessiner();
     if (recentrer && POS) {
       var d = Number($('f-dist').value);
       carte.setView([POS.lat, POS.lng], !d ? 9 : d <= 10 ? 12 : d <= 25 ? 10 : d <= 50 ? 9 : d <= 100 ? 8 : 7);
@@ -912,19 +914,24 @@ function $(id) { return document.getElementById(id); }
     if (carte || !POS) return;
     carte = (B88.carteCalme || function (m) { return m; })(L.map('carte').setView([POS.lat, POS.lng], 9));
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(carte);
-    couche = L.markerClusterGroup({ chunkedLoading: true, maxClusterRadius: 50 });
-    carte.addLayer(couche);
+    var icones = ['peche', 'eau'].map(function (t) { return L.divIcon({ className: 'pt-carte', html: '<i class="pt-' + t + '"></i>', iconSize: [28, 28] }); });
+    points = window.B88Points(carte, {
+      sansGrappe: 15,
+      icone: function (lot, i) { return icones[lot.cat[i]]; },
+      titre: function (lot, i) { return lot.tab[i].nom || 'Sans nom'; },
+      toucher: function (lot, i) { marquerActif(String(lot.tab[i].id), true); ouvrirPoint(lot.tab[i]); }
+    });
     L.circleMarker([POS.lat, POS.lng], { radius: 8, color: '#fff', weight: 2, fillColor: '#d33', fillOpacity: 1 }).addTo(carte).bindTooltip('Toi');
   }
   // Leaflet (~180 Ko) n'est chargé que quand on ouvre l'onglet de la carte : la météo s'affiche plus vite.
   var leafletPromesse = null;
   function chargerLeaflet() {
-    if (window.L && L.markerClusterGroup) return Promise.resolve();
+    if (window.L && window.B88Points) return Promise.resolve();
     if (leafletPromesse) return leafletPromesse;
     function script(src) {
       return new Promise(function (ok, ko) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = ko; document.head.appendChild(s); });
     }
-    leafletPromesse = script('../../lib/leaflet.min.js').then(function () { return script('../../lib/leaflet.markercluster.min.js'); });
+    leafletPromesse = script('../../lib/leaflet.min.js').then(function () { return script('../js/carte-points.js'); });
     leafletPromesse.catch(function () { leafletPromesse = null; });
     return leafletPromesse;
   }
@@ -934,7 +941,7 @@ function $(id) { return document.getElementById(id); }
     $('compte').textContent = tab.length + ' point' + (tab.length > 1 ? 's' : '');
     if (ongletActif !== 'eau') return;
     dessinerListe(tab);
-    if (!(window.L && L.markerClusterGroup)) { chargerLeaflet().then(function () { majVues(recentrer); }).catch(function () {}); return; }
+    if (!(window.L && window.B88Points)) { chargerLeaflet().then(function () { majVues(recentrer); }).catch(function () {}); return; }
     initCarte();
     if (carte) { carte.invalidateSize(); dessinerCarte(tab, recentrer); }
   }

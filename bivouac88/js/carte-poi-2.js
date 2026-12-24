@@ -10,4 +10,10 @@ document.addEventListener('DOMContentLoaded', function () {
   a.rel = 'noopener';
   a.textContent = "Livre d'or";
   marque.appendChild(a);
+  // Téléphone : ces boutons passent sous la carte, pour qu'on la voie dès l'arrivée
+  var tel = window.matchMedia('(max-width: 800px)'), sous = document.getElementById('sous-carte');
+  var boutons = marque.querySelectorAll('.btn-don, .btn-partage');
+  function ranger() { boutons.forEach(function (b) { (tel.matches ? sous : marque).appendChild(b); }); }
+  ranger();
+  tel.addEventListener('change', ranger);
 });
