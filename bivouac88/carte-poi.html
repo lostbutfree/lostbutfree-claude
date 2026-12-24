@@ -376,6 +376,8 @@ main { padding-bottom: 80px; }
   </div>
 
   <aside id="panneau" data-niamh="panneau" aria-label="Filtres">
+    <!-- Tout de suite, sans attendre carte-poi.js : sinon la feuille des filtres couvre l'écran pendant le chargement -->
+    <script>if (matchMedia('(max-width: 800px)').matches) document.getElementById('panneau').classList.add('replie');</script>
     <div class="panneau-entete">
       <svg class="ic-filtre" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16M7 12h10M10 19h4"/></svg>
       <strong>Filtres</strong>
