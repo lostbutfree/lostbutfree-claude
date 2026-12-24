@@ -69,7 +69,7 @@ Les pages du projet Bivouac88 vivent dans `bivouac88/` (avec leurs données `poi
 
   Avant de réécrire une fonction utilitaire dans une page, vérifier si elle
   n'existe pas déjà sur `B88`.
-- **`lib/`** : Leaflet + Leaflet.markercluster vendorisés (hébergés sur le
+- **`lib/`** : Leaflet vendorisé (hébergé sur le
   dépôt, pas chargés depuis un CDN externe). Utilisé par `resume.html`,
   `carte-poi.html`, `peche/meteo.html`, `trace.html`.
 
@@ -227,6 +227,19 @@ Tout est dans `peche/meteo.html` (premier script), sans service externe :
   que chaque radio a son propre serveur.
 - « Mes radios » suit le compte (boîte `profil`, élément `radios`).
 
+## Spots : 86 000 lieux sur téléphone
+
+- `bivouac88/spots-leger.json` (~270 Ko compressés) : position et catégorie
+  de tous les lieux. Fabriqué par `node .github/scripts/spots-leger.cjs`, à
+  relancer de temps en temps après un export des POI, dans chaque dépôt. Si
+  on oublie, la page relit seule les carrés dont le nombre de lieux a changé.
+- Les noms restent dans `poi/<carré>.json`, lus quand on zoome, qu'on touche
+  un lieu ou qu'on cherche.
+- `bivouac88/js/carte-points.js` regroupe et dessine seulement ce qui est à
+  l'écran. Partagé avec la carte des points d'eau (`peche/meteo.js`).
+- `B88.geo(conteneur, callback, forcer, affiner)` : position rapide d'abord
+  (antennes, Wi-Fi), GPS précis ensuite si `affiner`.
+
 ## Hors ligne (`sw.js`)
 
 Principe du projet : tout le site doit s'ouvrir sans réseau. `commun.js`
@@ -235,7 +248,9 @@ enregistre `sw.js` (à la racine) sur toutes les pages qui le chargent.
   dernière copie reçue si le réseau manque (la météo garde une seule copie,
   quelle que soit la position).
 - CSS, JS, images, `lib/` : servis depuis le cache, rafraîchis en fond.
-- Tuiles OSM, photos Google, carrés de POI : gardés au fil des visites,
+- Spots (`poi/<carré>.json`, `spots-leger.json`) : copie de l'appareil
+  d'abord, relue quand le carré change (`?n=`) ou au bout de quelques jours.
+- Tuiles OSM, photos Google : gardées au fil des visites,
   avec un plafond (`PLAFONDS` dans `sw.js`).
 - Rien d'autre que ce que le serveur a déjà envoyé n'est stocké : la règle
   de discrétion reste celle du serveur et des pages.

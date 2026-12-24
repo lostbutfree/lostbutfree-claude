@@ -316,7 +316,8 @@ const PUDEUR = !!document.body.dataset.page;
 
 // Plus de place réservée sous le pied de page (Tito 08/12 : on pouvait
 // défiler dans le vide de toute sa hauteur). C'est elle qui s'efface
-// quand le pied de page passe derrière elle (ZONES_EVITEES plus bas).
+// devant les cartes (ZONES_EVITEES plus bas). Devant le pied de page, elle
+// reste dans son coin (Tito 24/12).
 window.characterPosesRefusees = PUDEUR ? Object.keys(POSES_REFUSEES) : [];
 
 function playAnimation(name) {
@@ -1234,9 +1235,10 @@ const pointGarde = new THREE.Vector3();
 
 // --- Ne pas gêner la vue (décision de Tito, 08/12) ---
 // Zones devant lesquelles elle ne reste pas : les cartes et le panneau de
-// filtres, et les liens du pied de page. Une page peut en ajouter avec
-// l'attribut data-niamh-evite.
-const ZONES_EVITEES = '.leaflet-container, #panneau, [data-niamh-evite], .pied a';
+// filtres. Une page peut en ajouter avec l'attribut data-niamh-evite.
+// Les liens du pied de page n'y sont plus : elle glissait vers le milieu en
+// bas de page, alors qu'elle doit rester dans son coin (Tito 24/12).
+const ZONES_EVITEES = '.leaflet-container, #panneau, [data-niamh-evite]';
 const EVITE_MARGE = 10;
 const evite = { t: 0, dx: 0, cache: false };
 let canvasCache = false;

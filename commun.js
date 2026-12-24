@@ -213,7 +213,9 @@ function b88Cache(cle, fetcher, callback) {
     callback(data, true);
   });
 }
-function b88Geo(conteneur, callback, forcer) {
+// callback(pos) dès qu'une position correcte est connue, callback(null) si aucune.
+// affiner = true : callback peut être rappelé une 2e fois, avec une position plus précise.
+function b88Geo(conteneur, callback, forcer, affiner) {
    var CLE = 'b88-gps-choice';
   var DUREE = 30 * 24 * 60 * 60 * 1000;
   var choix = null;
@@ -242,17 +244,32 @@ function b88Geo(conteneur, callback, forcer) {
       return;
     }
 
-    navigator.geolocation.getCurrentPosition(
-      function (pos) {
-        callback({
-          lat: pos.coords.latitude,
-          lon: pos.coords.longitude,
-          accuracy: pos.coords.accuracy
-        });
-      },
-      function () { callback(null); },
-      { enableHighAccuracy: true, timeout: 10000 }
-    );
+    // 24/12/2026 : avant, on attendait directement le GPS précis (~10 s sur téléphone).
+    // Maintenant, d'abord la position rapide (antennes et Wi-Fi, ou une position de moins
+    // de 5 min), puis le GPS précis en plus si la page le demande ou si la rapide échoue.
+    var donnee = null, enCours = 0;
+    function demander(precis) {
+      enCours++;
+      navigator.geolocation.getCurrentPosition(
+        function (pos) {
+          enCours--;
+          var c = pos.coords;
+          if (donnee && c.accuracy >= donnee.accuracy) return;   // rien de mieux que ce qu'on a
+          donnee = { lat: c.latitude, lon: c.longitude, accuracy: c.accuracy };
+          callback(donnee);
+        },
+        function (err) {
+          enCours--;
+          if (donnee) return;
+          if (!precis && !affiner && err.code !== 1) { demander(true); return; }   // 1 = refusé
+          if (!enCours) callback(null);
+        },
+        precis ? { enableHighAccuracy: true, maximumAge: 30000, timeout: 20000 }
+          : { enableHighAccuracy: false, maximumAge: 300000, timeout: 6000 }
+      );
+    }
+    demander(false);
+    if (affiner) demander(true);
   }
 // Si la personne a déjà accepté, le bouton sert simplement à
 // récupérer sa position et à recentrer la carte.

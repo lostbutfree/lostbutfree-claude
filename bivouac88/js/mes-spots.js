@@ -145,7 +145,8 @@
     onAdd: function () {
       var b = L.DomUtil.create('button', 'btn-plein btn-mon-spot');
       b.type = 'button';
-      b.textContent = '+ Mon spot';
+      b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><path d="M12 7v5M9.5 9.5h5"/></svg><span>+ Mon spot</span>';
+      b.setAttribute('aria-label', 'Ajouter mon spot');
       L.DomEvent.disableClickPropagation(b);
       L.DomEvent.on(b, 'click', function () { armer(!enAttente); });
       bouton = b;
@@ -155,8 +156,9 @@
   new Controle().addTo(carte);
   function armer(oui) {
     enAttente = oui;
-    bouton.textContent = oui ? 'Touche la carte…' : '+ Mon spot';
+    bouton.lastChild.textContent = oui ? 'Touche la carte…' : '+ Mon spot';
     bouton.classList.toggle('actif', oui);
+    bouton.classList.toggle('parle', oui);
     carte.getContainer().classList.toggle('pose-spot', oui);
   }
   carte.on('click', function (e) {
