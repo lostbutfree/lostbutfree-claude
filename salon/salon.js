@@ -12,9 +12,31 @@
   var ICI = (document.currentScript && document.currentScript.src || '').replace(/salon\/[^/]*$/, '');
   var RAFRAICHIR = 20000, MAX = 500;
   var EMOJIS = ['👍', '❤️', '😂', '🔥', '🚲'];   // les mêmes que dans relais/worker.js
+  // le tiroir d'émojis du champ d'écriture
+  var TIROIR = [
+    ['Visages', '😀 😂 🤣 😊 😍 😘 😉 😎 🤩 🤔 😅 😇 😜 😮 😢 😭 😡 😴 🥶 🤯'],
+    ['Gestes', '👍 👎 👏 🙌 🙏 💪 👋 🤘 ✌️ 🤞 ❤️ 🧡 💚 💔 🔥 ✨ 🎉 💯'],
+    ['Route', '🚲 🚴 ⛺ 🏕️ 🗺️ 🧭 🎒 🛠️ 🌲 🍂 🏔️ 🌊 🌙 ⭐ ☀️ 🌧️ ❄️ 🌈'],
+    ['Bivouac', '🎣 🐟 🦊 🦉 🐻 🦌 🐸 ☕ 🍺 🍕 🍲 🥖 🎶 🎸 🎪 🎮 🎬 📸']
+  ];
+  // smileys et raccourcis tapés au clavier, comme dans Discord
+  var SMILEYS = { '<3': '❤️', '</3': '💔', ':)': '🙂', ':-)': '🙂', '=)': '🙂', ':D': '😃', ':-D': '😃', '=D': '😃', ';)': '😉', ';-)': '😉', ':(': '🙁', ':-(': '🙁', ":'(": '😢', ':’(': '😢', ":')": '🥲', ':’)': '🥲',
+    ':P': '😛', ':p': '😛', ':-P': '😛', ':-p': '😛', ';P': '😜', ';p': '😜', ':O': '😮', ':o': '😮', ':-O': '😮', ':-o': '😮', ':/': '😕', ':-/': '😕', ':|': '😐', ':-|': '😐', ':*': '😘', ':-*': '😘', 'xD': '😆', 'XD': '😆', 'B)': '😎', 'B-)': '😎', '>:(': '😠', '^^': '😊',
+    ':heart:': '❤️', ':coeur:': '❤️', ':broken_heart:': '💔', ':smile:': '😄', ':joy:': '😂', ':rofl:': '🤣', ':wink:': '😉', ':sunglasses:': '😎', ':thinking:': '🤔', ':sob:': '😭', ':cry:': '😢', ':heart_eyes:': '😍', ':thumbsup:': '👍', ':+1:': '👍', ':thumbsdown:': '👎', ':-1:': '👎', ':clap:': '👏', ':pray:': '🙏', ':wave:': '👋', ':muscle:': '💪',
+    ':fire:': '🔥', ':feu:': '🔥', ':sparkles:': '✨', ':tada:': '🎉', ':100:': '💯', ':star:': '⭐', ':bike:': '🚲', ':velo:': '🚲', ':tent:': '⛺', ':tente:': '⛺', ':camping:': '🏕️', ':fish:': '🐟', ':coffee:': '☕', ':beer:': '🍺', ':pizza:': '🍕' };
+  // seulement un mot entier : « 10:30 », « http:/ » ou « a<3b » ne bougent pas
+  function emojis(t) {
+    return String(t || '').replace(/\S+/g, function (mot) {
+      if (Object.prototype.hasOwnProperty.call(SMILEYS, mot)) return SMILEYS[mot];
+      var m = /^(.+?)([.,!?…]+)$/.exec(mot);
+      return m && Object.prototype.hasOwnProperty.call(SMILEYS, m[1]) ? SMILEYS[m[1]] + m[2] : mot;
+    });
+  }
+  // un message fait seulement de quelques émojis s'affiche en grand
+  function queEmojis(t) { return t.length <= 40 && /\p{Extended_Pictographic}/u.test(t) && /^[\p{Extended_Pictographic}\p{Emoji_Modifier}\uFE0F\u200D\s]+$/u.test(t); }
   var DISCORD_SVG = '<svg viewBox="0 0 24 18" aria-hidden="true"><path d="M20.3 1.5A19.8 19.8 0 0 0 15.4 0l-.6 1.3a18.3 18.3 0 0 0-5.5 0L8.6 0a19.7 19.7 0 0 0-4.9 1.5C.6 6.1-.3 10.6.1 15a20 20 0 0 0 6 3l1.3-2a13 13 0 0 1-2-1l.5-.4a14.2 14.2 0 0 0 12.2 0l.5.4a13 13 0 0 1-2 1l1.3 2a19.9 19.9 0 0 0 6-3c.5-5.2-.9-9.6-3.6-13.5zM8 12.3c-1.2 0-2.2-1.1-2.2-2.4S6.8 7.5 8 7.5s2.2 1.1 2.2 2.4-1 2.4-2.2 2.4zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4z"/></svg>';
 
-  var etat = { nom: 'Lost & Found', pret: null, pause: false, invitation: '' }, liste = [], minuterie = null, visible = false, brouillon = '', erreur = '', palette = '', dessine = '';
+  var etat = { nom: 'Lost & Found', pret: null, pause: false, invitation: '' }, liste = [], minuterie = null, visible = false, brouillon = '', erreur = '', palette = '', tiroir = false, curseur = null, dessine = '';
 
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function lien(u) { return /^https:\/\//.test(u || '') ? esc(u) : '#'; }
@@ -67,13 +89,14 @@
       return '<a class="salon-ann" href="' + lien(a.lien) + '"' + (/livre-dor/.test(a.lien || '') ? ' target="_blank" rel="noopener"' : '') + '><small>' + esc(a.genre) + '</small><b>' + esc(a.titre) + '</b>' +
         (a.texte ? '<span>' + esc(a.texte) + '</span>' : '') + '<em>' + (/livre-dor/.test(a.lien || '') ? 'Voir sur la carte →' : /etape\.html/.test(a.lien || '') ? 'Voir l’étape →' : /peche/.test(a.lien || '') ? 'Voir les prises →' : 'Lire la page →') + '</em></a>';
     }
+    var texte = emojis(m.texte);
     var src = m.source === 'site' ? '<span class="salon-src">site</span>' : '<span class="salon-src d">' + DISCORD_SVG + ' Discord</span>';
     var rond = /^[a-z]+-[a-z]+$/.test(m.avatar || '') ? '<img class="salon-rond" src="' + ICI + 'images/avatars/' + m.avatar + '.png" alt="" width="34" height="34">'
       : '<span class="salon-rond" style="background:' + esc(m.couleur || '#d9a65a') + '">' + esc((m.nom || '?').charAt(0).toUpperCase()) + '</span>';
     return '<div class="salon-m">' + rond + '<div>' +
       (m.reponseA ? '<p class="salon-rep">↪ en réponse à ' + esc(m.reponseA) + '</p>' : '') +
       '<p class="salon-n"><b' + (m.tito ? ' class="tito"' : '') + '>' + esc(m.nom) + '</b>' + src + '<time datetime="' + esc(m.t) + '">' + heure(m.t) + '</time></p>' +
-      (m.texte ? '<p class="salon-t">' + esc(m.texte) + '</p>' : '') + photos(m) + (m.piece ? '<p class="salon-piece">Une pièce jointe, à voir dans Discord.</p>' : '') + reactions(m) + '</div></div>';
+      (m.texte ? '<p class="salon-t' + (queEmojis(texte) ? ' grand' : '') + '">' + esc(texte) + '</p>' : '') + photos(m) + (m.piece ? '<p class="salon-piece">Une pièce jointe, à voir dans Discord.</p>' : '') + reactions(m) + '</div></div>';
   }
 
   function bas() {
@@ -86,7 +109,11 @@
     if (etat.pause) return '<p>Le salon est en pause côté site pour l’instant. Tu peux toujours y écrire dans Discord.</p>';
     if (!p) return '<p>Pour écrire ici, choisis d’abord un pseudo public dans Mon espace.</p><div class="salon-btns"><a class="salon-btn" href="' + ICI + 'espace/">Choisir mon pseudo</a></div>';
     return '<div class="salon-ecrire"><textarea id="salon-texte" rows="1" maxlength="' + MAX + '" placeholder="Écrire un message…" aria-label="Ton message">' + esc(brouillon) + '</textarea>' +
+      '<button class="salon-smiley" id="salon-smiley" type="button" aria-expanded="' + tiroir + '" aria-controls="salon-tiroir" aria-label="Ajouter un émoji">😊</button>' +
       '<button class="salon-btn" id="salon-envoyer" type="button">Envoyer</button></div>' +
+      '<div class="salon-tiroir" id="salon-tiroir"' + (tiroir ? '' : ' hidden') + '>' + TIROIR.map(function (g) {
+        return '<div role="group" aria-label="' + g[0] + '">' + g[1].split(' ').map(function (e) { return '<button type="button" data-emoji="' + e + '" aria-label="Ajouter ' + e + '">' + e + '</button>'; }).join('') + '</div>';
+      }).join('') + '</div>' +
       '<p class="' + (erreur ? 'salon-err' : '') + '">' + (erreur ? esc(erreur) : 'Tu écris en tant que <b>' + esc(p) + '</b>. Ce salon est public.') + '<span class="salon-compte" id="salon-compte"></span></p>';
   }
 
@@ -112,6 +139,16 @@
       champ.addEventListener('input', maj); maj();
       champ.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); envoyer(); } });
       document.getElementById('salon-envoyer').onclick = envoyer;
+      var smiley = document.getElementById('salon-smiley'), boiteEmojis = document.getElementById('salon-tiroir');
+      champ.addEventListener('blur', function () { curseur = champ.selectionStart; });
+      smiley.onclick = function () { tiroir = !tiroir; boiteEmojis.hidden = !tiroir; smiley.setAttribute('aria-expanded', tiroir); };
+      boiteEmojis.onclick = function (e) {
+        var b = e.target.closest('[data-emoji]'); if (!b) return;
+        var ou = curseur === null ? champ.value.length : Math.min(curseur, champ.value.length), v = champ.value.slice(0, ou) + b.dataset.emoji + champ.value.slice(ou);
+        if (v.length > MAX) return;
+        champ.value = v; curseur = ou + b.dataset.emoji.length; champ.selectionStart = champ.selectionEnd = curseur; maj();
+      };
+      boite.querySelector('.salon-bas').onkeydown = function (e) { if (e.key === 'Escape' && tiroir) { smiley.click(); smiley.focus(); } };
       if (focus) { champ.focus(); champ.selectionStart = champ.selectionEnd = champ.value.length; }
     }
   }
@@ -136,13 +173,13 @@
 
   function envoyer() {
     var champ = document.getElementById('salon-texte'), b = document.getElementById('salon-envoyer');
-    var texte = (champ && champ.value || '').trim();
+    var texte = emojis(champ && champ.value).trim();
     if (!texte || b.disabled) return;
     b.disabled = true; erreur = '';
     jeton().then(function (t) {
       return fetch(RELAIS + '/ecrire', { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify({ texte: texte, pseudo: pseudo(), avatar: avatar() }) });
     }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.erreur || 'Envoi impossible pour l’instant.'); }); })
-      .then(function () { brouillon = ''; return charger(true, true); })
+      .then(function () { brouillon = ''; tiroir = false; curseur = null; return charger(true, true); })
       .catch(function (e) { erreur = e && e.message && !/^[A-Z_]+$/.test(e.message) ? e.message : 'Envoi impossible : vérifie ta connexion.'; dessiner(); });
   }
 
