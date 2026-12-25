@@ -25,7 +25,7 @@
   function texte(t, feu) {
     return t.replace(/(\d+) ml d’eau/g, function (x, n) { n = eau(+n, feu); return (n === 1000 ? '1 litre' : n + ' mL') + ' d’eau'; })
       .replace(/(\d+) (ml|cuillères|œufs)/g, function (x, n, u) { return n * 2 + ' ' + u; }).replace(/ mL /g, ' ml ')
-      .replace(/\bune cuillère\b/g, '2 cuillères').replace(/\b(bats|verse|casse) l’œuf/gi, '$1 les œufs');
+      .replace(/\bune cuillère\b/g, '2 cuillères').replace(/\b(bats|verse|casse) l’œuf/gi, '$1 les œufs').replace('l’œuf lavé', 'les œufs lavés').replace('brouille-le.', 'brouille-les.');
   }
   window.popotePourDeux = { quantite: quantite, texte: texte, eau: eau };
 })();
