@@ -2,7 +2,8 @@
    d'environ 1 litre et un réchaud. Plats connus de tous, textes écrits pour cet outil.
 
    R(id, nom, genre, origine, minutes en tout, minutes de feu, eau en ml, ingrédients, étapes, astuce)
-   Ingrédients : « id quantité ; id quantité », « ? » devant = facultatif.
+   Ingrédients : « id quantité ; id quantité », « ? » devant = facultatif,
+   « @ … » à la fin = quel produit prendre, si ce n’est pas celui de precisions.js.
    Étapes : une par ligne, « |8 » à la fin = minuteur de 8 minutes. */
 (function () {
   'use strict';
@@ -14,8 +15,8 @@
         x = x.trim();
         var fac = x.charAt(0) === '?';
         if (fac) x = x.slice(1).trim();
-        var i = x.indexOf(' ');
-        return { id: i < 0 ? x : x.slice(0, i), q: i < 0 ? '' : x.slice(i + 1), fac: fac };
+        var p = x.split(' @ '), i = p[0].indexOf(' ');
+        return { id: i < 0 ? p[0] : p[0].slice(0, i), q: i < 0 ? '' : p[0].slice(i + 1), fac: fac, lequel: p[1] || '' };
       }),
       etapes: etapes.trim().split('\n').map(function (l) {
         var m = l.trim().match(/^(.*?)(?:\|(\d+))?$/);
@@ -1859,9 +1860,1500 @@
     Ajoute les dattes en morceaux, les noix et le miel.`,
     '');
 
+  /* ---------- Le tour du monde : 224 plats de plus ---------- */
+  /* Fond de sacoche */
+  R('riso-bianco', 'Riz beurre et fromage', 'sac', 'Italie', 17, 15, 280,
+    'riz 120 g; beurre 1 belle noix (20 g); fromage 40 g @ parmesan ou autre fromage dur',
+    `Cuis le riz dans 280 ml d’eau salée, à couvert et à feu doux.|14
+    Coupe le feu, ajoute le beurre et le fromage râpé, puis remue fort avec du poivre.`,
+    'Le plat des lendemains difficiles en Italie.');
+  R('sinangag', 'Riz frit à l’ail', 'sac', 'Philippines', 22, 19, 280,
+    'riz 120 g; ail 3 gousses; ?oeufs 2; ?soja un trait',
+    `Cuis le riz dans 280 ml d’eau salée, à couvert et à feu doux, puis mets-le dans ton bol.|14
+    Fais dorer l’ail haché dans 2 cuillères d’huile, à feu doux : brûlé, il devient amer.|2
+    Remets le riz et fais sauter, puis ajoute la sauce soja.|3
+    Mange avec les œufs, cuits au plat dans la même casserole.`,
+    'Encore meilleur avec un reste de riz froid, gardé au frais.');
+  R('riz-maquereau', 'Riz au maquereau', 'sac', 'Japon', 18, 15, 280,
+    'riz 120 g; maquereau 1 boîte (170 g); ?soja 1 cuillère; ?gingembre un petit bout (5 g); ?citron un trait',
+    `Cuis le riz dans 280 ml d’eau, à couvert et à feu doux.|14
+    Coupe le feu, ajoute le maquereau égoutté et le gingembre râpé, puis couvre.|2
+    Verse la sauce soja et le citron.`,
+    '');
+  R('riz-sardines', 'Riz aux sardines et à la tomate', 'sac', 'Afrique de l’Ouest', 22, 20, 230,
+    'riz 110 g; sardines 1 boîte (125 g); tomatesboite 1 petite boîte (200 g); ?oignon un demi; ?piment 1 pincée',
+    `Fais revenir l’oignon haché dans un peu d’huile.|3
+    Ajoute les tomates, le riz, le piment, du sel et 230 ml d’eau. Couvre, à feu doux.|16
+    Pose les sardines dessus, couvre et laisse réchauffer.|1`,
+    '');
+  R('arroz-maiz', 'Riz au maïs', 'sac', 'République dominicaine', 20, 18, 270,
+    'riz 120 g; mais 1 boîte (150 g); ?oignon un demi; ?beurre 1 noix (10 g); ?bouillon un demi cube',
+    `Fais revenir l’oignon haché dans un peu d’huile.|3
+    Ajoute le riz, le maïs égoutté, le bouillon et 270 ml d’eau. Couvre, à feu doux.|15
+    Ajoute le beurre et égrène.`,
+    '');
+  R('riz-coco', 'Riz au lait de coco', 'sac', 'Malaisie', 21, 17, 130,
+    'riz 110 g; coco 150 ml; ?gingembre un petit bout (5 g); ?oeufs 1; ?concombre quelques rondelles',
+    `Mets le riz, le lait de coco, le gingembre, une pincée de sel et 130 ml d’eau dans la casserole.
+    Porte à ébullition, puis couvre à tout petit feu : ça accroche vite.|15
+    Coupe le feu et laisse gonfler.|4
+    Mange avec l’œuf au plat et le concombre.`,
+    'L’idée du nasi lemak, sans tout ce qui va autour.');
+  R('riz-citron', 'Riz au citron', 'sac', 'Inde du Sud', 20, 17, 280,
+    'riz 120 g; citron un demi; curcuma 1 pincée; ?noix 1 poignée (30 g) @ cacahuètes ou noix de cajou; ?piment 1 pincée',
+    `Cuis le riz dans 280 ml d’eau salée, à couvert et à feu doux, puis mets-le dans ton bol.|14
+    Fais chauffer 2 cuillères d’huile avec le curcuma, le piment et les noix.|1
+    Remets le riz, mélange, puis ajoute le jus du citron hors du feu.`,
+    '');
+  R('curd-rice', 'Riz au yaourt', 'sac', 'Inde du Sud', 22, 14, 280,
+    'riz 110 g; yaourt 1 pot (125 g); ?gingembre un petit bout (5 g); ?concombre un quart; ?cumin 1 pincée',
+    `Cuis le riz dans 280 ml d’eau salée, à couvert et à feu doux.|14
+    Laisse tiédir hors du feu.|6
+    Mélange avec le yaourt, le gingembre râpé, le concombre en petits dés, le cumin et du sel.`,
+    'Frais et doux : parfait quand il fait très chaud.');
+  R('pates-lait', 'Pâtes au lait', 'sac', 'Pologne', 15, 13, 250,
+    'pates 90 g @ petites : coquillettes ou vermicelles; lait 300 ml; ?sucre 1 cuillère; ?beurre 1 noix (10 g)',
+    `Cuis les pâtes dans 250 ml d’eau, jusqu’à ce que l’eau soit presque partie.|7
+    Ajoute le lait et finis de cuire à feu doux, en remuant.|5
+    Ajoute le beurre et le sucre.`,
+    'Un souvenir de cantine pour beaucoup de Polonais.');
+  R('pates-feta', 'Pâtes à la feta', 'sac', 'Grèce', 13, 11, 380,
+    'pates 130 g; feta 70 g; ?origan 1 pincée; ?olives quelques-unes (15 g); ?tomate 1',
+    `Porte 380 ml d’eau à ébullition, sale très peu, et cuis les pâtes en remuant.|10
+    Coupe le feu et ajoute la feta émiettée, l’origan et un filet d’huile.
+    Ajoute les olives et la tomate en dés.`,
+    '');
+  R('schinkennudeln', 'Pâtes jambon et œufs', 'sac', 'Allemagne', 18, 16, 380,
+    'pates 120 g; jambon 2 tranches (80 g); oeufs 2; ?oignon un demi; ?fromage un peu (30 g)',
+    `Cuis les pâtes dans 380 ml d’eau salée, égoutte-les et mets-les dans ton bol.|10
+    Fais dorer l’oignon et le jambon en morceaux dans un peu d’huile.|3
+    Remets les pâtes, casse les œufs dessus et remue jusqu’à ce qu’ils soient bien pris.|2
+    Ajoute le fromage.`,
+    '');
+  R('dios-teszta', 'Pâtes aux noix et au sucre', 'sac', 'Hongrie', 13, 11, 380,
+    'pates 130 g; noix 1 belle poignée (40 g) @ cerneaux de noix nature, pas salés; sucre 2 cuillères; ?beurre 1 noix (10 g) @ doux; ?confiture 1 cuillère (20 g)',
+    `Porte 380 ml d’eau à ébullition, sans sel, et cuis les pâtes jusqu’à ce que l’eau soit partie.|10
+    Ajoute le beurre, les noix écrasées fin et le sucre.
+    Mange avec la confiture.`,
+    'Un vrai plat là-bas, pas une blague.');
+  R('pates-noix', 'Pâtes aux noix et à l’ail', 'sac', 'Ligurie', 14, 11, 380,
+    'pates 130 g; noix 1 belle poignée (40 g) @ cerneaux de noix nature; fromage 30 g @ parmesan ou autre fromage dur; ?ail 1 petite gousse; ?creme 2 cuillères',
+    `Écrase les noix le plus fin possible avec l’ail et le fromage.
+    Porte 380 ml d’eau salée à ébullition et cuis les pâtes, en gardant 3 cuillères d’eau au fond.|10
+    Coupe le feu, ajoute la pâte de noix et la crème, puis remue fort.`,
+    '');
+  R('semoule-tomate', 'Semoule à la tomate', 'sac', 'Maghreb', 15, 8, 100,
+    'semoule 110 g; tomatesboite 1 petite boîte (200 g); ail 1 gousse; ?cumin 1 pincée; ?olives 1 poignée (30 g)',
+    `Fais revenir l’ail haché dans 2 cuillères d’huile, puis ajoute les tomates, le cumin, du sel et 100 ml d’eau.|7
+    Quand ça bout fort, coupe le feu, verse la semoule et couvre.|5
+    Égrène à la fourchette et ajoute les olives.`,
+    '');
+  R('mesfouf', 'Semoule aux petits pois', 'sac', 'Algérie', 12, 5, 130,
+    'semoule 110 g; petitspois 1 petite boîte (200 g); beurre 1 belle noix (20 g); ?menthe quelques feuilles',
+    `Fais bouillir 130 ml d’eau salée. Coupe le feu, verse la semoule et couvre.|5
+    Égrène avec le beurre et mets-la dans ton bol.
+    Réchauffe les petits pois égouttés, puis mélange avec la semoule et la menthe.|3`,
+    '');
+  R('mamaliga', 'Polenta feta et crème', 'sac', 'Roumanie', 10, 8, 450,
+    'polenta 100 g; feta 70 g; creme 3 cuillères @ épaisse si possible; ?beurre 1 noix (10 g); ?oeufs 1',
+    `Fais bouillir 450 ml d’eau à peine salée et verse la polenta en pluie, en remuant sans arrêt.
+    Remue à feu doux jusqu’à ce qu’elle se détache du bord.|5
+    Ajoute le beurre et la feta émiettée, puis la crème dessus.
+    Mange avec l’œuf au plat.`,
+    '');
+  R('polenta-saucisse', 'Polenta et saucisse', 'sac', 'Nord de l’Italie', 22, 20, 400,
+    'polenta 90 g; saucisse 1 (120 g); ?tomatesboite 1 petite boîte (200 g); ?herbes 1 pincée',
+    `Fais bien cuire la saucisse en rondelles.|9
+    Ajoute les tomates et les herbes, laisse réduire, puis verse le tout dans ton bol.|5
+    Fais bouillir 400 ml d’eau salée, verse la polenta en pluie et remue à feu doux.|5
+    Mets la saucisse et sa sauce dessus.`,
+    '');
+  R('polenta-lait', 'Polenta au lait', 'sac', 'Moldavie', 12, 9, 250,
+    'polenta 70 g; lait 200 ml; ?sucre 1 cuillère; ?miel 1 cuillère',
+    `Fais bouillir 250 ml d’eau avec 100 ml de lait et verse la polenta en pluie, en remuant sans arrêt.
+    Remue à feu doux jusqu’à ce qu’elle épaississe.|6
+    Verse le reste du lait dessus, froid ou chaud, avec le sucre ou le miel.`,
+    '');
+  R('spinat-ei', 'Purée, épinards et œuf', 'sac', 'Allemagne', 17, 14, 300,
+    'puree 60 g; epinards 200 g; oeufs 2; ?creme 2 cuillères; ?muscade 1 pincée',
+    `Fais fondre les épinards dans un peu d’huile avec du sel et la muscade, ajoute la crème et mets de côté.|5
+    Cuis les œufs au plat, puis pose-les sur les épinards.|4
+    Fais frémir 300 ml d’eau salée, coupe le feu et verse la purée en flocons. Remue.
+    Mange tout ensemble.`,
+    '');
+  R('puree-oignons', 'Purée aux oignons frits', 'sac', 'Partout', 17, 14, 480,
+    'puree 80 g; oignon 2; beurre 1 belle noix (20 g); ?fromage un peu (30 g)',
+    `Fais dorer les oignons émincés dans le beurre, sans te presser, et mets-les de côté.|12
+    Fais frémir 480 ml d’eau salée, coupe le feu et verse la purée en flocons.
+    Remue, ajoute le fromage et couvre avec les oignons.`,
+    '');
+  R('zuurkool', 'Purée à la choucroute', 'sac', 'Pays-Bas', 20, 17, 350,
+    'puree 60 g; choucroute 1 petite boîte (200 g) @ déjà cuite, nature; saucisse 1 (120 g) @ fumée si possible; ?beurre 1 noix (10 g); ?moutarde 1 cuillère à café',
+    `Fais bien cuire la saucisse en rondelles avec un fond d’huile.|10
+    Ajoute la choucroute égouttée, réchauffe, et mets le tout de côté.|4
+    Fais frémir 350 ml d’eau à peine salée, coupe le feu et verse la purée en flocons avec le beurre.
+    Mélange tout et mange avec la moutarde.`,
+    '');
+  R('rarebit', 'Welsh rarebit', 'sac', 'Pays de Galles', 8, 6, 0,
+    'pain 2 tranches (80 g); fromage 80 g @ cheddar si possible; lait 3 cuillères; moutarde 1 cuillère à café; ?beurre 1 noix (10 g)',
+    `Fais dorer le pain des deux côtés dans la casserole sèche, puis mets-le de côté.|3
+    Fais fondre le beurre, le fromage râpé, le lait et la moutarde à feu très doux, en remuant.|3
+    Verse sur le pain avec du poivre.`,
+    '');
+  R('croque-monsieur', 'Croque-monsieur', 'sac', 'Paris', 9, 8, 0,
+    'pain 2 tranches (80 g) @ de mie ou de campagne; jambon 1 tranche (40 g); fromage 50 g @ emmental ou gruyère; beurre 1 noix (10 g); ?oeufs 1',
+    `Mets le jambon et le fromage entre les tranches de pain, et beurre l’extérieur.
+    Fais dorer à feu doux et à couvert, pour que le fromage fonde.|4
+    Retourne et fais dorer l’autre côté.|3
+    Avec un œuf au plat dessus, c’est un croque-madame.`,
+    '');
+  R('tuna-melt', 'Pain grillé thon et fromage', 'sac', 'États-Unis', 10, 8, 0,
+    'pain 2 tranches (80 g); thon 1 petite boîte (80 g); fromage 40 g @ en tranches ou râpé, qui fond; mayonnaise 1 cuillère; ?cornichons 2 (15 g)',
+    `Mélange le thon égoutté, la mayonnaise et les cornichons hachés.
+    Mets le thon et le fromage entre les tranches de pain.
+    Fais dorer dans un peu d’huile, à feu doux et à couvert.|4
+    Retourne et fais dorer l’autre côté.|3`,
+    '');
+  R('pbj', 'Tartines cacahuète confiture', 'sac', 'États-Unis', 3, 0, 0,
+    'pain 2 tranches (80 g) @ de mie ou nature, pas aux olives; cacahuete 2 cuillères; confiture 2 cuillères (40 g)',
+    `Étale le beurre de cacahuète sur une tranche de pain et la confiture sur l’autre.
+    Ferme et mange.`,
+    'Tient des heures dans la sacoche sans frigo.');
+  R('elvis', 'Sandwich d’Elvis', 'sac', 'Memphis', 9, 7, 0,
+    'pain 2 tranches (80 g) @ de mie ou nature; cacahuete 2 cuillères; banane 1; ?miel 1 cuillère; ?beurre 1 noix (10 g) @ doux',
+    `Étale le beurre de cacahuète sur le pain, puis ajoute la banane en rondelles et le miel.
+    Ferme et fais dorer dans le beurre à feu doux.|4
+    Retourne et fais dorer l’autre côté.|3`,
+    '');
+  R('hotdog', 'Hot-dog', 'sac', 'New York', 12, 10, 300,
+    'saucisse 1 (120 g) @ de Francfort, ou crue mais bien cuite; pain 1 morceau (80 g) @ baguette ou pain au lait; moutarde 1 cuillère; ?ketchup 1 cuillère; ?oignon un quart; ?choucroute 2 cuillères (40 g) @ déjà cuite, nature',
+    `Plonge la saucisse dans 300 ml d’eau et laisse frémir. Une saucisse crue ne doit plus être rose au milieu.|10
+    Ouvre le pain, mets la saucisse, la moutarde et le ketchup.
+    Ajoute l’oignon haché ou la choucroute.`,
+    '');
+  R('currywurst', 'Currywurst', 'sac', 'Berlin', 14, 13, 0,
+    'saucisse 1 ou 2 (120 à 240 g); ketchup 4 cuillères; curry 1 cuillère à café; ?paprika 1 pincée; ?pain 1 morceau (80 g)',
+    `Fais bien cuire la saucisse dans un peu d’huile, en la tournant, puis coupe-la en rondelles.|11
+    Ajoute le ketchup, la moitié du curry et le paprika, et réchauffe à feu doux.|1
+    Saupoudre le reste du curry et mange avec le pain.`,
+    '');
+  R('choripan', 'Choripán', 'sac', 'Argentine', 14, 12, 0,
+    'saucisse 1 (120 g) @ de porc, bien épicée; pain 1 morceau (80 g) @ baguette; persil quelques brins; ail 1 petite gousse; vinaigre 1 cuillère; ?origan 1 pincée; ?piment 1 pincée',
+    `Hache le persil et l’ail, mélange avec le vinaigre, l’origan, le piment, du sel et 2 cuillères d’huile.
+    Fais bien cuire la saucisse en la tournant, puis ouvre-la en deux.|11
+    Mets-la dans le pain avec la sauce.`,
+    '');
+  R('hagelslag', 'Pain, beurre, chocolat râpé', 'sac', 'Pays-Bas', 3, 0, 0,
+    'pain 2 tranches (80 g) @ de mie ou nature; beurre 1 belle noix (20 g) @ doux; chocolat 4 carrés (20 g)',
+    `Beurre le pain.
+    Râpe le chocolat dessus au couteau, en copeaux.`,
+    'Les Néerlandais en mangent au petit-déjeuner depuis toujours.');
+  R('molletes', 'Molletes', 'sac', 'Mexique', 10, 7, 0,
+    'pain 1 beau morceau (100 g) @ baguette ou petit pain; haricotsrouges 1 petite boîte (200 g); fromage 50 g @ qui fond; ?tomate 1; ?oignon un quart; ?piment 1 pincée',
+    `Réchauffe les haricots égouttés dans un peu d’huile et écrase-les à la fourchette.|4
+    Étale-les sur le pain ouvert, ajoute le fromage.
+    Remets dans la casserole, couvre et laisse fondre à feu doux.|3
+    Ajoute la tomate et l’oignon en petits dés, et le piment.`,
+    '');
+  R('montadito', 'Pain, beurre, anchois', 'sac', 'Espagne', 3, 0, 0,
+    'pain 1 morceau (80 g); beurre 1 belle noix (20 g) @ doux, l’anchois sale déjà; anchois 4 filets (15 g); ?tomate 1',
+    `Beurre le pain.
+    Pose les anchois et la tomate en tranches.`,
+    '');
+  R('pain-pomme-fromage', 'Pain, pomme, fromage', 'sac', 'Normandie', 3, 0, 0,
+    'pain 1 morceau (80 g); fromage 50 g @ camembert, brie ou tomme; pomme 1; ?miel 1 cuillère; ?noix 1 poignée (30 g)',
+    `Coupe la pomme en tranches fines.
+    Mets-la sur le pain avec le fromage, puis ajoute le miel et les noix.`,
+    '');
+  R('ploughman', 'Pain, fromage, cornichons', 'sac', 'Angleterre', 4, 0, 0,
+    'pain 1 beau morceau (100 g); fromage 70 g @ cheddar ou autre fromage dur; cornichons 3 ou 4 (30 g); ?oignon un quart; ?pomme 1; ?beurre 1 noix (10 g)',
+    `Coupe le pain et le fromage en gros morceaux, et beurre le pain.
+    Mange avec les cornichons, l’oignon en lamelles et la pomme.`,
+    'Le casse-croûte du laboureur : rien à cuire, rien à laver.');
+  R('cubano', 'Sandwich cubain', 'sac', 'Floride', 10, 7, 0,
+    'pain 1 morceau (100 g) @ baguette; jambon 2 tranches (80 g); fromage 40 g @ en tranches, qui fond; cornichons 3 ou 4 (30 g); moutarde 1 cuillère; ?beurre 1 noix (10 g)',
+    `Étale la moutarde sur le pain, puis mets le jambon, le fromage et les cornichons en tranches.
+    Beurre l’extérieur et fais dorer en écrasant avec une gourde pleine.|4
+    Retourne et recommence.|3`,
+    '');
+  R('burrito-haricots', 'Burrito aux haricots', 'sac', 'Mexique', 10, 7, 0,
+    'wraps 2 @ de blé, grands; haricotsrouges 1 petite boîte (200 g); fromage 40 g @ qui fond; ?mais 1 poignée (50 g); ?cumin 1 pincée; ?tomate 1; ?creme 2 cuillères',
+    `Réchauffe les haricots et le maïs égouttés avec le cumin et un peu d’huile, en écrasant un peu.|5
+    Garnis les wraps avec les haricots, le fromage, la tomate en dés et la crème.
+    Roule serré et fais dorer à sec.|2`,
+    '');
+  R('nachos', 'Nachos', 'sac', 'Mexique', 8, 5, 0,
+    'chips 1 petit sachet (75 g) @ de maïs, type tortilla; fromage 60 g @ cheddar ou qui fond; ?haricotsrouges 1 petite boîte (200 g); ?tomate 1; ?creme 2 cuillères; ?piment 1 pincée',
+    `Réchauffe les haricots égouttés avec le piment, et mets-les de côté.|3
+    Mets les chips dans la casserole, le fromage dessus, couvre et laisse fondre à feu très doux.|2
+    Ajoute les haricots, la tomate en dés et la crème.`,
+    '');
+  R('migas-texmex', 'Œufs aux chips de maïs', 'sac', 'Texas', 8, 6, 0,
+    'oeufs 3; chips 1 bonne poignée (25 g) @ de maïs, type tortilla; ?fromage un peu (30 g); ?tomate 1; ?oignon un quart; ?piment 1 pincée',
+    `Fais revenir l’oignon et la tomate en dés avec le piment dans un peu d’huile.|3
+    Bats les œufs, verse-les et remue doucement.|2
+    Ajoute les chips cassées et le fromage quand les œufs sont presque pris.`,
+    '');
+  R('migas', 'Migas', 'sac', 'Espagne', 18, 14, 0,
+    'pain 1 beau morceau dur (100 g); ail 2 gousses; chorizo 40 g; ?paprika 1 pincée; ?oeufs 1',
+    `Émiette le pain dur et mouille-le à peine avec les doigts.
+    Fais revenir le chorizo en dés et l’ail écrasé dans 2 cuillères d’huile.|3
+    Ajoute le pain et le paprika, puis fais dorer en remuant souvent.|10
+    Mange avec l’œuf au plat.`,
+    'Le plat des bergers, fait pour finir le pain.');
+  R('lentilles-oeuf', 'Lentilles et œuf dur', 'sac', 'Partout', 30, 28, 500,
+    'lentilles 110 g; oeufs 2; ?moutarde 1 cuillère à café; ?vinaigre 1 cuillère; ?oignon un quart',
+    `Cuis les lentilles dans 500 ml d’eau, à couvert.|18
+    Ajoute les œufs lavés, avec leur coquille, et continue.|10
+    Égoutte et sale. Mélange avec la moutarde, le vinaigre, l’oignon haché et un filet d’huile.
+    Écale les œufs et pose-les dessus.`,
+    '');
+  R('haricots-thon', 'Haricots blancs au thon', 'sac', 'Toscane', 5, 0, 0,
+    'haricotsblancs 1 petite boîte (200 g); thon 1 boîte (140 g); ?oignon un quart; ?vinaigre 1 cuillère; ?persil quelques brins',
+    `Égoutte les haricots et le thon, et mélange-les.
+    Ajoute l’oignon en lamelles fines, le vinaigre, le persil, un bon filet d’huile et du poivre.`,
+    '');
+  R('frijoles-refritos', 'Haricots frits écrasés', 'sac', 'Mexique', 13, 11, 60,
+    'haricotsrouges 1 boîte (400 g); oignon un demi; ?ail 1 gousse; ?cumin 1 pincée; ?fromage un peu (30 g); ?chips 1 petit sachet (45 g) @ de maïs, type tortilla',
+    `Fais dorer l’oignon et l’ail hachés dans 2 cuillères d’huile avec le cumin.|5
+    Ajoute les haricots égouttés et 60 ml d’eau, puis écrase-les en cuisant.|6
+    Ajoute le fromage et mange avec les chips.`,
+    '');
+  R('chou-soja', 'Chou sauté soja vinaigre', 'sac', 'Chine', 10, 7, 0,
+    'chou un tiers (250 g); soja 1 cuillère; vinaigre 1 cuillère; ?ail 2 gousses; ?piment 1 pincée; ?sucre 1 pincée',
+    `Fais chauffer 2 cuillères d’huile avec l’ail écrasé et le piment.
+    Ajoute le chou en gros morceaux et fais sauter à feu vif : il doit rester croquant.|6
+    Ajoute la sauce soja, le vinaigre et le sucre, puis remue une minute.`,
+    '');
+  R('carottes-beurre', 'Carottes au beurre', 'sac', 'Vichy', 20, 18, 150,
+    'carotte 3 ou 4 (350 g); beurre 1 belle noix (20 g); sucre 1 cuillère à café; ?persil quelques brins',
+    `Mets les carottes en rondelles fines avec le beurre, le sucre, du sel et 150 ml d’eau.
+    Cuis à découvert jusqu’à ce que l’eau soit partie et que les carottes brillent.|18
+    Ajoute le persil.`,
+    '');
+  R('oeufs-beurre-soja', 'Omelette et riz soja', 'sac', 'Japon', 21, 18, 280,
+    'riz 120 g; oeufs 2; soja 1 cuillère; ?sucre 1 pincée; ?sesame 1 cuillère à café',
+    `Cuis le riz dans 280 ml d’eau, à couvert et à feu doux, puis mets-le dans ton bol.|14
+    Bats les œufs avec la sauce soja et le sucre.
+    Verse dans un peu d’huile, roule l’omelette et pose-la sur le riz avec le sésame.|3`,
+    '');
+  R('galette-avoine', 'Galettes d’avoine', 'sac', 'Écosse', 20, 10, 50,
+    'avoine 80 g @ petits flocons; beurre 1 noix (15 g); ?fromage un peu (30 g); ?confiture 1 cuillère (20 g)',
+    `Écrase un peu les flocons d’avoine entre tes doigts, avec une pincée de sel.
+    Ajoute le beurre fondu et 50 ml d’eau chaude. Tasse en petites galettes fines.|5
+    Cuis à feu doux dans la casserole sèche.|5
+    Retourne et finis de sécher. Mange avec le fromage ou la confiture.|5`,
+    '');
+
+  /* Matin */
+  R('porridge-cacahuete', 'Porridge banane cacahuète', 'matin', 'États-Unis', 8, 6, 150,
+    'avoine 80 g; lait 200 ml; banane 1; cacahuete 1 belle cuillère (25 g); ?miel 1 cuillère',
+    `Mets l’avoine, le lait et 150 ml d’eau dans la casserole, et chauffe en remuant.|6
+    Ajoute la moitié de la banane écrasée.
+    Ajoute le beurre de cacahuète, le reste de la banane en rondelles et le miel.`,
+    '');
+  R('porridge-sale', 'Porridge salé à l’œuf', 'matin', 'Écosse', 10, 9, 400,
+    'avoine 80 g; oeufs 1; fromage un peu (30 g); ?bouillon un demi cube; ?epinards 1 poignée (50 g)',
+    `Cuis l’avoine avec le bouillon dans 400 ml d’eau, en remuant.|6
+    Ajoute les épinards et le fromage, et remue une minute.
+    Mange avec l’œuf au plat ou poché.|3`,
+    'Ça paraît bizarre, puis tu y reviens.');
+  R('omelette-masala', 'Omelette masala', 'matin', 'Inde', 9, 6, 0,
+    'oeufs 3; oignon un quart; ?tomate 1; ?coriandre quelques feuilles; ?curcuma 1 pincée; ?piment 1 pincée; ?pain 1 morceau (60 g)',
+    `Coupe l’oignon et la tomate en tout petits dés.
+    Bats les œufs avec l’oignon, la tomate, la coriandre, le curcuma, le piment et du sel.
+    Verse dans un peu d’huile et laisse prendre à couvert, jusqu’à ce que le dessus ne coule plus.|5
+    Mange avec le pain.`,
+    '');
+  R('changua', 'Changua', 'matin', 'Bogota', 12, 10, 250,
+    'lait 200 ml; oeufs 2; pain 1 morceau (60 g) @ un peu rassis; ?oignon un quart; ?coriandre quelques feuilles',
+    `Chauffe le lait, l’oignon haché, du sel et 250 ml d’eau, sans laisser déborder.|5
+    Quand ça frémit, casse les œufs dedans et laisse pocher sans remuer.|4
+    Mets le pain dans ton bol, verse la soupe dessus et ajoute la coriandre.`,
+    '');
+  R('bannock', 'Bannock', 'matin', 'Canada', 26, 18, 80,
+    'farine 130 g @ avec levure incorporée si tu trouves; beurre 1 noix (15 g); ?sucre 1 cuillère à café; ?confiture 2 cuillères (40 g)',
+    `Frotte la farine, le beurre et une pincée de sel entre tes doigts, puis ajoute le sucre et 80 ml d’eau.
+    Forme vite une galette d’un doigt d’épaisseur, sans pétrir.
+    Cuis à feu très doux et à couvert, avec un peu d’huile.|9
+    Retourne et cuis l’autre côté. Mange avec la confiture.|9`,
+    'Le pain des trappeurs. Sans levure, il est plus compact, et il cale encore mieux.');
+  R('pancakes', 'Pancakes', 'matin', 'États-Unis', 20, 12, 0,
+    'farine 100 g @ avec levure incorporée si tu trouves; lait 130 ml; oeufs 1; ?sucre 1 cuillère; ?beurre 1 noix (10 g) @ doux; ?miel 1 cuillère',
+    `Bats l’œuf avec le lait, puis ajoute la farine, le sucre et une pincée de sel. Ne remue pas trop.
+    Fais fondre un peu de beurre et verse des petits tas, à feu doux.
+    Retourne quand il y a des bulles dessus.|3
+    Recommence avec le reste, et mange avec le miel.`,
+    '');
+  R('granola', 'Granola à la casserole', 'matin', 'États-Unis', 14, 9, 0,
+    'avoine 80 g @ gros flocons si possible; miel 2 cuillères; noix 1 poignée (30 g) @ amandes ou noix, pas salées; ?raisins 1 poignée (30 g); ?yaourt 1 pot (125 g); ?cannelle 1 pincée',
+    `Fais dorer l’avoine et les noix dans une cuillère d’huile neutre, en remuant.|6
+    Ajoute le miel et la cannelle, et remue à feu doux jusqu’à ce que ça colle un peu.|3
+    Étale pour refroidir, ajoute les raisins et mange avec le yaourt.`,
+    '');
+  R('harcha', 'Harcha', 'matin', 'Maroc', 24, 14, 50,
+    'semoule 120 g @ fine; beurre 1 belle noix (25 g); lait 50 ml; ?sucre 1 cuillère à café; ?miel 1 cuillère',
+    `Frotte la semoule avec le beurre fondu, le sucre et une pincée de sel.
+    Ajoute le lait et 50 ml d’eau, puis laisse boire.|5
+    Forme des galettes et cuis-les à feu doux dans la casserole sèche.|7
+    Retourne avec soin et cuis encore. Mange avec le miel.|7`,
+    '');
+
+  /* Pâtes */
+  R('gricia', 'Pâtes alla gricia', 'pates', 'Rome', 18, 16, 380,
+    'pates 130 g; lardons 100 g @ guanciale ou poitrine, non fumés si possible; fromage 40 g @ pecorino ou parmesan',
+    `Fais dorer les lardons sans huile, puis mets-les de côté et garde le gras.|6
+    Verse 380 ml d’eau, porte à ébullition et cuis les pâtes dedans, en gardant 3 cuillères d’eau au fond.|10
+    Coupe le feu, attends une minute, puis ajoute le fromage râpé fin et beaucoup de poivre en remuant fort.
+    Remets les lardons. Goûte avant de saler.`,
+    '');
+  R('boscaiola', 'Pâtes boscaiola', 'pates', 'Toscane', 26, 24, 350,
+    'pates 120 g; saucisse 1 (120 g) @ de porc, crue; champignons 150 g; creme 3 cuillères; ?ail 1 gousse; ?fromage un peu (30 g) @ parmesan ou autre fromage dur',
+    `Sors la viande de la saucisse et émiette-la dans la casserole, jusqu’à ce que rien ne soit rose.|6
+    Ajoute les champignons émincés et l’ail.|6
+    Ajoute 350 ml d’eau salée, porte à ébullition et cuis les pâtes en remuant.|11
+    Hors du feu, ajoute la crème et le fromage.`,
+    '');
+  R('pasta-norcina', 'Pâtes à la norcina', 'pates', 'Ombrie', 21, 19, 380,
+    'pates 130 g; saucisse 1 (120 g) @ de porc, crue; creme 100 ml; ?oignon un demi; ?muscade 1 pincée; ?fromage un peu (30 g) @ pecorino ou parmesan',
+    `Fais revenir l’oignon et la viande sortie de la saucisse, bien émiettée, jusqu’à ce que rien ne soit rose.|8
+    Ajoute 380 ml d’eau salée, porte à ébullition et cuis les pâtes, jusqu’à ce que l’eau soit presque partie.|10
+    Ajoute la crème, la muscade et le fromage, et chauffe une minute.`,
+    '');
+  R('orecchiette', 'Pâtes brocoli saucisse', 'pates', 'Pouilles', 24, 22, 400,
+    'pates 110 g @ orecchiette ou petites; brocoli 200 g; saucisse 1 (120 g) @ de porc, crue; ?ail 1 gousse; ?piment 1 pincée; ?fromage un peu (30 g) @ pecorino ou parmesan',
+    `Émiette la viande de la saucisse avec l’ail et le piment dans un peu d’huile, jusqu’à ce que rien ne soit rose.|8
+    Ajoute 400 ml d’eau salée et porte à ébullition.
+    Ajoute les pâtes et le brocoli en petits morceaux, et cuis en remuant.|11
+    Écrase un peu le brocoli et ajoute le fromage.`,
+    '');
+  R('checca', 'Pâtes à la tomate crue', 'pates', 'Rome', 15, 11, 380,
+    'pates 130 g; tomate 2 @ bien mûres; mozzarella 1 boule (125 g); ?ail 1 petite gousse; ?basilic quelques feuilles',
+    `Coupe les tomates et la mozzarella en petits dés. Ajoute l’ail écrasé, le basilic, du sel et 2 cuillères d’huile.
+    Porte 380 ml d’eau salée à ébullition et cuis les pâtes, jusqu’à ce que l’eau soit partie.|10
+    Mélange les pâtes brûlantes avec les tomates : la mozzarella fond un peu.`,
+    '');
+  R('papalina', 'Pâtes petits pois, jambon, crème', 'pates', 'Italie', 15, 13, 380,
+    'pates 130 g; petitspois 1 petite boîte (200 g); jambon 1 tranche (40 g); creme 3 cuillères; ?fromage un peu (30 g) @ parmesan ou autre fromage dur',
+    `Porte 380 ml d’eau salée à ébullition et cuis les pâtes, jusqu’à ce que l’eau soit presque partie.|10
+    Ajoute les petits pois égouttés, le jambon en morceaux et la crème.|2
+    Coupe le feu et ajoute le fromage.`,
+    '');
+  R('pasta-cavolfiore', 'Pâtes au chou-fleur', 'pates', 'Palerme', 26, 24, 450,
+    'pates 100 g; choufleur 250 g; anchois 3 filets (10 g); raisins 1 poignée (30 g); ?oignon un demi; ?noix 1 poignée (30 g) @ pignons ou amandes, pas salés',
+    `Fais revenir l’oignon et les anchois dans 2 cuillères d’huile, jusqu’à ce qu’ils fondent.|3
+    Ajoute le chou-fleur en tout petits bouquets et 450 ml d’eau. Couvre.|8
+    Ajoute les pâtes et les raisins, et cuis en remuant.|11
+    Écrase un peu le chou-fleur et ajoute les noix.`,
+    '');
+  R('pasta-mollica', 'Pâtes à la mie de pain', 'pates', 'Calabre', 19, 17, 420,
+    'pates 140 g; pain 1 petit morceau dur (30 g); anchois 4 filets (15 g); ail 1 gousse; ?piment 1 pincée',
+    `Émiette le pain et fais-le dorer dans un peu d’huile, puis mets-le de côté.|3
+    Porte 420 ml d’eau à ébullition, sale très peu, et cuis les pâtes jusqu’à ce que l’eau soit presque partie.|10
+    Pousse les pâtes, fais fondre les anchois avec l’ail, le piment et 2 cuillères d’huile, puis mélange.|2
+    Ajoute la mie dorée au dernier moment.`,
+    '');
+  R('pasta-lenticchie', 'Pasta e lenticchie', 'pates', 'Naples', 38, 36, 650,
+    'lentilles 60 g; pates 80 g @ petites; concentre 1 cuillère (15 g); ?oignon un demi; ?carotte 1 petite; ?ail 1 gousse; ?laurier 1 feuille',
+    `Fais revenir l’oignon, la carotte et l’ail en petits dés dans un peu d’huile.|4
+    Ajoute les lentilles, le concentré, le laurier et 650 ml d’eau. Couvre.|21
+    Sale, ajoute les pâtes et cuis en remuant.|10
+    Enlève le laurier et ajoute un filet d’huile.`,
+    '');
+  R('pasta-peperoni', 'Pâtes à la crème de poivron', 'pates', 'Sud de l’Italie', 28, 26, 350,
+    'pates 120 g; poivron 1 @ rouge, plus doux; creme 3 cuillères; ?ail 1 gousse; ?oignon un demi; ?fromage un peu (30 g) @ parmesan ou autre fromage dur',
+    `Fais fondre le poivron et l’oignon en petits dés avec l’ail, dans 2 cuillères d’huile, à couvert.|14
+    Écrase-les à la fourchette.
+    Ajoute 350 ml d’eau salée, porte à ébullition et cuis les pâtes en remuant.|11
+    Ajoute la crème et le fromage.`,
+    '');
+  R('pizzoccheri', 'Pâtes, chou, patates, fromage', 'pates', 'Valteline', 28, 25, 500,
+    'pates 80 g @ au sarrasin si tu trouves; pdt 1 moyenne (120 g); chou quelques feuilles (100 g); fromage 60 g @ qui fond; beurre 1 belle noix (20 g); ?ail 1 gousse',
+    `Cuis la pomme de terre en petits dés et le chou en lanières dans 500 ml d’eau salée.|12
+    Ajoute les pâtes et cuis encore, puis égoutte ce qui reste.|10
+    Fais fondre le beurre avec l’ail écrasé.|2
+    Remets tout avec le fromage, couvre et laisse fondre.`,
+    '');
+  R('alplermagronen', 'Pâtes de l’alpage', 'pates', 'Suisse', 24, 21, 350,
+    'pates 90 g; pdt 1 moyenne (120 g); fromage 60 g @ gruyère; creme 3 cuillères; ?oignon 1; ?lardons une poignée (75 g); ?pomme 1',
+    `Fais dorer l’oignon et les lardons, puis mets-les de côté.|7
+    Cuis la pomme de terre en petits dés dans 350 ml d’eau salée.|4
+    Ajoute les pâtes et cuis, jusqu’à ce que l’eau soit presque partie.|10
+    Ajoute la crème et le fromage, puis l’oignon et les lardons. Mange avec la pomme en morceaux.`,
+    '');
+  R('goulash-us', 'Macaronis à la viande', 'pates', 'États-Unis', 27, 25, 350,
+    'pates 110 g @ macaronis ou coquillettes; hache 125 g; tomatesboite 1 petite boîte (200 g); oignon un demi; ?paprika 1 cuillère à café; ?poivron un demi; ?fromage un peu (30 g) @ cheddar ou qui fond',
+    `Fais revenir l’oignon et le poivron en dés dans un peu d’huile.|4
+    Ajoute la viande et le paprika, jusqu’à ce que rien ne soit rose.|6
+    Ajoute les tomates et 350 ml d’eau salée, puis porte à ébullition.
+    Ajoute les pâtes et cuis en remuant. Ajoute le fromage.|12`,
+    '');
+  R('cincinnati', 'Pâtes au chili de Cincinnati', 'pates', 'Ohio', 32, 30, 350,
+    'pates 100 g @ spaghettis; hache 125 g; tomatesboite 1 petite boîte (200 g); cannelle 1 pincée; cumin 1 pincée; ?cacao 1 cuillère à café @ sans sucre; ?haricotsrouges un peu (100 g); ?oignon un demi; ?fromage un peu (30 g) @ cheddar',
+    `Fais cuire l’oignon et la viande dans un peu d’huile, jusqu’à ce que rien ne soit rose.|8
+    Ajoute la cannelle, le cumin, le cacao, les tomates et 350 ml d’eau salée.|8
+    Ajoute les pâtes cassées en deux et cuis en remuant.|12
+    Ajoute les haricots égouttés, réchauffe, puis le fromage.|1`,
+    '');
+  R('flotski', 'Pâtes à la marine', 'pates', 'Russie', 22, 20, 380,
+    'pates 130 g; hache 125 g; oignon 1; ?bouillon un demi cube; ?persil quelques brins',
+    `Fais dorer l’oignon haché et la viande dans un peu d’huile, jusqu’à ce que rien ne soit rose.|8
+    Ajoute le bouillon et 380 ml d’eau, puis porte à ébullition.
+    Ajoute les pâtes et cuis, jusqu’à ce que l’eau soit partie.|11
+    Laisse griller une minute au fond et ajoute le persil.`,
+    '');
+  R('lazanki', 'Pâtes choucroute et champignons', 'pates', 'Pologne', 25, 22, 350,
+    'pates 100 g; choucroute 1 petite boîte (200 g) @ déjà cuite, nature; champignons 1 poignée (100 g); saucisse 1 (120 g) @ fumée si possible; ?oignon un demi',
+    `Fais bien cuire la saucisse en rondelles avec l’oignon et les champignons émincés, puis mets de côté.|11
+    Cuis les pâtes dans 350 ml d’eau, jusqu’à ce que l’eau soit presque partie.|9
+    Ajoute la choucroute égouttée et le reste, et réchauffe avec du poivre.|2`,
+    '');
+  R('turos-csusza', 'Pâtes au fromage frais et lardons', 'pates', 'Hongrie', 17, 15, 380,
+    'pates 130 g; lardons 1 poignée (75 g); feta 50 g @ ou autre fromage frais émietté; creme 3 cuillères @ épaisse ou aigre',
+    `Fais dorer les lardons, puis mets-les de côté.|5
+    Verse 380 ml d’eau dans le gras, porte à ébullition et cuis les pâtes, jusqu’à ce que l’eau soit partie.|10
+    Hors du feu, ajoute la crème et la feta, puis les lardons dessus.`,
+    '');
+  R('makarna', 'Pâtes viande et yaourt', 'pates', 'Turquie', 24, 21, 380,
+    'pates 130 g; hache 100 g; yaourt 1 pot (125 g); ail 1 petite gousse; ?oignon un demi; ?concentre 1 cuillère (15 g); ?paprika 1 pincée; ?menthe quelques feuilles',
+    `Fais dorer l’oignon et la viande avec le paprika, jusqu’à ce que rien ne soit rose. Ajoute le concentré, puis mets de côté.|9
+    Cuis les pâtes dans 380 ml d’eau salée, jusqu’à ce que l’eau soit partie.|10
+    Mélange le yaourt avec l’ail écrasé et du sel.
+    Verse le yaourt sur les pâtes, puis la viande et la menthe.`,
+    'Le goût des mantı, sans plier un seul ravioli.');
+  R('makaronada', 'Pâtes à la viande et cannelle', 'pates', 'Grèce', 27, 25, 350,
+    'pates 120 g @ spaghettis ou bucatini; hache 125 g; tomatesboite 1 petite boîte (200 g); cannelle 1 pincée; oignon un demi; ?laurier 1 feuille; ?fromage un peu (30 g) @ fromage dur à râper',
+    `Fais revenir l’oignon et la viande dans un peu d’huile, jusqu’à ce que rien ne soit rose.|8
+    Ajoute les tomates, la cannelle, le laurier et 350 ml d’eau salée.|4
+    Ajoute les pâtes cassées en deux et cuis en remuant.|12
+    Enlève le laurier et ajoute le fromage.`,
+    '');
+  R('giouvetsi', 'Petites pâtes au poulet', 'pates', 'Grèce', 30, 28, 380,
+    'poulet 150 g; pates 110 g @ petites, type langues d’oiseau; tomatesboite 1 petite boîte (200 g); oignon un demi; ?cannelle 1 pincée; ?feta 40 g',
+    `Fais dorer l’oignon et le poulet en petits morceaux dans un peu d’huile.|8
+    Ajoute les tomates, la cannelle, du sel et 380 ml d’eau.|8
+    Ajoute les pâtes et cuis en remuant : le poulet ne doit plus être rose.|11
+    Émiette la feta dessus.`,
+    '');
+  R('baasto', 'Pâtes à la viande et au cumin', 'pates', 'Somalie', 26, 24, 350,
+    'pates 120 g @ spaghettis; hache 125 g; tomatesboite 1 petite boîte (200 g); cumin 1 cuillère à café; ?oignon un demi; ?curcuma 1 pincée; ?coriandre quelques feuilles; ?banane 1',
+    `Fais dorer l’oignon et la viande avec le cumin et le curcuma, jusqu’à ce que rien ne soit rose.|8
+    Ajoute les tomates et 350 ml d’eau salée, puis porte à ébullition.
+    Ajoute les pâtes cassées en deux et cuis en remuant.|12
+    Mange avec la coriandre, et la banane à côté.`,
+    'Oui, avec une banane. En Somalie, c’est comme ça.');
+  R('napolitan', 'Spaghettis Napolitan', 'pates', 'Yokohama', 22, 20, 380,
+    'pates 120 g @ spaghettis; ketchup 4 cuillères; saucisse 1 (120 g); poivron un demi; ?oignon un demi; ?champignons quelques-uns (60 g); ?beurre 1 noix (10 g)',
+    `Fais bien cuire la saucisse en rondelles avec l’oignon, le poivron et les champignons émincés, puis mets de côté.|9
+    Cuis les pâtes dans 380 ml d’eau salée, jusqu’à ce que l’eau soit partie.|10
+    Remets tout avec le ketchup et le beurre, et fais sauter.|1`,
+    '');
+  R('wafu', 'Pâtes champignons soja beurre', 'pates', 'Japon', 20, 18, 380,
+    'pates 130 g; champignons 150 g; soja 1 cuillère; beurre 1 belle noix (20 g); ?ail 1 gousse',
+    `Fais dorer les champignons émincés et l’ail dans un peu d’huile, et mets de côté.|6
+    Cuis les pâtes dans 380 ml d’eau, jusqu’à ce que l’eau soit presque partie.|10
+    Ajoute le beurre, la sauce soja et les champignons, et fais sauter.|1`,
+    '');
+  R('macaroni-hk', 'Soupe de macaronis au jambon', 'pates', 'Hong Kong', 14, 13, 600,
+    'pates 90 g @ macaronis ou coquillettes; jambon 2 tranches (80 g); bouillon 1 cube; ?oeufs 1; ?petitspois 1 poignée (50 g)',
+    `Porte 600 ml d’eau à ébullition avec le bouillon et cuis les pâtes.|9
+    Ajoute les petits pois et le jambon en lanières.|2
+    Mange avec l’œuf au plat dessus.`,
+    '');
+  R('fideo', 'Sopa de fideo', 'pates', 'Mexique', 18, 16, 550,
+    'pates 90 g @ vermicelles, ou spaghettis cassés très courts; concentre 2 cuillères (30 g); ?oignon un quart; ?ail 1 gousse; ?bouillon 1 cube; ?avocat un demi; ?citron un trait',
+    `Fais dorer les pâtes crues dans 2 cuillères d’huile, en remuant sans arrêt.|3
+    Ajoute l’oignon et l’ail hachés, le concentré, le bouillon et 550 ml d’eau.
+    Cuis à feu doux.|11
+    Mange avec l’avocat et le citron.`,
+    '');
+  R('fideua', 'Fideuà', 'pates', 'Valence', 24, 21, 350,
+    'pates 110 g @ vermicelles, ou spaghettis cassés courts; crevettes 120 g; tomate 1; ail 1 gousse; ?paprika 1 cuillère à café; ?bouillon un demi cube; ?citron un demi',
+    `Cuis les crevettes à feu vif dans un peu d’huile, bien roses et opaques, et mets de côté.|4
+    Fais dorer les pâtes crues avec l’ail dans 2 cuillères d’huile.|3
+    Ajoute la tomate écrasée, le paprika, le bouillon et 350 ml d’eau. Cuis sans remuer, jusqu’à ce que l’eau soit partie.|11
+    Remets les crevettes, laisse accrocher un peu au fond et ajoute le citron.|2`,
+    '');
+  R('tallarin-saltado', 'Pâtes sautées à la péruvienne', 'pates', 'Lima', 25, 22, 380,
+    'pates 110 g @ spaghettis; poulet 120 g; soja 2 cuillères; tomate 1; oignon un demi; ?vinaigre 1 cuillère; ?coriandre quelques feuilles',
+    `Cuis les pâtes dans 380 ml d’eau, puis mets-les dans ton bol.|10
+    Fais dorer le poulet en lanières dans un peu d’huile, à feu vif : plus rien de rose.|8
+    Ajoute l’oignon et la tomate en quartiers, la sauce soja et le vinaigre.|2
+    Remets les pâtes, fais sauter et ajoute la coriandre.|1`,
+    '');
+  R('yakisoba', 'Yakisoba', 'pates', 'Japon', 18, 15, 350,
+    'nouilles 125 g; chou quelques feuilles (100 g); saucisse 1 (120 g); ketchup 1 cuillère; soja 2 cuillères; ?carotte 1 petite; ?sucre 1 pincée',
+    `Cuis les nouilles dans 350 ml d’eau, le temps écrit sur le paquet. Égoutte et mets de côté.|4
+    Fais bien cuire la saucisse en rondelles avec la carotte et le chou en lanières.|9
+    Remets les nouilles avec le ketchup, la sauce soja et le sucre, et fais sauter.|2`,
+    '');
+  R('mie-goreng', 'Mie goreng', 'pates', 'Indonésie', 17, 14, 350,
+    'nouilles 125 g; oeufs 2; soja 2 cuillères; ?sucre 1 cuillère à café; ?ail 1 gousse; ?chou quelques feuilles (100 g); ?ketchup 1 cuillère; ?piment 1 pincée',
+    `Cuis les nouilles dans 350 ml d’eau, le temps écrit sur le paquet. Égoutte et mets de côté.|4
+    Fais sauter le chou en lanières et l’ail dans un peu d’huile.|4
+    Pousse le chou, casse les œufs et brouille-les bien.|2
+    Remets les nouilles avec la sauce soja, le ketchup, le sucre et le piment.|2`,
+    '');
+  R('dan-dan', 'Nouilles dan dan', 'pates', 'Sichuan', 17, 14, 400,
+    'nouilles 125 g; hache 100 g; cacahuete 1 belle cuillère (25 g); soja 2 cuillères; piment 2 pincées; ?ail 1 gousse; ?vinaigre 1 cuillère à café',
+    `Fais dorer la viande avec l’ail, jusqu’à ce que rien ne soit rose. Ajoute la moitié de la sauce soja et mets de côté.|7
+    Cuis les nouilles dans 400 ml d’eau, le temps écrit sur le paquet.|4
+    Garde 4 cuillères d’eau et jette le reste.
+    Mélange avec le beurre de cacahuète, le reste de sauce soja, le piment et le vinaigre, puis ajoute la viande.`,
+    '');
+  R('nouilles-tomate-oeuf', 'Nouilles tomate et œuf', 'pates', 'Chine', 16, 14, 450,
+    'nouilles 1 sachet (85 g); tomate 2; oeufs 2; ?ail 1 gousse; ?sucre 1 pincée; ?soja 1 cuillère',
+    `Brouille les œufs dans un peu d’huile, puis mets-les de côté.|2
+    Fais fondre les tomates en morceaux avec l’ail et le sucre.|5
+    Ajoute 450 ml d’eau et porte à ébullition. Cuis les nouilles.|4
+    Remets les œufs et ajoute la sauce soja.`,
+    '');
+  R('nouilles-froides', 'Nouilles froides au concombre', 'pates', 'Corée', 12, 5, 600,
+    'nouilles 125 g @ fines : somen ou vermicelles de blé; concombre un quart; soja 2 cuillères; vinaigre 1 cuillère; ?sucre 1 cuillère à café; ?piment 1 pincée; ?sesame 1 cuillère à café; ?oeufs 1 dur',
+    `Cuis les nouilles dans 600 ml d’eau, le temps écrit sur le paquet.|4
+    Égoutte et rince-les à l’eau potable bien froide.
+    Mélange avec la sauce soja, le vinaigre, le sucre, le piment et un filet d’huile.
+    Ajoute le concombre en bâtonnets, le sésame et l’œuf dur.`,
+    '');
+  R('khao-soi', 'Nouilles au curry et au poulet', 'pates', 'Chiang Mai', 26, 24, 350,
+    'nouilles 100 g; poulet 120 g; coco 200 ml; curry 1 cuillère; ?soja 1 cuillère; ?oignon un quart; ?citron un demi',
+    `Fais dorer le poulet en petits morceaux avec le curry dans un peu d’huile.|7
+    Ajoute le lait de coco, la sauce soja et 350 ml d’eau. Mijote : le poulet ne doit plus être rose.|12
+    Ajoute les nouilles et cuis-les dans la soupe.|4
+    Mange avec l’oignon cru en lamelles et le citron.`,
+    '');
+  R('pancit', 'Pancit', 'pates', 'Philippines', 26, 23, 400,
+    'nouilles 100 g; poulet 100 g; chou quelques feuilles (100 g); carotte 1; soja 2 cuillères; ?ail 1 gousse; ?citron un demi',
+    `Fais dorer le poulet en petits morceaux et l’ail dans un peu d’huile : plus rien de rose.|9
+    Ajoute la carotte et le chou en lanières.|4
+    Ajoute la sauce soja, les nouilles et 400 ml d’eau. Cuis en remuant, jusqu’à ce que l’eau soit presque bue.|8
+    Presse le citron dessus.`,
+    '');
+  R('gnocchis-pesto', 'Gnocchis au pesto', 'pates', 'Gênes', 7, 5, 500,
+    'gnocchis 300 g; pesto 2 cuillères (40 g); ?tomate 1; ?fromage un peu (30 g) @ parmesan ou autre fromage dur',
+    `Porte 500 ml d’eau salée à ébullition et verse les gnocchis.
+    Quand ils remontent, attends encore un peu, puis égoutte.|2
+    Hors du feu, mélange avec le pesto, la tomate en dés et le fromage.`,
+    '');
+
+  /* Riz et semoule */
+  R('paella-poulet', 'Riz façon paella', 'riz', 'Valence', 34, 32, 300,
+    'riz 110 g @ rond; poulet 120 g; poivron un demi; tomate 1; paprika 1 cuillère à café; ?petitspois 1 poignée (50 g); ?curcuma 1 pincée; ?bouillon un demi cube; ?citron un demi',
+    `Fais bien dorer le poulet en petits morceaux dans 2 cuillères d’huile.|8
+    Ajoute le poivron en dés et la tomate écrasée, et laisse réduire.|6
+    Ajoute le riz, le paprika, le curcuma, le bouillon et 300 ml d’eau. Ne remue plus.|17
+    Ajoute les petits pois, laisse griller le fond une minute et presse le citron.`,
+    'Un Valencien dira que ce n’est pas une paella. Il aura raison.');
+  R('biryani', 'Riz au poulet façon biryani', 'riz', 'Inde', 38, 34, 230,
+    'riz 110 g @ basmati; poulet 130 g; yaourt 1 pot (125 g); curry 1 cuillère; oignon 1; ?raisins 1 poignée (30 g); ?coriandre quelques feuilles; ?cannelle 1 pincée',
+    `Mélange le poulet en morceaux avec le yaourt, le curry, la cannelle et du sel.
+    Fais dorer l’oignon émincé dans 2 cuillères d’huile.|8
+    Ajoute le poulet et sa marinade, et cuis à feu moyen.|9
+    Verse le riz dessus avec les raisins et 230 ml d’eau. Couvre, à feu doux, sans remuer.|17
+    Ajoute la coriandre.`,
+    '');
+  R('kabsa', 'Kabsa au poulet', 'riz', 'Arabie', 37, 35, 250,
+    'riz 110 g @ basmati; poulet 130 g; tomate 1; oignon un demi; raselhanout 1 cuillère à café; ?raisins 1 poignée (30 g); ?noix 1 poignée (30 g) @ amandes, pas salées; ?carotte 1 petite',
+    `Fais dorer l’oignon et le poulet en morceaux dans un peu d’huile.|9
+    Ajoute la tomate et la carotte en petits dés, et le ras el hanout.|7
+    Ajoute le riz, les raisins, du sel et 250 ml d’eau. Couvre, à feu doux.|17
+    Ajoute les noix.`,
+    '');
+  R('plov', 'Plov', 'riz', 'Ouzbékistan', 36, 34, 280,
+    'riz 110 g; hache 125 g @ de bœuf ou d’agneau; carotte 2; oignon 1; ?cumin 1 cuillère à café; ?ail 2 gousses; ?raisins 1 poignée (30 g)',
+    `Fais dorer la viande avec l’oignon émincé, jusqu’à ce que rien ne soit rose.|9
+    Ajoute les carottes en bâtonnets et le cumin.|7
+    Ajoute le riz, l’ail entier, les raisins, du sel et 280 ml d’eau. Couvre, à feu doux, sans remuer.|17`,
+    'Le vrai se fait avec des morceaux d’agneau, et des heures devant soi.');
+  R('maqluba', 'Maqluba en vrac', 'riz', 'Palestine', 38, 36, 270,
+    'riz 110 g; aubergine 1 petite; hache 100 g; cannelle 1 pincée; ?tomate 1; ?curcuma 1 pincée; ?noix 1 poignée (30 g) @ amandes, pas salées; ?yaourt 1 pot (125 g)',
+    `Fais dorer l’aubergine en dés dans 3 cuillères d’huile, et mets de côté.|10
+    Cuis la viande avec la cannelle et le curcuma, jusqu’à ce que rien ne soit rose.|7
+    Ajoute la tomate en dés, l’aubergine, le riz, du sel et 270 ml d’eau. Couvre, à feu doux.|18
+    Ajoute les noix et mange avec le yaourt.`,
+    '');
+  R('adas-polo', 'Riz aux lentilles et raisins', 'riz', 'Iran', 38, 36, 480,
+    'lentilles 60 g; riz 90 g @ basmati; raisins 1 poignée (30 g); oignon un demi; ?cannelle 1 pincée; ?dattes 2 (20 g); ?beurre 1 noix (10 g)',
+    `Cuis les lentilles dans 480 ml d’eau, à couvert.|15
+    Sale, ajoute le riz et la cannelle, puis couvre à feu doux.|15
+    Coupe le feu, ajoute les raisins et les dattes en morceaux, couvre et mets de côté.
+    Fais dorer l’oignon émincé dans le beurre ou l’huile et verse-le dessus.|6`,
+    '');
+  R('arroz-verde', 'Riz vert à la coriandre', 'riz', 'Mexique', 21, 18, 270,
+    'riz 120 g; coriandre 1 poignée (15 g); oignon un demi; ?ail 1 gousse; ?epinards 1 poignée (50 g); ?citron un demi; ?bouillon un demi cube',
+    `Fais revenir l’oignon et l’ail hachés avec le riz dans 2 cuillères d’huile.|4
+    Ajoute le bouillon et 270 ml d’eau. Couvre, à feu doux.|14
+    Hors du feu, ajoute les épinards et la coriandre hachés très fin, puis le citron. Couvre un peu.|2`,
+    '');
+  R('dirty-rice', 'Dirty rice', 'riz', 'Louisiane', 30, 28, 270,
+    'riz 110 g; hache 100 g; celeri 1 branche (50 g); poivron un demi; oignon un demi; ?paprika 1 cuillère à café; ?piment 1 pincée; ?bouillon un demi cube',
+    `Fais bien dorer la viande dans un peu d’huile, jusqu’à ce que rien ne soit rose.|6
+    Ajoute l’oignon, le poivron et le céleri en petits dés, le paprika et le piment.|5
+    Ajoute le riz, le bouillon et 270 ml d’eau. Couvre, à feu doux.|16`,
+    '');
+  R('hoppin-john', 'Hoppin’ John', 'riz', 'Caroline du Sud', 26, 24, 270,
+    'riz 110 g; haricotsblancs 1 petite boîte (200 g) @ à œil noir (cornilles) si tu trouves; lardons 1 poignée (75 g) @ fumés; oignon un demi; ?piment 1 pincée; ?laurier 1 feuille',
+    `Fais dorer les lardons et l’oignon haché.|7
+    Ajoute le riz, le laurier, le piment et 270 ml d’eau. Couvre, à feu doux.|14
+    Ajoute les haricots égouttés et réchauffe.|2`,
+    'Là-bas, on le mange au Nouvel An pour la chance.');
+  R('red-beans', 'Red beans and rice', 'riz', 'La Nouvelle-Orléans', 33, 31, 280,
+    'riz 100 g; haricotsrouges 1 petite boîte (200 g); saucisse 1 (120 g) @ fumée si possible; oignon un demi; ?celeri 1 branche (50 g); ?poivron un demi; ?paprika 1 cuillère à café; ?thym 1 pincée',
+    `Fais bien cuire la saucisse en rondelles.|8
+    Ajoute l’oignon, le poivron et le céleri en dés, le paprika et le thym.|5
+    Ajoute le riz, du sel et 280 ml d’eau. Couvre, à feu doux.|15
+    Ajoute les haricots égouttés et écrases-en quelques-uns pour lier.|2`,
+    '');
+  R('thieb', 'Riz au poisson', 'riz', 'Sénégal', 40, 38, 320,
+    'riz 110 g @ cassé ou brisé si tu trouves; poisson 150 g @ filet blanc, sans arêtes; concentre 2 cuillères (30 g); carotte 1; chou quelques feuilles (100 g); ?oignon un demi; ?piment 1 pincée; ?citron un demi',
+    `Dore le poisson dans 2 cuillères d’huile, jusqu’à ce qu’il se défasse, et mets-le de côté.|7
+    Fais revenir l’oignon haché et le concentré dans le même gras.|3
+    Ajoute la carotte en rondelles fines, le chou en morceaux, le piment, du sel et 320 ml d’eau. Couvre.|10
+    Ajoute le riz et couvre, à feu doux.|16
+    Remets le poisson pour le réchauffer et presse le citron.|1`,
+    'Une version de réchaud du thiéboudienne, le plat national.');
+  R('riz-gras', 'Riz gras', 'riz', 'Burkina Faso', 34, 32, 270,
+    'riz 110 g; hache 100 g; concentre 2 cuillères (30 g); oignon 1; ?chou quelques feuilles (100 g); ?carotte 1 petite; ?ail 1 gousse; ?bouillon un demi cube',
+    `Fais dorer la viande et l’oignon dans 2 cuillères d’huile, jusqu’à ce que rien ne soit rose.|8
+    Ajoute le concentré et l’ail, et fais frire en remuant.|2
+    Ajoute la carotte et le chou en petits morceaux, le bouillon et 270 ml d’eau. Couvre.|5
+    Ajoute le riz et couvre, à feu doux.|16`,
+    '');
+  R('oyakodon', 'Oyakodon', 'riz', 'Japon', 33, 30, 360,
+    'riz 110 g; poulet 130 g; oeufs 2; oignon un demi; soja 2 cuillères; ?sucre 1 cuillère à café',
+    `Cuis le riz dans 260 ml d’eau, à couvert et à feu doux, puis mets-le dans ton bol.|14
+    Mets l’oignon émincé, la sauce soja, le sucre et 100 ml d’eau à frémir.
+    Ajoute le poulet en petits morceaux et cuis, jusqu’à ce que rien ne soit rose.|11
+    Verse les œufs battus, couvre et laisse prendre, puis fais glisser sur le riz.|3`,
+    'Le nom veut dire « parent et enfant ». Réfléchis-y.');
+  R('soboro', 'Bol de viande au soja', 'riz', 'Japon', 27, 24, 280,
+    'riz 120 g; hache 130 g; soja 2 cuillères; sucre 1 cuillère à café; ?gingembre un petit bout (5 g); ?oeufs 2; ?petitspois 1 poignée (50 g)',
+    `Cuis le riz dans 280 ml d’eau, à couvert et à feu doux, puis mets-le dans ton bol.|14
+    Brouille les œufs finement et pose-les sur le riz.|2
+    Cuis la viande avec la sauce soja, le sucre et le gingembre râpé, en l’émiettant très fin : plus rien de rose.|7
+    Ajoute les petits pois et verse sur le riz.`,
+    '');
+  R('curry-japonais', 'Curry japonais', 'riz', 'Japon', 46, 42, 580,
+    'riz 100 g; poulet 120 g; pdt 1 moyenne (120 g); carotte 1; curry 1 cuillère; farine 1 cuillère (10 g); ?oignon un demi; ?pomme un quart; ?soja 1 cuillère',
+    `Cuis le riz dans 250 ml d’eau, à couvert et à feu doux, puis mets-le dans ton bol.|14
+    Fais dorer l’oignon et le poulet en morceaux dans 2 cuillères d’huile.|7
+    Ajoute le curry et la farine, remue, puis verse 330 ml d’eau petit à petit.
+    Ajoute la pomme de terre et la carotte en petits dés, la pomme râpée et la sauce soja. Couvre : le poulet ne doit plus être rose.|18
+    Verse sur le riz.`,
+    '');
+  R('bibimbap', 'Bibimbap', 'riz', 'Corée', 32, 28, 280,
+    'riz 120 g; hache 80 g; epinards 1 poignée (50 g); carotte 1 petite; oeufs 1; soja 2 cuillères; ?piment 2 pincées; ?sesame 1 cuillère à café; ?concombre un quart',
+    `Cuis le riz dans 280 ml d’eau, à couvert et à feu doux, puis mets-le dans ton bol.|14
+    Fais sauter la carotte en bâtonnets et les épinards, et pose-les sur le riz.|4
+    Cuis la viande avec la sauce soja et le piment : plus rien de rose.|6
+    Ajoute le concombre, l’œuf au plat et le sésame, puis mélange tout.|3`,
+    '');
+  R('riz-hainan', 'Riz au poulet et gingembre', 'riz', 'Singapour', 34, 32, 300,
+    'poulet 150 g; riz 110 g; gingembre un petit bout (15 g); ail 2 gousses; ?bouillon un demi cube; ?concombre un quart; ?soja 1 cuillère',
+    `Fais revenir le gingembre et l’ail hachés avec le riz dans 2 cuillères d’huile.|3
+    Ajoute le bouillon et 300 ml d’eau, et pose le poulet en petits morceaux dessus.
+    Couvre et cuis à feu doux : le poulet ne doit plus être rose.|20
+    Coupe le feu et laisse finir à couvert. Mange avec le concombre et la sauce soja.|5`,
+    '');
+  R('pad-krapao', 'Poulet au basilic et riz', 'riz', 'Thaïlande', 30, 26, 260,
+    'riz 110 g; poulet 150 g; basilic 1 poignée (10 g); soja 2 cuillères; piment 1 pincée; ail 2 gousses; ?sucre 1 pincée; ?oeufs 1',
+    `Cuis le riz dans 260 ml d’eau, à couvert et à feu doux, puis mets-le dans ton bol.|14
+    Fais sauter le poulet haché au couteau avec l’ail et le piment, à feu vif : plus rien de rose.|8
+    Ajoute la sauce soja et le sucre, coupe le feu et ajoute le basilic.
+    Mange sur le riz avec l’œuf au plat.|3`,
+    '');
+  R('djuvec', 'Riz đuveč', 'riz', 'Serbie', 28, 26, 250,
+    'riz 110 g; poivron 1; tomatesboite 1 petite boîte (200 g); oignon un demi; ?petitspois 1 poignée (50 g); ?carotte 1 petite; ?paprika 1 cuillère à café',
+    `Fais revenir l’oignon, le poivron et la carotte en petits dés dans 2 cuillères d’huile.|7
+    Ajoute le riz, le paprika, les tomates, du sel et 250 ml d’eau. Couvre, à feu doux.|18
+    Ajoute les petits pois.`,
+    '');
+  R('risotto-poireau', 'Risotto au poireau', 'riz', 'Piémont', 33, 31, 500,
+    'riz 120 g @ rond, à risotto si possible; poireau 1; bouillon 1 cube; fromage 40 g @ parmesan ou autre fromage dur; ?beurre 1 noix (10 g); ?lardons 1 poignée (75 g)',
+    `Fais fondre le poireau bien lavé, en fines rondelles, avec les lardons et un peu d’huile.|9
+    Ajoute le riz et remue une minute.|1
+    Émiette le bouillon. Ajoute 500 ml d’eau en 4 ou 5 fois, en remuant, chaque fois que le riz a bu.|19
+    Hors du feu, ajoute le beurre et le fromage râpé, puis remue fort.`,
+    '');
+  R('risotto-citron', 'Risotto au citron', 'riz', 'Ligurie', 28, 26, 500,
+    'riz 120 g @ rond, à risotto si possible; citron un demi @ non traité, tu manges le zeste; bouillon 1 cube; fromage 40 g @ parmesan ou autre fromage dur; ?oignon un demi; ?beurre 1 noix (10 g)',
+    `Fais revenir l’oignon haché dans un peu d’huile, puis ajoute le riz.|5
+    Émiette le bouillon. Ajoute 500 ml d’eau en 4 ou 5 fois, en remuant, chaque fois que le riz a bu.|19
+    Hors du feu, ajoute le jus et un peu de zeste de citron, le beurre et le fromage râpé.`,
+    '');
+  R('upma', 'Upma', 'riz', 'Inde du Sud', 17, 13, 330,
+    'semoule 90 g @ fine; oignon un demi; ?carotte 1 petite; ?petitspois 1 poignée (50 g); ?gingembre un petit bout (5 g); ?piment 1 pincée; ?citron un trait; ?noix 1 poignée (30 g) @ cacahuètes ou noix de cajou',
+    `Fais dorer la semoule à sec en remuant, puis mets-la de côté.|3
+    Fais revenir l’oignon et la carotte en tout petits dés, le gingembre et le piment dans 2 cuillères d’huile.|5
+    Ajoute les petits pois, du sel et 330 ml d’eau, et porte à ébullition.
+    Verse la semoule en pluie en remuant, puis couvre à feu doux.|3
+    Ajoute le citron et les noix.`,
+    '');
+  R('couscous-poisson', 'Couscous au poisson', 'riz', 'Tunisie', 30, 26, 300,
+    'semoule 100 g; poisson 150 g @ filet blanc, sans arêtes; concentre 2 cuillères (30 g); courge 200 g; ?carotte 1; ?harissa 1 cuillère à café; ?cumin 1 pincée; ?poischiches un peu (100 g)',
+    `Fais revenir le concentré, la harissa et le cumin dans 2 cuillères d’huile.|2
+    Ajoute le potiron et la carotte en petits dés, du sel et 300 ml d’eau. Couvre.|15
+    Ajoute les pois chiches égouttés et le poisson : il doit se défaire tout seul.|8
+    Verse le bouillon et un peu de tout sur la semoule dans ton bol, couvre et attends.|5`,
+    '');
+  R('couscous-tfaya', 'Couscous oignons raisins', 'riz', 'Fès', 28, 22, 130,
+    'semoule 110 g; oignon 2; raisins 1 poignée (30 g); cannelle 1 cuillère à café; miel 1 cuillère; ?poischiches 1 petite boîte (200 g); ?beurre 1 noix (10 g)',
+    `Fais fondre les oignons émincés dans 2 cuillères d’huile, à couvert et à feu doux.|15
+    Ajoute les raisins, la cannelle, le miel et les pois chiches égouttés, et laisse caraméliser. Mets de côté.|5
+    Fais bouillir 130 ml d’eau salée, coupe le feu, verse la semoule et couvre.|5
+    Égrène avec le beurre et mets les oignons dessus.`,
+    '');
+  R('chaufa-quinoa', 'Quinoa sauté chaufa', 'riz', 'Pérou', 25, 22, 280,
+    'quinoa 110 g; oeufs 2; soja 2 cuillères; ?poivron un demi; ?gingembre un petit bout (5 g); ?oignon un demi; ?petitspois 1 poignée (50 g)',
+    `Rince le quinoa. Cuis-le dans 280 ml d’eau, à couvert, puis mets-le de côté.|15
+    Fais sauter l’oignon et le poivron en petits dés avec le gingembre dans un peu d’huile.|4
+    Casse les œufs et brouille-les bien.|1
+    Remets le quinoa et les petits pois avec la sauce soja, et fais sauter.|2`,
+    '');
+  R('ugali', 'Ugali et chou', 'riz', 'Kenya', 22, 19, 350,
+    'polenta 90 g; chou un quart (200 g); oignon un demi; ?tomate 1; ?curcuma 1 pincée; ?bouillon un demi cube',
+    `Fais revenir l’oignon, puis le chou en fines lanières, la tomate en dés et le curcuma dans un peu d’huile. Mets de côté.|10
+    Fais bouillir 350 ml d’eau avec le bouillon et verse la polenta en pluie, en remuant sans arrêt.
+    Continue à feu doux : elle doit devenir épaisse, presque une pâte.|7
+    Fais-en des boules et ramasse le chou avec.`,
+    'Le vrai se fait avec de la farine de maïs blanc.');
+
+  /* Patates */
+  R('bubble-squeak', 'Bubble and squeak', 'patates', 'Angleterre', 33, 31, 350,
+    'pdt 3 moyennes (350 g); chou quelques feuilles (100 g); beurre 1 belle noix (20 g); ?oignon un demi; ?oeufs 1',
+    `Cuis les pommes de terre en petits dés et le chou en lanières dans 350 ml d’eau salée. Égoutte bien.|15
+    Écrase grossièrement et mets de côté.
+    Fais revenir l’oignon dans le beurre, ajoute la purée et tasse-la.|4
+    Laisse croûter, retourne par morceaux et recommence. Mange avec l’œuf au plat.|10`,
+    'Fait pour les restes du dimanche. Le nom, c’est le bruit de la casserole.');
+  R('himmel-aad', 'Purée pommes et saucisse', 'patates', 'Cologne', 32, 30, 300,
+    'pdt 3 moyennes (350 g); pomme 1; saucisse 1 (120 g) @ boudin noir si tu aimes, sinon saucisse de porc; ?oignon un demi; ?beurre 1 noix (10 g); ?muscade 1 pincée',
+    `Fais bien cuire la saucisse avec l’oignon émincé, et mets de côté.|11
+    Cuis les pommes de terre en petits dés dans 300 ml d’eau salée.|10
+    Ajoute la pomme en dés et continue, puis égoutte.|6
+    Écrase avec le beurre et la muscade, et pose la saucisse dessus.`,
+    'Le nom veut dire « ciel et terre » : les pommes en haut, les patates en bas.');
+  R('stamppot-salade', 'Purée à la salade et aux lardons', 'patates', 'Pays-Bas', 27, 24, 350,
+    'pdt 4 moyennes (500 g); salade 2 poignées (60 g) @ chicorée, frisée ou roquette; lardons 1 poignée (75 g); ?lait un trait; ?beurre 1 noix (10 g); ?moutarde 1 cuillère à café',
+    `Fais dorer les lardons et mets-les de côté avec leur gras.|6
+    Cuis les pommes de terre en petits dés dans 350 ml d’eau salée, puis égoutte.|16
+    Écrase avec le beurre, le lait et la moutarde.
+    Ajoute la salade crue en lanières et les lardons, et mélange juste avant de manger.`,
+    '');
+  R('boxty', 'Boxty', 'patates', 'Irlande', 28, 15, 0,
+    'pdt 2 moyennes (250 g); farine 60 g; lait 60 ml; ?oeufs 1; ?beurre 1 noix (10 g)',
+    `Râpe ou hache la moitié des pommes de terre très fin et presse-les. Coupe l’autre moitié en copeaux.
+    Mélange avec la farine, le lait, l’œuf et du sel : une pâte épaisse.
+    Cuis des petites galettes à feu doux dans le beurre et un peu d’huile, jusqu’à ce que la patate soit tendre.|8
+    Retourne et finis l’autre côté.|7`,
+    '');
+  R('mince-tatties', 'Viande et purée', 'patates', 'Écosse', 38, 36, 500,
+    'pdt 3 moyennes (350 g); hache 130 g; oignon un demi; carotte 1; ?farine 1 cuillère à café; ?bouillon un demi cube; ?beurre 1 noix (10 g)',
+    `Cuis les pommes de terre en petits dés dans 350 ml d’eau salée, égoutte, écrase avec le beurre et mets de côté.|15
+    Fais dorer la viande avec l’oignon, jusqu’à ce que rien ne soit rose.|7
+    Ajoute la carotte en tout petits dés, la farine, le bouillon et 150 ml d’eau. Laisse épaissir.|13
+    Verse sur la purée.`,
+    '');
+  R('huevos-rotos', 'Huevos rotos', 'patates', 'Madrid', 28, 26, 0,
+    'pdt 3 moyennes (350 g); oeufs 2; jambon 1 tranche (40 g) @ cru si possible; ?paprika 1 pincée; ?ail 1 gousse',
+    `Fais dorer les pommes de terre en tranches fines dans 4 cuillères d’huile. Couvre au début.|21
+    Mets-les dans ton bol avec du sel et le paprika.
+    Cuis les œufs au plat avec l’ail écrasé, et laisse le jaune coulant.|3
+    Pose les œufs et le jambon sur les patates, et casse tout à la fourchette.`,
+    '');
+  R('saag-aloo', 'Saag aloo', 'patates', 'Inde', 27, 25, 150,
+    'pdt 3 moyennes (350 g); epinards 200 g; oignon un demi; curry 1 cuillère à café; ?ail 1 gousse; ?gingembre un petit bout (5 g); ?cumin 1 pincée',
+    `Fais dorer l’oignon, l’ail et le gingembre hachés dans 2 cuillères d’huile avec le curry et le cumin.|4
+    Ajoute les pommes de terre en petits dés, du sel et 150 ml d’eau. Couvre.|15
+    Ajoute les épinards et laisse-les fondre à découvert.|5`,
+    '');
+  R('marmitako', 'Marmitako', 'patates', 'Pays basque', 32, 30, 400,
+    'pdt 3 moyennes (350 g); thon 1 boîte (140 g); poivron un demi; oignon un demi; ?tomate 1; ?paprika 1 cuillère à café; ?ail 1 gousse',
+    `Fais revenir l’oignon, l’ail et le poivron en dés dans 2 cuillères d’huile.|7
+    Ajoute la tomate, le paprika, les pommes de terre en morceaux, du sel et 400 ml d’eau. Couvre.|20
+    Écrase quelques morceaux pour épaissir, ajoute le thon égoutté et coupe le feu.|2`,
+    'Les pêcheurs le font au thon frais. En boîte, ça marche très bien.');
+  R('olivier', 'Salade russe', 'patates', 'Russie', 28, 18, 450,
+    'pdt 2 moyennes (250 g); carotte 1; petitspois 1 poignée (50 g); mayonnaise 2 cuillères; ?oeufs 1; ?jambon 1 tranche (40 g); ?cornichons 3 ou 4 (30 g)',
+    `Cuis l’œuf lavé, avec sa coquille, les pommes de terre et la carotte en petits dés dans 450 ml d’eau salée.|14
+    Ajoute les petits pois égouttés une minute, puis égoutte et laisse refroidir.|8
+    Écale l’œuf et coupe-le avec le jambon et les cornichons.
+    Mélange avec la mayonnaise. Mange tout de suite, ça ne se garde pas au chaud.`,
+    '');
+  R('papas-huancaina', 'Patates sauce fromage piquante', 'patates', 'Pérou', 24, 21, 350,
+    'pdt 3 moyennes (350 g); feta 60 g; lait 4 cuillères; piment 1 pincée; ?chips 1 bonne poignée (25 g) @ nature; ?curcuma 1 pincée; ?olives quelques-unes (15 g); ?oeufs 1 dur',
+    `Cuis les pommes de terre en rondelles dans 350 ml d’eau salée, puis égoutte.|16
+    Écrase la feta avec le lait, le piment, le curcuma et les chips en miettes.
+    Réchauffe la sauce à feu doux en remuant.|3
+    Verse sur les patates avec les olives et l’œuf dur.`,
+    '');
+  R('bombay-potatoes', 'Patates de Bombay', 'patates', 'Inde', 26, 24, 120,
+    'pdt 4 moyennes (500 g); curcuma une demi-cuillère à café; cumin 1 cuillère à café; ?tomate 1; ?piment 1 pincée; ?coriandre quelques feuilles; ?yaourt 1 pot (125 g)',
+    `Fais chauffer le cumin, le curcuma et le piment dans 3 cuillères d’huile.|1
+    Ajoute les pommes de terre en petits cubes, du sel et 120 ml d’eau. Couvre.|14
+    Enlève le couvercle, ajoute la tomate en dés et laisse dorer.|8
+    Mange avec la coriandre et le yaourt.`,
+    '');
+
+  /* Soupes */
+  R('gulyas', 'Soupe goulasch', 'soupes', 'Hongrie', 38, 36, 550,
+    'hache 120 g @ de bœuf; pdt 2 moyennes (250 g); oignon 1; paprika 1 cuillère; ?poivron un demi; ?tomate 1; ?cumin 1 pincée',
+    `Fais dorer l’oignon et la viande dans un peu d’huile, jusqu’à ce que rien ne soit rose.|9
+    Coupe le feu une seconde et ajoute le paprika : il brûle vite.
+    Ajoute le poivron, la tomate et les pommes de terre en dés, le cumin, du sel et 550 ml d’eau.|25`,
+    'Le vrai mijote des heures avec des morceaux de bœuf.');
+  R('stracciatella', 'Bouillon à l’œuf et au fromage', 'soupes', 'Rome', 7, 6, 500,
+    'oeufs 2; fromage 30 g @ parmesan ou autre fromage dur; bouillon 1 cube; ?muscade 1 pincée; ?epinards 1 poignée (50 g); ?pain 1 morceau (60 g)',
+    `Porte 500 ml d’eau à ébullition avec le bouillon et les épinards.
+    Bats les œufs avec le fromage râpé et la muscade.
+    Verse-les en filet en remuant, et laisse cuire.|2
+    Mange avec le pain.`,
+    '');
+  R('ribollita', 'Ribollita', 'soupes', 'Toscane', 34, 32, 500,
+    'haricotsblancs 1 petite boîte (200 g); chou quelques feuilles (100 g) @ kale ou chou frisé; pain 1 morceau dur (60 g); carotte 1; oignon un demi; ?tomatesboite 1 petite boîte (200 g); ?thym 1 pincée; ?ail 1 gousse',
+    `Fais revenir l’oignon, la carotte et l’ail en dés dans 2 cuillères d’huile.|6
+    Ajoute le chou en lanières, les tomates, le thym, du sel et 500 ml d’eau. Couvre.|20
+    Ajoute les haricots égouttés et le pain en morceaux, et laisse épaissir.|5
+    Verse un filet d’huile dessus.`,
+    '');
+  R('pappa-pomodoro', 'Pappa al pomodoro', 'soupes', 'Florence', 20, 18, 200,
+    'tomatesboite 1 boîte (400 g); pain 1 beau morceau dur (100 g); ail 2 gousses; ?basilic quelques feuilles; ?bouillon un demi cube',
+    `Fais revenir l’ail écrasé dans 2 cuillères d’huile, sans le brûler.|1
+    Ajoute les tomates, le bouillon et 200 ml d’eau.|10
+    Ajoute le pain en morceaux et laisse-le fondre en remuant.|6
+    Ajoute le basilic et un filet d’huile.`,
+    '');
+  R('acquacotta', 'Acquacotta', 'soupes', 'Maremme', 26, 24, 450,
+    'oignon 1; tomate 2; oeufs 1; pain 1 morceau dur (60 g); ?celeri 1 branche (50 g); ?fromage un peu (30 g) @ pecorino ou parmesan',
+    `Fais fondre l’oignon et le céleri émincés dans 2 cuillères d’huile.|8
+    Ajoute les tomates en morceaux, du sel et 450 ml d’eau.|12
+    Casse l’œuf dedans et laisse pocher.|4
+    Mets le pain dans ton bol, verse la soupe et râpe le fromage.`,
+    '« Eau cuite » : la soupe des bergers et des charbonniers.');
+  R('zuppa-toscana', 'Soupe saucisse, chou et crème', 'soupes', 'États-Unis', 32, 30, 550,
+    'saucisse 1 (120 g) @ de porc, crue; pdt 2 moyennes (250 g); chou quelques feuilles (100 g) @ kale ou chou frisé; creme 3 cuillères; ?oignon un demi; ?ail 1 gousse; ?bouillon 1 cube; ?piment 1 pincée',
+    `Émiette la viande de la saucisse avec l’oignon et l’ail, jusqu’à ce que rien ne soit rose.|8
+    Ajoute les pommes de terre en fines tranches, le bouillon, le piment et 550 ml d’eau.|12
+    Ajoute le chou en lanières.|8
+    Coupe le feu et ajoute la crème.`,
+    '');
+  R('canja', 'Canja', 'soupes', 'Portugal', 30, 28, 700,
+    'poulet 130 g; riz 50 g; citron un demi; ?menthe quelques feuilles; ?bouillon 1 cube; ?oeufs 1; ?carotte 1 petite',
+    `Mets le poulet en petits morceaux, la carotte en dés, le bouillon et 700 ml d’eau à bouillir.|8
+    Ajoute le riz : à la fin, le poulet ne doit plus être rose.|17
+    Casse l’œuf dedans et remue jusqu’à ce que ce soit pris.|2
+    Presse le citron et ajoute la menthe.`,
+    '');
+  R('acorda', 'Açorda', 'soupes', 'Alentejo', 10, 8, 500,
+    'pain 1 beau morceau dur (100 g); ail 2 gousses; coriandre 1 poignée (15 g); oeufs 2; ?bouillon un demi cube',
+    `Écrase l’ail et la coriandre avec du sel et 3 cuillères d’huile, au fond de ton bol.
+    Porte 500 ml d’eau à frémir avec le bouillon et poche les œufs.|4
+    Mets le pain en morceaux dans le bol, verse l’eau brûlante et pose les œufs dessus.`,
+    '');
+  R('arroz-caldo', 'Soupe de riz poulet gingembre', 'soupes', 'Philippines', 34, 32, 800,
+    'riz 60 g; poulet 130 g; gingembre un petit bout (15 g); ail 2 gousses; ?oignon un demi; ?oeufs 1 dur; ?citron un demi; ?soja 1 cuillère',
+    `Fais dorer l’oignon, l’ail et le gingembre hachés avec le poulet en petits morceaux.|7
+    Ajoute le riz, du sel et 800 ml d’eau.
+    Cuis à feu doux en remuant, jusqu’à ce que le riz éclate. Le poulet ne doit plus être rose.|24
+    Ajoute la sauce soja, le citron et l’œuf dur.`,
+    '');
+  R('suan-la-tang', 'Soupe aigre-piquante', 'soupes', 'Chine', 18, 16, 550,
+    'tofu 100 g @ ferme; champignons 1 poignée (100 g); oeufs 1; soja 2 cuillères; vinaigre 2 cuillères; ?farine 1 cuillère (10 g) @ de blé ou fécule de maïs; ?piment 1 pincée; ?gingembre un petit bout (5 g)',
+    `Porte 550 ml d’eau à ébullition avec les champignons émincés, le gingembre et la sauce soja.|8
+    Ajoute le tofu en bâtonnets. Délaye la farine dans un peu d’eau froide et verse-la.|3
+    Bats l’œuf, puis verse en filet en remuant.|1
+    Coupe le feu, ajoute le vinaigre et beaucoup de poivre et de piment.`,
+    '');
+  R('soupe-mais-oeuf', 'Soupe de maïs à l’œuf', 'soupes', 'Canton', 12, 10, 350,
+    'mais 1 petite boîte (200 g); oeufs 1; bouillon 1 cube; ?farine 1 cuillère à café @ de blé ou fécule de maïs; ?gingembre un petit bout (5 g); ?jambon 1 tranche (40 g)',
+    `Écrase un peu la moitié du maïs égoutté.
+    Mets tout le maïs, le bouillon, le gingembre et 350 ml d’eau à bouillir.|7
+    Délaye la farine dans un peu d’eau froide et verse-la. Ajoute le jambon en dés.|1
+    Bats l’œuf, puis verse en filet en remuant.|1`,
+    '');
+  R('sundubu', 'Soupe de tofu piquante', 'soupes', 'Corée', 16, 14, 350,
+    'tofu 200 g @ soyeux ou tendre; oeufs 1; piment une demi-cuillère à café; soja 1 cuillère; ail 1 gousse; ?champignons 1 poignée (100 g); ?oignon un quart; ?crevettes 80 g; ?bouillon un demi cube',
+    `Fais revenir l’ail, l’oignon et le piment dans une cuillère d’huile, à feu doux.|2
+    Ajoute les champignons, le bouillon, la sauce soja et 350 ml d’eau.|5
+    Ajoute le tofu en gros morceaux et les crevettes, bien roses et opaques à la fin.|5
+    Casse l’œuf dedans et attends que le blanc soit pris.|2`,
+    '');
+  R('soto-ayam', 'Soupe de poulet au curcuma', 'soupes', 'Indonésie', 28, 26, 650,
+    'poulet 130 g; nouilles une poignée (40 g) @ fines, type vermicelles; curcuma une demi-cuillère à café; ail 1 gousse; ?gingembre un petit bout (10 g); ?citron un demi; ?oeufs 1 dur; ?bouillon 1 cube',
+    `Fais revenir l’ail et le gingembre hachés avec le curcuma dans un peu d’huile.|1
+    Ajoute le poulet en petits morceaux, le bouillon et 650 ml d’eau : le poulet ne doit plus être rose.|20
+    Ajoute les nouilles.|4
+    Mange avec l’œuf dur et le citron.`,
+    '');
+  R('mulligatawny', 'Mulligatawny', 'soupes', 'Inde et Angleterre', 28, 26, 500,
+    'corail 60 g; curry 1 cuillère; pomme 1; carotte 1; oignon un demi; ?coco 100 ml; ?poulet 100 g; ?bouillon 1 cube',
+    `Fais dorer l’oignon et le poulet en petits morceaux avec le curry dans un peu d’huile.|6
+    Ajoute la carotte et la pomme en petits dés, les lentilles corail, le bouillon et 500 ml d’eau.|18
+    Écrase un peu, ajoute le lait de coco et réchauffe.|1`,
+    '');
+  R('adas-hamod', 'Soupe lentilles, épinards, citron', 'soupes', 'Liban', 40, 38, 650,
+    'lentilles 80 g; epinards 200 g; citron 1; pdt 1 moyenne (120 g); ?oignon un demi; ?ail 2 gousses; ?coriandre 1 poignée (15 g)',
+    `Fais dorer l’oignon dans 2 cuillères d’huile.|4
+    Ajoute les lentilles et 650 ml d’eau. Couvre.|14
+    Ajoute la pomme de terre en petits dés et du sel.|14
+    Ajoute les épinards, l’ail écrasé et la coriandre.|4
+    Coupe le feu et presse le citron.`,
+    '');
+  R('soupe-cacahuete', 'Soupe cacahuète patate douce', 'soupes', 'Ghana', 28, 26, 400,
+    'patatedouce 200 g; cacahuete 2 cuillères; tomatesboite 1 petite boîte (200 g); oignon un demi; ?gingembre un petit bout (5 g); ?piment 1 pincée; ?epinards 1 poignée (50 g)',
+    `Fais revenir l’oignon, le gingembre et le piment dans un peu d’huile.|4
+    Ajoute la patate douce en petits dés, les tomates, du sel et 400 ml d’eau.|16
+    Délaye le beurre de cacahuète avec un peu de soupe chaude, puis remets-le.
+    Ajoute les épinards et laisse épaissir en remuant.|4`,
+    '');
+  R('sopa-tortilla', 'Soupe aux chips de maïs', 'soupes', 'Mexique', 20, 18, 450,
+    'tomatesboite 1 petite boîte (200 g); chips 1 petit sachet (45 g) @ de maïs, type tortilla; oignon un demi; ail 1 gousse; ?poulet 100 g; ?avocat un demi; ?bouillon 1 cube; ?piment 1 pincée; ?citron un trait',
+    `Fais dorer l’oignon, l’ail et le poulet en petits morceaux avec le piment : le poulet ne doit plus être rose.|8
+    Ajoute les tomates, le bouillon et 450 ml d’eau.|10
+    Verse sur les chips cassées, avec l’avocat en dés et le citron.`,
+    '');
+  R('chowder-mais', 'Chowder au maïs', 'soupes', 'Nouvelle-Angleterre', 28, 26, 250,
+    'mais 1 petite boîte (200 g); pdt 2 moyennes (250 g); lait 200 ml; oignon un demi; ?lardons 1 poignée (75 g); ?beurre 1 noix (10 g); ?thym 1 pincée',
+    `Fais dorer les lardons et l’oignon haché dans le beurre.|7
+    Ajoute les pommes de terre en petits dés, le thym, du sel et 250 ml d’eau. Couvre.|14
+    Écrase un peu, ajoute le maïs égoutté et le lait, et réchauffe sans bouillir fort.|4`,
+    '');
+  R('cullen-skink', 'Soupe de poisson au lait', 'soupes', 'Écosse', 27, 25, 250,
+    'poisson 150 g @ haddock fumé si possible, sans arêtes; pdt 2 moyennes (250 g); lait 200 ml; oignon un demi; ?beurre 1 noix (10 g); ?persil quelques brins',
+    `Fais fondre l’oignon dans le beurre ou l’huile.|4
+    Ajoute les pommes de terre en petits dés et 250 ml d’eau. Couvre.|13
+    Ajoute le lait et le poisson : il doit se défaire tout seul.|7
+    Écrase un peu, goûte avant de saler et ajoute le persil.`,
+    '');
+  R('dubarry', 'Velouté de chou-fleur', 'soupes', 'France', 24, 22, 400,
+    'choufleur 350 g; pdt 1 moyenne (120 g); creme 3 cuillères; ?bouillon 1 cube; ?muscade 1 pincée; ?fromage un peu (30 g)',
+    `Mets le chou-fleur en petits morceaux, la pomme de terre en dés, le bouillon et 400 ml d’eau. Couvre.|21
+    Écrase bien à la fourchette, jusqu’à ce que ce soit presque lisse.
+    Ajoute la crème, la muscade et le fromage.`,
+    '');
+  R('soupe-champignons', 'Soupe de champignons', 'soupes', 'France', 24, 22, 400,
+    'champignons 250 g; oignon un demi; farine 1 cuillère (10 g); creme 3 cuillères; ?beurre 1 noix (10 g); ?bouillon 1 cube; ?persil quelques brins',
+    `Fais dorer les champignons hachés et l’oignon dans le beurre ou l’huile.|9
+    Ajoute la farine, remue, puis verse 400 ml d’eau petit à petit avec le bouillon.
+    Laisse épaissir à feu doux.|11
+    Ajoute la crème et le persil.`,
+    '');
+  R('soupe-petits-pois', 'Soupe de petits pois à la menthe', 'soupes', 'Angleterre', 14, 12, 250,
+    'petitspois 1 boîte (400 g); menthe quelques feuilles; oignon un demi; ?creme 2 cuillères; ?bouillon un demi cube; ?feta 30 g',
+    `Fais fondre l’oignon haché dans un peu d’huile.|5
+    Ajoute les petits pois égouttés, le bouillon et 250 ml d’eau.|6
+    Écrase à la fourchette, puis ajoute la menthe, la crème et la feta.`,
+    '');
+  R('solianka', 'Solianka', 'soupes', 'Russie', 25, 23, 500,
+    'saucisse 1 (120 g) @ fumée ou de Francfort; cornichons 3 ou 4 (30 g); concentre 2 cuillères (30 g); oignon 1; ?olives 1 poignée (30 g); ?citron un trait; ?pdt 1 moyenne (120 g); ?creme 1 cuillère',
+    `Fais bien cuire la saucisse en rondelles avec l’oignon émincé.|9
+    Ajoute le concentré, la pomme de terre en petits dés et 500 ml d’eau.|13
+    Ajoute les cornichons en rondelles et les olives, et réchauffe.|1
+    Mange avec la crème et le citron. Goûte avant de saler.`,
+    '');
+  R('kapusniak', 'Soupe à la choucroute', 'soupes', 'Pologne', 32, 30, 500,
+    'choucroute 1 petite boîte (200 g) @ déjà cuite, nature; pdt 2 moyennes (250 g); lardons 1 poignée (75 g) @ fumés; carotte 1; ?oignon un demi; ?laurier 1 feuille',
+    `Fais dorer les lardons et l’oignon.|6
+    Ajoute les pommes de terre et la carotte en petits dés, le laurier et 500 ml d’eau. Couvre.|15
+    Ajoute la choucroute égouttée : avant, elle empêche les patates de cuire.|8
+    Enlève le laurier et goûte avant de saler.`,
+    '');
+  R('gaspacho', 'Gaspacho', 'soupes', 'Andalousie', 12, 0, 0,
+    'tomate 4 @ bien mûres; concombre un quart; pain 1 petit morceau (30 g); vinaigre 1 cuillère; ?poivron un quart; ?ail 1 petite gousse',
+    `Mouille le pain et écrase-le avec l’ail, le vinaigre, du sel et 2 cuillères d’huile.
+    Hache les tomates presque en purée, avec tout leur jus.
+    Ajoute le concombre et le poivron en tout petits dés, puis mélange tout.`,
+    'Sans mixeur, il a des morceaux. Garde les tomates à l’ombre avant.');
+  R('tarator', 'Tarator', 'soupes', 'Bulgarie', 10, 0, 100,
+    'yaourt 2 pots (250 g); concombre un demi; noix 1 poignée (30 g) @ cerneaux de noix, pas salés; ail 1 petite gousse; ?menthe quelques feuilles @ ou de l’aneth; ?pain 1 morceau (60 g)',
+    `Coupe le concombre en tout petits dés et sale-le.
+    Mélange le yaourt avec 100 ml d’eau potable bien froide, l’ail écrasé et une cuillère d’huile.
+    Ajoute le concombre, les noix hachées et la menthe. Mange avec le pain.`,
+    '');
+
+  /* Lentilles et haricots */
+  R('rajma', 'Rajma', 'secs', 'Pendjab', 26, 24, 150,
+    'haricotsrouges 1 boîte (400 g); tomatesboite 1 petite boîte (200 g); oignon 1; curry 1 cuillère; ?ail 2 gousses; ?gingembre un petit bout (10 g); ?coriandre quelques feuilles; ?riz 100 g',
+    `Fais bien dorer l’oignon haché, l’ail et le gingembre dans 2 cuillères d’huile.|7
+    Ajoute le curry et les tomates.|6
+    Ajoute les haricots égouttés, du sel et 150 ml d’eau, puis écrases-en quelques-uns.|10
+    Mange avec la coriandre, et du riz cuit avant.`,
+    'Avec le riz, compte quinze minutes et 250 ml d’eau de plus.');
+  R('chole-coco', 'Pois chiches coco et épinards', 'secs', 'Inde', 18, 16, 0,
+    'poischiches 1 boîte (400 g); coco 200 ml; epinards 1 poignée (50 g); curry 1 cuillère; ?oignon un demi; ?tomate 1; ?citron un trait',
+    `Fais dorer l’oignon avec le curry dans un peu d’huile.|5
+    Ajoute les pois chiches égouttés, la tomate en dés, le lait de coco et du sel.|9
+    Ajoute les épinards et le citron.|2`,
+    '');
+  R('aloo-chana', 'Pois chiches et pommes de terre', 'secs', 'Inde', 30, 28, 300,
+    'poischiches 1 petite boîte (200 g); pdt 2 moyennes (250 g); oignon un demi; curry 1 cuillère; ?tomate 1; ?ail 1 gousse; ?coriandre quelques feuilles',
+    `Fais dorer l’oignon et l’ail avec le curry dans un peu d’huile.|5
+    Ajoute les pommes de terre en petits dés, la tomate, du sel et 300 ml d’eau. Couvre.|17
+    Ajoute les pois chiches égouttés et laisse épaissir.|5
+    Ajoute la coriandre.`,
+    '');
+  R('kuru-fasulye', 'Haricots blancs à la turque', 'secs', 'Turquie', 24, 22, 150,
+    'haricotsblancs 1 boîte (400 g); concentre 2 cuillères (30 g); oignon 1; ?beurre 1 noix (10 g); ?hache 80 g; ?piment 1 pincée; ?riz 100 g',
+    `Fais dorer l’oignon et la viande dans le beurre ou l’huile, jusqu’à ce que rien ne soit rose.|8
+    Ajoute le concentré et le piment, puis les haricots égouttés et 150 ml d’eau.|13
+    Mange tel quel, ou avec du riz cuit avant.`,
+    'Avec le riz, compte quinze minutes et 250 ml d’eau de plus.');
+  R('uccelletto', 'Haricots tomate, sauge et saucisse', 'secs', 'Toscane', 24, 22, 0,
+    'haricotsblancs 1 boîte (400 g); tomatesboite 1 petite boîte (200 g); saucisse 1 (120 g); ail 1 gousse; ?herbes 1 pincée @ de la sauge si tu en as; ?pain 1 morceau (60 g)',
+    `Fais bien cuire la saucisse en rondelles.|9
+    Ajoute l’ail écrasé et les herbes, puis les tomates.|6
+    Ajoute les haricots égouttés et laisse épaissir. Mange avec le pain.|6`,
+    '');
+  R('haricots-bretonne', 'Haricots à la bretonne', 'secs', 'Bretagne', 22, 20, 80,
+    'haricotsblancs 1 boîte (400 g); oignon 1; tomate 1; beurre 1 noix (10 g); ?lardons 1 poignée (75 g); ?ail 1 gousse; ?thym 1 pincée',
+    `Fais dorer les lardons et l’oignon dans le beurre.|8
+    Ajoute la tomate en dés, l’ail et le thym.|4
+    Ajoute les haricots égouttés et 80 ml d’eau, et laisse lier.|8`,
+    '');
+  R('baked-beans', 'Haricots au lard de Boston', 'secs', 'Boston', 22, 20, 80,
+    'haricotsblancs 1 boîte (400 g); lardons 1 poignée (75 g) @ fumés; ketchup 2 cuillères; moutarde 1 cuillère à café; sucre 1 cuillère @ roux si possible; ?oignon un demi',
+    `Fais dorer les lardons et l’oignon haché.|7
+    Ajoute le ketchup, la moutarde, le sucre et 80 ml d’eau.
+    Ajoute les haricots égouttés et laisse mijoter, jusqu’à ce que la sauce colle.|12`,
+    '');
+  R('feijoada', 'Feijoada express', 'secs', 'Brésil', 28, 26, 150,
+    'haricotsrouges 1 boîte (400 g) @ noirs si tu trouves; saucisse 1 (120 g) @ fumée si possible; lardons 1 poignée (75 g); oignon un demi; ail 2 gousses; ?laurier 1 feuille; ?orange un demi; ?riz 100 g',
+    `Fais bien cuire les lardons et la saucisse en rondelles.|10
+    Ajoute l’oignon et l’ail hachés.|3
+    Ajoute les haricots égouttés, le laurier et 150 ml d’eau, et écrases-en un peu pour lier.|12
+    Mange avec l’orange en tranches, et du riz cuit avant.`,
+    '');
+  R('githeri', 'Githeri', 'secs', 'Kenya', 22, 20, 120,
+    'haricotsrouges 1 petite boîte (200 g); mais 1 petite boîte (200 g); tomate 1; oignon un demi; ?chou quelques feuilles (100 g); ?curry 1 cuillère à café; ?avocat un demi',
+    `Fais dorer l’oignon dans un peu d’huile avec le curry.|4
+    Ajoute la tomate en dés et le chou en lanières.|6
+    Ajoute les haricots et le maïs égouttés, du sel et 120 ml d’eau.|9
+    Mange avec l’avocat.`,
+    '');
+  R('maharagwe', 'Haricots au lait de coco', 'secs', 'Zanzibar', 22, 20, 0,
+    'haricotsrouges 1 boîte (400 g); coco 200 ml; tomate 1; oignon un demi; ?curcuma 1 pincée; ?piment 1 pincée; ?ail 1 gousse',
+    `Fais dorer l’oignon et l’ail avec le curcuma et le piment dans un peu d’huile.|5
+    Ajoute la tomate en dés et laisse-la fondre.|4
+    Ajoute les haricots égouttés, le lait de coco et du sel, et laisse épaissir.|10`,
+    '');
+  R('ndambe', 'Sandwich aux haricots ndambé', 'secs', 'Sénégal', 18, 16, 60,
+    'haricotsblancs 1 petite boîte (200 g) @ à œil noir (cornilles) si tu trouves; concentre 1 cuillère (15 g); oignon un demi; pain 1 beau morceau (100 g) @ baguette; ?piment 1 pincée; ?ail 1 gousse',
+    `Fais dorer l’oignon et l’ail hachés dans 2 cuillères d’huile.|5
+    Ajoute le concentré, le piment et 60 ml d’eau.|3
+    Ajoute les haricots égouttés et écrase un peu, jusqu’à ce que ça tienne.|7
+    Remplis le pain.`,
+    '');
+  R('lobio', 'Lobio', 'secs', 'Géorgie', 16, 14, 80,
+    'haricotsrouges 1 boîte (400 g); noix 1 poignée (30 g) @ cerneaux de noix, pas salés; oignon 1; coriandre 1 poignée (15 g); ?ail 1 gousse; ?vinaigre 1 cuillère; ?pain 1 morceau (80 g)',
+    `Fais dorer l’oignon haché dans 2 cuillères d’huile.|7
+    Ajoute les haricots égouttés et 80 ml d’eau, et écrases-en la moitié.|6
+    Hors du feu, ajoute les noix hachées fin, l’ail écrasé, la coriandre et le vinaigre. Mange avec le pain.`,
+    '');
+  R('mercimek-koftesi', 'Boulettes de lentilles corail', 'secs', 'Turquie', 36, 15, 300,
+    'corail 80 g; boulgour 60 g @ fin; concentre 1 cuillère (15 g); oignon un demi; ?cumin 1 pincée; ?persil 1 poignée (15 g); ?citron un demi; ?salade quelques feuilles',
+    `Cuis les lentilles corail dans 300 ml d’eau salée, à feu doux.|11
+    Coupe le feu, ajoute le boulgour et couvre : il gonfle dans la purée.|15
+    Fais dorer l’oignon haché avec le concentré et le cumin dans 2 cuillères d’huile, puis mélange tout avec le persil.|4
+    Forme des boulettes et mange-les dans la salade, avec le citron.`,
+    '');
+  R('fatteh', 'Fatteh aux pois chiches', 'secs', 'Damas', 10, 7, 60,
+    'poischiches 1 boîte (400 g); yaourt 1 pot (125 g); pain 1 morceau (60 g) @ pita ou pain plat; ail 1 petite gousse; ?noix 1 poignée (30 g) @ pignons ou amandes, pas salés; ?citron un trait; ?paprika 1 pincée; ?beurre 1 noix (10 g)',
+    `Fais griller le pain en morceaux dans un peu d’huile et mets-le dans ton bol.|3
+    Réchauffe les pois chiches égouttés avec 60 ml d’eau et du sel, puis verse sur le pain.|3
+    Mélange le yaourt, l’ail écrasé et le citron, et verse-le dessus.
+    Fais dorer les noix dans le beurre avec le paprika, et termine avec.|1`,
+    '');
+  R('chili-blanc', 'Chili blanc au poulet', 'secs', 'États-Unis', 28, 26, 250,
+    'haricotsblancs 1 boîte (400 g); poulet 130 g; oignon un demi; cumin 1 cuillère à café; ?mais 1 poignée (50 g); ?piment 1 pincée; ?creme 2 cuillères; ?citron un demi',
+    `Fais dorer l’oignon et le poulet en petits morceaux avec le cumin et le piment.|8
+    Ajoute les haricots égouttés, le maïs, du sel et 250 ml d’eau. Écrase quelques haricots.|17
+    Le poulet ne doit plus être rose. Ajoute la crème et le citron.`,
+    '');
+  R('chakalaka', 'Chakalaka', 'secs', 'Afrique du Sud', 22, 20, 50,
+    'haricotsblancs 1 petite boîte (200 g) @ à la tomate si tu trouves; carotte 2; poivron un demi; tomate 1; curry 1 cuillère à café; ?oignon un demi; ?piment 1 pincée; ?pain 1 morceau (80 g)',
+    `Fais revenir l’oignon et le poivron en dés avec le curry et le piment dans un peu d’huile.|6
+    Ajoute les carottes en petits copeaux, la tomate en dés et 50 ml d’eau.|9
+    Ajoute les haricots égouttés, sale et réchauffe. Mange avec le pain.|4`,
+    '');
+
+  /* Œufs, légumes, fromage */
+  R('oeufs-purgatoire', 'Œufs au purgatoire', 'oeufs', 'Naples', 16, 14, 50,
+    'oeufs 3; tomatesboite 1 boîte (400 g); ail 1 gousse; piment 2 pincées; ?fromage un peu (30 g) @ parmesan ou autre fromage dur; ?pain 1 beau morceau (100 g)',
+    `Fais revenir l’ail et le piment dans 2 cuillères d’huile, sans les brûler.|1
+    Ajoute les tomates, du sel et 50 ml d’eau.|8
+    Casse les œufs dedans, couvre et laisse prendre le blanc.|5
+    Râpe le fromage et mange avec le pain.`,
+    '');
+  R('strapatsada', 'Œufs brouillés tomate feta', 'oeufs', 'Grèce', 14, 12, 0,
+    'oeufs 3; tomate 2; feta 50 g; ?origan 1 pincée; ?pain 1 morceau (60 g)',
+    `Fais réduire les tomates en petits morceaux dans un peu d’huile, jusqu’à ce qu’il n’y ait plus de jus.|9
+    Ajoute les œufs battus et remue doucement.|2
+    Hors du feu, ajoute la feta et l’origan. Mange avec le pain.`,
+    '');
+  R('tomate-oeuf-chine', 'Œufs à la tomate et riz', 'oeufs', 'Chine', 25, 22, 260,
+    'oeufs 3; tomate 2; riz 110 g; sucre 1 cuillère à café; ?soja 1 cuillère; ?ail 1 gousse',
+    `Cuis le riz dans 260 ml d’eau, à couvert et à feu doux, puis mets-le dans ton bol.|14
+    Brouille les œufs dans un peu d’huile et sors-les.|2
+    Fais fondre les tomates en quartiers avec l’ail, le sucre et du sel.|5
+    Remets les œufs avec la sauce soja, et verse sur le riz.`,
+    'Le premier plat que tout le monde apprend là-bas.');
+  R('egg-curry', 'Curry d’œufs', 'oeufs', 'Inde', 26, 24, 450,
+    'oeufs 3; tomatesboite 1 petite boîte (200 g); oignon 1; curry 1 cuillère; ?coco 100 ml; ?ail 1 gousse; ?pain 1 morceau (60 g)',
+    `Cuis les œufs dans 400 ml d’eau bouillante, puis passe-les à l’eau froide et écale-les.|9
+    Fais dorer l’oignon et l’ail hachés avec le curry dans un peu d’huile.|6
+    Ajoute les tomates, le lait de coco, du sel et 50 ml d’eau.|7
+    Remets les œufs coupés en deux pour les réchauffer. Mange avec le pain.|1`,
+    '');
+  R('bhurji', 'Œufs brouillés aux épices', 'oeufs', 'Bombay', 10, 8, 0,
+    'oeufs 3; oignon un demi; tomate 1; curcuma 1 pincée; ?piment 1 pincée; ?coriandre quelques feuilles; ?pain 1 morceau (60 g)',
+    `Fais dorer l’oignon haché dans un peu d’huile avec le curcuma et le piment.|4
+    Ajoute la tomate en petits dés.|2
+    Casse les œufs, sale et remue jusqu’à ce qu’ils soient bien pris.|2
+    Ajoute la coriandre et mange avec le pain.`,
+    '');
+  R('senfeier', 'Œufs sauce moutarde', 'oeufs', 'Allemagne', 24, 21, 400,
+    'oeufs 3; lait 200 ml; moutarde 1 belle cuillère; farine 1 cuillère (10 g); beurre 1 noix (15 g); ?pdt 1 moyenne (120 g)',
+    `Cuis les œufs et la pomme de terre en dés dans 400 ml d’eau salée, puis égoutte et écale les œufs.|10
+    Fais fondre le beurre, ajoute la farine et remue.|1
+    Verse le lait petit à petit en remuant, jusqu’à ce que ça épaississe.|5
+    Hors du feu, ajoute la moutarde, puis les œufs coupés en deux.`,
+    '');
+  R('lecso', 'Lecsó', 'oeufs', 'Hongrie', 24, 22, 0,
+    'poivron 2 @ clairs et longs si tu trouves; tomate 2; oignon 1; paprika 1 cuillère à café; ?oeufs 2; ?saucisse 1 (120 g); ?pain 1 morceau (80 g)',
+    `Fais bien cuire la saucisse en rondelles avec l’oignon émincé.|8
+    Ajoute les poivrons en lanières et le paprika. Couvre.|7
+    Ajoute les tomates en morceaux et du sel, et laisse compoter.|6
+    Casse les œufs dedans et remue jusqu’à ce qu’ils soient pris. Mange avec le pain.`,
+    '');
+  R('kuku-sabzi', 'Omelette iranienne aux herbes', 'oeufs', 'Iran', 18, 14, 0,
+    'oeufs 3; persil 1 poignée (15 g); coriandre 1 poignée (15 g); ?epinards 1 poignée (50 g); ?noix 1 poignée (30 g) @ cerneaux de noix, pas salés; ?curcuma 1 pincée; ?yaourt 1 pot (125 g)',
+    `Hache le persil, la coriandre et les épinards très fin.
+    Bats les œufs avec les herbes, les noix hachées, le curcuma et du sel : c’est plus vert que jaune.
+    Verse dans 2 cuillères d’huile, couvre et laisse prendre à feu doux.|9
+    Coupe en parts, retourne-les et finis de cuire. Mange avec le yaourt.|4`,
+    '');
+  R('okonomiyaki', 'Okonomiyaki', 'oeufs', 'Osaka', 20, 14, 60,
+    'chou quelques feuilles (150 g); farine 60 g; oeufs 1; mayonnaise 1 cuillère; ketchup 1 cuillère; soja 1 cuillère; ?crevettes 80 g; ?lardons 1 poignée (75 g)',
+    `Mélange la farine, l’œuf et 60 ml d’eau, puis ajoute le chou haché très fin.
+    Fais bien cuire les lardons ou les crevettes dans un peu d’huile, puis verse la pâte dessus.|4
+    Couvre et cuis à feu doux.|6
+    Retourne par morceaux et finis de cuire. Mélange le ketchup et la sauce soja, et mets-les dessus avec la mayonnaise.|5`,
+    '');
+  R('pajeon', 'Galette aux légumes', 'oeufs', 'Corée', 18, 12, 100,
+    'farine 80 g; oignon 1 @ vert (cébette) si possible; carotte 1 petite; soja 2 cuillères; vinaigre 1 cuillère; ?oeufs 1; ?courgette un quart (50 g)',
+    `Mélange la farine, du sel, l’œuf et 100 ml d’eau : une pâte lisse.
+    Ajoute l’oignon, la carotte et la courgette en lamelles très fines.
+    Étale dans 2 cuillères d’huile bien chaude et laisse dorer.|6
+    Retourne et recommence. Trempe dans la sauce soja mélangée au vinaigre.|6`,
+    '');
+  R('palak-feta', 'Épinards à la feta façon palak', 'oeufs', 'Inde', 16, 14, 0,
+    'epinards 300 g; feta 80 g @ paneer si tu trouves; oignon un demi; curry 1 cuillère à café; ?ail 1 gousse; ?creme 2 cuillères; ?pain 1 morceau (60 g)',
+    `Fais dorer l’oignon et l’ail hachés avec le curry dans un peu d’huile.|5
+    Ajoute les épinards en plusieurs fois et laisse l’eau partir.|7
+    Hache-les un peu, ajoute la crème, puis la feta en cubes juste pour la réchauffer.|1
+    Mange avec le pain, et goûte avant de saler.`,
+    '');
+  R('parmigiana', 'Aubergine mozzarella à la casserole', 'oeufs', 'Naples', 30, 28, 0,
+    'aubergine 1; tomatesboite 1 petite boîte (200 g); mozzarella 1 boule (125 g); ?ail 1 gousse; ?basilic quelques feuilles; ?fromage un peu (30 g) @ parmesan ou autre fromage dur',
+    `Fais bien dorer l’aubergine en tranches fines dans 4 cuillères d’huile : elle doit être fondante. Mets-la de côté.|14
+    Fais réduire les tomates avec l’ail et du sel, et mets-en la moitié de côté.|7
+    Remets l’aubergine, le reste de sauce, la mozzarella égouttée en tranches et le fromage.
+    Couvre à feu très doux, puis ajoute le basilic.|6`,
+    '');
+  R('aubergine-soja', 'Aubergine fondante au soja', 'oeufs', 'Sichuan', 20, 18, 60,
+    'aubergine 1; soja 2 cuillères; ail 2 gousses; sucre 1 cuillère à café; ?vinaigre 1 cuillère à café; ?piment 1 pincée; ?gingembre un petit bout (5 g); ?riz 100 g',
+    `Fais dorer l’aubergine en bâtonnets dans 3 cuillères d’huile, en couvrant : elle doit être toute molle.|12
+    Ajoute l’ail, le gingembre et le piment hachés.|1
+    Ajoute la sauce soja, le sucre, le vinaigre et 60 ml d’eau, et laisse napper.|4
+    Mange tel quel, ou sur du riz cuit avant.`,
+    '');
+  R('choufleur-coco', 'Curry de chou-fleur coco', 'oeufs', 'Inde', 22, 20, 0,
+    'choufleur 350 g; coco 200 ml; curry 1 cuillère; oignon un demi; ?petitspois 1 poignée (50 g); ?ail 1 gousse; ?citron un trait',
+    `Fais dorer l’oignon et l’ail hachés avec le curry dans un peu d’huile.|4
+    Ajoute le chou-fleur en petits bouquets, le lait de coco et du sel. Couvre.|15
+    Ajoute les petits pois et le citron.`,
+    '');
+  R('petits-pois-francaise', 'Petits pois à la française', 'oeufs', 'France', 18, 16, 80,
+    'petitspois 1 boîte (400 g); salade quelques feuilles @ laitue; oignon un demi; beurre 1 belle noix (20 g); ?lardons 1 poignée (75 g); ?sucre 1 pincée',
+    `Fais dorer les lardons et l’oignon émincé dans la moitié du beurre.|7
+    Ajoute la salade en lanières, le sucre et 80 ml d’eau. Couvre.|5
+    Ajoute les petits pois égouttés et le reste du beurre, et réchauffe.|3`,
+    '');
+  R('esquites', 'Maïs au citron et piment', 'oeufs', 'Mexique', 10, 7, 0,
+    'mais 1 petite boîte (200 g); mayonnaise 1 cuillère; citron un demi; piment 1 pincée; ?feta 40 g; ?coriandre quelques feuilles; ?beurre 1 noix (10 g)',
+    `Égoutte bien le maïs et fais-le griller dans le beurre ou l’huile, sans trop remuer.|7
+    Hors du feu, ajoute la mayonnaise, le jus du citron, le piment, la feta émiettée et la coriandre.`,
+    '');
+  R('galettes-mais', 'Galettes de maïs', 'oeufs', 'États-Unis', 17, 11, 0,
+    'mais 1 petite boîte (200 g); farine 5 cuillères (50 g); oeufs 1; lait 2 cuillères; ?fromage un peu (30 g); ?paprika 1 pincée; ?yaourt 1 pot (125 g)',
+    `Bats l’œuf, le lait, la farine, le paprika et du sel.
+    Ajoute le maïs égoutté et le fromage râpé.
+    Fais dorer des petits tas dans 2 cuillères d’huile. Attention, le maïs saute.|6
+    Retourne et finis de cuire. Mange avec le yaourt.|5`,
+    '');
+
+  /* Viande et poisson */
+  R('paprikash', 'Poulet au paprika', 'viande', 'Hongrie', 28, 26, 100,
+    'poulet 180 g; oignon 1; paprika 1 cuillère; creme 3 cuillères; ?poivron un demi; ?farine 1 cuillère à café; ?pain 1 morceau (80 g)',
+    `Fais fondre l’oignon et le poivron émincés dans 2 cuillères d’huile.|7
+    Ajoute le poulet en morceaux et fais-le dorer.|5
+    Ajoute le paprika et 100 ml d’eau, sale et couvre : le poulet ne doit plus être rose.|13
+    Délaye la farine dans la crème, ajoute-la et laisse lier. Mange avec le pain.|1`,
+    '');
+  R('poulet-moutarde', 'Poulet moutarde et crème', 'viande', 'Dijon', 22, 20, 0,
+    'poulet 180 g; moutarde 1 belle cuillère; creme 100 ml; ?oignon un demi; ?champignons 1 poignée (100 g); ?herbes 1 pincée',
+    `Fais dorer le poulet en morceaux avec l’oignon dans un peu d’huile.|9
+    Ajoute les champignons émincés.|5
+    Ajoute la crème, la moutarde et les herbes, et laisse mijoter doucement : le poulet ne doit plus être rose.|6`,
+    '');
+  R('poulet-chasseur', 'Poulet chasseur', 'viande', 'France', 32, 30, 80,
+    'poulet 180 g; champignons 1 grosse poignée (150 g); concentre 1 cuillère (15 g); oignon un demi; ?lardons 1 poignée (75 g); ?thym 1 pincée; ?farine 1 cuillère à café',
+    `Fais dorer le poulet en morceaux et les lardons dans un peu d’huile.|8
+    Ajoute l’oignon et les champignons émincés.|7
+    Ajoute la farine, le concentré, le thym et 80 ml d’eau. Couvre : le poulet ne doit plus être rose.|14`,
+    '');
+  R('cacciatora', 'Poulet cacciatora', 'viande', 'Italie', 32, 30, 0,
+    'poulet 180 g; tomatesboite 1 petite boîte (200 g); poivron un demi; oignon un demi; ?olives 1 poignée (30 g); ?ail 1 gousse; ?origan 1 pincée; ?pain 1 morceau (80 g)',
+    `Fais dorer le poulet en morceaux dans un peu d’huile.|7
+    Ajoute l’oignon, l’ail et le poivron émincés.|6
+    Ajoute les tomates, les olives et l’origan, puis couvre : le poulet ne doit plus être rose.|16
+    Mange avec le pain. Goûte avant de saler.`,
+    '');
+  R('adobo', 'Poulet adobo', 'viande', 'Philippines', 34, 32, 100,
+    'poulet 200 g; soja 3 cuillères; vinaigre 3 cuillères; ail 3 gousses; ?laurier 1 feuille; ?sucre 1 cuillère à café; ?riz 100 g',
+    `Fais dorer le poulet en morceaux dans un peu d’huile.|6
+    Ajoute l’ail écrasé, la sauce soja, le vinaigre, le laurier, le sucre, beaucoup de poivre et 100 ml d’eau.
+    Couvre et laisse mijoter : le poulet ne doit plus être rose.|17
+    Enlève le couvercle et laisse réduire jusqu’à ce que ça nappe. Mange tel quel, ou avec du riz cuit avant.|8`,
+    'Avec le riz, compte quinze minutes et 250 ml d’eau de plus.');
+  R('korma', 'Poulet korma', 'viande', 'Inde', 28, 26, 60,
+    'poulet 180 g; yaourt 1 pot (125 g); noix 1 belle poignée (40 g) @ amandes ou noix de cajou, pas salées; oignon 1; curry 1 cuillère à café; ?raisins 1 poignée (30 g); ?ail 1 gousse; ?creme 2 cuillères',
+    `Fais fondre l’oignon et l’ail hachés dans 2 cuillères d’huile, sans colorer.|6
+    Ajoute le poulet en morceaux et le curry.|6
+    Ajoute les noix hachées très fin et 60 ml d’eau. Couvre : le poulet ne doit plus être rose.|12
+    À feu très doux, ajoute le yaourt cuillère par cuillère, puis les raisins et la crème.|2`,
+    '');
+  R('kung-pao', 'Poulet kung pao', 'viande', 'Sichuan', 20, 15, 30,
+    'poulet 180 g; noix 1 belle poignée (40 g) @ cacahuètes, pas salées; soja 2 cuillères; vinaigre 1 cuillère; sucre 1 cuillère à café; piment 2 pincées; ?poivron un demi; ?ail 1 gousse',
+    `Fais griller les noix à sec et mets-les de côté.|2
+    Fais dorer le poulet en petits cubes dans 2 cuillères d’huile, à feu vif : plus rien de rose.|8
+    Ajoute le poivron en dés, l’ail et le piment.|3
+    Ajoute la sauce soja, le vinaigre, le sucre et 30 ml d’eau, laisse napper et remets les noix.|1`,
+    '');
+  R('aigre-doux', 'Poulet aigre-doux', 'viande', 'Canton', 22, 19, 40,
+    'poulet 180 g; ketchup 2 cuillères; vinaigre 2 cuillères; sucre 1 cuillère; poivron un demi; ?oignon un demi; ?soja 1 cuillère; ?orange un demi',
+    `Fais dorer le poulet en cubes dans un peu d’huile : plus rien de rose.|10
+    Ajoute le poivron et l’oignon en gros morceaux.|5
+    Ajoute le ketchup, le vinaigre, le sucre, la sauce soja et 40 ml d’eau, et laisse épaissir.|3
+    Ajoute l’orange en morceaux au dernier moment.`,
+    '');
+  R('mafe-poulet', 'Mafé au poulet', 'viande', 'Mali', 34, 32, 200,
+    'poulet 180 g; cacahuete 2 belles cuillères; concentre 1 cuillère (15 g); carotte 1; oignon un demi; ?patatedouce 1 morceau (100 g); ?piment 1 pincée; ?riz 100 g',
+    `Fais dorer le poulet en morceaux et l’oignon dans un peu d’huile.|8
+    Ajoute le concentré, la carotte et la patate douce en petits dés, le piment et 200 ml d’eau. Couvre : le poulet ne doit plus être rose.|17
+    Délaye le beurre de cacahuète avec un peu de sauce, remets-le et remue à feu doux.|6
+    Sale, et mange tel quel, ou avec du riz cuit avant.`,
+    'Avec le riz, compte quinze minutes et 250 ml d’eau de plus.');
+  R('colombo', 'Colombo de poulet', 'viande', 'Guadeloupe', 36, 34, 250,
+    'poulet 180 g; curry 1 cuillère @ à colombo si tu trouves; pdt 1 moyenne (120 g); courgette 1 petite; oignon un demi; ?ail 1 gousse; ?coco 100 ml; ?citron un demi; ?thym 1 pincée',
+    `Fais dorer le poulet en morceaux et l’oignon dans un peu d’huile.|8
+    Ajoute l’ail, le curry et le thym, et remue une minute.|1
+    Ajoute la pomme de terre en dés et 250 ml d’eau. Couvre.|12
+    Ajoute la courgette en dés et le lait de coco : le poulet ne doit plus être rose.|11
+    Presse le citron.`,
+    '');
+  R('waterzooi', 'Waterzooi de poulet', 'viande', 'Gand', 33, 31, 350,
+    'poulet 180 g; poireau 1; carotte 1; pdt 1 moyenne (120 g); creme 100 ml; ?bouillon 1 cube; ?beurre 1 noix (10 g); ?persil quelques brins',
+    `Fais fondre le poireau bien lavé et la carotte, en rondelles fines, dans le beurre ou l’huile.|7
+    Ajoute le poulet en morceaux, la pomme de terre en dés, le bouillon et 350 ml d’eau.|21
+    Le poulet ne doit plus être rose. Ajoute la crème et le persil, et réchauffe.|2`,
+    '');
+  R('boulettes-tomate', 'Boulettes à la tomate', 'viande', 'Espagne', 32, 25, 50,
+    'hache 180 g; tomatesboite 1 petite boîte (200 g); pain 1 petit morceau (30 g); ail 1 gousse; ?persil quelques brins; ?oignon un demi; ?paprika 1 pincée',
+    `Mouille le pain et mélange-le avec la viande, l’ail et le persil hachés, et du sel.
+    Forme des petites boulettes et fais-les dorer dans 2 cuillères d’huile avec l’oignon haché.|9
+    Ajoute les tomates, le paprika et 50 ml d’eau. Couvre : plus rien de rose au milieu des boulettes.|15`,
+    '');
+  R('boulettes-suedoises', 'Boulettes suédoises', 'viande', 'Suède', 28, 19, 100,
+    'hache 180 g; pain 1 petit morceau (30 g); creme 100 ml; ?oignon un quart; ?muscade 1 pincée; ?moutarde 1 cuillère à café; ?confiture 1 cuillère (20 g) @ d’airelles ou de groseilles',
+    `Mouille le pain et mélange-le avec la viande, l’oignon haché très fin, la muscade et du sel.
+    Forme des petites boulettes et cuis-les dans un peu d’huile en les tournant : plus rien de rose au milieu.|13
+    Ajoute 100 ml d’eau et gratte le fond.|3
+    Ajoute la crème et la moutarde, et laisse épaissir. Mange avec la confiture.|3`,
+    '');
+  R('moussaka', 'Moussaka en vrac', 'viande', 'Grèce', 34, 32, 0,
+    'aubergine 1; hache 130 g; tomatesboite 1 petite boîte (200 g); cannelle 1 pincée; oignon un demi; ?feta 50 g; ?yaourt 1 pot (125 g); ?ail 1 gousse',
+    `Fais dorer l’aubergine en dés dans 4 cuillères d’huile, jusqu’à ce qu’elle soit fondante, et mets de côté.|11
+    Fais cuire l’oignon, l’ail et la viande, jusqu’à ce que rien ne soit rose.|8
+    Ajoute les tomates, la cannelle et l’aubergine.|12
+    Mange avec le yaourt et la feta émiettée.`,
+    '');
+  R('youvarlakia', 'Boulettes au citron et à l’œuf', 'viande', 'Grèce', 36, 28, 500,
+    'hache 150 g; riz 40 g; citron un demi; oeufs 1; ?oignon un quart; ?persil quelques brins; ?bouillon 1 cube',
+    `Mélange la viande, le riz cru, l’oignon et le persil hachés, et du sel. Forme des petites boulettes.
+    Plonge-les dans 500 ml d’eau frémissante avec le bouillon. Couvre : le riz doit être tendre et la viande plus rose du tout.|26
+    Bats l’œuf avec le jus du citron, puis ajoute un peu de bouillon chaud en remuant.
+    Verse dans la casserole à feu très doux et remue sans faire bouillir.|2`,
+    '');
+  R('korv-stroganoff', 'Saucisse stroganoff', 'viande', 'Suède', 20, 18, 50,
+    'saucisse 1 ou 2 (120 à 240 g) @ fumée ou cervelas; concentre 2 cuillères (30 g); creme 100 ml; oignon un demi; ?moutarde 1 cuillère à café; ?paprika 1 pincée; ?riz 100 g',
+    `Fais bien cuire la saucisse en bâtonnets avec l’oignon dans un peu d’huile.|11
+    Ajoute le concentré, le paprika et 50 ml d’eau.|2
+    Ajoute la crème et la moutarde, et laisse épaissir.|4
+    Mange tel quel, ou avec du riz cuit avant.`,
+    'Avec le riz, compte quinze minutes et 250 ml d’eau de plus.');
+  R('saucisse-poivrons', 'Saucisse, poivrons, oignons', 'viande', 'New York', 26, 24, 0,
+    'saucisse 1 ou 2 (120 à 240 g) @ de porc, bien épicée; poivron 1; oignon 1; ?ail 1 gousse; ?origan 1 pincée; ?vinaigre un trait; ?pain 1 morceau (80 g) @ baguette',
+    `Fais bien cuire la saucisse en morceaux.|10
+    Ajoute le poivron et l’oignon en lanières, l’ail et l’origan.|13
+    Ajoute le vinaigre et mets tout dans le pain.`,
+    '');
+  R('bacalhau-bras', 'Thon, chips et œufs', 'viande', 'Lisbonne', 11, 9, 0,
+    'thon 1 boîte (140 g); oeufs 2; chips 2 poignées (40 g) @ nature, en allumettes si possible; oignon 1; ?olives quelques-unes (15 g); ?persil quelques brins',
+    `Fais bien dorer l’oignon émincé dans 2 cuillères d’huile.|7
+    Ajoute le thon égoutté et les chips cassées, et remue.
+    Verse les œufs battus et remue à feu doux : ils doivent être pris mais crémeux.|2
+    Ajoute les olives et le persil. Goûte avant de saler.`,
+    'Le vrai se fait à la morue dessalée, impossible à préparer sur la route.');
+  R('acqua-pazza', 'Poisson à l’eau folle', 'viande', 'Naples', 18, 16, 100,
+    'poisson 180 g @ filet blanc, sans arêtes; tomate 2 @ ou une poignée de tomates cerises; ail 1 gousse; ?piment 1 pincée; ?persil quelques brins; ?olives quelques-unes (15 g); ?pain 1 morceau (80 g)',
+    `Fais revenir l’ail et le piment dans 2 cuillères d’huile.|1
+    Ajoute les tomates en morceaux, les olives et 100 ml d’eau.|7
+    Pose le poisson dedans et couvre : il doit se défaire tout seul.|8
+    Ajoute le persil et mange avec le pain pour la sauce.`,
+    '');
+  R('crevettes-saganaki', 'Crevettes tomate feta', 'viande', 'Grèce', 18, 16, 0,
+    'crevettes 150 g; tomatesboite 1 petite boîte (200 g); feta 60 g; ail 1 gousse; ?origan 1 pincée; ?piment 1 pincée; ?pain 1 morceau (80 g)',
+    `Fais revenir l’ail, l’origan et le piment dans 2 cuillères d’huile, puis ajoute les tomates.|9
+    Ajoute les crevettes et cuis, jusqu’à ce qu’elles soient bien roses et opaques.|5
+    Ajoute la feta en morceaux et couvre. Mange avec le pain.|2`,
+    '');
+
+  /* Sans cuisson */
+  R('coleslaw', 'Coleslaw', 'froid', 'États-Unis', 12, 0, 0,
+    'chou quelques feuilles (150 g); carotte 1; mayonnaise 2 cuillères; vinaigre 1 cuillère; ?sucre 1 pincée; ?yaourt 2 cuillères',
+    `Coupe le chou en lanières très fines et la carotte en copeaux. Sale et masse avec les mains.
+    Mélange la mayonnaise, le vinaigre, le sucre et le yaourt.
+    Verse sur les légumes et attends un peu.|5`,
+    '');
+  R('cowboy-caviar', 'Salade haricots, maïs, avocat', 'froid', 'Texas', 7, 0, 0,
+    'haricotsrouges 1 petite boîte (200 g) @ noirs si tu trouves; mais 1 poignée (50 g); tomate 1; avocat 1; ?citron un demi; ?oignon un quart; ?coriandre quelques feuilles; ?chips 1 petit sachet (45 g) @ de maïs, type tortilla',
+    `Égoutte et rince les haricots et le maïs.
+    Ajoute la tomate, l’avocat et l’oignon en petits dés, et la coriandre.
+    Ajoute le citron, du sel et un filet d’huile, puis ramasse avec les chips.`,
+    '');
+  R('waldorf', 'Salade Waldorf', 'froid', 'New York', 7, 0, 0,
+    'pomme 1; celeri 2 branches (100 g); noix 1 poignée (30 g) @ cerneaux de noix, pas salés; mayonnaise 1 cuillère; ?yaourt 2 cuillères; ?raisins 1 poignée (30 g); ?salade quelques feuilles; ?citron un trait',
+    `Coupe la pomme et le céleri en petits dés, et arrose de citron.
+    Mélange avec la mayonnaise, le yaourt, les noix et les raisins.
+    Mange sur la salade.`,
+    '');
+  R('cesar', 'Salade césar au réchaud', 'froid', 'Tijuana', 17, 13, 0,
+    'salade 1 petite @ romaine si possible; poulet 120 g; pain 1 morceau (60 g); mayonnaise 1 cuillère; fromage 30 g @ parmesan ou autre fromage dur; ?anchois 2 filets (8 g); ?citron un trait',
+    `Fais dorer le pain en dés dans 2 cuillères d’huile, et mets de côté.|3
+    Cuis le poulet en lanières : plus rien de rose au milieu.|10
+    Mélange la mayonnaise, l’anchois écrasé et le citron.
+    Mélange tout avec la salade et le fromage en copeaux.`,
+    '');
+  R('wurstsalat', 'Salade de saucisse et fromage', 'froid', 'Alsace et Suisse', 8, 0, 0,
+    'saucisse 1 ou 2 (120 à 240 g) @ cervelas, déjà cuit : jamais une saucisse crue; fromage 50 g @ gruyère ou emmental; cornichons 3 ou 4 (30 g); oignon un quart; vinaigre 1 cuillère; ?moutarde 1 cuillère à café; ?pain 1 morceau (80 g)',
+    `Coupe la saucisse déjà cuite et le fromage en bâtonnets.
+    Mélange la moutarde, le vinaigre et 2 cuillères d’huile.
+    Ajoute les cornichons et l’oignon en lamelles, et mange avec le pain.`,
+    '');
+  R('raita', 'Raita au concombre', 'froid', 'Inde', 6, 0, 0,
+    'yaourt 2 pots (250 g); concombre un demi; cumin 1 pincée; ?menthe quelques feuilles; ?pain 1 morceau (80 g) @ plat, type naan ou pita',
+    `Coupe le concombre en tout petits dés.
+    Mélange avec le yaourt, le cumin, la menthe et du sel.
+    Mange avec le pain, ou à côté d’un plat qui pique.`,
+    '');
+  R('shirazi', 'Salade shirazi', 'froid', 'Iran', 8, 0, 0,
+    'concombre un demi; tomate 2; oignon un quart; citron un demi; ?menthe quelques feuilles; ?pain 1 morceau (80 g); ?feta 40 g',
+    `Coupe le concombre, les tomates et l’oignon en tout petits dés.
+    Ajoute le jus du citron, la menthe, du sel et un filet d’huile.
+    Mange avec la feta et le pain.`,
+    '');
+  R('concombre-creme', 'Concombre à la crème', 'froid', 'Alsace', 12, 0, 0,
+    'concombre 1; creme 3 cuillères @ épaisse ou aigre; vinaigre 1 cuillère à café; ?ail 1 petite gousse; ?persil quelques brins; ?pain 1 morceau (80 g)',
+    `Coupe le concombre en rondelles très fines, sale et laisse rendre l’eau.|8
+    Presse-le et jette le jus.
+    Mélange avec la crème, le vinaigre, l’ail écrasé et le persil. Mange avec le pain.`,
+    '');
+  R('tapenade', 'Tapenade et pain', 'froid', 'Provence', 8, 0, 0,
+    'olives 80 g @ noires, dénoyautées; capres 1 cuillère (10 g); pain 1 beau morceau (100 g); ?anchois 2 filets (8 g); ?ail 1 petite gousse; ?citron un trait',
+    `Hache les olives, les câpres, les anchois et l’ail le plus fin possible.
+    Écrase avec 2 cuillères d’huile et le citron. Ne sale pas.
+    Étale sur le pain.`,
+    '');
+  R('hiyayakko', 'Tofu frais au soja', 'froid', 'Japon', 4, 0, 0,
+    'tofu 200 g @ soyeux, acheté le jour même; soja 1 cuillère; ?gingembre un petit bout (5 g); ?oignon un quart @ vert (cébette) si possible; ?sesame 1 cuillère à café',
+    `Égoutte le tofu et pose-le dans ton bol.
+    Ajoute le gingembre râpé, l’oignon en fines rondelles et le sésame.
+    Verse la sauce soja.`,
+    '');
+  R('banh-mi', 'Bánh mì au tofu', 'froid', 'Vietnam', 16, 8, 0,
+    'pain 1 beau morceau (100 g) @ baguette; tofu 150 g @ ferme; carotte 1; vinaigre 2 cuillères; soja 1 cuillère; ?concombre un quart; ?coriandre quelques feuilles; ?mayonnaise 1 cuillère; ?piment 1 pincée; ?sucre 1 cuillère à café',
+    `Mélange la carotte en fins bâtonnets avec le vinaigre, le sucre et du sel.
+    Fais dorer le tofu en tranches dans un peu d’huile, puis ajoute la sauce soja.|8
+    Étale la mayonnaise dans le pain, et ajoute le tofu et la carotte égouttée.
+    Ajoute le concombre, la coriandre et le piment.`,
+    '');
+
+  /* Sucré */
+  R('fondue-chocolat', 'Fruits et chocolat fondu', 'sucre', 'Suisse', 8, 5, 0,
+    'chocolat 60 g @ noir ou au lait; lait 4 cuillères; banane 1; ?orange 1; ?pomme 1; ?pain 1 morceau (60 g) @ brioche ou pain nature',
+    `Coupe la banane, la pomme, l’orange et le pain en morceaux.
+    Fais fondre le chocolat dans le lait à feu très doux, en remuant sans arrêt.|4
+    Trempe directement dans la casserole.`,
+    '');
+  R('crumble', 'Crumble à la casserole', 'sucre', 'Angleterre', 19, 17, 30,
+    'pomme 2; avoine 40 g; beurre 1 belle noix (20 g) @ doux; sucre 2 cuillères; ?farine 1 cuillère (10 g); ?cannelle 1 pincée; ?noix 1 poignée (30 g) @ pas salées',
+    `Fais dorer l’avoine, la farine, les noix et la moitié du sucre dans le beurre, en remuant. Mets de côté.|6
+    Cuis les pommes en dés avec le reste du sucre, la cannelle et 30 ml d’eau, à couvert.|10
+    Verse le croustillant sur les pommes.`,
+    '');
+  R('banane-coco', 'Bananes au lait de coco', 'sucre', 'Thaïlande', 9, 7, 0,
+    'banane 2; coco 200 ml; sucre 1 cuillère; ?sesame 1 cuillère à café',
+    `Chauffe le lait de coco avec le sucre et une petite pincée de sel, sans faire bouillir fort.|3
+    Ajoute les bananes en gros morceaux et laisse-les juste ramollir.|4
+    Parsème de sésame et mange tiède.`,
+    '');
+  R('kaiserschmarrn', 'Kaiserschmarrn', 'sucre', 'Autriche', 18, 12, 0,
+    'farine 80 g; lait 120 ml; oeufs 2; sucre 1 cuillère; beurre 1 belle noix (20 g) @ doux; ?raisins 1 poignée (30 g); ?confiture 2 cuillères (40 g)',
+    `Bats les œufs, le lait, la farine, une pincée de sel et les raisins.
+    Verse toute la pâte dans la moitié du beurre, couvre et laisse prendre à feu doux.|7
+    Retourne, déchire en morceaux, puis ajoute le reste du beurre et le sucre. Laisse caraméliser : plus de pâte crue au milieu.|5
+    Mange avec la confiture.`,
+    '« La crêpe ratée de l’empereur ». Impossible de la rater, du coup.');
+  R('suji-halva', 'Halva de semoule', 'sucre', 'Inde', 13, 11, 250,
+    'semoule 70 g @ fine; beurre 1 belle noix (25 g) @ doux; sucre 3 cuillères; ?raisins 1 poignée (30 g); ?noix 1 poignée (30 g) @ amandes, pas salées; ?cannelle 1 pincée',
+    `Fais dorer la semoule dans le beurre à feu doux, en remuant sans arrêt.|6
+    Ajoute les raisins, les noix, la cannelle et le sucre.
+    Verse 250 ml d’eau d’un coup, en te reculant : ça gicle. Remue jusqu’à ce que ça se détache du bord.|4`,
+    '');
+  R('champorado', 'Riz au chocolat', 'sucre', 'Philippines', 30, 28, 500,
+    'riz 70 g @ rond; cacao 2 cuillères (15 g) @ sans sucre; sucre 2 cuillères; ?lait 100 ml; ?chocolat 2 carrés (10 g)',
+    `Cuis le riz dans 500 ml d’eau à feu doux, en remuant souvent, jusqu’à ce qu’il éclate.|25
+    Ajoute le cacao, le sucre et le chocolat, et remue bien.|2
+    Verse le lait dessus au moment de manger.`,
+    '');
+  R('pudding-pain', 'Pain au lait et raisins', 'sucre', 'Angleterre', 18, 11, 0,
+    'pain 2 tranches rassises (80 g) @ de mie, brioche ou pain nature; lait 150 ml; oeufs 1; sucre 1 cuillère; ?raisins 1 poignée (30 g); ?beurre 1 noix (10 g) @ doux; ?cannelle 1 pincée',
+    `Bats l’œuf avec le lait, le sucre et la cannelle.
+    Ajoute le pain en dés et les raisins, et laisse boire.|5
+    Verse dans la casserole beurrée, couvre et cuis à feu très doux, jusqu’à ce qu’il n’y ait plus d’œuf liquide.|11`,
+    '');
+  R('cookie-poele', 'Gros cookie à la casserole', 'sucre', 'États-Unis', 21, 14, 0,
+    'farine 60 g; beurre 1 belle noix (25 g) @ doux; sucre 2 cuillères @ roux si possible; chocolat 4 carrés (20 g); ?oeufs 1; ?noix 1 poignée (30 g) @ pas salées',
+    `Fais fondre le beurre, puis mélange-le hors du feu avec le sucre, l’œuf et une pincée de sel. Sans œuf, ajoute un peu d’eau.
+    Ajoute la farine, le chocolat en morceaux et les noix.
+    Tasse au fond de la casserole huilée, couvre et cuis au feu le plus doux possible.|10
+    Retourne en morceaux, finis de cuire et laisse durcir hors du feu.|4`,
+    '');
+
   window.POPOTE_GENRES = [
     ['sac', 'Fond de sacoche'],
-        ['matin', 'Matin'], ['pates', 'Pâtes'], ['riz', 'Riz et semoule'], ['patates', 'Patates'], ['soupes', 'Soupes'],
+    ['matin', 'Matin'], ['pates', 'Pâtes'], ['riz', 'Riz et semoule'], ['patates', 'Patates'], ['soupes', 'Soupes'],
     ['secs', 'Lentilles et haricots'], ['oeufs', 'Œufs, légumes, fromage'], ['viande', 'Viande et poisson'], ['froid', 'Sans cuisson'], ['sucre', 'Sucré']
   ];
   window.POPOTE_RECETTES = liste;
