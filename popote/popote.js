@@ -1,0 +1,287 @@
+/* Lost but Fed : ce que j'ai -> ce que je peux manger. Tout reste sur l'appareil. */
+(function () {
+  'use strict';
+  var RAYONS = window.POPOTE_RAYONS, RECETTES = window.POPOTE_RECETTES, GENRES = window.POPOTE_GENRES;
+  var dessin = window.popoteDessin;
+  var $ = function (id) { return document.getElementById(id); };
+  var calme = matchMedia('(prefers-reduced-motion: reduce)');
+  var large = matchMedia('(min-width: 1000px)');
+
+  var NOMS = {}, FRAIS = {}, PAR_ID = {};
+  RAYONS.forEach(function (r) { r.ing.forEach(function (i) { NOMS[i[0]] = i[1]; if (i[2]) FRAIS[i[0]] = true; }); });
+  RECETTES.forEach(function (r) { PAR_ID[r.id] = r; });
+
+  // Ce qui peut en remplacer un autre sans changer la recette.
+  var REMPLACE = {
+    tomatesboite: [['tomate', 'Pas de tomates en boîte ? Deux ou trois tomates fraîches en dés feront l’affaire.']],
+    tomate: [['tomatesboite', 'Pas de tomates fraîches ? Prends celles en boîte.']],
+    concentre: [['tomatesboite', 'Pas de concentré ? Mets quelques cuillères de tomates en boîte et un peu moins d’eau.']]
+  };
+
+  /* ---------- Mémoire ---------- */
+  function lire(cle) { try { var v = JSON.parse(localStorage.getItem(cle)); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+  function garder(cle, v) { try { localStorage.setItem(cle, JSON.stringify(v)); } catch (e) { /* navigation privée */ } }
+  var jai = lire('popote-sac').filter(function (id) { return NOMS[id]; });
+  var aime = lire('popote-aime').filter(function (id) { return PAR_ID[id]; });
+  var genre = 'tout', precedent = null, faites = {};
+
+  /* ---------- Ce qui est possible ---------- */
+  function remplacant(r, id) {
+    var l = REMPLACE[id];
+    if (!l || jai.indexOf(id) >= 0 || (id === 'tomate' && !r.feu)) return null;
+    for (var i = 0; i < l.length; i++) {
+      var autre = l[i][0];
+      // pas de remplacement par un ingrédient que la recette utilise déjà
+      if (jai.indexOf(autre) >= 0 && !r.ing.some(function (x) { return x.id === autre; })) return l[i];
+    }
+    return null;
+  }
+  function a(r, id) { return jai.indexOf(id) >= 0 || !!remplacant(r, id); }
+  function manque(r) { return r.ing.filter(function (i) { return !i.fac && !a(r, i.id); }); }
+  function duGenre(r) {
+    if (genre === 'tout') return true;
+    if (genre === 'aime') return aime.indexOf(r.id) >= 0;
+    if (genre === 'vite') return r.temps <= 15;
+    if (genre === 'gaz') return !r.feu;
+    return r.genre === genre;
+  }
+  function classer(l) {
+    return l.map(function (r) {
+      return { r: r, m: manque(r), u: r.ing.filter(function (i) { return a(r, i.id); }).length };
+    }).sort(function (x, y) { return x.m.length - y.m.length || y.u - x.u || x.r.temps - y.r.temps; });
+  }
+
+  /* ---------- Les sacoches ---------- */
+  $('rayons').innerHTML = RAYONS.map(function (r) { return '<a href="#rayon-' + r.id + '" data-rayon="' + r.id + '">' + r.nom + '</a>'; }).join('');
+  $('tuiles').innerHTML = RAYONS.map(function (r) {
+    return '<section class="rayon" id="rayon-' + r.id + '" aria-labelledby="tr-' + r.id + '"><h2 id="tr-' + r.id + '">' + r.nom + '</h2><div class="grille">' +
+      r.ing.map(function (i) { return '<button class="tuile" type="button" data-ing="' + i[0] + '">' + dessin(i[0]) + '<span>' + i[1] + '</span></button>'; }).join('') + '</div></section>';
+  }).join('');
+
+  function basculer(id, depuis) {
+    var i = jai.indexOf(id);
+    if (i >= 0) jai.splice(i, 1); else { jai.push(id); if (depuis) lancerDans(depuis, id); }
+    garder('popote-sac', jai);
+    majSac();
+  }
+  // L'ingrédient touché saute dans la casserole.
+  function lancerDans(el, id) {
+    if (calme.matches || large.matches || !el.animate) return;
+    var d = el.getBoundingClientRect(), c = $('casserole').getBoundingClientRect();
+    if (!c.width) return;
+    var v = document.createElement('div');
+    v.className = 'vole'; v.innerHTML = dessin(id);
+    v.style.left = d.left + 'px'; v.style.top = d.top + 'px';
+    document.body.appendChild(v);
+    var x = c.left + 12 - d.left, y = c.top + 2 - d.top;
+    v.animate([
+      { transform: 'none' },
+      { transform: 'translate(' + x * .55 + 'px,' + (Math.min(0, y) - 46) + 'px) rotate(-80deg)', offset: .45, easing: 'ease-in' },
+      { transform: 'translate(' + x + 'px,' + y + 'px) rotate(-190deg) scale(.45)' }
+    ], { duration: 430, easing: 'ease-out' }).onfinish = function () { v.remove(); };
+  }
+
+  function casserole() {
+    var dedans = jai.slice(-3), places = [[16, 9, -12], [34, 3, 6], [51, 10, 16]];
+    return '<svg viewBox="0 0 96 96">' + dedans.map(function (id, i) {
+      var p = places[dedans.length === 1 ? 1 : i];
+      return '<g transform="translate(' + p[0] + ' ' + p[1] + ') rotate(' + p[2] + ' 14 14) scale(.44)">' + window.POPOTE_DESSINS[id] + '</g>';
+    }).join('') +
+      '<path d="M78 40h15c3 0 3 7 0 7H78z" fill="#5a7fc0"/><path d="M12 34h68v27c0 9-6 14-14 14H26c-8 0-14-5-14-14z" fill="#1d4fa3"/>' +
+      '<path d="M68 34h12v27c0 9-6 14-14 14h-9c9-9 12-24 11-41z" fill="#143a7c"/><path d="M8 30h76c2 0 2 7 0 7H8c-2 0-2-7 0-7z" fill="#fff"/><path d="M8 34h76c1.500 0 1.500 3 0 3H8c-1.500 0-1.500-3 0-3z" fill="#c2cfd4"/>' +
+      '<g fill="#fff" opacity=".75"><circle cx="24" cy="48" r="1.500"/><circle cx="39" cy="61" r="1.200"/><circle cx="33" cy="44" r="1"/><circle cx="52" cy="50" r="1.600"/><circle cx="25" cy="64" r="1"/><circle cx="60" cy="65" r="1.200"/></g></svg>';
+  }
+
+  function majSac() {
+    document.querySelectorAll('.tuile').forEach(function (t) { t.setAttribute('aria-pressed', jai.indexOf(t.dataset.ing) >= 0); });
+    $('casserole').innerHTML = casserole();
+    var n = RECETTES.filter(function (r) { return !manque(r).length; }).length;
+    var un = RECETTES.filter(function (r) { return manque(r).length === 1; }).length;
+    var txt = !jai.length ? 'Voir les ' + RECETTES.length + ' recettes'
+      : n ? n + (n > 1 ? ' recettes possibles' : ' recette possible')
+        : un ? un + (un > 1 ? ' recettes' : ' recette') + ', à un ingrédient près' : 'Encore un ou deux ingrédients';
+    $('voir').textContent = txt;
+    $('annonce').textContent = jai.length ? txt : '';
+    $('vider').hidden = !jai.length && !precedent;
+    $('vider').textContent = jai.length ? 'Tout vider' : 'Remettre ce que j’avais';
+    if (jai.length) precedent = null;
+    majListe();
+  }
+
+  /* ---------- La liste ---------- */
+  function majGenres() {
+    var l = [['tout', 'Tout']].concat(aime.length ? [['aime', 'Mes préférées']] : [], [['vite', '15 min ou moins'], ['gaz', 'Sans gaz']], GENRES.filter(function (g) { return g[0] !== 'froid'; }));
+    if (!l.some(function (g) { return g[0] === genre; })) genre = 'tout';
+    $('genres').innerHTML = l.map(function (g) { return '<button type="button" data-genre="' + g[0] + '" aria-pressed="' + (genre === g[0]) + '">' + g[1] + '</button>'; }).join('');
+  }
+  function duree(n) { return n < 60 ? n + ' min' : Math.floor(n / 60) + ' h ' + (n % 60 || ''); }
+  function minuscule(s) { return s.charAt(0).toLowerCase() + s.slice(1); }
+  function carte(x) {
+    var r = x.r;
+    return '<li><a class="carte" href="#r=' + r.id + '"><h3>' + r.nom + '</h3><span class="infos">' + r.origine + ' · ' + duree(r.temps) + (r.feu ? '' : ' · sans gaz') + '</span>' +
+      '<span class="bande" aria-hidden="true">' + r.ing.filter(function (i) { return !i.fac || a(r, i.id); }).map(function (i) { return dessin(i.id, 'dessin ' + (a(r, i.id) ? 'oui' : 'non')); }).join('') + '</span>' +
+      (jai.length && x.m.length ? '<span class="manque">Il manque : ' + x.m.map(function (i) { return minuscule(NOMS[i.id]); }).join(', ') + '</span>' : '') + '</a></li>';
+  }
+  function groupe(titre, l, cl) {
+    return l.length ? '<h3 class="groupe">' + titre + '</h3><ul class="recettes ' + (cl || '') + '">' + l.map(carte).join('') + '</ul>' : '';
+  }
+  function achats() {
+    var n = {};
+    RECETTES.forEach(function (r) { var m = manque(r); if (m.length === 1) n[m[0].id] = (n[m[0].id] || 0) + 1; });
+    var l = Object.keys(n).sort(function (x, y) { return n[y] - n[x]; }).slice(0, 3);
+    if (l.length < 2) return '';
+    return '<aside class="achats"><h3>Si tu passes devant un magasin</h3><p>Ce qui t’ouvrirait le plus de recettes :</p><ul>' + l.map(function (id) {
+      return '<li>' + dessin(id) + NOMS[id] + '<small>' + n[id] + (n[id] > 1 ? ' recettes' : ' recette') + ' de plus</small></li>';
+    }).join('') + '</ul></aside>';
+  }
+  function majListe() {
+    majGenres();
+    var l = classer(RECETTES.filter(duGenre)), h = '';
+    if (!jai.length) {
+      h = GENRES.map(function (g) { return groupe(g[1], l.filter(function (x) { return x.r.genre === g[0]; })); }).join('');
+    } else {
+      var par = function (n) { return l.filter(function (x) { return x.m.length === n; }); };
+      var tout = par(0), reste = l.filter(function (x) { return x.m.length > 2; });
+      if (!tout.length) h += '<p class="vide">' + (genre === 'tout' ? 'Rien de complet avec ce que tu as, mais tu n’es pas loin.' : 'Rien de complet dans cette catégorie avec ce que tu as.') + '</p>';
+      h += groupe('Tu as tout', tout, 'complet');
+      if (genre === 'tout') h += achats();
+      h += groupe('Il manque une chose', par(1)) + groupe('Il manque deux choses', par(2));
+      if (reste.length) h += '<p class="fin"><button type="button" class="lien" id="plus">Voir aussi les ' + reste.length + ' autres</button></p><div id="autres" hidden>' + groupe('Pour une autre fois', reste) + '</div>';
+    }
+    $('resultats').innerHTML = h || '<p class="vide">Rien ici pour l’instant.</p>';
+  }
+
+  /* ---------- La fiche ---------- */
+  function litres(ml) { return !ml ? 'aucune' : ml < 1000 ? ml + ' ml' : (ml / 1000).toFixed(1).replace('.', ',') + ' l'; }
+  function majFiche(r) {
+    var f = faites[r.id] || (faites[r.id] = {});
+    var bloc = function (i) {
+      return '<li><button type="button" data-ing="' + i.id + '" aria-pressed="' + a(r, i.id) + '">' + dessin(i.id) + '<span><b>' + NOMS[i.id] + '</b>' + i.q + '</span></button></li>';
+    };
+    var base = r.ing.filter(function (i) { return !i.fac; }), plus = r.ing.filter(function (i) { return i.fac; });
+    var notes = base.map(function (i) { return remplacant(r, i.id); }).filter(Boolean).map(function (x) { return '<p class="note">' + x[1] + '</p>'; }).join('');
+    var frais = r.ing.filter(function (i) { return FRAIS[i.id] && (!i.fac || a(r, i.id)); });
+    $('fiche').innerHTML =
+      '<div class="haut"><button type="button" class="retour" id="retour">‹ Les recettes</button>' +
+      '<button type="button" class="coeur" id="coeur" aria-pressed="' + (aime.indexOf(r.id) >= 0) + '" aria-label="Garder dans mes préférées"><svg viewBox="0 0 24 24"><path d="M12 20.500C5 15.500 2.500 12 2.500 8.500a4.800 4.800 0 0 1 9.500-1.500 4.800 4.800 0 0 1 9.500 1.500c0 3.500-2.500 7-9.500 12z" stroke-linejoin="round"/></svg></button></div>' +
+      '<h2 tabindex="-1">' + r.nom + '</h2><p class="origine">' + r.origine + '. Pour une personne qui a faim.</p>' +
+      '<dl class="mesures"><div><dt>En tout</dt><dd>' + duree(r.temps) + '</dd></div><div><dt>Réchaud</dt><dd>' + (r.feu ? duree(r.feu) : 'éteint') + '</dd></div><div><dt>Eau</dt><dd>' + litres(r.eau) + '</dd></div></dl>' +
+      '<h3>Ce qu’il te faut</h3><ul class="besoin">' + base.map(bloc).join('') + '</ul>' + notes +
+      (plus.length ? '<h3>En plus, si tu as</h3><p class="sous">Ce que tu n’as pas ici, saute-le dans la recette.</p><ul class="besoin">' + plus.map(bloc).join('') + '</ul>' : '') +
+      '<h3>La recette</h3><ol class="etapes">' + r.etapes.map(function (e, n) {
+        return '<li><button type="button" class="etape" data-etape="' + n + '" aria-pressed="' + !!f[n] + '"><span>' + e.t + '</span></button>' +
+          (e.m ? '<button type="button" class="lancer" data-min="' + e.m + '" data-n="' + n + '">Lancer ' + e.m + ' min</button>' : '') + '</li>';
+      }).join('') + '</ol>' +
+      (r.astuce ? '<p class="note">' + r.astuce + '</p>' : '') +
+      (frais.length ? '<p class="note">' + frais.map(function (i, n) { return n ? minuscule(NOMS[i.id]) : NOMS[i.id]; }).join(', ') + ' : à cuire le jour de l’achat, tu n’as pas de frigo.</p>' : '') +
+      (r.feu ? '<p class="petit">Le réchaud, c’est toujours dehors. Jamais dans la tente : le gaz brûlé ne se sent pas et peut tuer.</p>' : '');
+  }
+
+  /* ---------- Le minuteur ---------- */
+  var fin = 0, tic = 0, son = null, verrou = null, sonne = 0;
+  function bip() {
+    if (navigator.vibrate) navigator.vibrate([300, 150, 300]);
+    if (!son) return;
+    [0, .28, .56].forEach(function (d) {
+      var o = son.createOscillator(), g = son.createGain(), t = son.currentTime + d;
+      o.frequency.value = 1050; o.connect(g); g.connect(son.destination);
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.5, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .22);
+      o.start(t); o.stop(t + .24);
+    });
+  }
+  // L'écran reste allumé pendant le minuteur, sinon le téléphone l'endort et rien ne sonne.
+  function eveille() {
+    if (!navigator.wakeLock || !fin || document.hidden) return;
+    navigator.wakeLock.request('screen').then(function (v) { if (fin) verrou = v; else v.release(); }).catch(function () { /* batterie faible */ });
+  }
+  function battre() {
+    var s = Math.max(0, Math.ceil((fin - Date.now()) / 1000));
+    $('min-temps').textContent = Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2);
+    if (s) return;
+    if (!sonne) { $('minuteur').classList.add('fini'); $('min-nom').textContent = 'C’est prêt, regarde ta casserole !'; $('min-stop').textContent = 'OK'; $('annonce').textContent = 'Minuteur terminé'; }
+    if (sonne % 3 === 0 && sonne < 60) bip();
+    sonne++;
+  }
+  function lancer(min, nom) {
+    try { son = son || new (window.AudioContext || window.webkitAudioContext)(); if (son.state === 'suspended') son.resume(); } catch (e) { son = null; }
+    clearInterval(tic); sonne = 0; fin = Date.now() + min * 60000;
+    $('minuteur').classList.remove('fini'); $('min-nom').textContent = nom; $('min-stop').textContent = 'Arrêter';
+    $('minuteur').hidden = false; document.body.classList.add('minute');
+    battre(); tic = setInterval(battre, 1000); eveille();
+  }
+  $('min-stop').onclick = function () {
+    clearInterval(tic); fin = 0; $('minuteur').hidden = true; document.body.classList.remove('minute');
+    if (verrou) { verrou.release(); verrou = null; }
+  };
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && fin) { battre(); eveille(); } });
+
+  /* ---------- Où on est ---------- */
+  var defile = { sac: 0, liste: 0 }, vue = 'sac', vientDeListe = false;
+  function cadre() { return large.matches ? $('droite') : document.scrollingElement; }
+  function route(premier) {
+    var h = decodeURIComponent(location.hash.slice(1)), m = h.match(/^r=(.+)$/), r = m && PAR_ID[m[1]];
+    var nv = r ? 'fiche' : h === 'recettes' ? 'liste' : 'sac';
+    if (vue !== 'fiche') defile[large.matches ? 'liste' : vue] = cadre().scrollTop;
+    vientDeListe = nv === 'fiche' && !premier;
+    if (r) { majFiche(r); document.title = r.nom + ' · Lost but Fed'; } else document.title = 'Lost but Fed · je mange quoi ?';
+    vue = nv; document.body.dataset.vue = nv;
+    cadre().scrollTop = nv === 'fiche' ? 0 : defile[large.matches ? 'liste' : nv];
+    if (premier === true) return;
+    var t = r ? $('fiche').querySelector('h2') : nv === 'liste' ? $('t-liste') : null;
+    if (t) t.focus({ preventScroll: true });
+  }
+  window.addEventListener('hashchange', function () { route(false); });
+
+  /* ---------- Les gestes ---------- */
+  $('liste').insertAdjacentHTML('afterbegin', '<a class="retour" href="#">‹ Mes sacoches</a>');
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest('button, a'); if (!b) return;
+    var r = PAR_ID[(location.hash.match(/^#r=(.+)$/) || [])[1]];
+    if (b.classList.contains('tuile')) basculer(b.dataset.ing, b);
+    else if (b.dataset.rayon) { ev.preventDefault(); $('rayon-' + b.dataset.rayon).scrollIntoView({ behavior: calme.matches ? 'auto' : 'smooth' }); }
+    else if (b.dataset.genre) { genre = b.dataset.genre; majListe(); var g = $('genres').querySelector('[aria-pressed=true]'); g.focus({ preventScroll: true }); g.scrollIntoView({ block: 'nearest', inline: 'center' }); }
+    else if (b.id === 'plus') { $('autres').hidden = false; b.parentNode.remove(); }
+    else if (b.id === 'retour') { if (vientDeListe) history.back(); else location.hash = 'recettes'; }
+    else if (b.id === 'coeur' && r) {
+      var i = aime.indexOf(r.id); if (i >= 0) aime.splice(i, 1); else aime.push(r.id);
+      garder('popote-aime', aime); b.setAttribute('aria-pressed', i < 0); majListe();
+    } else if (b.dataset.min) lancer(+b.dataset.min, r ? r.nom + ', étape ' + (+b.dataset.n + 1) : '');
+    else if (b.dataset.etape && r) { var f = faites[r.id]; f[b.dataset.etape] = !f[b.dataset.etape]; b.setAttribute('aria-pressed', f[b.dataset.etape]); }
+    else if (b.dataset.ing && r) {
+      var id = b.dataset.ing; basculer(id); majFiche(r);
+      var n = $('fiche').querySelector('[data-ing="' + id + '"]'); if (n) n.focus({ preventScroll: true });
+    }
+  });
+  $('vider').onclick = function () {
+    if (jai.length) { precedent = jai; jai = []; } else { jai = precedent || []; }
+    garder('popote-sac', jai); majSac();
+  };
+
+  // Le rayon affiché s'allume dans la barre.
+  var liens = [].slice.call(document.querySelectorAll('#rayons a')), rayons = [].slice.call(document.querySelectorAll('.rayon')), attend = false;
+  function rayonVu() {
+    attend = false;
+    if (!$('sac').offsetParent) return;
+    var bas = $('rayons').getBoundingClientRect().bottom + 60, n = 0;
+    rayons.forEach(function (s, i) { if (s.getBoundingClientRect().top < bas) n = i; });
+    var c = large.matches ? $('sac') : document.scrollingElement;
+    if (c.scrollTop + c.clientHeight >= c.scrollHeight - 4) n = liens.length - 1;
+    if (liens[n].hasAttribute('aria-current')) return;
+    liens.forEach(function (l, i) { if (i === n) l.setAttribute('aria-current', 'true'); else l.removeAttribute('aria-current'); });
+    var p = $('rayons'); p.scrollTo({ left: liens[n].offsetLeft - (p.clientWidth - liens[n].offsetWidth) / 2 });
+  }
+  document.addEventListener('scroll', function () { if (!attend) { attend = true; requestAnimationFrame(rayonVu); } }, { passive: true, capture: true });
+
+  /* ---------- Jour, nuit ---------- */
+  function lune() {
+    var n = document.documentElement.classList.contains('nuit');
+    $('nuit').setAttribute('aria-label', n ? 'Passer en mode jour' : 'Passer en mode nuit');
+    $('nuit').innerHTML = n ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"><circle cx="12" cy="12" r="4.500" fill="currentColor"/><path d="M12 1.500v2.500M12 20v2.500M1.500 12H4M20 12h2.500M4.600 4.600l1.700 1.700M17.700 17.700l1.700 1.700M4.600 19.400l1.700-1.700M17.700 6.300l1.700-1.700"/></svg>'
+      : '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.500 14.500A9 9 0 0 1 9.500 3.500a9 9 0 1 0 11 11z"/></svg>';
+  }
+  $('nuit').onclick = function () { window.popoteNuit(); lune(); };
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', lune);
+
+  lune(); majSac(); route(true); rayonVu();
+  if ('serviceWorker' in navigator && /^https:|localhost/.test(location.href)) navigator.serviceWorker.register('sw.js').catch(function () { /* sans réseau la prochaine fois */ });
+})();

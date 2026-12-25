@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#e9efee">
+<title>Lost but Fed · je mange quoi ?</title>
+<meta name="description" content="Touche ce que tu as dans tes sacoches, trouve quoi en faire avec une casserole et un réchaud.">
+<link rel="icon" href="icone.svg" type="image/svg+xml">
+<link rel="preload" href="polices/atkinson-next.woff2" as="font" type="font/woff2" crossorigin>
+<script src="nuit.js"></script>
+<link rel="stylesheet" href="popote.css">
+</head>
+<body data-vue="sac">
+<header class="tete">
+  <a class="nom" href="#">Lost but Fed</a>
+  <button class="rond" id="nuit" type="button" aria-label="Passer en mode nuit"></button>
+</header>
+
+<main>
+  <section id="sac" aria-labelledby="t-sac">
+    <h1 id="t-sac">Il y a quoi dans tes sacoches&nbsp;?</h1>
+    <p class="intro">Touche ce que tu as. L’eau, le sel, le poivre et l’huile sont déjà comptés.</p>
+    <nav id="rayons" aria-label="Rayons"></nav>
+    <div id="tuiles"></div>
+    <p class="fin"><button class="lien" id="vider" type="button">Tout vider</button></p>
+  </section>
+
+  <section id="droite">
+    <div id="liste" aria-labelledby="t-liste">
+      <h2 id="t-liste" tabindex="-1">Je mange quoi&nbsp;?</h2>
+      <div id="genres" role="group" aria-label="Trier les recettes"></div>
+      <div id="resultats"></div>
+    </div>
+    <article id="fiche"></article>
+  </section>
+</main>
+
+<div id="minuteur" hidden>
+  <span id="min-temps" role="timer">0:00</span>
+  <span id="min-nom"></span>
+  <button type="button" id="min-stop">Arrêter</button>
+</div>
+
+<div id="barre">
+  <span id="casserole" aria-hidden="true"></span>
+  <a id="voir" href="#recettes"></a>
+</div>
+<p id="annonce" class="cache" aria-live="polite"></p>
+
+<noscript><p class="intro">Cette page a besoin de JavaScript.</p></noscript>
+<script src="ingredients.js"></script>
+<script src="recettes.js"></script>
+<script src="dessins.js"></script>
+<script src="popote.js"></script>
+</body>
+</html>
