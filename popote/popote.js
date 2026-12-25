@@ -1,15 +1,16 @@
 /* Lost in Sauce : ce que j'ai -> ce que je peux manger. Tout reste sur l'appareil. */
 (function () {
   'use strict';
-  var RAYONS = window.POPOTE_RAYONS, RECETTES = window.POPOTE_RECETTES, GENRES = window.POPOTE_GENRES;
+  var RAYONS = window.POPOTE_RAYONS, RECETTES = window.POPOTE_RECETTES, GENRES = window.POPOTE_GENRES, BASES = window.POPOTE_BASES;
   var dessin = window.popoteDessin;
   var $ = function (id) { return document.getElementById(id); };
   var calme = matchMedia('(prefers-reduced-motion: reduce)');
   var large = matchMedia('(min-width: 1000px)');
 
-  var NOMS = {}, FRAIS = {}, PAR_ID = {};
+  var NOMS = {}, FRAIS = {}, PAR_ID = {}, PAR_BASE = {};
   RAYONS.forEach(function (r) { r.ing.forEach(function (i) { NOMS[i[0]] = i[1]; if (i[2]) FRAIS[i[0]] = true; }); });
   RECETTES.forEach(function (r) { PAR_ID[r.id] = r; });
+  BASES.forEach(function (b) { PAR_BASE[b.id] = b; });
 
   // Ce qui peut en remplacer un autre sans changer la recette.
   var REMPLACE = {
@@ -24,6 +25,8 @@
   var jai = lire('popote-sac').filter(function (id) { return NOMS[id]; });
   var aime = lire('popote-aime').filter(function (id) { return PAR_ID[id]; });
   var genre = 'tout', precedent = null, faites = {};
+  var mix = {}, pourTout = {};
+  try { mix = JSON.parse(localStorage.getItem('popote-mix')) || {}; } catch (e) { /* rien de gardé */ }
 
   /* ---------- Ce qui est possible ---------- */
   function remplacant(r, id) {
@@ -83,8 +86,8 @@
     ], { duration: 430, easing: 'ease-out' }).onfinish = function () { v.remove(); };
   }
 
-  function casserole() {
-    var dedans = jai.slice(-3), places = [[16, 9, -12], [34, 3, 6], [51, 10, 16]];
+  function casserole(liste) {
+    var dedans = liste.slice(-3), places = [[16, 9, -12], [34, 3, 6], [51, 10, 16]];
     return '<svg viewBox="0 0 96 96">' + dedans.map(function (id, i) {
       var p = places[dedans.length === 1 ? 1 : i];
       return '<g transform="translate(' + p[0] + ' ' + p[1] + ') rotate(' + p[2] + ' 14 14) scale(.44)">' + window.POPOTE_DESSINS[id] + '</g>';
@@ -96,12 +99,12 @@
 
   function majSac() {
     document.querySelectorAll('.tuile').forEach(function (t) { t.setAttribute('aria-pressed', jai.indexOf(t.dataset.ing) >= 0); });
-    $('casserole').innerHTML = casserole();
+    $('casserole').innerHTML = casserole(jai);
     var n = RECETTES.filter(function (r) { return !manque(r).length; }).length;
     var un = RECETTES.filter(function (r) { return manque(r).length === 1; }).length;
     var txt = !jai.length ? 'Voir les ' + RECETTES.length + ' recettes'
       : n ? n + (n > 1 ? ' recettes possibles' : ' recette possible')
-        : un ? un + (un > 1 ? ' recettes' : ' recette') + ', à un ingrédient près' : 'Encore un ou deux ingrédients';
+        : un ? un + (un > 1 ? ' recettes' : ' recette') + ', à un ingrédient près' : BASES.some(baseOk) ? 'Improvise avec ce que tu as' : 'Encore un ou deux ingrédients';
     $('voir').textContent = txt;
     $('annonce').textContent = jai.length ? txt : '';
     $('vider').hidden = !jai.length && !precedent;
@@ -121,10 +124,11 @@
 
   /* ---------- La liste ---------- */
   function majGenres() {
-    var l = [['tout', 'Tout']].concat(aime.length ? [['aime', 'Mes préférées']] : [], [['peu', '3 ingrédients max'], ['vite', '15 min ou moins'], ['gaz', 'Sans gaz']], GENRES.filter(function (g) { return g[0] !== 'froid'; }));
+    var l = [['tout', 'Tout'], ['base', 'À toutes les sauces']].concat(aime.length ? [['aime', 'Mes préférées']] : [], [['peu', '3 ingrédients max'], ['vite', '15 min ou moins'], ['gaz', 'Sans gaz']], GENRES.filter(function (g) { return g[0] !== 'froid'; }));
     if (!l.some(function (g) { return g[0] === genre; })) genre = 'tout';
     $('genres').innerHTML = l.map(function (g) { return '<button type="button" data-genre="' + g[0] + '" aria-pressed="' + (genre === g[0]) + '">' + g[1] + '</button>'; }).join('');
   }
+  function colle(t) { return t.replace(/(\d) (g|ml|l|min)\b/g, '$1\u00a0$2'); } // jamais « 200 » d'un côté et « g » de l'autre
   function duree(n) { return n < 60 ? n + ' min' : Math.floor(n / 60) + ' h ' + (n % 60 || ''); }
   function minuscule(s) { return s.charAt(0).toLowerCase() + s.slice(1); }
   function carte(x) {
@@ -145,8 +149,23 @@
       return '<li>' + dessin(id) + NOMS[id] + '<small>' + n[id] + (n[id] > 1 ? ' recettes' : ' recette') + ' de plus</small></li>';
     }).join('') + '</ul></aside>';
   }
+  function baseOk(b) { return b.socle.every(function (g) { return g.some(function (i) { return jai.indexOf(i.id) >= 0; }); }); }
+  function carteBase(b) {
+    var ok = baseOk(b), n = b.choix.reduce(function (t, c) { return t + c.ing.filter(function (i) { return jai.indexOf(i.id) >= 0; }).length; }, 0);
+    var info = !jai.length ? b.accroche : !ok ? 'Il manque : ' + b.socle.filter(function (g) { return !g.some(function (i) { return jai.indexOf(i.id) >= 0; }); }).map(function (g) { return g.map(function (i) { return minuscule(NOMS[i.id]); }).join(' ou '); }).join(', ')
+      : n ? n + (n > 1 ? ' choses à toi vont dedans' : ' chose à toi va dedans') : 'Tu as de quoi commencer';
+    return '<li><a class="base' + (ok && jai.length ? ' oui' : '') + '" href="#b=' + b.id + '">' + dessin(b.socle[0][0].id) + '<span><b>' + b.nom + '</b>' + info + '</span></a></li>';
+  }
+  function bases(l) { return '<ul class="bases">' + l.map(carteBase).join('') + '</ul>'; }
+  function majBases() {
+    var ok = BASES.filter(baseOk), non = BASES.filter(function (b) { return !baseOk(b); });
+    var intro = '<p class="vide">Une base, une méthode, et tu mets dedans ce que tu as.</p>';
+    $('resultats').innerHTML = intro + (!jai.length ? bases(BASES)
+      : (ok.length ? '<h3 class="groupe">Tu as la base</h3>' + bases(ok) : '') + (non.length ? '<h3 class="groupe">Il te manque la base</h3>' + bases(non) : ''));
+  }
   function majListe() {
     majGenres();
+    if (genre === 'base') return majBases();
     var l = classer(RECETTES.filter(duGenre)), h = '';
     if (!jai.length) {
       h = GENRES.map(function (g) { return groupe(g[1], l.filter(function (x) { return x.r.genre === g[0]; })); }).join('');
@@ -159,15 +178,29 @@
       h += groupe('Il manque une chose', par(1)) + groupe('Il manque deux choses', par(2));
       if (reste.length) h += '<p class="fin"><button type="button" class="lien" id="plus">Voir aussi les ' + reste.length + ' autres</button></p><div id="autres" hidden>' + groupe('Pour une autre fois', reste) + '</div>';
     }
+    if (genre === 'tout') {
+      var pr = jai.length ? BASES.filter(baseOk) : BASES;
+      if (pr.length) h = '<h3 class="groupe">À toutes les sauces</h3><div class="rang">' + bases(pr) + '</div>' + h;
+    }
     $('resultats').innerHTML = h || '<p class="vide">Rien ici pour l’instant.</p>';
   }
 
   /* ---------- La fiche ---------- */
   function litres(ml) { return !ml ? 'aucune' : ml < 1000 ? ml + ' ml' : (ml / 1000).toFixed(1).replace('.', ',') + ' l'; }
+  function etapes(l, f) {
+    return l.map(function (e, n) {
+      return '<li><button type="button" class="etape" data-etape="' + n + '" aria-pressed="' + !!f[n] + '"><span>' + colle(e.t) + '</span></button>' +
+        (e.m ? '<button type="button" class="lancer" data-min="' + e.m + '" data-n="' + n + '">Lancer ' + e.m + ' min</button>' : '') + '</li>';
+    }).join('');
+  }
+  function bas(feu) {
+    return '<p class="petit">Cuillère sans précision : une cuillère à soupe. Les grammes sont là pour t’aider, à peu près suffit.</p>' +
+      (feu ? '<p class="petit">Le réchaud, c’est toujours dehors. Jamais dans la tente : le gaz brûlé ne se sent pas et peut tuer.</p>' : '');
+  }
   function majFiche(r) {
     var f = faites[r.id] || (faites[r.id] = {});
     var bloc = function (i) {
-      return '<li><button type="button" data-ing="' + i.id + '" aria-pressed="' + a(r, i.id) + '">' + dessin(i.id) + '<span><b>' + NOMS[i.id] + '</b>' + i.q + '</span></button></li>';
+      return '<li><button type="button" data-ing="' + i.id + '" aria-pressed="' + a(r, i.id) + '">' + dessin(i.id) + '<span><b>' + NOMS[i.id] + '</b>' + colle(i.q) + '</span></button></li>';
     };
     var base = r.ing.filter(function (i) { return !i.fac; }), plus = r.ing.filter(function (i) { return i.fac; });
     var notes = base.map(function (i) { return remplacant(r, i.id); }).filter(Boolean).map(function (x) { return '<p class="note">' + x[1] + '</p>'; }).join('');
@@ -179,13 +212,80 @@
       '<dl class="mesures"><div><dt>En tout</dt><dd>' + duree(r.temps) + '</dd></div><div><dt>Réchaud</dt><dd>' + (r.feu ? duree(r.feu) : 'éteint') + '</dd></div><div><dt>Eau</dt><dd>' + litres(r.eau) + '</dd></div></dl>' +
       '<h3>Ce qu’il te faut</h3><ul class="besoin">' + base.map(bloc).join('') + '</ul>' + notes +
       (plus.length ? '<h3>En plus, si tu as</h3><p class="sous">Ce que tu n’as pas ici, saute-le dans la recette.</p><ul class="besoin">' + plus.map(bloc).join('') + '</ul>' : '') +
-      '<h3>La recette</h3><ol class="etapes">' + r.etapes.map(function (e, n) {
-        return '<li><button type="button" class="etape" data-etape="' + n + '" aria-pressed="' + !!f[n] + '"><span>' + e.t + '</span></button>' +
-          (e.m ? '<button type="button" class="lancer" data-min="' + e.m + '" data-n="' + n + '">Lancer ' + e.m + ' min</button>' : '') + '</li>';
-      }).join('') + '</ol>' +
+      '<h3>La recette</h3><ol class="etapes">' + etapes(r.etapes, f) + '</ol>' +
       (r.astuce ? '<p class="note">' + r.astuce + '</p>' : '') +
       (frais.length ? '<p class="note">' + frais.map(function (i, n) { return n ? minuscule(NOMS[i.id]) : NOMS[i.id]; }).join(', ') + ' : à cuire le jour de l’achat, tu n’as pas de frigo.</p>' : '') +
-      (r.feu ? '<p class="petit">Le réchaud, c’est toujours dehors. Jamais dans la tente : le gaz brûlé ne se sent pas et peut tuer.</p>' : '');
+      bas(r.feu);
+  }
+
+  /* ---------- La fiche d'une base : on choisit, la recette s'écrit ---------- */
+  function mixDe(b) {
+    var m = mix[b.id];
+    if (!m || !Array.isArray(m.pris)) m = mix[b.id] = { pris: [], socle: [] };
+    m.pris = m.pris.filter(function (id) { return b.choix.some(function (c) { return c.ing.some(function (i) { return i.id === id; }); }); });
+    // le choix du socle : ce qu'il a déjà pris, sinon ce qu'il a, sinon le premier
+    m.socle = b.socle.map(function (g, n) {
+      var x = m.socle && m.socle[n], ids = g.map(function (i) { return i.id; });
+      return ids.indexOf(x) >= 0 ? x : ids.filter(function (id) { return jai.indexOf(id) >= 0; })[0] || ids[0];
+    });
+    return m;
+  }
+  function garderMix(b) { faites['b=' + b.id] = {}; try { localStorage.setItem('popote-mix', JSON.stringify(mix)); } catch (e) { /* navigation privée */ } }
+  function prendre(b, id) {
+    var m = mixDe(b), i = m.pris.indexOf(id);
+    if (i >= 0) m.pris.splice(i, 1);
+    else {
+      var c = b.choix.filter(function (x) { return x.ing.some(function (y) { return y.id === id; }); })[0];
+      var deja = m.pris.filter(function (p) { return c.ing.some(function (y) { return y.id === p; }); });
+      if (deja.length >= c.max) m.pris.splice(m.pris.indexOf(deja[0]), 1); // le plus ancien laisse sa place
+      m.pris.push(id);
+    }
+    garderMix(b);
+  }
+  function auHasard(b) {
+    var m = mixDe(b), avant = m.pris.slice().sort().join(), aMoi = b.choix.some(function (c) { return c.ing.some(function (i) { return jai.indexOf(i.id) >= 0; }); });
+    for (var essai = 0; essai < 12; essai++) {
+      var pris = [];
+      b.choix.forEach(function (c) {
+        if (pris.length && Math.random() < .35) return; // peu de choses, c'est mieux
+        var l = c.ing.map(function (i) { return i.id; }).filter(function (id) { return !aMoi || jai.indexOf(id) >= 0; });
+        var n = 1 + Math.floor(Math.random() * Math.min(c.max, 2));
+        while (n && l.length) {
+          var id = l.splice(Math.floor(Math.random() * l.length), 1)[0];
+          if (pris.concat(m.socle).some(function (p) { return window.popoteFaches(p, id); })) continue;
+          pris.push(id); n--;
+        }
+      });
+      m.pris = pris;
+      if (pris.slice().sort().join() !== avant) break;
+    }
+    garderMix(b);
+  }
+  function majBase(b) {
+    var m = mixDe(b), f = faites['b=' + b.id] || (faites['b=' + b.id] = {}), r = window.popoteComposer(b, m.pris, m.socle);
+    var aMoi = function (id) { return jai.indexOf(id) >= 0; };
+    var qte = function (i, on, attr) { return '<li><button type="button" ' + attr + '="' + i.id + '" aria-pressed="' + on + '">' + dessin(i.id) + '<span><b>' + NOMS[i.id] + '</b>' + colle(i.q) + '</span></button></li>'; };
+    var filtre = jai.length && !pourTout[b.id], caches = 0;
+    var choix = b.choix.map(function (c) {
+      var l = c.ing.filter(function (i) { var ok = !filtre || aMoi(i.id) || m.pris.indexOf(i.id) >= 0; if (!ok) caches++; return ok; });
+      return l.length ? '<h4>' + c.nom + '<small>' + (c.max > 1 ? 'jusqu’à ' + c.max : 'un au choix') + '</small></h4><ul class="besoin">' + l.map(function (i) { return qte(i, m.pris.indexOf(i.id) >= 0, 'data-mix'); }).join('') + '</ul>' : '';
+    }).join('');
+    var tout = m.socle.concat(m.pris), frais = m.pris.filter(function (id) { return FRAIS[id]; });
+    $('fiche').innerHTML =
+      '<div class="haut"><button type="button" class="retour" id="retour">‹ Les recettes</button></div>' +
+      '<h2 tabindex="-1">' + b.nom + '</h2><p class="origine">' + b.accroche + '</p>' +
+      '<h3>La base</h3>' + b.socle.map(function (g, n) { return '<ul class="besoin">' + g.map(function (i) { return qte(i, m.socle[n] === i.id, g.length > 1 ? 'data-socle="' + n + '" data-id' : 'disabled data-id'); }).join('') + '</ul>'; }).join('') +
+      '<h3>Mets dedans ce que tu veux</h3><p class="sous">' + (filtre ? 'Voici ce que tu as et qui va avec.' : 'Rien n’est obligatoire.') + '</p>' +
+      '<button type="button" class="lancer hasard" id="hasard">Compose pour moi</button>' + choix +
+      (jai.length && (caches || pourTout[b.id]) ? '<button type="button" class="lien" id="pourtout">' + (pourTout[b.id] ? 'Montrer seulement ce que j’ai' : 'Montrer aussi ce que je n’ai pas') + '</button>' : '') +
+      '<h3>Des mélanges qui marchent</h3><div class="classiques">' + b.classiques.map(function (c, n) {
+        var on = c.ing.slice().sort().join() === m.pris.slice().sort().join(), il = c.ing.filter(function (id) { return !aMoi(id); }).length;
+        return '<button type="button" data-classique="' + n + '" aria-pressed="' + on + '">' + c.nom + (jai.length && !il ? ' ✓' : '') + '</button>';
+      }).join('') + '</div>' +
+      '<div class="plat"><span aria-hidden="true">' + casserole(tout) + '</span><div><h3>Ta recette</h3><p>' + tout.map(function (id, n) { return n ? minuscule(NOMS[id]) : NOMS[id]; }).join(', ') + '</p></div></div>' +
+      '<dl class="mesures"><div><dt>En tout</dt><dd>' + duree(r.temps) + '</dd></div><div><dt>Réchaud</dt><dd>' + (r.feu ? duree(r.feu) : 'éteint') + '</dd></div><div><dt>Eau</dt><dd>' + litres(r.eau) + '</dd></div></dl>' +
+      '<ol class="etapes libre">' + etapes(r.etapes, f) + '</ol>' +
+      (frais.length ? '<p class="note">' + frais.map(function (id, n) { return n ? minuscule(NOMS[id]) : NOMS[id]; }).join(', ') + ' : à cuire le jour de l’achat, tu n’as pas de frigo.</p>' : '') + bas(r.feu);
   }
 
   /* ---------- Le minuteur ---------- */
@@ -231,15 +331,17 @@
   function cadre() { return large.matches ? $('droite') : document.scrollingElement; }
   function route(premier) {
     var h = decodeURIComponent(location.hash.slice(1)), m = h.match(/^r=(.+)$/), r = m && PAR_ID[m[1]];
-    var nv = r ? 'fiche' : h === 'recettes' ? 'liste' : 'sac';
+    var mb = h.match(/^b=(.+)$/), ba = mb && PAR_BASE[mb[1]];
+    var nv = r || ba ? 'fiche' : h === 'recettes' ? 'liste' : 'sac';
     if (vue !== 'fiche') defile[large.matches ? 'liste' : vue] = cadre().scrollTop;
     vientDeListe = nv === 'fiche' && !premier;
-    if (r) { majFiche(r); document.title = r.nom + ' · Lost in Sauce'; } else document.title = 'Lost in Sauce · je mange quoi ?';
+    if (r) majFiche(r); else if (ba) majBase(ba);
+    if (r || ba) document.title = (r || ba).nom + ' · Lost in Sauce'; else document.title = 'Lost in Sauce · je mange quoi ?';
     if (nv === 'sac') $('sacs').hidden = !!jai.length;
     vue = nv; document.body.dataset.vue = nv;
     cadre().scrollTop = nv === 'fiche' ? 0 : defile[large.matches ? 'liste' : nv];
     if (premier === true) return;
-    var t = r ? $('fiche').querySelector('h2') : nv === 'liste' ? $('t-liste') : null;
+    var t = r || ba ? $('fiche').querySelector('h2') : nv === 'liste' ? $('t-liste') : null;
     if (t) t.focus({ preventScroll: true });
   }
   window.addEventListener('hashchange', function () { route(false); });
@@ -249,7 +351,8 @@
   document.addEventListener('click', function (ev) {
     var b = ev.target.closest('button, a'); if (!b) return;
     var r = PAR_ID[(location.hash.match(/^#r=(.+)$/) || [])[1]];
-    if (b.classList.contains('tuile')) basculer(b.dataset.ing, b);
+    var ba = PAR_BASE[(location.hash.match(/^#b=(.+)$/) || [])[1]];
+    if (b.classList.contains('tuile')) { basculer(b.dataset.ing, b); if (r) majFiche(r); else if (ba) majBase(ba); }
     else if (b.dataset.sac) { jai = SACS[b.dataset.sac][1].slice(); garder('popote-sac', jai); $('sacs').hidden = true; cadre().scrollTop = 0; majSac(); $('annonce').textContent = 'Sac rempli. ' + $('voir').textContent; }
     else if (b.dataset.rayon) { ev.preventDefault(); $('rayon-' + b.dataset.rayon).scrollIntoView({ behavior: calme.matches ? 'auto' : 'smooth' }); }
     else if (b.dataset.genre) { genre = b.dataset.genre; majListe(); var g = $('genres').querySelector('[aria-pressed=true]'); g.focus({ preventScroll: true }); g.scrollIntoView({ block: 'nearest', inline: 'center' }); }
@@ -258,8 +361,20 @@
     else if (b.id === 'coeur' && r) {
       var i = aime.indexOf(r.id); if (i >= 0) aime.splice(i, 1); else aime.push(r.id);
       garder('popote-aime', aime); b.setAttribute('aria-pressed', i < 0); majListe();
-    } else if (b.dataset.min) lancer(+b.dataset.min, r ? r.nom + ', étape ' + (+b.dataset.n + 1) : '');
-    else if (b.dataset.etape && r) { var f = faites[r.id]; f[b.dataset.etape] = !f[b.dataset.etape]; b.setAttribute('aria-pressed', f[b.dataset.etape]); }
+    } else if (b.dataset.min) lancer(+b.dataset.min, r || ba ? (r || ba).nom + ', étape ' + (+b.dataset.n + 1) : '');
+    else if (b.dataset.etape && (r || ba)) { var f = faites[r ? r.id : 'b=' + ba.id]; f[b.dataset.etape] = !f[b.dataset.etape]; b.setAttribute('aria-pressed', f[b.dataset.etape]); }
+    else if (ba && (b.dataset.mix || b.dataset.socle || b.dataset.classique || b.id === 'hasard' || b.id === 'pourtout')) {
+      var haut = b.getBoundingClientRect().top, cle = b.id ? '#' + b.id : b.dataset.mix ? '[data-mix=' + b.dataset.mix + ']' : b.dataset.socle ? '[data-id=' + b.dataset.id + ']' : '[data-classique="' + b.dataset.classique + '"]';
+      if (b.dataset.mix) prendre(ba, b.dataset.mix);
+      else if (b.dataset.socle) { mixDe(ba).socle[b.dataset.socle] = b.dataset.id; garderMix(ba); }
+      else if (b.dataset.classique) { mixDe(ba).pris = ba.classiques[b.dataset.classique].ing.slice(); garderMix(ba); }
+      else if (b.id === 'hasard') auHasard(ba);
+      else pourTout[ba.id] = !pourTout[ba.id];
+      majBase(ba);
+      var ici = $('fiche').querySelector(cle); // le bouton touché reste sous le doigt
+      if (ici) { ici.focus({ preventScroll: true }); cadre().scrollTop += ici.getBoundingClientRect().top - haut; }
+      if (b.id !== 'pourtout') $('annonce').textContent = $('fiche').querySelector('.plat p').textContent;
+    }
     else if (b.dataset.ing && r) {
       var id = b.dataset.ing; basculer(id); majFiche(r);
       var n = $('fiche').querySelector('[data-ing="' + id + '"]'); if (n) n.focus({ preventScroll: true });
