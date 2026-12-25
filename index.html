@@ -109,7 +109,7 @@
     @media (min-width: 1366px) { .hub-nav-actions { gap: 14px; } }
 
     /* Le hub n'a plus d'onglets : ceux de Bivouac88 sont dans Bivouac88 (Tito, 25/12).
-       Le menu du burger n'existe que sur téléphone : Partager, Instagram, jour ou nuit. */
+       Le menu du burger n'existe que sur téléphone : il reprend TOUS les boutons du hub, y compris ceux déjà visibles dans la barre. */
     .hub-nav-links, .hub-nav .hub-burger { display: none; }
 
     /* Soutenir / Partager / thème : même famille visuelle que le hub */
@@ -896,6 +896,9 @@
 </a>
       <div class="hub-nav-actions">
         <div class="hub-nav-links" id="menu-principal">
+          <a class="hub-nav-partage" data-don href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19.500C7 16 4 13 4 9.300A4.200 4.200 0 0 1 12 7.500a4.200 4.200 0 0 1 8 1.800C20 13 17 16 12 19.500z"/></svg><span>Soutenir</span></a>
+          <a class="hub-nav-partage" href="espace/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.8 20c1.2-3.6 4-5.4 7.2-5.4s6 1.8 7.2 5.4"/></svg><span>Mon espace</span></a>
+          <button class="hub-nav-partage" type="button" data-reglages><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M18.5 7H20M4 17h1.5M11 17h9"/><circle cx="15.8" cy="7" r="2.6"/><circle cx="8.2" cy="17" r="2.6"/></svg><span>Réglages</span></button>
           <button class="hub-nav-partage" type="button" id="btn-partage-menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 5.5 20.5 12l-7 6.5v-4C8.5 14.5 5.5 16 3.5 19c.5-5.5 4-9 10-9.5z"/></svg><span>Partager</span></button>
           <a class="hub-nav-insta" href="https://www.instagram.com/lostbutfree88" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none"/></svg><span>Instagram</span></a>
           <button class="hub-nav-partage hub-lien-theme" type="button" id="btn-theme-menu"><svg class="vers-jour" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v2M12 19.500v2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M2.500 12h2M19.500 12h2M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400"/></svg><svg class="vers-nuit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.800A9 9 0 1 1 11.200 3a7 7 0 0 0 9.800 9.800z"/></svg><span class="vers-jour">Mode jour</span><span class="vers-nuit">Mode nuit</span></button>
@@ -1143,6 +1146,8 @@
       burger.setAttribute('aria-label', open ? 'Fermer le menu' : 'Ouvrir le menu');
     }
     burger.addEventListener('click', () => setMenu(!menu.classList.contains('open')));
+    // Réglages ouvre son panneau, Soutenir et Instagram un autre onglet : le menu se referme derrière
+    menu.addEventListener('click', e => { if (e.target.closest('a, [data-reglages]')) setMenu(false); });
     // toucher la page assombrie, ou Échap, referme le menu
     document.querySelector('.hub-nav').addEventListener('click', e => { if (e.target === e.currentTarget) setMenu(false); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape') setMenu(false); });
