@@ -1,4 +1,4 @@
-/* Lost but Fed : ce que j'ai -> ce que je peux manger. Tout reste sur l'appareil. */
+/* Lost in Sauce : ce que j'ai -> ce que je peux manger. Tout reste sur l'appareil. */
 (function () {
   'use strict';
   var RAYONS = window.POPOTE_RAYONS, RECETTES = window.POPOTE_RECETTES, GENRES = window.POPOTE_GENRES;
@@ -234,7 +234,7 @@
     var nv = r ? 'fiche' : h === 'recettes' ? 'liste' : 'sac';
     if (vue !== 'fiche') defile[large.matches ? 'liste' : vue] = cadre().scrollTop;
     vientDeListe = nv === 'fiche' && !premier;
-    if (r) { majFiche(r); document.title = r.nom + ' · Lost but Fed'; } else document.title = 'Lost but Fed · je mange quoi ?';
+    if (r) { majFiche(r); document.title = r.nom + ' · Lost in Sauce'; } else document.title = 'Lost in Sauce · je mange quoi ?';
     if (nv === 'sac') $('sacs').hidden = !!jai.length;
     vue = nv; document.body.dataset.vue = nv;
     cadre().scrollTop = nv === 'fiche' ? 0 : defile[large.matches ? 'liste' : nv];
