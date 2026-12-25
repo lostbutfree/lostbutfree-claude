@@ -47,7 +47,7 @@ main, .pied { position: relative; z-index: 1; } /* au-dessus des flocons et des 
 
 /* ---------- Le menu, le même volet que sur le hub ---------- */
 #tete { position: relative; z-index: 8; }
-#burger { flex: none; display: flex; flex-direction: column; justify-content: center; gap: 5px; width: 40px; height: 40px; margin-left: -3px; padding: 0 9px; border: 1px solid color-mix(in srgb, var(--lbf-or) 48%, transparent); border-radius: 8px;
+#burger { flex: none; display: flex; flex-direction: column; justify-content: center; gap: 5px; width: 40px; height: 40px; margin-left: -3px; padding: 0 9px; border: 1px solid color-mix(in srgb, var(--lbf-or) 48%, transparent); border-radius: 6px;
   background: linear-gradient(180deg, color-mix(in srgb, var(--papier) 12%, var(--carte)), color-mix(in srgb, var(--papier) 3%, var(--carte))); }
 #burger:hover { border-color: var(--lbf-or); }
 #burger span { display: block; height: 2px; border-radius: 2px; background: var(--papier); transition: transform .2s ease, opacity .2s ease; }
@@ -107,7 +107,7 @@ summary::after { content: ''; flex: none; width: 8px; height: 8px; margin: -4px 
 
 .tuile {
   position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 3px 8px; min-height: 118px;
-  border: 1px solid var(--filet-doux); border-radius: 12px; background: var(--carte); font-size: .92rem; line-height: 1.15; text-align: center; text-decoration: none;
+  border: 1px solid var(--or-faible); border-radius: 6px; background: var(--carte); font-size: .92rem; line-height: 1.15; text-align: center; text-decoration: none;
   transition: background-color .15s, transform .15s; touch-action: manipulation;
 }
 .tuile .dessin { width: 64px; height: 64px; flex: none; }
@@ -126,8 +126,11 @@ summary::after { content: ''; flex: none; width: 8px; height: 8px; margin: -4px 
 }
 #casserole { flex: none; width: 74px; height: 50px; margin-top: -24px; }
 #casserole svg { display: block; width: 74px; height: 74px; overflow: visible; }
-.pot { fill: #1d4fa3; } .pot-ombre { fill: #143a7c; } .pot-manche { fill: #5a7fc0; }
-#voir { flex: 1; min-height: 46px; display: flex; align-items: center; justify-content: center; text-align: center; padding: 4px 14px; border-radius: 8px; font-weight: 600; text-decoration: none; line-height: 1.15; }
+/* La casserole et la flamme du logo */
+.pot { fill: #f28c1e; } .pot-ombre, .pot-manche { fill: #c96f12; } .pot-bord { fill: #d9a65a; }
+.pot-reflet { fill: none; stroke: #ffd9a0; stroke-width: 3.4; stroke-linecap: round; }
+.flamme { fill: #ffc04a; } [data-theme="light"] .flamme { fill: #e8901a; } .grille { fill: none; stroke: #d9a65a; stroke-width: 3; stroke-linecap: round; }
+#voir { flex: 1; min-height: 46px; display: flex; align-items: center; justify-content: center; text-align: center; padding: 4px 14px; border-radius: 6px; font-weight: 600; text-decoration: none; line-height: 1.15; }
 body[data-vue=sac] { --pot: 66px; }
 body:not([data-vue=sac]) #barre { display: none; }
 .vole { position: fixed; z-index: 9; width: 54px; height: 54px; pointer-events: none; }
@@ -144,10 +147,11 @@ body:not([data-vue=sac]) #barre { display: none; }
 /* Le petit filet doré sous les titres, comme sur les autres pages du site */
 #t-sac::after, #t-liste::after, #fiche h2::after { content: ''; display: block; width: 132px; height: 7px; margin-top: 8px;
   background: radial-gradient(circle, var(--accent) 0 2.4px, transparent 2.8px) left center / 7px 7px no-repeat, linear-gradient(90deg, var(--filet), transparent) 14px center / 118px 1px no-repeat; }
-.idee { margin-top: 14px; padding: 18px 16px 16px; border: 1px solid var(--filet); border-radius: 16px; background: radial-gradient(110% 90% at 50% 0%, var(--or-doux), transparent 65%), var(--carte); text-align: center; }
+.idee { margin-top: 14px; padding: 20px 16px 16px; text-align: center; }
+.idee .monts { position: absolute; z-index: -1; inset: 0 0 auto; width: auto; height: 138px; margin: 0; overflow: hidden; opacity: .85; -webkit-mask: linear-gradient(#000 82%, transparent); mask: linear-gradient(#000 82%, transparent); }
 .idee > a { display: block; text-decoration: none; }
 .idee > a > span { display: block; }
-.idee > a svg { display: block; width: 104px; height: 104px; margin: 0 auto -8px; overflow: visible; }
+.idee > a svg { display: block; width: 112px; height: 112px; margin: 0 auto 12px; overflow: visible; }
 .idee b { display: block; min-height: 2.4em; align-content: center; font-size: 1.4rem; line-height: 1.2; font-weight: 600; text-wrap: balance; }
 .idee small { display: block; margin-top: 2px; font-size: .98rem; color: var(--papier-doux); }
 .idee > div { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 14px; }
@@ -156,35 +160,46 @@ body:not([data-vue=sac]) #barre { display: none; }
 .btn svg path { stroke-width: 2.6; }
 #outils { margin-top: 18px; }
 #sac .champ { margin-top: 12px; }
-.champ { display: block; width: 100%; height: 46px; padding: 0 14px; border: 1px solid var(--filet); border-radius: 8px; background: var(--carte); -webkit-appearance: none; appearance: none; }
+.champ { display: block; width: 100%; height: 46px; padding: 0 14px; border: 1px solid var(--filet); border-radius: 6px; background: var(--carte); -webkit-appearance: none; appearance: none; }
 .champ::placeholder { color: var(--discret); opacity: 1; }
 .retour { text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; color: var(--clair); background: none; border: 0; padding: 0; }
 #resultats { margin-top: 16px; }
 .lignes, .bases, .besoin, .etapes { list-style: none; margin: 0; padding: 0; }
 .lignes li + li { border-top: 1px solid var(--filet-doux); }
-.ligne { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: center; gap: 14px; min-height: 72px; padding: 9px 0; text-decoration: none; line-height: 1.25; }
+.ambiance .medaillon { width: 54px; height: 54px; flex: none; }
+.ambiance .medaillon .dessin { width: 34px; height: 34px; }
+.ligne { display: grid; grid-template-columns: 54px minmax(0, 1fr); align-items: center; gap: 14px; min-height: 74px; padding: 9px 0; text-decoration: none; line-height: 1.25; }
 .ligne b { display: block; font-size: 1.12rem; font-weight: 600; }
 .ligne small { font-size: .92rem; color: var(--papier-doux); }
-#resultats h3 { margin: 24px 0 4px; color: var(--clair); }
+/* Petits titres gravés, comme les chapitres du hub */
+#resultats h3 { display: flex; align-items: center; gap: 12px; margin: 26px 0 6px; color: var(--lbf-or); font: 600 .84rem/1.3 var(--titre); letter-spacing: .16em; text-transform: uppercase; }
+#resultats h3::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, var(--or-trait), transparent); }
+.ecrire { display: flex; align-items: center; justify-content: center; min-height: 50px; margin-top: 14px; text-decoration: none; }
+.vers { display: inline-flex; align-items: center; margin-top: 18px; }
 #resultats h3:first-child { margin-top: 0; }
-#encore { display: block; width: 100%; min-height: 48px; margin-top: 12px; border: 1px solid var(--filet); border-radius: 10px; background: none; }
+#encore { display: block; width: 100%; min-height: 48px; margin-top: 12px; border: 1px solid var(--filet); border-radius: 6px; background: none; }
 .bases { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 9px; margin-top: 16px; }
-.bases .tuile { height: 100%; min-height: 138px; font-size: 1.05rem; line-height: 1.2; font-weight: 600; }
+.bases .tuile { height: 100%; min-height: 144px; padding: 14px 8px 12px; font-size: 1.05rem; line-height: 1.2; font-weight: 600; }
 .bases small { display: block; margin-top: 2px; font-size: .86rem; font-weight: 400; color: var(--papier-doux); }
-.bases [data-sans] .dessin { opacity: .4; } .bases [data-sans] { background: none; font-weight: 500; }
+.bases [data-sans] .dessin { opacity: .4; } .bases [data-sans] { font-weight: 500; border-color: var(--filet-doux); } .bases [data-sans] .coins { display: none; }
 #resultats .intro { margin: 0; }
 .vide { margin: 18px 0; max-width: 34em; color: var(--papier-doux); }
 
 /* ---------- La fiche ---------- */
 #fiche { max-width: 720px; margin: 0 auto; }
 .haut { display: flex; align-items: center; justify-content: space-between; }
-#fiche h2 { font-size: 1.8rem; }
+#fiche h2 { font-size: 1.8rem; overflow-wrap: anywhere; }
+.entete { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 16px; }
+.ambiance .entete .medaillon { width: 82px; height: 82px; } .ambiance .entete .dessin { width: 54px; height: 54px; }
 .origine { margin: 6px 0 0; color: var(--papier-doux); }
-.coeur { width: 48px; height: 48px; margin-right: -8px; padding: 11px; border: 0; background: none; color: var(--accent); }
+.haut .retour { margin-right: auto; }
+.coeur { position: relative; flex: none; width: 48px; height: 48px; padding: 11px; border: 0; background: none; color: var(--accent); }
 .coeur svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.coeur:last-child { margin-right: -8px; }
 .coeur[aria-pressed=true] svg { fill: currentColor; }
+.coeur[data-dit]::after { content: attr(data-dit); position: absolute; z-index: 4; top: 100%; right: 0; padding: 7px 12px; border-radius: 6px; background: var(--accent); color: var(--encre); font: 600 .92rem/1.2 var(--serif); white-space: nowrap; }
 .tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 20px; }
-.pour { flex: none; display: inline-flex; padding: 2px; border: 1px solid var(--filet); border-radius: 10px; }
+.pour { flex: none; display: inline-flex; padding: 2px; border: 1px solid var(--filet); border-radius: 6px; }
 .pour button { min-height: 40px; padding: 0 12px; border: 0; border-radius: 7px; background: none; font-size: .95rem; }
 .besoin { margin-top: 8px; }
 .besoin li + li { border-top: 1px solid var(--filet-doux); }
@@ -193,13 +208,30 @@ body:not([data-vue=sac]) #barre { display: none; }
 .besoin i { display: block; font-style: normal; font-size: .88rem; color: var(--papier-doux); }
 .besoin button::after { content: ''; position: absolute; right: 4px; top: 50%; width: 24px; height: 24px; margin-top: -12px; border: 1.5px solid var(--filet); border-radius: 50%; }
 .besoin [aria-pressed=true]::after { content: '✓'; border-color: var(--accent); background: var(--accent); color: var(--encre); font: 700 14px/21px system-ui, sans-serif; text-align: center; }
+.point { width: 8px; height: 8px; margin: 0 auto; border-radius: 50%; background: var(--lbf-or); }
+.pour-n { color: var(--papier-doux); }
+/* Ce qu'il faut sortir d'autre */
+.outils { list-style: none; display: flex; flex-wrap: wrap; gap: 12px 16px; margin: 18px 0 0; padding: 0; }
+.outils li { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 62px; font-size: .88rem; line-height: 1.1; color: var(--papier-doux); }
+.ambiance .outils .medaillon { width: 46px; height: 46px; } .ambiance .outils svg { width: 25px; height: 25px; }
 .sous { margin: 12px 0 0; font-size: .95rem; color: var(--papier-doux); }
-.note { margin: 14px 0 0; padding: 11px 14px; border-radius: 10px; background: color-mix(in srgb, var(--accent) 11%, var(--carte)); }
+.note { margin: 14px 0 0; padding: 11px 14px; border-left: 2px solid var(--lbf-or); border-radius: 6px; background: color-mix(in srgb, var(--accent) 11%, var(--carte)); }
 .deux > section + section { margin-top: 30px; }
 .etapes { counter-reset: e; }
 .etapes li { counter-increment: e; position: relative; padding: 11px 0 11px 38px; font-size: 1.06rem; }
 .etapes li::before { content: counter(e); position: absolute; left: 4px; font: 600 1.4rem/1.1 var(--serif); color: var(--accent); }
-.btn { min-height: 46px; padding: 0 17px; border-radius: 8px; font-weight: 600; }
+.etapes li b { font-weight: 600; color: var(--clair); white-space: nowrap; }
+/* Écrire sa recette */
+.ecrit { max-width: 640px; }
+.ecrit label { display: block; margin: 18px 0 6px; font-weight: 600; } .ecrit label small { margin-left: 6px; font-weight: 400; font-size: .92rem; color: var(--papier-doux); }
+.ecrit textarea { height: auto; font: inherit; padding: 11px 14px; line-height: 1.5; resize: vertical; }
+.e-duo { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 16px; } .e-duo label { margin: 0; } .e-duo .champ { width: 72px; text-align: center; } .e-duo .pour { margin-left: auto; }
+.e-duo input::-webkit-inner-spin-button { display: none; } .e-duo input { -moz-appearance: textfield; }
+#e-vus { display: flex; flex-wrap: wrap; gap: 8px; min-height: 42px; margin-top: 8px; } .ambiance #e-vus .medaillon { width: 42px; height: 42px; } .ambiance #e-vus .dessin { width: 27px; height: 27px; }
+.ecrit .e-pub { display: flex; align-items: flex-start; gap: 12px; margin-top: 20px; } .e-pub input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--accent); } .ecrit .e-pub small { display: block; margin: 3px 0 0; }
+#e-mot { margin: 12px 0 0; color: var(--clair); font-weight: 600; } #e-mot:empty { display: none; }
+#e-garder { display: block; width: 100%; min-height: 54px; font-size: 1.15rem; }
+.btn { min-height: 46px; padding: 0 17px; border-radius: 6px; font-weight: 600; }
 .volet { border-top: 1px solid var(--filet-doux); }
 .volet:last-of-type { border-bottom: 1px solid var(--filet-doux); }
 .volet summary { min-height: 52px; padding: 0 2px; font-weight: 500; }
@@ -207,7 +239,7 @@ body:not([data-vue=sac]) #barre { display: none; }
 .volet p { margin: 0 0 12px; font-size: .95rem; color: var(--papier-doux); }
 .volet h4 { margin: 8px 0 8px; font-weight: 600; }
 .puces { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
-.volet textarea { display: block; width: 100%; margin-bottom: 16px; padding: 10px 12px; border: 1px solid var(--filet); border-radius: 8px; background: var(--carte); color: inherit; font: inherit; resize: vertical; }
+.volet textarea { display: block; width: 100%; margin-bottom: 16px; padding: 10px 12px; border: 1px solid var(--filet); border-radius: 6px; background: var(--carte); color: inherit; font: inherit; resize: vertical; }
 .volet textarea::placeholder { color: var(--discret); opacity: 1; }
 #compose { width: 100%; margin-top: 12px; }
 /* Le seul gros bouton de la fiche, toujours sous le pouce */
@@ -220,14 +252,20 @@ body:not([data-vue=sac]) #barre { display: none; }
 #cuisine[open] { display: flex; flex-direction: column; align-items: center; padding: calc(10px + env(safe-area-inset-top, 0px)) 18px calc(16px + var(--bas)); }
 #cuisine > * { width: 100%; max-width: 720px; }
 .c-haut { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-#c-nom { margin: 0; font: 600 1.05rem/1.25 var(--titre); color: var(--accent); }
+#c-nom { margin: 0; font: 600 1.08rem/1.25 var(--serif); color: var(--accent); }
 #c-fermer { flex: none; width: 48px; height: 48px; margin-right: -10px; border: 0; background: none; font-size: 40px; line-height: 1; }
 #c-traits { display: flex; gap: 5px; margin-top: 6px; }
 #c-traits i { flex: 1; height: 5px; border-radius: 3px; background: var(--filet-doux); }
 #c-traits .fait { background: color-mix(in srgb, var(--accent) 60%, var(--fond)); } #c-traits .ici { background: var(--accent); }
 #c-etape { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; justify-content: safe center; padding: 18px 0; outline: none; }
 #c-etape > * { flex: none; }
-.c-n { margin: 0 0 10px; font: 600 .95rem/1.3 var(--titre); letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
+.c-n { margin: 0 0 10px; font: 600 1.08rem/1.3 var(--serif); color: var(--accent); }
+.c-feu { display: inline-flex; align-items: center; gap: 6px; margin-left: 14px; padding: 4px 11px 4px 8px; border: 1px solid var(--or-trait); border-radius: 6px; font: 600 .95rem/1.2 var(--serif); letter-spacing: 0; text-transform: none; color: var(--papier); vertical-align: middle; }
+.c-feu svg { width: 18px; height: 18px; color: #ffb238; } .c-feu.vif svg { fill: currentColor; } .c-feu.coupe svg { color: var(--discret); } [data-theme="light"] .c-feu:not(.coupe) svg { color: #c4650a; }
+/* Ce qui entre dans la casserole à cette étape */
+.c-avec { list-style: none; display: flex; flex-wrap: wrap; gap: 9px; margin: 20px 0 0; padding: 0; }
+.c-avec li { display: flex; align-items: center; gap: 9px; padding: 6px 13px 6px 8px; border: 1px solid var(--or-faible); border-radius: 6px; background: var(--carte); font-size: 1.02rem; line-height: 1.25; }
+.c-avec .dessin { flex: none; width: 32px; height: 32px; } .c-avec b { font-weight: 600; }
 .c-t { margin: 0; font-size: clamp(1.55rem, 6.4vw, 2.2rem); line-height: 1.32; font-weight: 500; text-wrap: pretty; }
 #c-etape .btn { align-self: flex-start; min-height: 60px; margin-top: 24px; padding: 0 28px; font-size: 1.25rem; }
 .c-ing { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 12px 18px; }
@@ -238,7 +276,7 @@ body:not([data-vue=sac]) #barre { display: none; }
 .c-fin .vapeur { opacity: .55; } .c-fin .vapeur path { animation: vapeur 2.6s ease-in-out infinite; }
 .c-bas { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; }
 .c-bas button { min-height: 60px; font-size: 1.15rem; }
-#c-avant { padding: 0 18px; border: 1px solid var(--filet); border-radius: 8px; background: none; } #c-avant:disabled { opacity: .35; }
+#c-avant { padding: 0 18px; border: 1px solid var(--filet); border-radius: 6px; background: none; } #c-avant:disabled { opacity: .35; }
 body #cuisine #minuteur { position: static; width: 100%; max-width: 720px; margin: 0 0 12px; }
 #cuisine #min-temps { font-size: 2.4rem; }
 @media (max-height: 460px) { #c-etape { padding: 8px 0; } .c-t { font-size: 1.3rem; } .c-bas button { min-height: 48px; } }
@@ -253,7 +291,7 @@ body #cuisine #minuteur { position: static; width: 100%; max-width: 720px; margi
 body[data-vue=sac] #minuteur { bottom: calc(var(--onglets) + var(--pot) + var(--bas) + 28px); }
 #min-temps { font-size: 1.7rem; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; color: var(--accent); }
 #min-nom { flex: 1; min-width: 0; line-height: 1.2; font-size: .94rem; }
-#min-stop { min-height: 46px; padding: 0 16px; border: 1px solid var(--filet); border-radius: 8px; background: none; font-weight: 600; }
+#min-stop { min-height: 46px; padding: 0 16px; border: 1px solid var(--filet); border-radius: 6px; background: none; font-weight: 600; }
 #minuteur.fini { background: var(--accent); color: var(--encre); }
 #minuteur.fini #min-temps { color: inherit; }
 #minuteur.fini #min-stop { border-color: currentColor; }
@@ -288,7 +326,7 @@ body[data-vue=sac] #minuteur { bottom: calc(var(--onglets) + var(--pot) + var(--
   #tuiles:empty { min-height: 0; }
   #rayons { position: static; flex-direction: column; gap: 4px; margin: 0; padding: 0; background: none; }
   #rayons i { margin-left: auto; }
-  #rayons button { min-height: 42px; border-radius: 8px; border-color: transparent; background: none; }
+  #rayons button { min-height: 42px; border-radius: 6px; border-color: transparent; background: none; }
   #rayons button:hover:not([aria-current]) { background: var(--carte); }
   #tuiles { padding: 0; }
   #tuiles { grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); }
@@ -301,7 +339,8 @@ body[data-vue=sac] #minuteur { bottom: calc(var(--onglets) + var(--pot) + var(--
   .tuile { min-height: 124px; font-size: .92rem; }
   .tuile .dessin { width: 70px; height: 70px; }
   #lance { position: static; margin: 26px 0 0; padding: 0; background: none; }
-  #cuisiner { width: 320px; margin: 0 auto; }
+  #cuisiner { width: 320px; margin: 0 auto; } #e-garder { width: 320px; }
+  .ecrire { display: inline-flex; padding: 0 34px; }
   .deux > section + section { margin-top: 0; }
   .deux h3 { min-height: 46px; align-content: center; } .deux { margin-top: 20px; } .tete { margin-top: 0; }
   #t-liste { scroll-margin-top: 90px; }
