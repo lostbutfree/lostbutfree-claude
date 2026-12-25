@@ -153,6 +153,15 @@
   /* =================================================================
      MISE EN PAGE
      ================================================================= */
+  /* Le texte tapé sur le téléphone, avec la typographie d'un livre :
+     vrais guillemets, apostrophes, et pas de « ! » seul à la ligne. */
+  function typo(t) {
+    return String(t || '')
+      .replace(/"([^"\n]+)"/g, '«\u00a0$1\u00a0»')
+      .replace(/([\p{L}])'(?=[\p{L}«])/gu, '$1’')
+      .replace(/ ([!?:;»])/g, '\u00a0$1')
+      .replace(/« /g, '«\u00a0');
+  }
   function sureUrl(u) { return /^https:\/\//.test(u || ''); }
 
   function mettreEnPages(donnees, garde) {
@@ -248,23 +257,35 @@
       p.el.insertBefore(m, p.el.querySelector('.feuille-int'));
     }
 
-    /* ---------- Une entrée ---------- */
+    /* ---------- Une entrée ----------
+       Plusieurs tailles de photo sont essayées : on garde celle qui prend
+       le moins de pages, sans laisser un mot seul en haut d'une page et,
+       à égalité, les plus grandes photos. */
     function poserEntree(e) {
-      var g = hasard(e.id + e.titre), premiere = null, p;
-      var scenes = scenesPour(e.etiquette + ' ' + e.titre + ' ' + e.chapitre,
-        e.blocs.map(function (b) { return b.texte + ' ' + b.legende; }).join(' '), g);
+      var debut = pages.length, tailles = [0.72, 0.6, 0.5, 0.45, 0.4, 0.37, 0.34], choix = tailles[0], mieux = Infinity;
+      if (e.blocs.some(function (b) { return sureUrl(b.photo); })) {
+        tailles.some(function (t) {
+          var veuve = composer(e, t).veuve, nb = pages.length - debut + (veuve ? 0.5 : 0);
+          pages.length = debut;
+          if (nb < mieux) { mieux = nb; choix = t; }
+          return nb === 1;
+        });
+      }
+      return decorer(e, composer(e, choix));
+    }
+    function composer(e, taillePhoto) {
+      var g = hasard(e.id + e.titre), p;
       var compte = 0, miennes = [];
 
       function nouvelle() {
         p = page('', e.chapitre, e.teinte, miennes.length ? e.titre : (e.chapitre || 'Journal'), e.tampon);
         p.entree = e.id;
         miennes.push(p);
-        if (!premiere) premiere = p;
       }
       function tient(bas) { return rempli(p) + (bas || 0) <= p.H + 0.5; }
 
       nouvelle();
-      var h2 = el('h2', '', e.titre);
+      var h2 = el('h2', '', typo(e.titre));
       p.corps.appendChild(h2);
       caler(p, h2);
 
@@ -282,7 +303,7 @@
       function poserTexte(texte, premier, bas) {
         var mots = texte.split(/(\s+)/), debut = 0;
         while (debut < mots.length) {
-          var par = el('p', 'texte' + (premier && !debut && texte.length > 110 ? ' lettrine' : ''));
+          var par = el('p', 'texte' + (premier && !debut && texte.length > 110 ? ' lettrine' : '') + (debut ? ' suite' : ''));
           p.corps.appendChild(par);
           par.textContent = mots.slice(debut).join('');
           par.style.marginBottom = '0';
@@ -305,6 +326,7 @@
             if (recul > debut + 12) { a = recul; par.textContent = mots.slice(debut, a).join(''); }
           }
           if (a <= debut) a = debut + 1;
+          if (mots.slice(a).join('').trim().length < 30) miennes.veuve = true;
           par.textContent = par.textContent.replace(/\s+$/, '');
           par.classList.add('coupe');
           while (a < mots.length && /^\s*$/.test(mots[a])) a++;
@@ -327,7 +349,7 @@
         img.alt = b.legende || 'Photo';
         img.setAttribute('data-srcset', [480, 800, 1200].map(function (w) { return b.photo + '=w' + w + ' ' + w + 'w'; }).join(', '));
         fig.appendChild(img);
-        if (b.legende) fig.appendChild(el('figcaption', '', b.legende));
+        if (b.legende) fig.appendChild(el('figcaption', '', typo(b.legende)));
         fig.style.marginTop = '18px';
         fig.style.marginBottom = '12px';
 
@@ -339,10 +361,14 @@
           avant = rempli(p);
           var place = p.H - avant - bas;
           fig.style.width = '';
-          var h = Math.min(maxW / r, place, p.H * 0.72);
-          var mini = Math.min(maxW / r, Math.max(150, p.H * 0.34));
+          var h = Math.min(maxW / r, place, p.H * taillePhoto);
+          var mini = Math.min(maxW / r, Math.max(150, p.H * Math.min(0.34, taillePhoto - 0.04)));
           if (h < mini && p.corps.childNodes.length > 1) { fig.remove(); return false; }
           h = Math.max(90, h);
+          // Un peu plus petite plutôt qu'une ligne presque vide dessous.
+          img.style.height = Math.floor(h) + 'px';
+          var trop = rempli(p) % p.l;
+          if (trop < p.l * 0.7 && h - trop >= mini) h -= trop;
           img.style.height = Math.floor(h) + 'px';
           img.style.width = Math.floor(h * r) + 'px';
           img.sizes = Math.ceil(h * r) + 'px';
@@ -354,7 +380,7 @@
 
       var suite = [];
       e.blocs.forEach(function (b) {
-        String(b.texte || '').split(/\n\s*\n/).forEach(function (t) { t = t.trim(); if (t) suite.push({ t: t }); });
+        typo(b.texte).split(/\n\s*\n/).forEach(function (t) { t = t.trim(); if (t) suite.push({ t: t }); });
         if (sureUrl(b.photo)) suite.push({ photo: b.photo, legende: b.legende || '' });
       });
       var basse = deuxPages() ? 82 : 74, premierTexte = true;
@@ -378,7 +404,12 @@
       if (dernier && dernier.classList.contains('texte')) dernier.style.marginBottom = '6px';
       p.corps.appendChild(fin);
       if (!tient(0)) { fin.remove(); nouvelle(); p.corps.appendChild(fin); }
-
+      return miennes;
+    }
+    function decorer(e, miennes) {
+      var g = hasard(e.id + e.titre);
+      var scenes = scenesPour(e.etiquette + ' ' + e.titre + ' ' + e.chapitre,
+        e.blocs.map(function (b) { return b.texte + ' ' + b.legende; }).join(' '), g);
       miennes.forEach(function (q, i) {
         face.textContent = '';
         face.appendChild(q.el);
@@ -391,7 +422,6 @@
           ajouterMotif(q, 'cafe', q.totalW * 0.34, { right: -q.totalW * 0.1, top: q.totalH * 0.55 }, gg % 360);
         }
       });
-      return premiere;
     }
 
     /* ---------- Assemblage : garde, sommaire, chapitres, fin ---------- */
@@ -452,7 +482,9 @@
     }
 
     chapitres.forEach(function (c) {
-      if (c.nom) {
+      // Une seule page à l'écran : l'onglet et l'en-tête disent déjà le
+      // chapitre, une page rien que pour son titre allongerait la lecture.
+      if (c.nom && deuxPages()) {
         var o = page('ouverture', c.nom, c.teinte, '', '');
         o.ouverture = true;
         o.corps.appendChild(el('span', 'ouv-sur', 'Chapitre'));
@@ -500,22 +532,27 @@
     return { pages: pages, rangees: rangees };
   }
 
-  /* L'adresse suit l'entrée ouverte : partager la page mène au bon endroit. */
+  /* L'adresse suit l'entrée ouverte : partager la page mène au bon endroit.
+     On note que c'est le carnet qui l'a écrite : en rechargeant, elle ne
+     doit pas passer pour un lien reçu et rouvrir la dernière page lue. */
   function adresse(id) {
     try {
-      history.replaceState(history.state, '', location.pathname + location.search + (id ? '#p=' + encodeURIComponent(id) : ''));
+      history.replaceState(id ? { carnet: id } : null, '', location.pathname + location.search + (id ? '#p=' + encodeURIComponent(id) : ''));
     } catch (e) {}
   }
   function idAdresse() {
     var m = /^#p=(.+)$/.exec(location.hash);
     if (!m) return null;
-    try { return decodeURIComponent(m[1]); } catch (e) { return null; }
+    try {
+      var id = decodeURIComponent(m[1]);
+      return history.state && history.state.carnet === id ? null : id;
+    } catch (e) { return null; }
   }
 
   /* =================================================================
      LE LIVRE — le même à toutes les tailles
      ================================================================= */
-  var CLE_SIGNET = 'b88-carnet-entree', CLE_VU = 'b88-carnet-vu', CLE_GLISSE = 'b88-carnet-glisse';
+  var CLE_GARDE = 'b88-carnet-garde', CLE_VU = 'b88-carnet-vu', CLE_GLISSE = 'b88-carnet-glisse';
 
   function monter(donnees, couv, cadre, garde, reprise) {
     figerHauteur();
@@ -752,11 +789,14 @@
     route.appendChild(curseur);
     [bSom, bPrec, route, bSuiv].forEach(function (x) { barre.appendChild(x); });
     bSom.hidden = !mise.rangees.length;
-    if (bSom.hidden) barre.style.gridTemplateColumns = '44px 1fr 44px';
+    if (bSom.hidden) barre.style.gridTemplateColumns = '44px 1fr 44px auto';
     bPrec.addEventListener('click', function () { tourner(-1); });
     bSuiv.addEventListener('click', function () { tourner(1); });
     bSom.addEventListener('click', function () { allerPage(1); });
     carnet.parentNode.insertBefore(barre, carnet.nextSibling);
+    // La bulle de Niamh (assistant-bivouac88/js/bulle.js) vit au bout de la barre.
+    var niamh = document.querySelector('.b88-niamh-bulle');
+    if (niamh) barre.appendChild(niamh);
 
     var ongletsChap = el('nav', 'onglets-chap');
     ongletsChap.setAttribute('aria-label', 'Chapitres du carnet');
@@ -783,7 +823,7 @@
       if (!allerPage(curseur.value - 1)) etat();
     });
 
-    /* État de l'interface : coins, onglets, barre, signet, adresse */
+    /* État de l'interface : coins, onglets, barre, adresse */
     function etat() {
       if (mort) return;
       var q = cur(), i = pageCourante();
@@ -808,12 +848,10 @@
       if (q < 1) { adresse(null); return; }
       curseur.value = i + 1;
       curseur.setAttribute('aria-valuetext', libelle(i));
-      nomPage.textContent = !deuxPages() && !lire(CLE_GLISSE) && !aTourne ? 'Glisse la page' : libelle(i);
+      nomPage.textContent = !deuxPages() && !lire(CLE_GLISSE) && !aTourne ? 'Glisse ›' : libelle(i);
       bPrec.disabled = false;
       bSuiv.disabled = fin;
-      var id = entreeVisible();
-      if (id) ecrire(CLE_SIGNET, id);
-      adresse(id);
+      adresse(entreeVisible());
       if (donnees.derniere) ecrire(CLE_VU, String(donnees.derniere));
     }
 
@@ -946,9 +984,9 @@
       window.scrollTo({ top: Math.max(0, y), behavior: reduit ? 'auto' : 'smooth' });
     }
 
-    /* Ouvrir : à la page demandée, sinon là où la lecture s'était
-       arrêtée, sinon directement à la première entrée (un seul appui pour
-       lire). La garde et le sommaire restent quelques pages en arrière. */
+    /* Ouvrir : à la page demandée, sinon à la page de garde la première
+       fois (on tourne les pages soi-même), puis au sommaire. Jamais à la
+       dernière page lue : demande de Tito, 25/12. */
     function ouvrir(cible) {
       // Couverture affichée avant les pages : l'ouverture attend leur arrivée.
       if (donnees.provisoire) { donnees.provisoire(); return; }
@@ -964,11 +1002,11 @@
         appelT = setTimeout(appel, 3000);
       } });
     }
+    /* -1 = la page de garde */
     function indexDepart() {
-      var i = donnees.nouvelle ? indexEntree(donnees.nouvelle) : -1;
-      if (i < 0) i = indexEntree(lire(CLE_SIGNET));
-      if (i < 0 && donnees.entrees.length) i = indexEntree(donnees.entrees[0].id);
-      return i;
+      if (!mise.rangees.length) return -1;
+      if (!lire(CLE_GARDE)) { ecrire(CLE_GARDE, '1'); return -1; }
+      return 1;
     }
 
     mise.rangees.forEach(function (r) { r.el.addEventListener('click', function () { allerPage(r.page); }); });
@@ -1118,6 +1156,8 @@
         clearTimeout(appelT);
         clearTimeout(panT);
         livre.remove();
+        var niamh = barre.querySelector('.b88-niamh-bulle');
+        if (niamh) document.body.appendChild(niamh);
         barre.remove();
         ongletsChap.remove();
       }
@@ -1128,7 +1168,7 @@
      CHARGEMENT
      ================================================================= */
   function preparerDonnees(brut, etapes) {
-    var vu = Number(lire(CLE_VU)) || 0, entrees = [], chapitres = [], derniere = 0, nouvelle = null;
+    var vu = Number(lire(CLE_VU)) || 0, entrees = [], chapitres = [], derniere = 0;
     (brut || []).forEach(function (p, i) {
       if (!p) return;
       var t = Number(p.t) || 0;
@@ -1139,7 +1179,6 @@
         blocs: Array.isArray(p.blocs) ? p.blocs.filter(Boolean) : [],
         neuve: vu > 0 && t > vu
       };
-      if (e.neuve && !nouvelle) nouvelle = e.id;
       derniere = Math.max(derniere, t);
       entrees.push(e);
       var c = null;
@@ -1151,7 +1190,7 @@
       e.teinte = c.teinte;
       c.entrees.push(e);
     });
-    return { entrees: entrees, chapitres: chapitres, derniere: derniere, nouvelle: nouvelle, parEtape: etapes.parEtape, depart: etapes.depart, ratios: {} };
+    return { entrees: entrees, chapitres: chapitres, derniere: derniere, parEtape: etapes.parEtape, depart: etapes.depart, ratios: {} };
   }
 
   /* Proportions des photos : il faut les connaître pour mettre en page.
@@ -1236,10 +1275,9 @@
 
     var invite = cadre.querySelector('.couverture-invite');
     function annoncer(d) {
-      var signet = lire(CLE_SIGNET), neuves = d.entrees.filter(function (e) { return e.neuve; }).length;
+      var neuves = d.entrees.filter(function (e) { return e.neuve; }).length;
       invite.textContent = neuves > 1 ? neuves + ' nouvelles pages à lire'
         : neuves ? 'Une nouvelle page à lire'
-        : d.entrees.some(function (e, i) { return i && e.id === signet; }) ? 'Reprendre la lecture'
         : 'Ouvrir le carnet';
     }
 

@@ -72,9 +72,13 @@ if (MODE_VRM_RENDU) {
   renderer.domElement.style.transition = 'opacity 0.6s ease';
   setTimeout(() => apparaitre(), 20000);
 }
+let apparue = !MODE_VRM_RENDU;
 function apparaitre() {
-  if (renderer.domElement.style.opacity === '1') return;
-  renderer.domElement.style.opacity = '1';
+  if (apparue) return;
+  apparue = true;
+  // Effacée devant une zone à laisser libre : elle le reste. Avant, elle
+  // réapparaissait quand même, visible mais sourde aux clics.
+  renderer.domElement.style.opacity = canvasCache ? '0' : '1';
   document.dispatchEvent(new CustomEvent('b88:niamh-visible'));
 }
 
@@ -1238,13 +1242,23 @@ const pointGarde = new THREE.Vector3();
 // filtres. Une page peut en ajouter avec l'attribut data-niamh-evite.
 // Les liens du pied de page n'y sont plus : elle glissait vers le milieu en
 // bas de page, alors qu'elle doit rester dans son coin (Tito 24/12).
-const ZONES_EVITEES = '.leaflet-container, #panneau, [data-niamh-evite]';
+const ZONES_EVITEES = '#panneau, [data-niamh-evite]';
+// Devant une carte, elle peut rester dans son coin et on peut lui parler
+// (Tito 25/12) ; elle s'écarte seulement des boutons posés dessus. Une
+// carte en plein écran reste dégagée.
+const CARTES = '.leaflet-container';
+const BOUTONS_CARTE = '.leaflet-control:not(.leaflet-control-attribution)';
+function zonesEvitees() {
+  const plein = document.querySelector('.plein .leaflet-container');
+  return ZONES_EVITEES + ', ' + (plein ? CARTES : BOUTONS_CARTE);
+}
 const EVITE_MARGE = 10;
 const evite = { t: 0, dx: 0, cache: false };
 let canvasCache = false;
 function cacherCanvas(oui) {
   if (oui === canvasCache) return;
   canvasCache = oui;
+  if (!apparue) return; // pas encore habillée : apparaitre() en tiendra compte
   const c = renderer.domElement;
   c.style.transition = 'opacity .35s';
   c.style.opacity = oui ? '0' : '';
@@ -1260,7 +1274,7 @@ function evitement(gauche, droite, bas, haut) {
       // Rectangle de Niamh à l'écran (y depuis le haut)
       const nHaut = height - haut, nBas = height - bas, larg = droite - gauche;
       const genants = [];
-      document.querySelectorAll(ZONES_EVITEES).forEach((el) => {
+      document.querySelectorAll(zonesEvitees()).forEach((el) => {
         const r = el.getBoundingClientRect();
         if (!r.width || !r.height) return;
         if (r.right <= gauche || r.left >= droite || r.bottom <= nHaut || r.top >= nBas) return;

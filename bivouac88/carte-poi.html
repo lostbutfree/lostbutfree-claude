@@ -156,6 +156,7 @@ main { padding-bottom: 80px; }
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
   clip: rect(0,0,0,0); white-space: nowrap; border: 0;
 }
+#liste .famille { display: none; }   /* téléphone seulement, voir plus bas */
 .nom-cat { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nb-cat {
   color: var(--papier-doux); font: 600 10.5px var(--mono); font-variant-numeric: tabular-nums;
@@ -286,7 +287,7 @@ main { padding-bottom: 80px; }
   }
   #panneau.replie .panneau-entete { flex: none; gap: 7px; height: 40px; margin-left: 7px; padding: 0 10px; border: 1px solid var(--accent-trait); border-radius: 10px; background: var(--accent-fond); cursor: pointer; }
   #panneau.replie #panneau-toggle { display: none; }
-  #panneau.replie .pastille-nb { border: 0; background: none; padding: 0; }
+  #panneau.replie .pastille-nb { display: none; }   /* les familles allumées le disent déjà */
   #panneau.replie .panneau-corps { display: flex; flex: 1; min-width: 0; padding: 0; }
   #panneau.replie .rangee, #panneau.replie #aucun-resultat, #panneau.replie #pied-panneau { display: none !important; }
   #panneau.replie #liste {
@@ -297,15 +298,25 @@ main { padding-bottom: 80px; }
   }
   #panneau.replie #liste::-webkit-scrollbar { display: none; }
   #panneau.replie #liste li { flex: none; }
-  #panneau.replie #liste label { min-height: 38px; padding: 0 11px 0 7px; white-space: nowrap; }
-  #panneau.replie .nb-cat { display: none; }
+  /* La barre montre les familles : un appui affiche toute la famille */
+  #panneau.replie #liste li:not(.famille) { display: none; }
+  #liste .famille { display: block; order: var(--rang); }
+  #liste .famille button {
+    display: flex; align-items: center; gap: 7px; min-height: 38px; padding: 0 13px 0 8px; cursor: pointer;
+    font: 400 13px var(--serif); color: var(--papier-doux); white-space: nowrap;
+    background: var(--fond); border: 1px solid var(--trait); border-radius: 999px;
+  }
+  #liste .famille .pin { background: var(--teinte); }
+  #liste .famille.partie button { border-color: var(--teinte); }
+  #liste .famille.pleine button { color: var(--papier); border-color: var(--teinte); background: color-mix(in srgb, var(--teinte) 24%, var(--carte)); }
+  #panneau.replie .fam-nom, #panneau.replie .fam-etat, #panneau:not(.replie) .fam-court { display: none; }
 
   /* Filtres ouverts : feuille en bas de l'écran */
   #app:has(#panneau:not(.replie)) { padding-top: 54px; }
   #panneau:not(.replie) {
     position: fixed; z-index: 10050; inset: auto 0 0 0; width: auto; max-width: none;
     height: 82vh; height: 82svh; max-height: 640px;
-    background: var(--carte); backdrop-filter: none; -webkit-backdrop-filter: none;
+    background: linear-gradient(var(--carte), var(--carte)), var(--fond); backdrop-filter: none; -webkit-backdrop-filter: none;
     border-width: 1px 0 0; border-radius: 18px 18px 0 0 !important;
     box-shadow: 0 0 0 100vmax rgba(0,0,0,.55);
     animation: feuille-monte .24s cubic-bezier(.16,1,.3,1);
@@ -315,9 +326,17 @@ main { padding-bottom: 80px; }
   .panneau-corps { padding: 12px 14px calc(12px + env(safe-area-inset-bottom)); }
   .rangee input[type=search] { font-size: 16px; min-height: 42px; }   /* 16px : sinon iPhone zoome */
   .rangee button { min-height: 42px; }
-  #panneau:not(.replie) #liste { flex-direction: column; flex-wrap: nowrap; gap: 5px; overscroll-behavior: contain; }
-  #panneau:not(.replie) #liste label { min-height: 42px; padding: 0 12px 0 8px; border-radius: 10px; font-size: 14px; }
-  #panneau:not(.replie) .nom-cat { max-width: none; flex: 1; }
+  .rangee:has(#tri-az) { display: none; }   /* rangées par famille : plus rien à trier */
+  /* Deux colonnes, une famille après l'autre */
+  #panneau:not(.replie) #liste { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; overscroll-behavior: contain; }
+  #panneau:not(.replie) #liste li { order: var(--rang); min-width: 0; }
+  #panneau:not(.replie) #liste li.famille { grid-column: 1 / -1; }
+  #panneau:not(.replie) .famille button { width: 100%; min-height: 40px; margin-top: 8px; padding: 0 2px; border: 0; border-radius: 0; background: none !important; color: var(--papier); font-size: 15px; }
+  #panneau:not(.replie) .famille .pin { width: 9px; height: 9px; border: 0; font-size: 0; }
+  #panneau:not(.replie) .fam-etat { margin-left: auto; padding: 5px 11px; font: 500 11px var(--mono); color: var(--accent); border: 1px solid var(--accent-trait); border-radius: 999px; background: var(--accent-fond); }
+  #panneau:not(.replie) #liste label { box-sizing: border-box; height: 100%; min-height: 46px; padding: 4px 8px 4px 7px; border-radius: 10px; font-size: 13px; line-height: 1.15; }
+  #panneau:not(.replie) .nom-cat { max-width: none; flex: 1; white-space: normal; hyphens: auto; color: var(--papier); }
+  #panneau:not(.replie) .nb-cat { padding: 0; background: none !important; font-size: 10px; font-weight: 500; opacity: .75; }
   #pied-panneau { margin-top: 10px; padding-top: 10px; }
   .piste-filtre, #compteur-panneau { display: none; }
   #voir-carte {

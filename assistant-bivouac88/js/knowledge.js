@@ -151,7 +151,7 @@ function reponsePosition(trip) {
   const derniere = derniereEtapeFaite(etapes);
 
   if (derniere?.arrivee) {
-    return `D'après le grimoire, la dernière étape publiée arrive à ${derniere.arrivee}. ` +
+    return `D'après mes notes, la dernière étape publiée arrive à ${derniere.arrivee}. ` +
       "Mais le site garde toujours une étape de retard, par sécurité : où on dort vraiment ce soir, c'est un secret. Même pour moi.";
   }
 
@@ -159,7 +159,7 @@ function reponsePosition(trip) {
     return "Pour l'instant, aucune étape n'est publiée : officiellement, on n'est nulle part. C'est très reposant.";
   }
 
-  return "Je n'arrive pas à ouvrir le grimoire pour l'instant. Réessaie dans un moment ?";
+  return "Je n'arrive pas à retrouver mes notes pour l'instant. Réessaie dans un moment ?";
 }
 
 function reponseChiffres(key, trip) {
@@ -404,7 +404,7 @@ export function buildDailyIntents(trip = {}) {
     keywords: ["humeur", "il est de bonne humeur", "comment va tito", "tito va bien", "le moral", "il est fatigue", "comment il va"],
     answers: [avis
       ? `Son avis sur la dernière étape publiée : « ${avis} » Moi, je trouve qu'il se plaint beaucoup pour quelqu'un qui a choisi de faire ça.`
-      : "Tito va bien, d'après le grimoire. Enfin, il n'a rien écrit de contraire. Pour l'instant."],
+      : "Tito va bien, d'après son carnet. Enfin, il n'a rien écrit de contraire. Pour l'instant."],
     source: "sheet",
     conversational: false
   });

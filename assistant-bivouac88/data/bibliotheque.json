@@ -1401,6 +1401,15 @@
         "Fais-moi un quiz"
       ]
     },
+    "journal": {
+      "ouverture": "Ici, c'est le carnet de Tito. Je me fais toute petite pour te laisser lire. Une question ? Je suis dans mon coin.",
+      "description": "Le carnet de bord : Tito y raconte le voyage, page après page. Le sommaire t'emmène où tu veux, et la page se tourne au doigt.",
+      "suggestions": [
+        "C'est quoi Bivouac88 ?",
+        "Le départ, c'est quand ?",
+        "Emmène-moi aux étapes"
+      ]
+    },
     "etapes": {
       "ouverture": "Ici, les étapes, avec l'avis de Tito sur chaque journée. Tu peux laisser un like et un commentaire, ça lui fait plaisir le soir sous la tente.",
       "description": "La page Étapes : une carte par journée, avec le trajet, la météo et le mot du soir de Tito. Les étapes à venir restent secrètes, sauf la prochaine.",
@@ -1448,7 +1457,7 @@
     "printemps": {
       "arrivee": [
         "C'est le printemps ! J'ai une couronne de fleurs, et une fleur en plus dans les cheveux. On n'en a jamais trop, évidemment.",
-        "Tu as remarqué ? Mes feuilles ont repoussé toutes neuves, et j'ai cueilli des fleurs pour ma couronne. Sans abîmer le grimoire.",
+        "Tu as remarqué ? Mes feuilles ont repoussé toutes neuves, et j'ai cueilli des fleurs pour ma couronne. Avec leur permission.",
         "Printemps ! J'ai rangé le bonnet et sorti les fleurs. Tito, lui, a juste retiré une chaussette. Chacun son style."
       ]
     },
@@ -1491,11 +1500,11 @@
   },
   "jours_voyage": {
     "anniv_site": [
-      "Le grimoire a {ans} aujourd'hui ! Tout a commencé un 11 octobre, avec une page vide et beaucoup trop d'idées. Les idées sont restées.",
-      "Joyeux anniversaire au grimoire : il a {ans} aujourd'hui. Tito a écrit la première page un 11 octobre. Moi, je suis arrivée un mois plus tard, pour mettre de l'ordre."
+      "Le site a {ans} aujourd'hui ! Tout a commencé un 11 octobre, avec une page vide et beaucoup trop d'idées. Les idées sont restées.",
+      "Joyeux anniversaire au site : il a {ans} aujourd'hui. Tito a écrit la première page un 11 octobre. Moi, je suis arrivée un mois plus tard, pour mettre de l'ordre."
     ],
     "anniv_niamh": [
-      "C'est mon anniversaire ! Ça fait {ans} que je vis dans le grimoire. Je ne vieillis pas, je suis une elfe. Mais j'accepte les compliments.",
+      "C'est mon anniversaire ! Ça fait {ans} que je vis ici. Je ne vieillis pas, je suis une elfe. Mais j'accepte les compliments.",
       "Je suis arrivée sur le site un 12 novembre, il y a {ans} pile. Pas de gâteau, je n'ai pas d'estomac. Mais l'intention compte."
     ],
     "compte_a_rebours": [
@@ -1511,7 +1520,7 @@
       "Aujourd'hui, on part pour de vrai. J'ai vérifié trois fois les sacoches. Tito une seule. On verra qui avait raison."
     ],
     "anniv_depart": [
-      "Il y a {ans}, on partait sur la route. Je m'en souviens comme si c'était hier. C'est facile, j'ai tout noté dans le grimoire.",
+      "Il y a {ans}, on partait sur la route. Je m'en souviens comme si c'était hier. C'est facile, j'ai tout noté dans mon grimoire.",
       "Ça fait {ans} aujourd'hui qu'on a pris la route. La monture a vieilli. Tito aussi. Moi, pas du tout."
     ],
     "cap_km": [
@@ -1523,7 +1532,7 @@
       "Ça fait {jours} jours qu'on roule. La maison, c'est la tente. Et la tente, c'est partout."
     ],
     "pays": [
-      "Nouveau pays ! On est passés {pays}. J'ai mis à jour le grimoire. Tito, lui, a surtout cherché comment on dit « boulangerie ».",
+      "Nouveau pays ! On est passés {pays}. J'ai mis mes notes à jour. Tito, lui, a surtout cherché comment on dit « boulangerie ».",
       "Nouvelle frontière : la route continue {pays}. Les panneaux ont changé, les montées non."
     ],
     "equinoxe_printemps": [

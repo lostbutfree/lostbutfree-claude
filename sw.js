@@ -22,7 +22,7 @@
    À CHANGER quand la liste PRECACHE change : VERSION (n'importe quelle
    nouvelle valeur). Pour le reste, les mises à jour arrivent seules.
    ===================================================================== */
-var VERSION = 'v2.2.6';
+var VERSION = 'v2.2.7';
 
 var PORTEE = self.registration.scope;              // .../ (prod) ou .../<dépôt de dev>/ (dev)
 var PREFIXE = 'b88|' + new URL(PORTEE).pathname + '|';
@@ -55,7 +55,7 @@ var PRECACHE = [
   'images/pied/lost-but-free.webp', 'images/pied/lost-in-frames.webp', 'images/pied/lost-in-waves.webp',
   'images/logo-entete.webp', 'images/lost_but_free-40.webp',
   'polices/fraunces-latin-0e9bf5.woff2', 'polices/cinzel-latin-63551c.woff2',
-  'assistant-bivouac88/js/widget.js', 'assistant-bivouac88/js/admin-loader.js',
+  'assistant-bivouac88/js/widget.js', 'assistant-bivouac88/js/admin-loader.js', 'assistant-bivouac88/js/bulle.js', 'images/niamh-bulle.webp',
   'assistant-bivouac88/js/tour.js', 'assistant-bivouac88/css/character.css',
   'assistant-bivouac88/css/dialogue.css'
 ];
