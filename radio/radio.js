@@ -295,6 +295,11 @@
       b.onclick = function () { Lecteur.jouer(s, liste); };
       li.appendChild(b); ul.appendChild(li);
     });
+    if (!dessus) {                           // premier niveau d'un onglet : le bas de page du site ferme la liste
+      var bas = document.createElement('li'); bas.className = 'sources';
+      Array.prototype.forEach.call($('credit').childNodes, function (n) { bas.appendChild(n.cloneNode(true)); });
+      ul.appendChild(bas);
+    }
     ul.scrollTop = 0; ul.className = '';
     deplier();
     marquer(); redessiner();
@@ -361,9 +366,6 @@
     var parZone = {};
     Object.keys(zones).forEach(function (cc) { parZone[zones[cc]] = (parZone[zones[cc]] || 0) + radiosPays(cc); });
     lignes(Object.keys(parZone).sort(alpha).filter(function (z) { return parZone[z]; }).map(function (z) { return ligne(z, parZone[z], function () { ouvrirZone(z); }); }));
-    var li = document.createElement('li'); li.className = 'sources';
-    Array.prototype.forEach.call($('credit').childNodes, function (n) { li.appendChild(n.cloneNode(true)); });
-    $('p-liste').appendChild(li);
   }
   function ouvrirZone(z) {
     demandeVille++; choisie = null; vue(function () { ouvrirZone(z); }, ouvrirMonde);
@@ -472,12 +474,21 @@
     var c = lire('radio-data', {}), mo = c.mois === moisEnCours() ? c.ko / 1000 : 0;
     return mo < 1 ? '' : 'Radio écoutée ce mois-ci : environ ' + (mo < 1000 ? Math.round(mo) + ' Mo' : (mo / 1000).toFixed(1).replace('.', ',') + ' Go') + '.';
   }
-  function boutonEco() { $('eco').setAttribute('aria-checked', String(Lecteur.eco)); }
+  function boutonEco() { document.querySelectorAll('.inter').forEach(function (b) { b.setAttribute('aria-checked', String(Lecteur.eco)); }); }
   $('eco').onclick = function () {
     Lecteur.eco = !Lecteur.eco; ecrire('radio-eco', Lecteur.eco); boutonEco();
     if (!$('panneau').hidden && ici) ici();
     redessiner();
   };
+  // Le même interrupteur dans le panneau Réglages (../theme.js), avec la data du mois
+  LBFTheme.section(function () {
+    var b = document.createElement('button'), t = document.createElement('span'), p = document.createElement('small');
+    b.type = 'button'; b.className = 'inter rangee-eco'; b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', String(Lecteur.eco));
+    t.textContent = 'Mode Éco de la radio'; p.textContent = 'Seulement les radios légères, 29 Mo par heure au plus. ' + dataDuMois();
+    t.appendChild(p); b.appendChild(t); b.appendChild(document.createElement('i'));
+    b.onclick = function () { $('eco').onclick(); };
+    return b;
+  });
 
   /* ---------- Styles : une case par style, puis de quoi commencer ---------- */
   var DESSINS_STYLES = {

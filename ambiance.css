@@ -516,10 +516,10 @@ html[data-theme="light"]:has(body.charte-jour) { --fond: #cdbb98; background: #c
 [data-theme="light"] .charte-jour :is(.badge-statut, .recap-badge, .badge) {
   color: var(--lbf-or);
   border-color: var(--or-trait);
-  background: rgba(127, 76, 15, .07);
+  background: color-mix(in srgb, var(--lbf-or) 7%, transparent);
 }
 /* Boutons : le plein reste orange brûlé, le contour devient encre bronze */
-[data-theme="light"] .charte-jour :is(.btn-partage, .bouton-theme) { background: rgba(255, 250, 238, .6); }
+[data-theme="light"] .charte-jour :is(.btn-partage, .bouton-theme) { background: color-mix(in srgb, #fff 45%, var(--carte) 45%); }
 [data-theme="light"] .charte-jour .btn-don { color: #fff8ec; text-shadow: 0 1px 0 rgba(90, 40, 0, .35); }
 
 /* Carte : un cadre de papier, pas de fond terne */
@@ -527,16 +527,16 @@ html[data-theme="light"]:has(body.charte-jour) { --fond: #cdbb98; background: #c
 
 /* Aperçu (pilote) : compte à rebours en cartes de papier, encart « en quelques mots » en note épinglée */
 [data-theme="light"] .charte-jour .flip-carte {
-  background: linear-gradient(180deg, #fffaf0, #efe4cd);
+  background: linear-gradient(180deg, #fff, var(--carte-hover));
   border-color: var(--trait);
   box-shadow: 0 1px 0 rgba(255, 255, 255, .9) inset, 0 4px 10px -4px rgba(70, 45, 15, .35);
 }
 [data-theme="light"] .charte-jour .flip-carte::before { background: linear-gradient(180deg, rgba(255, 255, 255, .5), transparent); }
 [data-theme="light"] .charte-jour .equivalences {
-  background: rgba(127, 76, 15, .045);
+  background: color-mix(in srgb, var(--lbf-or) 4.5%, transparent);
   border-color: var(--or-trait);
 }
-[data-theme="light"] .charte-jour .anneau-fond { stroke: #e6d8bd; }
+[data-theme="light"] .charte-jour .anneau-fond { stroke: var(--trait-subtil); }
 [data-theme="light"] .charte-jour .anneau-bezel { stroke: var(--trait-actif); }
 [data-theme="light"] .charte-jour .anneau-avance { filter: none; }
 
@@ -582,7 +582,7 @@ html[data-theme="light"]:has(body.charte-jour) { --fond: #cdbb98; background: #c
 
 /* Le menu du haut posé sur une bande de papier, comme un onglet de carnet */
 [data-theme="light"] .charte-jour .menu-site {
-  background-color: color-mix(in srgb, #f6eedd 88%, transparent);
+  background-color: color-mix(in srgb, var(--carte) 88%, transparent);
   background-image: linear-gradient(90deg, transparent, var(--or-trait), transparent);
   box-shadow: 0 1px 0 rgba(255, 255, 255, .7) inset, 0 6px 16px -8px rgba(70, 45, 15, .4);
 }
@@ -592,13 +592,13 @@ html[data-theme="light"]:has(body.charte-jour) { --fond: #cdbb98; background: #c
    même dessin, couleurs du jour), le titre passe à l'encre. */
 [data-theme="light"] .charte-jour .hub-hero {
   background:
-    linear-gradient(180deg, rgba(255, 250, 238, .1), rgba(205, 187, 152, .35)),
+    linear-gradient(180deg, rgba(255, 250, 238, .1), color-mix(in srgb, var(--fond) 35%, transparent)),
     url("images/accueil-foret-jour.webp") center 58% / cover no-repeat;
 }
-[data-theme="light"] .charte-jour .hub-hero h1 { color: #24180e; text-shadow: 0 2px 18px rgba(255, 248, 230, .7); }
+[data-theme="light"] .charte-jour .hub-hero h1 { color: var(--papier); text-shadow: 0 2px 18px rgba(255, 248, 230, .7); }
 [data-theme="light"] .charte-jour .hub-hero h1 span,
 [data-theme="light"] .charte-jour .hub-88 { color: var(--accent); }
-[data-theme="light"] .charte-jour .hub-hero > p:not(.hub-eyebrow) { color: #3f2d1d; text-shadow: 0 1px 10px rgba(255, 248, 230, .8); }
+[data-theme="light"] .charte-jour .hub-hero > p:not(.hub-eyebrow) { color: var(--papier-doux); text-shadow: 0 1px 10px rgba(255, 248, 230, .8); }
 /* Horizon en mode jour : des montagnes vertes et bleutées au loin, pas des
    bandes de papier (le papier crème ressemblait à de la neige). */
 [data-theme="light"] .charte-jour .horizon .h-loin { fill: color-mix(in srgb, #7d8a8a 30%, var(--fond)); }
@@ -614,14 +614,14 @@ html[data-theme="light"]:has(body.charte-jour) { --fond: #cdbb98; background: #c
 [data-theme="light"] .charte-jour #panneau { background: color-mix(in srgb, var(--carte) 94%, transparent); box-shadow: 0 16px 40px -12px rgba(70, 45, 15, .45); }
 [data-theme="light"] .charte-jour .rangee input[type=search],
 [data-theme="light"] .charte-jour .rangee button:not(#tout-toggle),
-[data-theme="light"] .charte-jour #liste label { background: #fffaf0; border-color: rgba(127, 76, 15, .28); color: var(--papier-doux); }
+[data-theme="light"] .charte-jour #liste label { background: color-mix(in srgb, #fff 65%, var(--carte)); border-color: color-mix(in srgb, var(--lbf-or) 28%, transparent); color: var(--papier-doux); }
 [data-theme="light"] .charte-jour #liste li:not(:has(input:checked)) label { opacity: .8; }
-[data-theme="light"] .charte-jour #liste li:has(input:checked) label { color: var(--papier); background: color-mix(in srgb, var(--teinte) 22%, #fffaf0); }
-[data-theme="light"] .charte-jour .nb-cat { background: rgba(127, 76, 15, .12); color: var(--papier-doux); }
+[data-theme="light"] .charte-jour #liste li:has(input:checked) label { color: var(--papier); background: color-mix(in srgb, var(--teinte) 22%, #fff); }
+[data-theme="light"] .charte-jour .nb-cat { background: color-mix(in srgb, var(--lbf-or) 12%, transparent); color: var(--papier-doux); }
 
 /* ---------- Mode jour : Météo-pêche ---------- */
 [data-theme="light"] .charte-jour #poissons-mois :is(.pm-chip, .pm-nav),
-[data-theme="light"] .charte-jour .eau-types button { background: #fffaf0; border-color: rgba(127, 76, 15, .28); color: var(--papier-doux); }
+[data-theme="light"] .charte-jour .eau-types button { background: color-mix(in srgb, #fff 65%, var(--carte)); border-color: color-mix(in srgb, var(--lbf-or) 28%, transparent); color: var(--papier-doux); }
 [data-theme="light"] .charte-jour #poissons-mois .pm-chip[aria-pressed="true"],
 [data-theme="light"] .charte-jour .eau-types button[aria-pressed="true"] { color: #fffaf0; background: var(--accent); border-color: var(--accent); }
 

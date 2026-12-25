@@ -73,8 +73,8 @@
   };
 
   // Bouton retour du téléphone : d'abord les pages visitées, puis le globe
-  document.addEventListener('click', function (e) {             // Vie privée : même règle que « Retour au site »
-    var a = e.target.closest && e.target.closest('#credit a, .sources a'); if (!a || a.target || !lancee) return;
+  document.addEventListener('click', function (e) {             // Bas de page, Mon espace : même règle que « Retour au site »
+    var a = e.target.closest && e.target.closest('#credit a, .sources a, #coin a'); if (!a || a.target || !lancee) return;
     e.preventDefault(); ouvrir(); cadre.contentWindow.location.href = a.href;
   });
   history.replaceState({ site: false }, '');

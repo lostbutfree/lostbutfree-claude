@@ -29,7 +29,8 @@
   <meta name="twitter:title" content="Stats · Bivouac88">
   <meta name="twitter:description" content="Kilomètres, dénivelé, temps de roulage et météo du Tour d'Europe à vélo.">
   <meta name="twitter:image" content="https://lostbutfree.github.io/images/og-bivouac88.png">
-  <script src="../commun.js"></script>
+  <script src="../theme.js"></script>
+<script src="../commun.js"></script>
   <!-- Polices en un seul appel, chargé tôt (avant : @import en chaîne dans style.css puis ambiance.css) -->
 <link rel="preload" as="font" type="font/woff2" crossorigin href="../polices/fraunces-latin-0e9bf5.woff2">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="../polices/cinzel-latin-63551c.woff2">
@@ -66,7 +67,7 @@
     @keyframes st-pouls { 50% { opacity: .5; box-shadow: 0 0 0 5px var(--accent-fond); } }
     .pano-grand { margin: 12px 0 0; font-size: clamp(58px, 11vw, 118px); line-height: .95; color: #fff6e2; text-shadow: 0 3px 24px rgba(0,0,0,.45); }
     .pano-sous { margin: 8px 0 0; font: italic 400 clamp(16px, 1.6vw, 20px)/1.4 var(--serif); color: #f0e2c4; text-shadow: 0 1px 10px rgba(0,0,0,.5); }
-    [data-theme="light"] .pano-grand { color: #24180e; text-shadow: none; }
+    [data-theme="light"] .pano-grand { color: var(--papier); text-shadow: none; }
     [data-theme="light"] .pano-sous { color: #3a2c1a; text-shadow: none; }
     #pano-dessin { display: block; width: 100%; height: clamp(210px, 27vw, 320px); margin-top: -6px; }
     #pano-dessin .fait { transition: stroke-dashoffset 1.8s cubic-bezier(.16,1,.3,1); }
@@ -175,6 +176,7 @@
   </style>
 <link rel="stylesheet" href="../ambiance.css">
 <link rel="stylesheet" href="../boutons.css">
+<link rel="stylesheet" href="../themes.css">
 </head>
 <body data-page="stats" class="ambiance charte-jour">
   <main>

@@ -18,7 +18,7 @@
   /* Posées sur body : le mode jour y change les couleurs du site */
   body { --doux: var(--papier-doux); --creux: color-mix(in srgb, #000 34%, var(--carte)); --or: var(--lbf-or); --orne: var(--titre-orne); --rouge: #e88570; --vert: #7cc391; --discret: #a89c86;
     --plat: color-mix(in srgb, var(--lbf-or) 7%, var(--carte)); min-height: 100vh; color: var(--doux); font: 16px/1.55 var(--serif); padding: 0 16px 48px; }
-  [data-theme="light"] body.charte-jour { --creux: #fffaf0; --rouge: #a5351c; --vert: #2f6b3c; --discret: #574430; }
+  [data-theme="light"] body.charte-jour { --creux: color-mix(in srgb, #fff 65%, var(--carte)); --rouge: #a5351c; --vert: #2f6b3c; --discret: var(--t-discret); }
   main p { margin: 0 0 14px; }
   header, main { position: relative; z-index: 1; max-width: 800px; margin: 0 auto; }
   main { padding: 0; }
@@ -41,7 +41,7 @@
   /* Champs et boutons */
   label { display: block; font-size: 15px; color: var(--doux); margin: 16px 0 6px; }
   input:not([type=checkbox]) { width: 100%; padding: 12px 14px; border-radius: 6px; border: 1px solid var(--trait-actif); background: var(--creux); color: var(--papier); font: inherit; font-size: 17px; }
-  input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(229, 142, 38, .18); }
+  input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-fond); }
   .aide { font-size: 14px; color: var(--discret); margin: 8px 0 0; }
   .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; margin-top: 18px; padding: 10px 20px; border-radius: 6px; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; }
   .btn:hover { filter: brightness(1.07); }
@@ -111,11 +111,13 @@
   .reglages details p:first-child { margin-top: 0; }
 </style>
 <link rel="stylesheet" href="../boutons.css">
+<link rel="stylesheet" href="../themes.css">
 </head>
 <body class="ambiance charte-jour">
 <header>
   <a class="enseigne" href="../index.html"><img src="../images/lbf-icon-192.png" alt=""> Lost but Free</a>
-  <a href="../bivouac88/resume.html">← Suivre l’aventure</a>
+  <a class="vers-voyage" href="../bivouac88/resume.html">← Suivre l’aventure</a>
+  <span data-coin="../"></span>
 </header>
 <main>
   <h1 class="titre-page">Mon espace</h1>
