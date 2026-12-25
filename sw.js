@@ -22,7 +22,7 @@
    À CHANGER quand la liste PRECACHE change : VERSION (n'importe quelle
    nouvelle valeur). Pour le reste, les mises à jour arrivent seules.
    ===================================================================== */
-var VERSION = 'v2.2.9.2';
+var VERSION = 'v2.3';
 
 var PORTEE = self.registration.scope;              // .../ (prod) ou .../<dépôt de dev>/ (dev)
 var PREFIXE = 'b88|' + new URL(PORTEE).pathname + '|';
@@ -43,7 +43,7 @@ var PRECACHE = [
   'style.css', 'theme.js', 'commun.js', 'ambiance.css', 'boutons.css', 'themes.css', 'pages-simples.css', 'ambiance.js', 'site.webmanifest', 'bivouac88/site.webmanifest',
   'lib/leaflet.min.css', 'lib/leaflet-cartes.min.css', 'lib/leaflet.min.js',
   'bivouac88/journal/carnet.css', 'bivouac88/journal/carnet.js', 'bivouac88/journal/journal-3d.css', 'bivouac88/journal/journal-3d.js', 'bivouac88/js/mes-spots.js',
-  'espace/', 'vie-privee/', 'suivre/', 'suivre/suivre.js', 'suivre/semaine.html', 'suivre/semaine.css', 'suivre/semaine.js', 'salon/salon.js', 'salon/salon.css', 'compte/kv.js', 'compte/crypto.js', 'compte/sync_firebase.js', 'compte/account.js', 'compte/partage.js', 'compte/perso.js', 'bivouac88/peche/carnet.js', 'bivouac88/peche/prises.js',
+  'espace/', 'vie-privee/', 'suivre/', 'suivre/suivre.js', 'suivre/semaine.html', 'suivre/semaine.css', 'suivre/semaine.js', 'salon/salon.js', 'salon/salon.css', 'compte/kv.js', 'compte/crypto.js', 'compte/sync_firebase.js', 'compte/account.js', 'compte/perso.js', 'bivouac88/peche/carnet.js', 'bivouac88/peche/prises.js',
   'images/logo-velo-boussole-512.png', 'images/lost_but_free.webp', 'images/lost_but_free-360.webp', 'images/accueil-foret.webp',
   'images/favicon.ico', 'images/favicon-32x32.png', 'images/favicon-16x16.png',
   'images/apple-touch-icon.png', 'images/icon-192.png', 'images/lbf-icon-192.png',
@@ -52,7 +52,7 @@ var PRECACHE = [
   'bivouac88/poi/carres.json',
   'bivouac88/js/resume.js', 'bivouac88/js/stats.js', 'bivouac88/js/carte-points.js', 'bivouac88/js/carte-poi.js', 'bivouac88/js/carte-poi-2.js',
   'bivouac88/peche/meteo.js', 'bivouac88/peche/meteo-2.js',
-  'images/pied/lost-but-free.webp', 'images/pied/lost-in-frames.webp', 'images/pied/lost-in-waves.webp',
+  'images/pied/lost-but-free.webp', 'images/lost-in-frames-240.webp', 'images/mes-spots.svg', 'images/mes-prises.svg', 'popote/icone-192.png', 'radio/icone-192.png',
   'images/logo-entete.webp', 'images/lost_but_free-40.webp',
   'polices/fraunces-latin-0e9bf5.woff2', 'polices/cinzel-latin-63551c.woff2',
   'assistant-bivouac88/js/widget.js', 'assistant-bivouac88/js/admin-loader.js', 'assistant-bivouac88/js/bulle.js', 'images/niamh-bulle.webp',

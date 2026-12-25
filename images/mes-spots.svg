@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" role="img" aria-label="Mes spots">
+<defs><clipPath id="r"><circle cx="96" cy="96" r="84"/></clipPath></defs>
+<circle cx="96" cy="96" r="92" fill="#0b0a09"/>
+<g clip-path="url(#r)"><circle cx="142" cy="52" r="15" fill="#e58e26"/><path d="M0 118 44 62l22 28 26-44 34 52 20-24 46 50v68H0z" fill="#f2ebd9"/><path d="M0 128 40 84l30 30 24-34 38 40 22-22 38 34v60H0z" fill="#2f7a46"/><path d="M0 142c40-16 70-14 100-6s62 6 92-6v62H0z" fill="#1f5a33"/></g>
+<circle cx="96" cy="96" r="86" fill="none" stroke="#d9a65a" stroke-width="8"/>
+<path d="M96 156c26-32 40-50 40-70a40 40 0 0 0-80 0c0 20 14 38 40 70z" fill="#e58e26" stroke="#0b0a09" stroke-width="5"/><circle cx="96" cy="86" r="15" fill="#0b0a09"/>
+</svg>

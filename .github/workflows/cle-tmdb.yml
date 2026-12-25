@@ -1,0 +1,35 @@
+name: Clé TMDB
+
+# Les affiches et résumés de Lost in Frames viennent de TMDB, avec une clé commune.
+# Elle est tapée une seule fois par le propriétaire du dépôt :
+#   Settings → Secrets and variables → Actions → New repository secret → TMDB_KEY
+# Ce robot l'écrit ensuite dans lost-in-frames/cle-tmdb.js. Sans le secret, il ne fait rien.
+on:
+  push:
+    branches: [main]
+    paths: ["lost-in-frames/**", ".github/workflows/cle-tmdb.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  cle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Écrire la clé
+        env:
+          TMDB_KEY: ${{ secrets.TMDB_KEY }}
+        run: |
+          CLE="$(printf '%s' "$TMDB_KEY" | tr -d '[:space:]')"
+          if [ -z "$CLE" ]; then echo "Pas de secret TMDB_KEY : rien à faire."; exit 0; fi
+          if ! printf '%s' "$CLE" | grep -Eq '^[A-Za-z0-9._-]{16,400}$'; then echo "TMDB_KEY : format inattendu"; exit 1; fi
+          printf "window.LIF_TMDB = '%s';\n" "$CLE" > lost-in-frames/cle-tmdb.js
+          git add lost-in-frames/cle-tmdb.js
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Clé TMDB de Lost in Frames"
+          git pull --rebase
+          git push

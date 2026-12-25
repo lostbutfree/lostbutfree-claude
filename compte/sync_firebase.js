@@ -1,4 +1,4 @@
-/* Copie de lostinframes (src/sync_firebase.js) : le compte Lost but Free est le même partout. Modifier d'abord là-bas. Seule différence : ici la base (test ou prod) se choisit d'après l'adresse de la page. */
+/* Module du compte Lost but Free, commun à tout le site. Lost in Frames le reprend dans sa page (source-lost-in-frames/build.py) : la reconstruire après un changement ici. */
 /* Lost in Frames · adaptateur de synchro « Firebase ».
  * TOUT ce qui parle à Firebase vit ici, par les API REST publiques (aucune bibliothèque) :
  *   comptes (Identity Toolkit), jetons (Secure Token), documents (Firestore).
@@ -9,7 +9,7 @@
 (function(root){
 "use strict";
 // base de prod ; le site de test (lostbutfree-claude) a sa propre base Firebase de test (clés web publiques, pas des secrets)
-const CONFIG = /^\/lostbutfree-claude\//.test(location.pathname)
+const CONFIG = typeof location !== 'undefined' && /^\/lostbutfree-claude\//.test(location.pathname)
   ? {apiKey: 'AIzaSyDbhi6UafDzjlzo38NEmaBD5WRjtBSOgjQ', projectId: 'lost-in-frames-test'}
   : {apiKey: 'AIzaSyB4-t2piHYyJA267NwIBHfAlIMwAjr-Kvo', projectId: 'lost-in-frames'};
 // tests uniquement : root.LIF_FIREBASE_EMULATOR = {auth: 'http://127.0.0.1:9099', firestore: 'http://127.0.0.1:8080'}

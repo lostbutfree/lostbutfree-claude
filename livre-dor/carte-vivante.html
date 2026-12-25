@@ -21,7 +21,9 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="carte-vivante.css">
+<script src="../theme.js"></script>
 <link rel="stylesheet" href="../boutons.css">
+<link rel="stylesheet" href="../themes.css">
 </head>
 <body class="theme-emeraude">
 
@@ -44,14 +46,17 @@
 </div>
 
 <header id="titre">
-  <a id="retour" href="../" aria-label="Retour au site Lost but Free">← Retour au site</a>
-  <p class="sur-titre">Lost but Free · livre d'or</p>
+  <a id="retour" href="../"><img src="../images/lbf-icon-192.png" alt="" width="36" height="36">Lost but Free</a>
+  <a id="avant" href="../" hidden></a>
+  <p class="sur-titre">Le livre d'or</p>
   <h1>Ils sont passés par ici</h1>
   <p class="sous-titre" id="accroche">Laisse-moi un mot pour la route : je les lis le soir, au bivouac.</p>
   <p id="horloge"></p>
   <p id="compteur"></p>
   <button id="poser" type="button"><span class="icone">✦</span> Poser mon ping</button>
 </header>
+
+<span data-coin="../"></span>
 
 <svg id="rose" viewBox="0 0 100 100" aria-hidden="true">
   <circle cx="50" cy="50" r="34" class="r-cercle"/>

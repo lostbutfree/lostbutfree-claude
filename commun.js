@@ -341,8 +341,8 @@ accepter.focus();
 // Version du site, affichée dans le pied de page. Les pages sans commun.js (Mon espace,
 // Être prévenu, lettre de la semaine, Vie privée, radio, 404) l'ont en clair dans leur
 // HTML : pour la changer partout, chercher « pied-version ».
-// Règle (Tito, 25/12) : petit ajustement 2.2.6.1, vrai changement 2.2.7, grosse mise à jour 2.3 ; même numéro sur Lost in Frames (build.py).
-var VERSION = 'v2.2.9.2';
+// Règle (Tito, 25/12) : petit ajustement 2.2.6.1, vrai changement 2.2.7, grosse mise à jour 2.3 ; Lost in Frames le reprend tout seul (source-lost-in-frames/build.py).
+var VERSION = 'v2.3';
 
 // Badge d'état du voyage (résumé, étapes, stats) : « Préparatifs » tant que
 // la date de départ n'est pas passée, « En route » ensuite.
@@ -540,8 +540,6 @@ if (/Instagram/.test(navigator.userAgent)) document.documentElement.classList.ad
     // ---- Menu commun ----
    if (!document.querySelector('.menu-site') && document.body.dataset.page !== 'hub') {
    var PAGES = [
-      // Retour au hub Lost but Free (racine du site)
-      { id: 'hub',       nom: 'Lost but Free',   url: '', racine: true, boussole: true },
       { id: 'resume',    nom: 'Aperçu',          url: 'resume.html' },
       { id: 'etapes',    nom: 'Étapes',          url: 'etapes.html' },
         { id: 'stats',     nom: 'Stats',           url: 'stats.html' },
@@ -560,22 +558,8 @@ if (/Instagram/.test(navigator.userAgent)) document.documentElement.classList.ad
         if (actif) nomCourant = p.nom;
         var li = document.createElement('li');
         var a = document.createElement('a');
-        a.href = (p.racine ? dossier : projet) + p.url;
-        if (p.boussole) {
-          // Retour au hub : la boussole de la présentation, sans texte
-          a.className = 'menu-site__boussole';
-          a.setAttribute('aria-label', p.nom);
-          a.title = p.nom;
-          a.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' +
-            '<circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="1.1" opacity=".6"/>' +
-            '<path d="M12 2.2 L13.6 12 L12 10.6 L10.4 12 Z" fill="currentColor"/>' +
-            '<path d="M12 21.8 L13.6 12 L12 13.4 L10.4 12 Z" fill="currentColor" opacity=".45"/>' +
-            '<path d="M2.2 12 L12 10.4 L10.6 12 L12 13.6 Z" fill="currentColor" opacity=".45"/>' +
-            '<path d="M21.8 12 L12 10.4 L13.4 12 L12 13.6 Z" fill="currentColor" opacity=".45"/>' +
-            '<circle cx="12" cy="12" r="1.1" fill="currentColor"/></svg>';
-        } else {
-          a.textContent = p.nom;
-        }
+        a.href = projet + p.url;
+        a.textContent = p.nom;
         if (actif) a.setAttribute('aria-current', 'page');
         li.appendChild(a);
         ul.appendChild(li);
@@ -590,6 +574,16 @@ if (/Instagram/.test(navigator.userAgent)) document.documentElement.classList.ad
       burger.setAttribute('aria-expanded', 'false');
       burger.setAttribute('aria-controls', 'menu-liens');
       for (var i = 0; i < 3; i++) burger.appendChild(document.createElement('span'));
+      // En haut à gauche, comme partout : le logo ramène à Lost but Free
+      var maison = el('a', 'menu-site__maison');
+      maison.href = dossier || './';
+      maison.title = 'Lost but Free';
+      maison.setAttribute('aria-label', 'Lost but Free, accueil du site');
+      var rond = document.createElement('img');
+      rond.src = dossier + 'images/lost_but_free-360.webp'; rond.alt = ''; rond.width = rond.height = 36;
+      maison.appendChild(rond);
+      maison.appendChild(el('span', null, 'Lost but Free'));
+      barre.appendChild(maison);
       barre.appendChild(el('span', 'menu-site__page', nomCourant));
       barre.appendChild(ul);
       barre.appendChild(LBFTheme.coin(dossier));   // Mon espace et Réglages, toujours visibles
@@ -626,6 +620,12 @@ if (/Instagram/.test(navigator.userAgent)) document.documentElement.classList.ad
   }
   window.B88haut = monterHaut;
 
+  // Un lien qui sort du site (crédit d'une carte, par exemple) s'ouvre à part : on ne perd pas sa page.
+  document.addEventListener('click', function (e) {
+    var l = e.target.closest && e.target.closest('a[href^="http"]');
+    if (l && !l.target && l.origin !== location.origin) { l.target = '_blank'; l.rel = 'noopener'; }
+  }, true);
+
   document.addEventListener('DOMContentLoaded', function () {
     monterHaut();
     // ---- Liens de don ----
@@ -633,7 +633,7 @@ if (/Instagram/.test(navigator.userAgent)) document.documentElement.classList.ad
     // Pied de page commun (ajouté seulement s'il n'y en a pas déjà un dans la page)
     if (!document.querySelector('.pied')) {
       var f = el('footer', 'pied');
-      // Trois liens seulement : le retour au hub et à Bivouac88 est déjà dans
+      // Trois liens seulement : les pages de Bivouac88 sont déjà dans
       // le menu de chaque page (Tito 23/12, trop de liens serrés sur téléphone).
       var liens = el('nav', 'pied-liens');
       liens.setAttribute('aria-label', 'Pied de page');
@@ -647,7 +647,7 @@ if (/Instagram/.test(navigator.userAgent)) document.documentElement.classList.ad
         liens.appendChild(a);
       });
       f.appendChild(liens);
-      if (window.LBFTheme && LBFTheme.espaces) f.appendChild(LBFTheme.espaces());   // les trois espaces (theme.js)
+      if (window.LBFTheme && LBFTheme.espaces) f.appendChild(LBFTheme.espaces());   // retour au hub (theme.js)
 
 // Mention propre à une page
 var credit = (document.querySelector('main') || document.body).getAttribute('data-credit');

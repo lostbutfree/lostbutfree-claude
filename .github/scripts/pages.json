@@ -13,5 +13,6 @@
   { "nom": "Être prévenu", "chemin": "suivre/" },
   { "nom": "Lettre de la semaine", "chemin": "suivre/semaine.html?exemple=1" },
   { "nom": "Radio", "chemin": "radio/" },
-  { "nom": "Lost in Sauce", "chemin": "popote/" }
+  { "nom": "Lost in Sauce", "chemin": "popote/" },
+  { "nom": "Lost in Frames", "chemin": "lost-in-frames/" }
 ]

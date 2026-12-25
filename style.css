@@ -446,12 +446,11 @@ html { scroll-padding-top: calc(var(--hauteur-menu) + 8px); }
 .menu-site__liens a:hover::after,
 .menu-site__liens a[aria-current="page"]::after { transform: scaleX(1); }
 .menu-site__liens a[aria-current="page"] { color: var(--accent); }
-/* Retour au hub : boussole seule, discrète */
-.menu-site__liens a.menu-site__boussole { padding: 9px 12px; color: var(--accent); opacity: .8; }
-.menu-site__liens a.menu-site__boussole:hover { opacity: 1; }
-.menu-site__liens a.menu-site__boussole::after { display: none; }
-.menu-site__boussole svg { width: 22px; height: 22px; display: block; transition: transform .6s cubic-bezier(0.16, 1, 0.3, 1); }
-.menu-site__boussole:hover svg { transform: rotate(45deg); }
+/* Retour au hub : le logo Lost but Free, en haut à gauche comme partout */
+.menu-site__maison { display: flex; flex: none; align-items: center; gap: 9px; min-height: 44px; color: var(--papier); font: 600 14px/1 var(--serif); text-decoration: none; white-space: nowrap; }
+.menu-site__maison img { width: 36px; height: 36px; border-radius: 50%; }
+.menu-site__maison:hover { color: var(--accent); }
+@media (max-width: 1240px) { .menu-site__maison span { display: none; } }
 
 /* Mon espace (compte facultatif) : petit rond en bout de menu, sans texte sur ordinateur */
 
@@ -466,6 +465,7 @@ html { scroll-padding-top: calc(var(--hauteur-menu) + 8px); }
 
   .menu-site__page {
     display: block;
+    margin-left: 12px;
     font: 500 12px var(--mono);
     letter-spacing: 0.1em;
     text-transform: uppercase;
@@ -535,7 +535,6 @@ html { scroll-padding-top: calc(var(--hauteur-menu) + 8px); }
     font-size: 14px;
   }
   .menu-site__liens li:last-child a { border-bottom: 0; }
-  .menu-site__liens a.menu-site__boussole { padding: 14px 4px; }
   .menu-site__liens a::after { display: none; }
   .menu-site__liens a:hover { background: none; }
   .menu-site__liens a[aria-current="page"]::before {

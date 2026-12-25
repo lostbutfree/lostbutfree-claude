@@ -1,4 +1,4 @@
-/* Copie de lostinframes.github.io (src/account.js) : le compte Lost but Free est le même partout. Modifier d'abord là-bas. */
+/* Module du compte Lost but Free, commun à tout le site. Lost in Frames le reprend dans sa page (source-lost-in-frames/build.py) : la reconstruire après un changement ici. */
 /* Lost in Frames · compte et clés (logique seulement, sans interface).
  * Utilise LIFCrypto (chiffrement) et LIFSync (adaptateur du service en ligne), et KV (stockage de l'appareil).
  * Sur l'appareil : la session (jetons) dans KV, la clé de données comme CryptoKey NON extractible dans IndexedDB.
