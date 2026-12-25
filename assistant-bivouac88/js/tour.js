@@ -31,7 +31,7 @@
     {
       target: '.hub-eco-grille',
       title: 'Quatre portes',
-      text: 'Bivouac88 pour suivre le voyage. Lost in Frames pour tes films et séries. Lost & Found pour discuter. Mon espace pour garder tes affaires.'
+      text: 'Bivouac88 pour suivre le voyage. Lost in Frames pour tes films et séries. Lost in Waves pour les radios du monde. Lost & Found pour discuter.'
     },
     {
       target: '.hub-direct',
@@ -41,7 +41,7 @@
     {
       target: '.hub-cards',
       title: 'Bivouac88',
-      text: 'Le tour d’Europe à vélo : le voyage d’un coup d’œil, les étapes une par une, et le journal de bord. Les prochaines étapes restent secrètes.'
+      text: 'Le tour d’Europe à vélo : le voyage d’un coup d’œil, les étapes une par une, et le journal de bord. Une fois dedans, son menu ouvre aussi les stats, la météo-pêche et les spots. Les prochaines étapes restent secrètes.'
     },
     {
       target: '#salon',
@@ -49,14 +49,14 @@
       text: 'La même conversation que sur Discord. Tout le monde peut lire. Pour écrire, il faut un compte.'
     },
     {
-      target: '#btn-compte',
+      target: '#mon-espace',
       title: 'Mon espace',
-      text: 'Ton pseudo, ton avatar, tes spots et tes prises, plus une radio du monde entier. Le compte est gratuit et jamais obligatoire.'
+      text: 'Un seul compte pour les quatre : ton pseudo, ton avatar, tes spots, tes prises, tes films et tes radios. Gratuit, jamais obligatoire. Il est aussi en haut de chaque page.'
     },
     {
-      targets: ['.hub-burger', '.hub-nav-links'],
-      title: 'Le menu',
-      text: 'Toutes les pages du voyage sont là, avec la météo-pêche et la carte des spots : eau, abris, réparateurs. Bonne balade !'
+      target: '.hub-nav-actions',
+      title: 'En haut de la page',
+      text: 'Mon espace, les réglages et les couleurs, de jour ou de nuit. Chaque espace a ses propres onglets une fois ouvert. Bonne balade !'
     }
   ];
 

@@ -447,22 +447,6 @@
 .ambiance .hub-nav-partage:hover,
 .ambiance .hub-nav-insta:hover,
 .ambiance .hub-nav-theme:hover { border-color: var(--lbf-or); color: var(--lbf-or); background: color-mix(in srgb, var(--lbf-or) 12%, transparent); }
-.ambiance .hub-nav .hub-nav-links a {
-  font-family: var(--titre-orne);
-  font-weight: 600;
-  letter-spacing: .14em;
-  text-transform: uppercase;
-  font-size: 11px;
-}
-@media (min-width: 1366px) {
-  .ambiance .hub-nav .hub-nav-links a {
-    border-radius: 5px;
-    border-color: color-mix(in srgb, var(--lbf-or) 22%, transparent);
-    background: color-mix(in srgb, var(--lbf-or) 4%, transparent);
-  }
-  .ambiance .hub-nav .hub-nav-links a:hover,
-  .ambiance .hub-nav .hub-nav-links a:focus-visible { color: var(--lbf-or); border-color: var(--lbf-or); background: color-mix(in srgb, var(--lbf-or) 10%, transparent); }
-}
 @media (prefers-reduced-motion: reduce) { .ambiance .hub-nav-don::after { display: none; } }
 
 /* =====================================================================

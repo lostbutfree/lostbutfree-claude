@@ -90,8 +90,11 @@
         (a.texte ? '<span>' + esc(a.texte) + '</span>' : '') + '<em>' + (/livre-dor/.test(a.lien || '') ? 'Voir sur la carte →' : /etape\.html/.test(a.lien || '') ? 'Voir l’étape →' : /peche/.test(a.lien || '') ? 'Voir les prises →' : 'Lire la page →') + '</em></a>';
     }
     var texte = emojis(m.texte);
-    var src = m.source === 'site' ? '<span class="salon-src">site</span>' : '<span class="salon-src d">' + DISCORD_SVG + ' Discord</span>';
-    var rond = /^[a-z]+-[a-z]+$/.test(m.avatar || '') ? '<img class="salon-rond" src="' + ICI + 'images/avatars/' + m.avatar + '.png?v=2" alt="" width="34" height="34">'
+    var src = m.source === 'site' && m.nom === 'Aidan' ? '' : m.source === 'site' ? '<span class="salon-src">site</span>' : '<span class="salon-src d">' + DISCORD_SVG + ' Discord</span>';
+    // Aidan, le personnage du bot : même portrait que sur Discord. Son nom est réservé côté site,
+    // donc un message « site » signé Aidan vient toujours du bot.
+    var aidan = m.source === 'site' && m.nom === 'Aidan';
+    var rond = aidan ? '<img class="salon-rond" src="' + ICI + 'images/aidan-112.webp" alt="" width="34" height="34">' : /^[a-z]+-[a-z]+$/.test(m.avatar || '') ? '<img class="salon-rond" src="' + ICI + 'images/avatars/' + m.avatar + '.png?v=2" alt="" width="34" height="34">'
       : '<span class="salon-rond" style="background:' + esc(m.couleur || '#d9a65a') + '">' + esc((m.nom || '?').charAt(0).toUpperCase()) + '</span>';
     return '<div class="salon-m">' + rond + '<div>' +
       (m.reponseA ? '<p class="salon-rep">↪ en réponse à ' + esc(m.reponseA) + '</p>' : '') +
