@@ -108,80 +108,9 @@
     }
     @media (min-width: 1366px) { .hub-nav-actions { gap: 14px; } }
 
-    /* Menu déroulant (ouvert par le burger, à droite) */
-    .hub-nav-links {
-      position: absolute;
-      top: 100%;
-      right: clamp(20px, 7vw, 110px);
-      display: none;
-      flex-direction: column;
-      align-items: stretch;
-      gap: 4px;
-      min-width: 240px;
-      padding: 14px 18px;
-      background: var(--carte, #1b1612);
-      border: 1px solid var(--trait, #342a22);
-      border-radius: 0 0 6px 6px;
-      box-shadow: 0 14px 30px rgba(0, 0, 0, .5);
-    }
-
-    .hub-nav-links.open {
-      display: flex;
-    }
-
-    /* Le logo déborde sous la barre : le menu ouvert passe au-dessus,
-       sinon il masque la première entrée. */
-    .hub-nav-links { z-index: 6; }
-
-    /* Grand écran : les liens sont dans la barre, plus de burger.
-       Le seuil est haut (1366px) parce que les onglets + les boutons
-       (Soutenir, Partager, Instagram, thème) doivent tenir à droite du
-       logo sans jamais passer dessous ni déborder. */
-    @media (min-width: 1366px) {
-      /* Place réservée au logo, qui est en position absolue */
-      .hub-nav { padding-left: clamp(300px, 16vw + 95px, 330px); }
-      .hub-nav .hub-burger { display: none; }
-      .hub-nav-links {
-        position: static;
-        display: flex;
-        flex-direction: row;
-        align-items: center;
-        gap: 6px;
-        min-width: 0;
-        padding: 0;
-        background: none;
-        border: 0;
-        box-shadow: none;
-      }
-      /* De vrais onglets : chacun a son cadre, sinon la rangée se lit
-         comme une seule longue phrase. Le sélecteur est plus précis que
-         la règle de base plus bas dans la feuille, qui sert au menu
-         déroulant du burger. */
-      .hub-nav .hub-nav-links a {
-        white-space: nowrap;
-        padding: 7px 12px;
-        font-family: var(--mono, monospace);
-        font-size: 12px;
-        font-weight: 600;
-        letter-spacing: .03em;
-        text-transform: none;
-        color: var(--papier-doux, #ded2bd);
-        background: rgba(255, 255, 255, .025);
-        border: 1px solid var(--trait, #342a22);
-        border-radius: 999px;
-        transition: color .2s ease, border-color .2s ease, background .2s ease;
-      }
-      /* Pas de chevron ni de glissement au survol sur les onglets :
-         ces deux effets sont réservés au menu déroulant. */
-      .hub-nav .hub-nav-links a::after { content: none; }
-      .hub-nav .hub-nav-links a:hover,
-      .hub-nav .hub-nav-links a:focus-visible {
-        padding: 7px 12px;
-        color: var(--accent, #e58e26);
-        border-color: var(--accent, #e58e26);
-        background: var(--accent-fond, rgba(229, 142, 38, .12));
-      }
-    }
+    /* Le hub n'a plus d'onglets : ceux de Bivouac88 sont dans Bivouac88 (Tito, 25/12).
+       Le menu du burger n'existe que sur téléphone : Partager, Instagram, jour ou nuit. */
+    .hub-nav-links, .hub-nav .hub-burger { display: none; }
 
     /* Soutenir / Partager / thème : même famille visuelle que le hub */
     .hub-nav-don,
@@ -274,36 +203,34 @@
       text-decoration: none;
       transition: border-color .2s ease, transform .2s ease;
     }
+    /* Un décor flou au fond de la case : coucher de soleil au bivouac pour Instagram, carte inventée (ni ville ni route réelle)
+       pour le livre d'or. Le voile, de la couleur de la carte du thème, garde le texte lisible de jour comme de nuit. */
+    .hub-suivre { position: relative; isolation: isolate; overflow: hidden; }
+    .hub-suivre::before, .hub-suivre::after { content: ""; position: absolute; z-index: -1; inset: 0; pointer-events: none; }
+    .hub-suivre::before { inset: -8px; background: var(--decor) center / cover no-repeat; filter: blur(1.6px); transition: transform .6s ease; }
+    .hub-suivre::after { background: radial-gradient(72% 62% at 50% 56%, color-mix(in srgb, var(--carte, #1b1612) 90%, transparent) 35%, color-mix(in srgb, var(--carte, #1b1612) 34%, transparent)); }
+    .hub-suivre:hover::before, .hub-suivre:focus-visible::before { transform: scale(1.06); }
+    .hub-suivre[data-niamh="instagram"] { --decor: url("images/hub-instagram.svg"); }
+    .hub-livre { --decor: url("images/hub-livre-dor.svg"); }
+    .hub-suivre .hub-suivre-ico { background: var(--carte, #1b1612); box-shadow: 0 4px 14px rgba(0, 0, 0, .35); }
+    .hub-suivre small { color: var(--papier-doux, #ded2bd); }
     .hub-suivre:hover, .hub-suivre:focus-visible { border-color: var(--accent, #e58e26); transform: translateY(-2px); }
     .hub-suivre-ico { display: grid; place-items: center; width: 52px; height: 52px; margin-bottom: 6px; border: 1px solid var(--or-trait, #5c4a3b); border-radius: 50%; color: var(--lbf-or, #d9a65a); }
     .hub-suivre-ico svg { width: 24px; height: 24px; }
     .hub-suivre b { color: var(--papier, #f2ebd9); font-size: 19px; line-height: 1.25; font-weight: 600; }
-    .hub-suivre small { color: var(--discret, #9c907b); font-size: 14px; line-height: 1.45; text-wrap: balance; }
+    .hub-suivre small { font-size: 14px; line-height: 1.45; text-wrap: balance; }
 
-    /* Dès que le burger s'affiche, Partager et Instagram quittent la barre pour le menu,
-       en deux boutons sous la liste des pages (demande de Tito, 24/12). */
-    .hub-menu-boutons { display: none; }
-    @media (max-width: 1365.98px) {
-      .hub-nav-actions > .hub-nav-partage, .hub-nav-actions > .hub-nav-insta:not(.hub-nav-compte) { display: none; }
-      .hub-menu-boutons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 14px 0 10px; border-top: 1px solid var(--trait, #342a22); }
-      .hub-nav .hub-nav-links .hub-menu-boutons > * { display: flex; align-items: center; justify-content: center; gap: 9px; width: auto; height: 44px; padding: 0 10px;
-        font: 600 11px/1 var(--titre-orne, serif); letter-spacing: .1em; text-transform: uppercase; }
-      .hub-nav .hub-nav-links .hub-menu-boutons a { border-bottom: 1px solid color-mix(in srgb, var(--b-or) 48%, transparent); color: var(--b-or); }
-      .hub-nav .hub-nav-links .hub-menu-boutons a::after { content: none; }
-    }
-
-    /* Téléphone : la barre garde Soutenir, Mon espace et le menu, à droite du logo
-       sans jamais passer dessous. Le thème passe aussi dans le menu. */
-    .hub-lien-theme { display: none; }
+    /* Téléphone : la barre garde Soutenir, Mon espace, Réglages et le menu, à droite du logo
+       sans jamais passer dessous. Partager, Instagram et le thème passent dans le menu. */
     @media (max-width: 680px) {
       .hub-nav { padding-left: clamp(12px, 4vw, 22px); padding-right: clamp(12px, 4vw, 22px); }
       .hub-nav-actions { gap: clamp(5px, 2vw, 10px); }
-      .hub-nav-theme { display: none; }
-      .hub-lien-theme { display: block; padding: 12px 2px; border: 0; border-top: 1px solid var(--trait, #342a22); background: none; color: var(--accent, #e58e26); font: 600 11px/1.6 var(--titre-orne, serif); letter-spacing: .14em; text-transform: uppercase; text-align: left; cursor: pointer; }
+      .hub-nav-actions > .hub-nav-partage, .hub-nav-actions > .hub-nav-insta:not(.hub-nav-compte), .hub-nav-theme { display: none; }
+      .hub-nav .hub-burger { display: flex; }
       .ambiance .hub-nav-don { padding: 0 clamp(9px, 3vw, 15px); letter-spacing: clamp(.03em, .22vw, .1em); }
     }
     .hub-lien-theme .vers-nuit, [data-theme="light"] .hub-lien-theme .vers-jour { display: none; }
-    [data-theme="light"] .hub-lien-theme .vers-nuit { display: inline; }
+    [data-theme="light"] .hub-lien-theme .vers-nuit { display: block; }
     @media (max-width: 380px) { .ambiance .hub-nav-don { padding: 0 6px; } }
     @media (max-width: 350px) {
       .hub-nav .hub-logo { width: 74px; }
@@ -341,47 +268,6 @@
     .hub-burger[aria-expanded="true"] span:nth-child(1) { transform: translateY(8px) rotate(45deg); }
     .hub-burger[aria-expanded="true"] span:nth-child(2) { opacity: 0; }
     .hub-burger[aria-expanded="true"] span:nth-child(3) { transform: translateY(-8px) rotate(-45deg); }
-
-    /* Menu déroulant du burger : une ligne par page, séparée de la
-       suivante, avec un chevron, pour qu'on voie des entrées de menu. */
-    .hub-nav-links a {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      color: var(--papier, #f2ebd9);
-      font-family: var(--mono, monospace);
-      font-size: 15px;
-      font-weight: 600;
-      letter-spacing: .04em;
-      text-decoration: none;
-      padding: 11px 4px;
-      border-bottom: 1px solid var(--trait, #342a22);
-      transition: color .2s ease, padding-left .2s ease;
-    }
-
-    .hub-nav-links a:last-of-type {
-      border-bottom: 0;
-    }
-
-    .hub-nav-links a::after {
-      content: '\203A';
-      font-size: 17px;
-      line-height: 1;
-      color: var(--accent, #e58e26);
-      opacity: .65;
-    }
-
-    .hub-nav-links a:hover,
-    .hub-nav-links a:focus-visible {
-      color: var(--accent, #e58e26);
-      padding-left: 8px;
-    }
-
-    .hub-nav-links a:hover::after,
-    .hub-nav-links a:focus-visible::after {
-      opacity: 1;
-    }
 
     /* Bannière principale */
     .hub-hero {
@@ -721,7 +607,7 @@
     .hub-nav-initiale { font: 700 14px/1 var(--serif, Georgia, serif); color: var(--b-encre, #1a120a); }
 
     /* Bandeau Lost in Frames (2e projet) */
-    /* L'écosystème : 4 cases au même niveau (voyage, appli, communauté, compte) */
+    /* L'écosystème : 4 cases au même niveau (voyage, films, radio, communauté), puis Mon espace en bandeau */
     .hub-eco { padding-top: 8px; }
     .hub-eco .hub-section-heading { margin-bottom: clamp(20px, 1vw + 14px, 28px); }
     .hub-eco-grille { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(11px, 1vw + 8px, 18px); }
@@ -746,6 +632,14 @@
     .hub-eco-case .hub-card-suite { color: var(--accent, #e58e26); font-weight: 600; }
     @media (max-width: 900px) { .hub-eco-grille { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     @media (max-width: 420px) { .hub-eco-case { padding: 16px 10px; } .hub-eco-desc { font-size: 13px; } }
+    .hub-moncoin { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: clamp(14px, 2vw, 26px); margin-top: clamp(11px, 1vw + 8px, 18px); padding: 18px clamp(16px, 2.4vw, 30px);
+      border: 1px solid var(--accent-trait, rgba(229,142,38,.35)); border-radius: 6px; background: var(--carte, #1b1612); color: inherit; text-decoration: none; transition: border-color .2s, transform .2s; }
+    .hub-moncoin:hover { border-color: var(--accent, #e58e26); transform: translateY(-2px); }
+    .hub-moncoin .hub-eco-ico { width: clamp(52px, 3vw + 40px, 68px); margin: 0; }
+    .hub-moncoin-texte { display: grid; gap: 4px; }
+    .hub-moncoin .hub-card-suite { color: var(--accent, #e58e26); font-weight: 600; white-space: nowrap; }
+    @media (max-width: 680px) { .hub-moncoin { grid-template-columns: auto minmax(0, 1fr); } .hub-moncoin .hub-card-suite { grid-column: 2; } }
+    .hub-eco .hub-section-heading p, .hub-eco-desc { text-wrap: balance; }
     /* Rang salon + suivre : moitié / moitié sur grand écran */
     .hub-rang { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: clamp(16px, 2vw + 8px, 32px); align-items: start;
       width: min(1100px, 100% - clamp(36px, 2vw + 30px, 44px)); margin: 0 auto clamp(40px, 4vw + 24px, 72px); }
@@ -969,35 +863,24 @@
     .ambiance .hub-suivre:hover { border-color: var(--lbf-or); }
     /* Menu du burger : volontairement différent des cases du hub (Tito, 24/12). Pas de cadre ni de coins :
        un volet lisse qui descend de la barre, au-dessus d'une page assombrie et floutée. */
-    .hub-nav-links > a > svg { display: none; }
-    @media (max-width: 1365.98px) {
+    @media (max-width: 680px) {
       .hub-nav::after { content: ""; position: absolute; z-index: 3; top: 100%; left: 0; right: 0; height: 100vh; background: rgba(8, 6, 4, .62);
         -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px); opacity: 0; visibility: hidden; transition: opacity .25s ease, visibility .25s; }
       .hub-nav:has(.hub-nav-links.open)::after { opacity: 1; visibility: visible; }
-      .ambiance .hub-nav-links { gap: 2px; min-width: 310px; padding: 14px 14px 16px; border: 0; border-radius: 0 0 20px 20px; --menu-clair: rgba(255, 236, 205, .07);
+      .hub-nav-links { position: absolute; z-index: 6; top: 100%; left: 0; right: 0; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 16px 14px; border-radius: 0 0 20px 20px; --menu-clair: rgba(255, 236, 205, .07);
         background: linear-gradient(180deg, color-mix(in srgb, var(--papier) 12%, var(--carte)), color-mix(in srgb, var(--papier) 6%, var(--carte))); box-shadow: inset 0 -1px 0 rgba(255, 226, 175, .1), 0 30px 70px -10px rgba(0, 0, 0, .75); }
-      [data-theme="light"] .ambiance .hub-nav-links { --menu-clair: color-mix(in srgb, var(--lbf-or) 10%, transparent); background: linear-gradient(180deg, #fff, var(--carte)); box-shadow: 0 30px 60px -12px rgba(50, 30, 8, .55); }
+      .hub-nav-links.open { display: grid; animation: hub-menu .3s cubic-bezier(.2, .7, .2, 1); }
+      [data-theme="light"] .hub-nav-links { --menu-clair: color-mix(in srgb, var(--lbf-or) 10%, transparent); background: linear-gradient(180deg, #fff, var(--carte)); box-shadow: 0 30px 60px -12px rgba(50, 30, 8, .55); }
       [data-theme="light"] .hub-nav::after { background: rgba(60, 40, 18, .42); }
       /* trait de lumière sous la barre */
-      .ambiance .hub-nav-links::before { content: ""; position: absolute; top: 0; left: 8%; right: 8%; height: 2px; background: linear-gradient(90deg, transparent, var(--accent), transparent); }
-      .ambiance .hub-nav-links.open { animation: hub-menu .3s cubic-bezier(.2, .7, .2, 1); }
-      .ambiance .hub-nav .hub-nav-links > a { justify-content: flex-start; gap: 16px; padding: 11px 14px; border: 0; border-radius: 12px; font-family: var(--serif, Georgia, serif); font-size: 18px; font-weight: 500;
-        letter-spacing: .005em; text-transform: none; transition: background .2s ease, color .2s ease; }
-      .ambiance .hub-nav-links > a > svg { display: block; flex: none; width: 22px; height: 22px; color: var(--accent); }
-      .ambiance .hub-nav-links > a::after { content: none; }
-      .ambiance .hub-nav .hub-nav-links > a:hover, .ambiance .hub-nav .hub-nav-links > a:focus-visible, .ambiance .hub-nav .hub-nav-links > a:active { padding: 11px 14px; color: var(--accent); background: var(--menu-clair); }
-      .ambiance .hub-menu-boutons { margin-top: 10px; padding: 0; border: 0; }
-      .ambiance .hub-nav .hub-nav-links .hub-menu-boutons > * { height: 46px; border: 0; border-radius: 12px; background: var(--menu-clair); box-shadow: none; color: var(--papier, #f2ebd9);
-        font: 500 15px/1 var(--serif, Georgia, serif); letter-spacing: .005em; text-transform: none; }
-      .hub-menu-boutons svg { color: var(--accent); }
-    }
-    @media (max-width: 767px) {
-      .ambiance .hub-nav-links { left: 0; right: 0; min-width: 0; }
+      .hub-nav-links::before { content: ""; position: absolute; top: 0; left: 8%; right: 8%; height: 2px; background: linear-gradient(90deg, transparent, var(--accent), transparent); }
+      .ambiance .hub-nav .hub-nav-links > * { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; width: auto; height: 78px; padding: 0 6px; border: 0; border-radius: 14px; background: var(--menu-clair); box-shadow: none; color: var(--papier, #f2ebd9);
+        font: 500 15px/1 var(--serif, Georgia, serif); letter-spacing: .005em; text-transform: none; text-decoration: none; cursor: pointer; }
+      .hub-nav-links svg { width: 21px; height: 21px; color: var(--accent); }
       /* le logo dépasse de la barre : il se réduit pour ne pas être coupé par le menu ouvert */
       .hub-logo { transform-origin: 0 100%; transition: transform .25s ease; }
       .hub-nav:has(.hub-nav-links.open) .hub-logo { transform: translateY(calc(-100% - 8px)) scale(.54); }
     }
-    @media (max-width: 680px) { .ambiance .hub-lien-theme { margin-top: 6px; padding: 12px; border: 0; color: var(--discret, #9c907b); font: 500 15px/1.3 var(--serif, Georgia, serif); letter-spacing: 0; text-transform: none; text-align: center; } }
     @keyframes hub-menu { from { opacity: 0; translate: 0 -10px; } }
   </style>
   <script src="./theme.js"></script>
@@ -1006,24 +889,16 @@
 
 <body data-page="hub" class="ambiance charte-jour">
   <div class="hub-page">
-    <!-- Navigation du site : les liens pointent vers les pages publiques existantes -->
+    <!-- Barre du hub : pas d'onglets ici, chaque espace (Bivouac88, Lost in Frames, Lost in Waves) a les siens -->
     <nav class="hub-nav" aria-label="Navigation principale">
 <a class="hub-logo" href="index.html" aria-label="Lost but Free — Accueil">
   <img src="images/lost_but_free-360.webp" srcset="images/lost_but_free-360.webp 360w, images/lost_but_free.webp 600w" sizes="(max-width: 767px) 150px, 200px" alt="Lost but Free" width="600" height="600" fetchpriority="high">
 </a>
       <div class="hub-nav-actions">
         <div class="hub-nav-links" id="menu-principal">
-          <a href="bivouac88/resume.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m15.4 8.6-2 4.8-4.8 2 2-4.8z"/></svg>Aperçu</a>
-          <a href="bivouac88/etapes.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="18.5" r="2"/><circle cx="18" cy="5.5" r="2"/><path d="M8 18.5h7.5a3.2 3.2 0 0 0 0-6.5h-7a3.2 3.2 0 0 1 0-6.5H16"/></svg>Étapes</a>
-          <a href="bivouac88/stats.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M7 16.5v-5M12 16.5V5M17 16.5V8.5"/></svg>Stats</a>
-          <a href="bivouac88/journal.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.8C10 5.3 7.300 4.800 4 5v13c3.300-.2 6 .3 8 1.800 2-1.500 4.700-2 8-1.800V5c-3.300-.2-6 .3-8 1.800zM12 6.800v13"/></svg>Carnet</a>
-          <a href="bivouac88/peche/meteo.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.500 12c3-4.300 9-5.500 13.200 0-4.200 5.500-10.200 4.300-13.200 0zM16.700 12l4-3.400v6.800z"/><circle cx="7.600" cy="11.300" r=".6"/></svg>Météo-pêche</a>
-          <a href="bivouac88/carte-poi.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.500c4-4.300 6.200-7.400 6.200-10.400a6.200 6.200 0 0 0-12.400 0c0 3 2.200 6.100 6.200 10.400z"/><circle cx="12" cy="10" r="2.200"/></svg>Spots</a>
-          <div class="hub-menu-boutons">
-            <button class="hub-nav-partage" type="button" id="btn-partage-menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 5.5 20.5 12l-7 6.5v-4C8.5 14.5 5.5 16 3.5 19c.5-5.5 4-9 10-9.5z"/></svg><span>Partager</span></button>
-            <a class="hub-nav-insta" href="https://www.instagram.com/lostbutfree88" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none"/></svg><span>Instagram</span></a>
-          </div>
-          <button class="hub-lien-theme" type="button" id="btn-theme-menu"><span class="vers-jour">Mode jour</span><span class="vers-nuit">Mode nuit</span></button>
+          <button class="hub-nav-partage" type="button" id="btn-partage-menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 5.5 20.5 12l-7 6.5v-4C8.5 14.5 5.5 16 3.5 19c.5-5.5 4-9 10-9.5z"/></svg><span>Partager</span></button>
+          <a class="hub-nav-insta" href="https://www.instagram.com/lostbutfree88" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none"/></svg><span>Instagram</span></a>
+          <button class="hub-nav-partage hub-lien-theme" type="button" id="btn-theme-menu"><svg class="vers-jour" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v2M12 19.500v2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M2.500 12h2M19.500 12h2M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400"/></svg><svg class="vers-nuit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.800A9 9 0 1 1 11.200 3a7 7 0 0 0 9.800 9.800z"/></svg><span class="vers-jour">Mode jour</span><span class="vers-nuit">Mode nuit</span></button>
         </div>
         <a class="hub-nav-don" data-don href="#">Soutenir</a>
         <button class="hub-nav-partage" type="button" id="btn-partage-hub" aria-label="Partager" title="Partager"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 5.5 20.5 12l-7 6.5v-4C8.5 14.5 5.5 16 3.5 19c.5-5.5 4-9 10-9.5z"/></svg></button>
@@ -1051,8 +926,8 @@
           <p class="hub-kicker orne">Lost but Free</p>
           <h2>Une vie sur la route</h2>
           <p>
-            Le voyage le jour, un film le soir au fond de la tente, les gens croisés en chemin,
-            et un coin à soi. Tout est ici, avec un seul compte, facultatif.
+            Le voyage le jour, un film le soir au fond de la tente, une radio du bout du monde,
+            et les gens croisés en chemin. Tout est ici.
           </p>
         </div>
         <div class="hub-eco-grille">
@@ -1070,21 +945,30 @@
             <span class="hub-eco-desc">Le carnet de films et séries pour les soirées sous la tente : les titres vus, l'épisode suivant, même hors ligne.</span>
             <span class="hub-card-suite">Ouvrir l'appli <span>→</span></span>
           </a>
-          <a class="hub-eco-case panneau apparait" style="--retard:.16s" href="#salon">
+          <a class="hub-eco-case panneau apparait" style="--retard:.16s" href="radio/">
+            <span class="hub-eco-ico"><img src="radio/icone-192.png" alt="" width="192" height="192" loading="lazy"></span>
+            <span class="hub-card-number">EN ROUTE · LA RADIO</span>
+            <span class="hub-eco-titre">Lost <i>in</i> Waves</span>
+            <span class="hub-eco-desc">Les radios du monde sur un globe à faire tourner : touche une ville, et ça joue.</span>
+            <span class="hub-card-suite">Allumer la radio <span>→</span></span>
+          </a>
+          <a class="hub-eco-case panneau apparait" style="--retard:.24s" href="#salon">
             <span class="hub-eco-ico rond"><img src="images/lost-and-found-192.png" alt="" width="192" height="192" loading="lazy"></span>
             <span class="hub-card-number">ENSEMBLE · LE SALON</span>
             <span class="hub-eco-titre">Lost <i>&amp;</i> Found</span>
             <span class="hub-eco-desc">Le coin du feu : vélo, bivouac, pêche, festivals. La même discussion, ici et sur Discord.</span>
             <span class="hub-card-suite">Aller au salon <span>→</span></span>
           </a>
-          <a class="hub-eco-case panneau apparait" style="--retard:.24s" href="espace/">
-            <span class="hub-eco-ico moi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.8 20c1.2-3.6 4-5.4 7.2-5.4s6 1.8 7.2 5.4"/></svg></span>
-            <span class="hub-card-number">À TOI · LE COMPTE</span>
-            <span class="hub-eco-titre">Mon espace</span>
-            <span class="hub-eco-desc">Ton coin à toi : tes spots, tes prises et ton pseudo, sur tous tes appareils. Gratuit, jamais obligatoire.</span>
-            <span class="hub-card-suite">Ouvrir mon coin <span>→</span></span>
-          </a>
         </div>
+        <!-- Mon espace : ce n'est pas une cinquième porte, c'est le compte qui relie les quatre -->
+        <a class="hub-moncoin panneau apparait" id="mon-espace" href="espace/">
+          <span class="hub-eco-ico moi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.8 20c1.2-3.6 4-5.4 7.2-5.4s6 1.8 7.2 5.4"/></svg></span>
+          <span class="hub-moncoin-texte">
+            <span class="hub-eco-titre">Mon espace</span>
+            <span class="hub-eco-desc">Un seul compte pour tout retrouver : tes spots, tes prises, tes films et tes radios, sur tous tes appareils. Gratuit, jamais obligatoire.</span>
+          </span>
+          <span class="hub-card-suite">Ouvrir mon coin <span>→</span></span>
+        </a>
       </section>
 
       <!-- ================= Projet en cours : Bivouac88 ================= -->
@@ -1274,7 +1158,7 @@
     document.getElementById('btn-theme-menu').addEventListener('click', () => document.getElementById('btn-theme').click());
 
     // Partager : même code que les autres pages (B88.partager)
-    // (un bouton dans la barre sur grand écran, un autre dans le menu dès que le burger s'affiche)
+    // (un bouton dans la barre sur grand écran, un autre dans le menu du téléphone)
     ['btn-partage-hub', 'btn-partage-menu'].forEach(id => {
       const btn = document.getElementById(id);
       if (btn && window.B88 && B88.partager) btn.addEventListener('click', () => B88.partager(btn));
