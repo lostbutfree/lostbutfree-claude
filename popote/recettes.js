@@ -131,9 +131,9 @@
     Cuis à tout petit feu, à moitié couvert, en remuant de temps en temps.|28
     Casse l’œuf dedans, remue et ajoute la sauce soja.|2`,
     'Le congee remplit le ventre avec une seule poignée de riz. Il demande par contre plus de gaz.');
-  R('semoule-bouillon', 'Semoule au bouillon', 'sac', 'Maghreb', 8, 2, 150,
+  R('semoule-bouillon', 'Semoule au bouillon', 'sac', 'Maghreb', 8, 2, 165,
     'semoule 130 g; bouillon 1 cube; ?raisins 1 poignée (30 g); ?beurre 1 noix (10 g)',
-    `Fais bouillir 150 ml d’eau avec le bouillon et les raisins.
+    `Fais bouillir 165 ml d’eau avec le bouillon et les raisins.
     Coupe le feu, verse la semoule, couvre et laisse gonfler.|5
     Égrène à la fourchette avec le beurre ou un filet d’huile.`,
     'Deux minutes de gaz. Le plat chaud le moins cher de la liste.');
@@ -149,21 +149,21 @@
     Coupe le feu, verse la semoule, couvre et laisse gonfler.|5
     Égrène avec un bon filet d’huile et du sel.`,
     '');
-  R('puree-saucisse', 'Saucisse purée', 'sac', 'France, Belgique', 14, 12, 350,
+  R('puree-saucisse', 'Saucisse purée', 'sac', 'France, Belgique', 14, 12, 470,
     'puree 80 g; saucisse 1 ou 2 (120 à 240 g); ?moutarde 1 cuillère à café; ?beurre 1 noix (10 g)',
     `Cuis bien la saucisse à feu moyen en la retournant, puis mets-la de côté.|10
-    Verse 350 ml d’eau dans la casserole, sale et fais frémir. Coupe le feu et ajoute la purée en flocons.
+    Verse 470 ml d’eau dans la casserole, sale et fais frémir. Coupe le feu et ajoute la purée en flocons.
     Remue avec le beurre, puis mange avec la saucisse et la moutarde.`,
     'La purée récupère le goût de la saucisse au fond de la casserole.');
-  R('puree-fromage', 'Purée au fromage', 'sac', 'Partout', 6, 4, 380,
+  R('puree-fromage', 'Purée au fromage', 'sac', 'Partout', 6, 4, 530,
     'puree 90 g; fromage 60 g; ?jambon 1 tranche (40 g)',
-    `Fais frémir 380 ml d’eau avec du sel, puis coupe le feu.
+    `Fais frémir 530 ml d’eau avec du sel, puis coupe le feu.
     Verse la purée en flocons et remue.
     Ajoute le fromage en morceaux et le jambon. Couvre deux minutes.|2`,
     '');
-  R('brandade', 'Purée au thon', 'sac', 'France', 8, 5, 380,
+  R('brandade', 'Purée au thon', 'sac', 'France', 8, 5, 470,
     'puree 80 g; thon 1 boîte (140 g); ?ail 1 gousse; ?citron un trait',
-    `Fais frémir 380 ml d’eau avec du sel et l’ail écrasé, puis coupe le feu.
+    `Fais frémir 470 ml d’eau avec du sel et l’ail écrasé, puis coupe le feu.
     Verse la purée en flocons et remue.
     Ajoute le thon émietté, 2 cuillères d’huile, du poivre et le citron.`,
     'La brandade du pauvre : la vraie se fait à la morue.');
@@ -389,11 +389,11 @@
     Goûte, rajoute du piment si tu oses, et le fromage pour calmer.`,
     '« Arrabbiata » veut dire « en colère ». Commence doucement.');
   R('carbonara', 'Carbonara', 'pates', 'Rome', 18, 16, 450,
-    'pates 130 g; oeufs 2; fromage 40 g; lardons 100 g',
+    'pates 130 g; oeufs 1; fromage 50 g; lardons 100 g',
     `Fais dorer les lardons, puis mets-les de côté dans ton bol.|4
     Verse 450 ml d’eau, porte à ébullition et cuis les pâtes, jusqu’à ce qu’il reste un fond d’eau.|10
-    Pendant ce temps, bats les œufs avec le fromage râpé et beaucoup de poivre.
-    Coupe le feu, attends une minute, puis verse les œufs et les lardons en remuant vite.`,
+    Pendant ce temps, bats l’œuf avec le fromage râpé et beaucoup de poivre.
+    Coupe le feu, attends une minute, puis verse l’œuf et les lardons en remuant vite.`,
     'Feu éteint obligatoire, sinon ça fait des œufs brouillés. Jamais de crème dans la vraie.');
   R('amatriciana', 'Pâtes à l’amatriciana', 'pates', 'Latium', 20, 18, 350,
     'pates 130 g; lardons 100 g; tomatesboite 1 petite boîte (200 g); piment 1 pincée; fromage 30 g; ?oignon un demi',
@@ -457,9 +457,9 @@
     Ajoute les pâtes et cuis en remuant.|12
     Râpe le fromage dessus.`,
     'L’aubergine doit être fondante avant d’ajouter la tomate. Après, elle ne dore plus.');
-  R('mac-cheese', 'Mac and cheese', 'pates', 'États-Unis', 15, 13, 250,
+  R('mac-cheese', 'Mac and cheese', 'pates', 'États-Unis', 15, 13, 320,
     'pates 130 g; lait 200 ml; fromage 70 g; ?beurre 1 noix (10 g); ?moutarde 1 cuillère à café',
-    `Mets les pâtes, le lait, 250 ml d’eau et un peu de sel dans la casserole. Chauffe doucement.
+    `Mets les pâtes, le lait, 320 ml d’eau et un peu de sel dans la casserole. Chauffe doucement.
     Cuis à petit feu en remuant tout le temps : le lait déborde vite.|11
     Hors du feu, ajoute le fromage, le beurre et la moutarde. Remue jusqu’à ce que ça file.`,
     'Cheddar, gouda, comté : tout fromage qui fond fait l’affaire.');
@@ -559,10 +559,10 @@
     Ajoute les haricots égouttés et mélange pendant qu’ils chauffent.|3
     Pousse le riz sur le côté et cuis l’œuf dans la place libre.|3`,
     'Là-bas, c’est le petit-déjeuner. Avec un reste de riz bien froid du matin, c’est encore mieux.');
-  R('rice-peas', 'Rice and peas', 'riz', 'Jamaïque', 24, 22, 150,
+  R('rice-peas', 'Rice and peas', 'riz', 'Jamaïque', 24, 22, 120,
     'riz 120 g; haricotsrouges 1 petite boîte (200 g); coco 200 ml; ail 1 gousse; ?oignon un demi; ?piment 1 pincée; ?herbes 1 pincée',
     `Fais revenir l’oignon et l’ail hachés dans un peu d’huile.|3
-    Ajoute les haricots égouttés, le lait de coco, 150 ml d’eau, le piment, les herbes et du sel.
+    Ajoute les haricots égouttés, le lait de coco, 120 ml d’eau, le piment, les herbes et du sel.
     À ébullition, ajoute le riz, couvre et cuis à feu très doux.|15
     Coupe le feu et laisse reposer sans ouvrir.|5`,
     'Les « peas » de la Jamaïque sont des haricots rouges.');
@@ -573,25 +573,25 @@
     Casse les œufs et brouille-les, puis ajoute les petits pois égouttés.|2
     Remets le riz, monte le feu et fais sauter avec la sauce soja.|3`,
     'Laisse le riz refroidir quelques minutes avant de le sauter, il collera moins.');
-  R('jollof', 'Riz jollof', 'riz', 'Afrique de l’Ouest', 32, 30, 200,
+  R('jollof', 'Riz jollof', 'riz', 'Afrique de l’Ouest', 32, 30, 150,
     'riz 120 g; tomatesboite 1 petite boîte (200 g); concentre 1 cuillère; oignon 1; poivron un demi; curry 1 pincée; ?piment 1 pincée; ?bouillon un demi cube',
     `Fais bien revenir l’oignon et le poivron en dés dans 2 cuillères d’huile.|6
     Ajoute le concentré, le curry et le piment, puis remue deux minutes.|2
-    Ajoute les tomates, le bouillon et 200 ml d’eau. À ébullition, ajoute le riz.
+    Ajoute les tomates, le bouillon et 150 ml d’eau. À ébullition, ajoute le riz.
     Couvre et cuis à feu très doux, en remuant une ou deux fois.|18`,
     'Le fond un peu grillé est la part que tout le monde se dispute.');
-  R('mujaddara', 'Mujaddara', 'riz', 'Liban, Syrie', 45, 42, 550,
+  R('mujaddara', 'Mujaddara', 'riz', 'Liban, Syrie', 45, 42, 500,
     'lentilles 80 g; riz 70 g; oignon 2; cumin 1 cuillère à café; ?citron un demi',
     `Fais dorer longuement les oignons émincés dans 3 cuillères d’huile. Mets-en la moitié de côté.|10
-    Ajoute les lentilles, le cumin et 550 ml d’eau. Couvre et cuis.|15
+    Ajoute les lentilles, le cumin et 500 ml d’eau. Couvre et cuis.|15
     Ajoute le riz et du sel. Couvre et cuis à feu doux, en ajoutant un peu d’eau si ça sèche.|15
     Remets les oignons dessus et arrose de citron.`,
     'Fais tremper les lentilles dans une gourde pendant l’étape : tu gagnes 5 à 10 minutes de gaz.');
-  R('arroz-pollo', 'Riz au poulet', 'riz', 'Espagne, Amérique latine', 34, 32, 300,
+  R('arroz-pollo', 'Riz au poulet', 'riz', 'Espagne, Amérique latine', 34, 32, 260,
     'riz 120 g; poulet 150 g; poivron un demi; oignon un demi; paprika 1 cuillère à café; ?ail 1 gousse; ?petitspois 1 poignée (50 g); ?bouillon un demi cube',
     `Coupe le poulet en morceaux et fais-le dorer dans un peu d’huile.|6
     Ajoute l’oignon, le poivron et l’ail en dés.|5
-    Ajoute le paprika, le riz, le bouillon et 300 ml d’eau. Couvre, feu doux.|15
+    Ajoute le paprika, le riz, le bouillon et 260 ml d’eau. Couvre, feu doux.|15
     Ajoute les petits pois, couvre et laisse reposer feu éteint. Vérifie que le poulet n’est plus rose.|4`,
     '');
   R('pilaf', 'Riz pilaf', 'riz', 'Turquie, Moyen-Orient', 20, 17, 260,
@@ -601,11 +601,11 @@
     Ajoute le bouillon, les raisins et 260 ml d’eau. À ébullition, couvre et baisse au minimum.|12
     Coupe le feu, laisse reposer, puis ajoute les noix.|5`,
     'Ne remue jamais pendant la cuisson. C’est tout le secret.');
-  R('jambalaya', 'Jambalaya', 'riz', 'Louisiane', 34, 32, 250,
+  R('jambalaya', 'Jambalaya', 'riz', 'Louisiane', 34, 32, 170,
     'riz 120 g; saucisse 1 (120 g); poivron un demi; oignon un demi; tomatesboite 1 petite boîte (200 g); paprika 1 cuillère à café; ?piment 1 pincée; ?ail 1 gousse; ?poulet un petit morceau (80 g)',
     `Fais bien dorer la saucisse en rondelles et le poulet en dés.|7
     Ajoute l’oignon, le poivron et l’ail en dés.|5
-    Ajoute le paprika, le piment, les tomates, le riz et 250 ml d’eau. Porte à ébullition.
+    Ajoute le paprika, le piment, les tomates, le riz et 170 ml d’eau. Porte à ébullition.
     Couvre et cuis à feu doux, en remuant une fois. Le poulet ne doit plus être rose.|17`,
     'Une saucisse fumée ou du chorizo, et tu y es.');
   R('kedgeree', 'Kedgeree', 'riz', 'Royaume-Uni', 32, 28, 330,
@@ -636,11 +636,11 @@
     Ajoute le riz et cuis à feu doux, à moitié couvert. Il doit rester mouillé.|15
     Mange avec les sardines.`,
     'Au Portugal, on le sert « malandrinho », presque comme une soupe épaisse.');
-  R('spanakorizo', 'Spanakorizo', 'riz', 'Grèce', 25, 23, 300,
+  R('spanakorizo', 'Spanakorizo', 'riz', 'Grèce', 25, 23, 260,
     'riz 110 g; epinards 200 g; oignon un demi; citron un demi; ?feta 50 g',
     `Fais fondre l’oignon émincé dans 2 cuillères d’huile.|4
     Ajoute les épinards par poignées, ils tombent très vite.|3
-    Ajoute le riz, 300 ml d’eau et du sel. Couvre, feu doux.|15
+    Ajoute le riz, 260 ml d’eau et du sel. Couvre, feu doux.|15
     Arrose de citron et émiette la feta dessus.`,
     'Les épinards remplissent la casserole au début. Tasse, attends, ça réduit.');
   R('rougail', 'Rougail saucisse', 'riz', 'La Réunion', 42, 40, 330,
@@ -714,9 +714,9 @@
     Remets dans la casserole huilée, à feu doux.|6
     Retourne à l’aide d’une assiette et finis l’autre côté.|4`,
     'Froide dans du pain, c’est le casse-croûte du lendemain matin. Ne la garde pas une journée au soleil.');
-  R('aligot', 'Aligot express', 'patates', 'Aubrac', 9, 6, 300,
+  R('aligot', 'Aligot express', 'patates', 'Aubrac', 9, 6, 420,
     'puree 80 g; fromage 100 g; creme 3 cuillères; ail 1 gousse; ?beurre 1 noix (10 g)',
-    `Chauffe 300 ml d’eau avec l’ail écrasé et du sel. Coupe le feu quand ça frémit.
+    `Chauffe 420 ml d’eau avec l’ail écrasé et du sel. Coupe le feu quand ça frémit.
     Verse la purée en flocons et mélange, puis ajoute la crème et le beurre.
     Remets à feu doux avec le fromage en morceaux. Remue fort en soulevant, jusqu’à ce que ça file.|4`,
     'Le vrai se fait avec de la tome fraîche et de la vraie purée. Celui-ci se fait en neuf minutes.');
@@ -762,11 +762,11 @@
     Ajoute le chou en fines lanières et continue.|9
     Égoutte, écrase avec le beurre et le lait, puis remets les lardons.`,
     'Fais un puits au milieu et mets-y une noix de beurre. C’est la tradition.');
-  R('parmentier', 'Parmentier à la casserole', 'patates', 'France', 20, 17, 320,
-    'hache 150 g; puree 80 g; oignon 1; ?lait 100 ml; ?concentre 1 cuillère; ?fromage un peu (30 g); ?herbes 1 pincée',
+  R('parmentier', 'Parmentier à la casserole', 'patates', 'France', 20, 17, 470,
+    'hache 150 g; puree 80 g; oignon 1; ?concentre 1 cuillère; ?fromage un peu (30 g); ?herbes 1 pincée',
     `Fais dorer l’oignon émincé dans un peu d’huile.|4
     Ajoute la viande, les herbes et le concentré. Cuis jusqu’à ce que rien ne soit rose, puis mets de côté.|7
-    Chauffe 320 ml d’eau avec le lait et du sel. Coupe le feu, puis verse la purée en flocons.
+    Chauffe 470 ml d’eau avec du sel. Coupe le feu, puis verse la purée en flocons.
     Pose la viande sur la purée et râpe le fromage dessus.`,
     'Un hachis parmentier sans four.');
   R('kartoffelgulasch', 'Goulasch de patates', 'patates', 'Autriche', 32, 30, 400,

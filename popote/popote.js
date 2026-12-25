@@ -24,7 +24,7 @@
   function garder(cle, v) { try { localStorage.setItem(cle, JSON.stringify(v)); } catch (e) { /* navigation privée */ } }
   var jai = lire('popote-sac').filter(function (id) { return NOMS[id]; });
   var aime = lire('popote-aime').filter(function (id) { return PAR_ID[id]; });
-  var genre = 'tout', precedent = null, faites = {}, pers = 1;
+  var rubrique = 'recettes', filtres = {}, genre = '', cherche = '', precedent = null, faites = {}, pers = 1;
   try { pers = localStorage.getItem('popote-pers') === '2' ? 2 : 1; } catch (e) { /* 1 personne */ }
   var mix = {}, pourTout = {};
   try { mix = JSON.parse(localStorage.getItem('popote-mix')) || {}; } catch (e) { /* rien de gardé */ }
@@ -43,14 +43,14 @@
   function a(r, id) { return jai.indexOf(id) >= 0 || !!remplacant(r, id); }
   function manque(r) { return r.ing.filter(function (i) { return !i.fac && !a(r, i.id); }); }
   function taille(r) { return r.ing.filter(function (i) { return !i.fac; }).length; }
-  function duGenre(r) {
-    if (genre === 'tout') return true;
-    if (genre === 'aime') return aime.indexOf(r.id) >= 0;
-    if (genre === 'vite') return r.temps <= 15;
-    if (genre === 'peu') return taille(r) <= 3;
-    if (genre === 'gaz') return !r.feu;
-    return r.genre === genre;
+  function nu(t) { return t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/œ/g, 'oe').replace(/’/g, "'"); }
+  RECETTES.forEach(function (r) { r.mots = nu([r.nom, r.origine].concat(r.ing.map(function (i) { return NOMS[i.id]; })).join(' ')); });
+  function garde(r) {
+    if (rubrique === 'aime') return aime.indexOf(r.id) >= 0;
+    return (!filtres.peu || taille(r) <= 3) && (!filtres.vite || r.temps <= 15) && (!filtres.gaz || !r.feu) && (!genre || r.genre === genre) &&
+      nu(cherche).split(/\s+/).every(function (m) { return r.mots.indexOf(m) >= 0; });
   }
+  function filtre() { return !!(genre || cherche.trim() || filtres.peu || filtres.vite || filtres.gaz); }
   function classer(l) {
     // le moins à acheter d'abord, puis le plus simple, puis le plus rapide
     return l.map(function (r) { return { r: r, m: manque(r) }; })
@@ -60,15 +60,16 @@
   /* ---------- Les sacoches ---------- */
   $('rayons').innerHTML = RAYONS.map(function (r) { return '<a href="#rayon-' + r.id + '" data-rayon="' + r.id + '">' + r.nom + '</a>'; }).join('');
   $('tuiles').innerHTML = RAYONS.map(function (r) {
-    return '<section class="rayon" id="rayon-' + r.id + '" aria-labelledby="tr-' + r.id + '"><h2 id="tr-' + r.id + '">' + r.nom + '</h2><div class="grille">' +
+    return '<section class="rayon" id="rayon-' + r.id + '" aria-labelledby="tr-' + r.id + '"><h3 id="tr-' + r.id + '">' + r.nom + '</h3><div class="grille">' +
       r.ing.map(function (i) { return '<button class="tuile" type="button" data-ing="' + i[0] + '">' + dessin(i[0]) + '<span>' + i[1] + '</span></button>'; }).join('') + '</div></section>';
   }).join('');
 
   function basculer(id, depuis) {
     var i = jai.indexOf(id);
-    if (i >= 0) jai.splice(i, 1); else { jai.push(id); if (depuis) lancerDans(depuis, id); }
+    if (i >= 0) jai.splice(i, 1); else jai.push(id);
     garder('popote-sac', jai);
     majSac();
+    if (i < 0 && depuis) lancerDans(depuis, id); // après majSac : la casserole n'apparaît qu'au premier ingrédient
   }
   // L'ingrédient touché saute dans la casserole.
   function lancerDans(el, id) {
@@ -93,8 +94,8 @@
       var p = places[dedans.length === 1 ? 1 : i];
       return '<g transform="translate(' + p[0] + ' ' + p[1] + ') rotate(' + p[2] + ' 14 14) scale(.44)">' + window.POPOTE_DESSINS[id] + '</g>';
     }).join('') +
-      '<path d="M78 40h15c3 0 3 7 0 7H78z" fill="#5a7fc0"/><path d="M12 34h68v27c0 9-6 14-14 14H26c-8 0-14-5-14-14z" fill="#1d4fa3"/>' +
-      '<path d="M68 34h12v27c0 9-6 14-14 14h-9c9-9 12-24 11-41z" fill="#143a7c"/><path d="M8 30h76c2 0 2 7 0 7H8c-2 0-2-7 0-7z" fill="#fff"/><path d="M8 34h76c1.500 0 1.500 3 0 3H8c-1.500 0-1.500-3 0-3z" fill="#c2cfd4"/>' +
+      '<path d="M78 40h15c3 0 3 7 0 7H78z" class="pot-manche"/><path d="M12 34h68v27c0 9-6 14-14 14H26c-8 0-14-5-14-14z" class="pot"/>' +
+      '<path d="M68 34h12v27c0 9-6 14-14 14h-9c9-9 12-24 11-41z" class="pot-ombre"/><path d="M8 30h76c2 0 2 7 0 7H8c-2 0-2-7 0-7z" fill="#fff"/><path d="M8 34h76c1.500 0 1.500 3 0 3H8c-1.500 0-1.500-3 0-3z" fill="#c2cfd4"/>' +
       '<g fill="#fff" opacity=".75"><circle cx="24" cy="48" r="1.500"/><circle cx="39" cy="61" r="1.200"/><circle cx="33" cy="44" r="1"/><circle cx="52" cy="50" r="1.600"/><circle cx="25" cy="64" r="1"/><circle cx="60" cy="65" r="1.200"/></g></svg>';
   }
 
@@ -103,6 +104,7 @@
     $('casserole').innerHTML = casserole(jai);
     var n = RECETTES.filter(function (r) { return !manque(r).length; }).length;
     var un = RECETTES.filter(function (r) { return manque(r).length === 1; }).length;
+    $('barre').hidden = !jai.length;
     var txt = !jai.length ? 'Voir les ' + RECETTES.length + ' recettes'
       : n ? n + (n > 1 ? ' recettes possibles' : ' recette possible')
         : un ? un + (un > 1 ? ' recettes' : ' recette') + ', à un ingrédient près' : BASES.some(baseOk) ? 'Improvise avec ce que tu as' : 'Encore un ou deux ingrédients';
@@ -118,17 +120,13 @@
      Le sac de base sort d'un calcul : parmi ce qui se garde sans frigo, les 10 ingrédients qui ouvrent le plus de recettes.
      À refaire si les recettes changent. Affichés seulement en arrivant les sacoches vides : jamais retirés sous le doigt. */
   var SACS = [['Le sac léger', 'pates nouilles pain oeufs fromage bouillon'.split(' ')], ['Le sac de base', 'pates riz pdt pain oeufs fromage tomatesboite oignon ail bouillon'.split(' ')]];
-  $('sacs').innerHTML = '<h2>Peu de place ? Pars avec ça</h2>' + SACS.map(function (s, n) {
+  $('sacs').innerHTML = '<h3>Peu de place ? Pars avec ça</h3>' + SACS.map(function (s, n) {
     var garde = jai; jai = s[1]; var nb = RECETTES.filter(function (r) { return !manque(r).length; }).length; jai = garde;
     return '<button type="button" class="sac" data-sac="' + n + '"><b>' + s[0] + '</b><small>' + s[1].length + ' ingrédients, ' + nb + ' recettes</small><span class="bande">' + s[1].map(function (id) { return dessin(id); }).join('') + '</span></button>';
   }).join('');
 
   /* ---------- La liste ---------- */
-  function majGenres() {
-    var l = [['tout', 'Tout'], ['base', 'À toutes les sauces']].concat(aime.length ? [['aime', 'Mes préférées']] : [], [['peu', '3 ingrédients max'], ['vite', '15 min ou moins'], ['gaz', 'Sans gaz']], GENRES.filter(function (g) { return g[0] !== 'froid'; }));
-    if (!l.some(function (g) { return g[0] === genre; })) genre = 'tout';
-    $('genres').innerHTML = l.map(function (g) { return '<button type="button" data-genre="' + g[0] + '" aria-pressed="' + (genre === g[0]) + '">' + g[1] + '</button>'; }).join('');
-  }
+  $('genre').innerHTML = '<option value="">Toutes les catégories</option>' + GENRES.map(function (g) { return '<option value="' + g[0] + '">' + g[1] + '</option>'; }).join('');
   function colle(t) { return t.replace(/(\d) (g|ml|l|min)\b/g, '$1\u00a0$2'); } // jamais « 200 » d'un côté et « g » de l'autre
   function duree(n) { return n < 60 ? n + ' min' : Math.floor(n / 60) + ' h ' + (n % 60 || ''); }
   function minuscule(s) { return s.charAt(0).toLowerCase() + s.slice(1); }
@@ -165,45 +163,58 @@
       : (ok.length ? '<h3 class="groupe">Tu as la base</h3>' + bases(ok) : '') + (non.length ? '<h3 class="groupe">Il te manque la base</h3>' + bases(non) : ''));
   }
   function majListe() {
-    majGenres();
-    if (genre === 'base') return majBases();
-    var l = classer(RECETTES.filter(duGenre)), h = '';
-    if (!jai.length) {
+    document.querySelectorAll('#filtres [data-filtre]').forEach(function (b) { b.setAttribute('aria-pressed', !!filtres[b.dataset.filtre]); });
+    $('genre').classList.toggle('actif', !!genre); $('genre').value = genre;
+    $('outils').hidden = rubrique !== 'recettes';
+    $('t-liste').textContent = rubrique === 'bases' ? 'À toutes les sauces' : rubrique === 'aime' ? 'Mes préférées' : 'Je mange quoi ?';
+    $('hasard').hidden = rubrique === 'aime' && aime.length < 2;
+    if (rubrique === 'bases') return majBases();
+    var l = classer(RECETTES.filter(garde)), h = '';
+    if (rubrique === 'aime' && !l.length) h = '<p class="vide">Rien pour l’instant. Touche le cœur d’une recette pour la garder ici.</p>';
+    else if (!l.length) h = '<p class="vide">Aucune recette ne correspond. <button type="button" class="lien" id="sans-filtre">Effacer les filtres</button></p>';
+    else if (!jai.length) {
       h = GENRES.map(function (g) { return groupe(g[1], l.filter(function (x) { return x.r.genre === g[0]; })); }).join('');
     } else {
       var par = function (n) { return l.filter(function (x) { return x.m.length === n; }); };
       var tout = par(0), reste = l.filter(function (x) { return x.m.length > 2; });
-      if (!tout.length) h += '<p class="vide">' + (genre === 'tout' ? 'Rien de complet avec ce que tu as, mais tu n’es pas loin.' : 'Rien de complet dans cette catégorie avec ce que tu as.') + '</p>';
+      if (!tout.length) h += '<p class="vide">' + (!filtre() ? 'Rien de complet avec ce que tu as, mais tu n’es pas loin.' : 'Rien de complet ici avec ce que tu as.') + '</p>';
       h += groupe('Tu as tout', tout, 'complet');
-      if (genre === 'tout') h += achats();
+      if (rubrique === 'recettes' && !filtre()) h += achats();
       h += groupe('Il manque une chose', par(1)) + groupe('Il manque deux choses', par(2));
-      if (reste.length) h += '<p class="fin"><button type="button" class="lien" id="plus">Voir aussi les ' + reste.length + ' autres</button></p><div id="autres" hidden>' + groupe('Pour une autre fois', reste) + '</div>';
-    }
-    if (genre === 'tout') {
-      var pr = jai.length ? BASES.filter(baseOk) : BASES;
-      if (pr.length) h = '<h3 class="groupe">À toutes les sauces</h3><div class="rang">' + bases(pr) + '</div>' + h;
+      if (reste.length) h += '<p class="fin"><button type="button" class="lien" id="plus">' + (reste.length > 1 ? 'Voir aussi les ' + reste.length + ' autres' : 'Voir aussi la dernière') + '</button></p><div id="autres" hidden>' + groupe('Pour une autre fois', reste) + '</div>';
     }
     $('resultats').innerHTML = h || '<p class="vide">Rien ici pour l’instant.</p>';
   }
 
+  // Au hasard : parmi ce qui est faisable tout de suite, sinon parmi tout ce qui est affiché.
+  function piocher() {
+    if (rubrique === 'bases') {
+      var lb = BASES.filter(baseOk); if (!lb.length) lb = BASES;
+      var b = lb[Math.floor(Math.random() * lb.length)]; auHasard(b); location.hash = 'b=' + b.id; return;
+    }
+    var l = RECETTES.filter(garde), ok = l.filter(function (r) { return !manque(r).length; });
+    if (jai.length && ok.length) l = ok;
+    if (l.length) location.hash = 'r=' + l[Math.floor(Math.random() * l.length)].id;
+  }
+
   /* ---------- La fiche ---------- */
   function litres(ml) { return !ml ? 'aucune' : ml < 1000 ? ml + ' ml' : (ml / 1000).toFixed(1).replace('.', ',') + ' l'; }
-  // Les recettes sont écrites pour 1 ; pour 2, portions.js double.
+  // Les recettes sont écrites pour 1 ; pour 2, portions.js calcule.
   function qt(q) { return colle(pers === 2 ? window.popotePourDeux.quantite(q) : q); }
-  function tx(t) { return colle(pers === 2 ? window.popotePourDeux.texte(t) : t); }
+  function tx(t, feu) { return colle(pers === 2 ? window.popotePourDeux.texte(t, feu) : t); }
   function pour() {
     return '<div class="pour" role="group" aria-label="Pour combien de personnes">' + [1, 2].map(function (n) { return '<button type="button" data-pers="' + n + '" aria-pressed="' + (pers === n) + '">Pour ' + n + '</button>'; }).join('') + '</div>';
   }
   function mesures(temps, feu, eau) {
     var plus = pers === 2 ? Math.round(feu * .2) : 0; // deux fois plus d'eau met plus longtemps à bouillir
-    return '<dl class="mesures"><div><dt>En tout</dt><dd>' + duree(temps + plus) + '</dd></div><div><dt>Réchaud</dt><dd>' + (feu ? duree(feu + plus) : 'éteint') + '</dd></div><div><dt>Eau</dt><dd>' + litres(eau * pers) + '</dd></div></dl>' +
+    return '<dl class="mesures"><div><dt>En tout</dt><dd>' + duree(temps + plus) + '</dd></div><div><dt>Réchaud</dt><dd>' + (feu ? duree(feu + plus) : 'éteint') + '</dd></div><div><dt>Eau</dt><dd>' + litres(pers === 2 ? window.popotePourDeux.eau(eau, feu) : eau) + '</dd></div></dl>' +
       (!feu ? '' : pers === 2 ? '<p class="note">Pour 2, prends une casserole d’environ 2 litres. Avec une petite d’un litre, ça risque de déborder : fais plutôt deux fois la recette pour 1.</p>'
         : '<p class="sous materiel">Prévu pour un réchaud à gaz et une casserole d’environ 1 litre.</p>');
   }
-  function etapes(l, f) {
+  function etapes(l, f, feu) {
     return l.map(function (e, n) {
-      return '<li><button type="button" class="etape" data-etape="' + n + '" aria-pressed="' + !!f[n] + '"><span>' + tx(e.t) + '</span></button>' +
-        (e.m ? '<button type="button" class="lancer" data-min="' + e.m + '" data-n="' + n + '">Lancer ' + e.m + ' min</button>' : '') + '</li>';
+      return '<li><button type="button" class="etape" data-etape="' + n + '" aria-pressed="' + !!f[n] + '"><span>' + tx(e.t, feu) + '</span></button>' +
+        (e.m ? '<button type="button" class="btn lancer" data-min="' + e.m + '" data-n="' + n + '">Lancer ' + e.m + ' min</button>' : '') + '</li>';
     }).join('');
   }
   function bas(feu) {
@@ -219,14 +230,14 @@
     var notes = base.map(function (i) { return remplacant(r, i.id); }).filter(Boolean).map(function (x) { return '<p class="note">' + x[1] + '</p>'; }).join('');
     var frais = r.ing.filter(function (i) { return FRAIS[i.id] && (!i.fac || a(r, i.id)); });
     $('fiche').innerHTML =
-      '<div class="haut"><button type="button" class="retour" id="retour">‹ Les recettes</button>' +
+      '<div class="haut"><button type="button" class="retour" id="retour">‹ ' + (rubrique === 'aime' ? 'Mes préférées' : 'Les recettes') + '</button>' +
       '<button type="button" class="coeur" id="coeur" aria-pressed="' + (aime.indexOf(r.id) >= 0) + '" aria-label="Garder dans mes préférées"><svg viewBox="0 0 24 24"><path d="M12 20.500C5 15.500 2.500 12 2.500 8.500a4.800 4.800 0 0 1 9.500-1.500 4.800 4.800 0 0 1 9.500 1.500c0 3.500-2.500 7-9.500 12z" stroke-linejoin="round"/></svg></button></div>' +
       '<h2 tabindex="-1">' + r.nom + '</h2><p class="origine">' + r.origine + '</p>' + pour() +
       mesures(r.temps, r.feu, r.eau) +
       '<h3>Ce qu’il te faut</h3><ul class="besoin">' + base.map(bloc).join('') + '</ul>' + notes +
       (plus.length ? '<h3>En plus, si tu as</h3><p class="sous">Ce que tu n’as pas ici, saute-le dans la recette.</p><ul class="besoin">' + plus.map(bloc).join('') + '</ul>' : '') +
-      '<h3>La recette</h3><ol class="etapes">' + etapes(r.etapes, f) + '</ol>' +
-      (r.astuce ? '<p class="note">' + tx(r.astuce) + '</p>' : '') +
+      '<h3>La recette</h3><ol class="etapes">' + etapes(r.etapes, f, r.feu) + '</ol>' +
+      (r.astuce ? '<p class="note">' + tx(r.astuce, r.feu) + '</p>' : '') +
       (frais.length ? '<p class="note">' + frais.map(function (i, n) { return n ? minuscule(NOMS[i.id]) : NOMS[i.id]; }).join(', ') + ' : à cuire le jour de l’achat, tu n’as pas de frigo.</p>' : '') +
       bas(r.feu);
   }
@@ -285,19 +296,20 @@
     }).join('');
     var tout = m.socle.concat(m.pris), frais = m.pris.filter(function (id) { return FRAIS[id]; });
     $('fiche').innerHTML =
-      '<div class="haut"><button type="button" class="retour" id="retour">‹ Les recettes</button></div>' +
+      '<div class="haut"><button type="button" class="retour" id="retour">‹ À toutes les sauces</button></div>' +
       '<h2 tabindex="-1">' + b.nom + '</h2><p class="origine">' + b.accroche + '</p>' + pour() +
       '<h3>La base</h3>' + b.socle.map(function (g, n) { return '<ul class="besoin">' + g.map(function (i) { return qte(i, m.socle[n] === i.id, g.length > 1 ? 'data-socle="' + n + '" data-id' : 'disabled data-id'); }).join('') + '</ul>'; }).join('') +
-      '<h3>Mets dedans ce que tu veux</h3><p class="sous">' + (filtre ? 'Voici ce que tu as et qui va avec.' : 'Rien n’est obligatoire.') + '</p>' +
-      '<button type="button" class="lancer hasard" id="hasard">Compose pour moi</button>' + choix +
+      '<div class="choisir"><h3>Mets dedans ce que tu veux</h3><p class="sous">' + (filtre ? 'Voici ce que tu as et qui va avec.' : 'Rien n’est obligatoire.') + '</p>' +
+      '<button type="button" class="btn fantome" id="compose">Compose pour moi</button>' + choix +
       (jai.length && (caches || pourTout[b.id]) ? '<button type="button" class="lien" id="pourtout">' + (pourTout[b.id] ? 'Montrer seulement ce que j’ai' : 'Montrer aussi ce que je n’ai pas') + '</button>' : '') +
       '<h3>Des mélanges qui marchent</h3><div class="classiques">' + b.classiques.map(function (c, n) {
         var on = c.ing.slice().sort().join() === m.pris.slice().sort().join(), il = c.ing.filter(function (id) { return !aMoi(id); }).length;
         return '<button type="button" data-classique="' + n + '" aria-pressed="' + on + '">' + c.nom + (jai.length && !il ? ' ✓' : '') + '</button>';
       }).join('') + '</div>' +
-      '<div class="plat"><span aria-hidden="true">' + casserole(tout) + '</span><div><h3>Ta recette</h3><p>' + tout.map(function (id, n) { return n ? minuscule(NOMS[id]) : NOMS[id]; }).join(', ') + '</p></div></div>' +
+      '<button type="button" class="btn" id="a-la-recette">Voir la recette</button></div>' +
+      '<div class="plat" id="plat" tabindex="-1"><span aria-hidden="true">' + casserole(tout) + '</span><div><h3>Ta recette</h3><p>' + tout.map(function (id, n) { return n ? minuscule(NOMS[id]) : NOMS[id]; }).join(', ') + '</p></div></div>' +
       mesures(r.temps, r.feu, r.eau) +
-      '<ol class="etapes libre">' + etapes(r.etapes, f) + '</ol>' +
+      '<ol class="etapes libre">' + etapes(r.etapes, f, r.feu) + '</ol>' +
       (frais.length ? '<p class="note">' + frais.map(function (id, n) { return n ? minuscule(NOMS[id]) : NOMS[id]; }).join(', ') + ' : à cuire le jour de l’achat, tu n’as pas de frigo.</p>' : '') + bas(r.feu);
   }
 
@@ -340,27 +352,43 @@
   document.addEventListener('visibilitychange', function () { if (!document.hidden && fin) { battre(); eveille(); } });
 
   /* ---------- Où on est ---------- */
-  var defile = { sac: 0, liste: 0 }, vue = 'sac', vientDeListe = false;
-  function cadre() { return large.matches ? $('droite') : document.scrollingElement; }
+  var defile = { sac: 0, recettes: 0, bases: 0, aime: 0 }, vue = 'sac', vientDeListe = false;
+  function cadre() { return document.scrollingElement; }
   function route(premier) {
     var h = decodeURIComponent(location.hash.slice(1)), m = h.match(/^r=(.+)$/), r = m && PAR_ID[m[1]];
     var mb = h.match(/^b=(.+)$/), ba = mb && PAR_BASE[mb[1]];
-    var nv = r || ba ? 'fiche' : h === 'recettes' ? 'liste' : 'sac';
-    if (vue !== 'fiche') defile[large.matches ? 'liste' : vue] = cadre().scrollTop;
+    var nv = r || ba ? 'fiche' : /^(recettes|bases|aime)$/.test(h) ? 'liste' : 'sac';
+    if (vue !== 'fiche') defile[large.matches || vue === 'liste' ? rubrique : 'sac'] = cadre().scrollTop;
+    var avant = rubrique;
+    if (nv === 'liste') rubrique = h; else if (ba) rubrique = 'bases'; else if (nv === 'sac' || (r && rubrique === 'bases')) rubrique = 'recettes';
+    if (rubrique !== avant) majListe();
     vientDeListe = nv === 'fiche' && !premier;
     if (r) majFiche(r); else if (ba) majBase(ba);
-    if (r || ba) document.title = (r || ba).nom + ' · Lost in Sauce'; else document.title = 'Lost in Sauce · je mange quoi ?';
+    if (r || ba) document.title = (r || ba).nom + ' · Lost in Sauce'; else document.title = 'Lost in Sauce · Lost but Free';
     if (nv === 'sac') $('sacs').hidden = !!jai.length;
     vue = nv; document.body.dataset.vue = nv;
-    cadre().scrollTop = nv === 'fiche' ? 0 : defile[large.matches ? 'liste' : nv];
+    cadre().scrollTop = nv === 'fiche' ? 0 : defile[nv === 'sac' && !large.matches ? 'sac' : rubrique];
+    document.querySelectorAll('#onglets a').forEach(function (o) { if (o.dataset.onglet === (nv === 'sac' && !large.matches ? 'sac' : rubrique)) o.setAttribute('aria-current', 'page'); else o.removeAttribute('aria-current'); });
     if (premier === true) return;
     var t = r || ba ? $('fiche').querySelector('h2') : nv === 'liste' ? $('t-liste') : null;
     if (t) t.focus({ preventScroll: true });
   }
   window.addEventListener('hashchange', function () { route(false); });
 
+  function choisirPers(n) {
+    pers = n;
+    try { localStorage.setItem('popote-pers', n); } catch (e) { /* navigation privée */ }
+    if (lignePers) lignePers.setAttribute('aria-checked', n === 2);
+    var h = location.hash.match(/^#([rb])=(.+)$/);
+    if (h && h[1] === 'r' && PAR_ID[h[2]]) majFiche(PAR_ID[h[2]]); else if (h && h[1] === 'b' && PAR_BASE[h[2]]) majBase(PAR_BASE[h[2]]);
+  }
+  var lignePers = null;
+  LBFTheme.section('Lost in Sauce', function () {
+    lignePers = LBFTheme.ligne('Quantités pour 2', 'Sinon, pour 1 personne qui a faim.', { actif: pers === 2, clic: function () { choisirPers(pers === 2 ? 1 : 2); } });
+    return [lignePers];
+  });
+
   /* ---------- Les gestes ---------- */
-  $('liste').insertAdjacentHTML('afterbegin', '<a class="retour" href="#">‹ Mes sacoches</a>');
   document.addEventListener('click', function (ev) {
     var b = ev.target.closest('button, a'); if (!b) return;
     var r = PAR_ID[(location.hash.match(/^#r=(.+)$/) || [])[1]];
@@ -369,26 +397,27 @@
     else if (b.dataset.sac) { jai = SACS[b.dataset.sac][1].slice(); garder('popote-sac', jai); $('sacs').hidden = true; cadre().scrollTop = 0; majSac(); $('annonce').textContent = 'Sac rempli. ' + $('voir').textContent; }
     else if (b.dataset.rayon) { ev.preventDefault(); $('rayon-' + b.dataset.rayon).scrollIntoView({ behavior: calme.matches ? 'auto' : 'smooth' }); }
     else if (b.dataset.pers) {
-      pers = +b.dataset.pers;
-      try { localStorage.setItem('popote-pers', pers); } catch (e) { /* navigation privée */ }
-      if (r) majFiche(r); else majBase(ba);
+      choisirPers(+b.dataset.pers);
       $('fiche').querySelector('[data-pers="' + pers + '"]').focus({ preventScroll: true });
       $('annonce').textContent = 'Quantités pour ' + pers;
     }
-    else if (b.dataset.genre) { genre = b.dataset.genre; majListe(); var g = $('genres').querySelector('[aria-pressed=true]'); g.focus({ preventScroll: true }); g.scrollIntoView({ block: 'nearest', inline: 'center' }); }
+    else if (b.dataset.filtre) { filtres[b.dataset.filtre] = !filtres[b.dataset.filtre]; majListe(); }
+    else if (b.id === 'sans-filtre') { filtres = {}; genre = cherche = $('cherche').value = ''; majListe(); $('cherche').focus(); }
+    else if (b.id === 'hasard') piocher();
+    else if (b.id === 'a-la-recette') { $('plat').focus({ preventScroll: true }); $('plat').scrollIntoView({ behavior: calme.matches ? 'auto' : 'smooth', block: 'start' }); }
     else if (b.id === 'plus') { $('autres').hidden = false; b.parentNode.remove(); }
-    else if (b.id === 'retour') { if (vientDeListe) history.back(); else location.hash = 'recettes'; }
+    else if (b.id === 'retour') { if (vientDeListe) history.back(); else location.hash = rubrique; }
     else if (b.id === 'coeur' && r) {
       var i = aime.indexOf(r.id); if (i >= 0) aime.splice(i, 1); else aime.push(r.id);
       garder('popote-aime', aime); b.setAttribute('aria-pressed', i < 0); majListe();
     } else if (b.dataset.min) lancer(+b.dataset.min, r || ba ? (r || ba).nom + ', étape ' + (+b.dataset.n + 1) : '');
     else if (b.dataset.etape && (r || ba)) { var f = faites[r ? r.id : 'b=' + ba.id]; f[b.dataset.etape] = !f[b.dataset.etape]; b.setAttribute('aria-pressed', f[b.dataset.etape]); }
-    else if (ba && (b.dataset.mix || b.dataset.socle || b.dataset.classique || b.id === 'hasard' || b.id === 'pourtout')) {
+    else if (ba && (b.dataset.mix || b.dataset.socle || b.dataset.classique || b.id === 'compose' || b.id === 'pourtout')) {
       var haut = b.getBoundingClientRect().top, cle = b.id ? '#' + b.id : b.dataset.mix ? '[data-mix=' + b.dataset.mix + ']' : b.dataset.socle ? '[data-id=' + b.dataset.id + ']' : '[data-classique="' + b.dataset.classique + '"]';
       if (b.dataset.mix) prendre(ba, b.dataset.mix);
       else if (b.dataset.socle) { mixDe(ba).socle[b.dataset.socle] = b.dataset.id; garderMix(ba); }
       else if (b.dataset.classique) { mixDe(ba).pris = ba.classiques[b.dataset.classique].ing.slice(); garderMix(ba); }
-      else if (b.id === 'hasard') auHasard(ba);
+      else if (b.id === 'compose') auHasard(ba);
       else pourTout[ba.id] = !pourTout[ba.id];
       majBase(ba);
       var ici = $('fiche').querySelector(cle); // le bouton touché reste sous le doigt
@@ -400,6 +429,8 @@
       var n = $('fiche').querySelector('[data-ing="' + id + '"]'); if (n) n.focus({ preventScroll: true });
     }
   });
+  $('genre').onchange = function () { genre = this.value; majListe(); };
+  $('cherche').oninput = function () { cherche = this.value; majListe(); };
   $('vider').onclick = function () {
     if (jai.length) { precedent = jai; jai = []; } else { jai = precedent || []; }
     garder('popote-sac', jai); $('sacs').hidden = !!jai.length; majSac();
@@ -420,16 +451,6 @@
   }
   document.addEventListener('scroll', function () { if (!attend) { attend = true; requestAnimationFrame(rayonVu); } }, { passive: true, capture: true });
 
-  /* ---------- Jour, nuit ---------- */
-  function lune() {
-    var n = document.documentElement.classList.contains('nuit');
-    $('nuit').setAttribute('aria-label', n ? 'Passer en mode jour' : 'Passer en mode nuit');
-    $('nuit').innerHTML = n ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"><circle cx="12" cy="12" r="4.500" fill="currentColor"/><path d="M12 1.500v2.500M12 20v2.500M1.500 12H4M20 12h2.500M4.600 4.600l1.700 1.700M17.700 17.700l1.700 1.700M4.600 19.400l1.700-1.700M17.700 6.300l1.700-1.700"/></svg>'
-      : '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.500 14.500A9 9 0 0 1 9.500 3.500a9 9 0 1 0 11 11z"/></svg>';
-  }
-  $('nuit').onclick = function () { window.popoteNuit(); lune(); };
-  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', lune);
-
-  lune(); majSac(); route(true); rayonVu();
+  majSac(); route(true); rayonVu();
   if ('serviceWorker' in navigator && /^https:|localhost/.test(location.href)) navigator.serviceWorker.register('sw.js').catch(function () { /* sans réseau la prochaine fois */ });
 })();

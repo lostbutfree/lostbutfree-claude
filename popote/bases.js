@@ -224,7 +224,7 @@
       x.etape(x.a('D') ? 'Termine avec ' + x.dit('D') + '. Goûte et sale.' : 'Goûte et sale.');
     });
 
-  B('puree', 'Purée garnie', 'Trois minutes de gaz, et ça tient au ventre.', 6, 3, 380, 'puree 80 g',
+  B('puree', 'Purée garnie', 'Trois minutes de gaz, et ça tient au ventre.', 6, 3, 470, 'puree 80 g',
     `Les légumes |2| oignon:A ail:B champignons:A poireau:A epinards:B petitspois:C mais:C carotte:A
     Pour caler |1| saucisse:A lardons:A jambon:D thon:D hache:A sardines:D
     Pour finir |2| fromage:D beurre:D creme:D moutarde:D feta:D
