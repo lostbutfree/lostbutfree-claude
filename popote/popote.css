@@ -82,6 +82,10 @@ body[data-vue=sac] #droite, body[data-vue=liste] #sac, body[data-vue=fiche] #sac
 body[data-vue=liste] #fiche, body[data-vue=fiche] #liste { display: none; }
 
 /* ---------- Les sacoches ---------- */
+/* Place gardée pendant le chargement : la page ne saute pas quand les ingrédients arrivent */
+#sacs:empty { min-height: 48px; }
+#rayons:empty { min-height: 60px; }
+#tuiles:empty { min-height: 100vh; }
 #sacs { margin-top: 12px; border: 1px solid var(--filet); border-radius: 10px; }
 #sacs .sac { display: block; width: calc(100% - 20px); margin: 0 10px 10px; }
 .sac, .carte, .base { border: 1px solid var(--filet); border-radius: 12px; background: var(--carte); text-align: left; }
