@@ -23,7 +23,7 @@
   <a id="marque" href="../" title="Retour au site"><img src="../images/lost_but_free-360.webp" alt="" width="40" height="40"><span>Lost but Free</span></a>
   <h1><img src="icone.svg" alt="" width="30" height="30">Lost in Sauce</h1>
   <nav id="onglets" aria-label="Rubriques">
-    <a href="#" data-onglet="sac"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14v9a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM4 5h16v4H4zM9 9v4h6V9"/></svg>Sacoches</a>
+    <a href="#" data-onglet="sac"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14v9a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM4 5h16v4H4zM9 9v4h6V9"/></svg>Mon sac</a>
     <a href="#recettes" data-onglet="recettes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10h14v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM2.500 12H5M19 12h2.500M9 7c-1-1.200 1-1.800 0-3M14 7c-1-1.200 1-1.800 0-3"/></svg>Recettes</a>
     <a href="#bases" data-onglet="bases"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3c5 0 5 10 10 10h3M4 17h3c1.700 0 2.800-1.200 3.700-2.700M13.500 9.500C14.400 8 15.400 7 17 7h3M17.500 4.500 20 7l-2.500 2.500M17.500 14.500 20 17l-2.500 2.500"/></svg>Improviser</a>
     <a href="#aime" data-onglet="aime"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20C5 15 3 12 3 8.700a4.500 4.500 0 0 1 9-1.400 4.500 4.500 0 0 1 9 1.400C21 12 19 15 12 20z"/></svg>À moi</a>
@@ -35,43 +35,27 @@
 
 <main>
   <section id="sac" aria-labelledby="t-sac">
-    <h2 id="t-sac">Il y a quoi dans tes sacoches&nbsp;?</h2>
-    <p class="intro">Touche ce que tu as. L’eau, le sel, le poivre et l’huile sont déjà comptés.</p>
+    <h2 id="t-sac">Tu as quoi&nbsp;?</h2>
+    <p class="intro">Eau, sel, poivre et huile sont déjà comptés.</p>
     <input id="trouve" class="champ" type="search" placeholder="Chercher un ingrédient" aria-label="Chercher un ingrédient" autocomplete="off" maxlength="40">
-    <div id="sacs"></div>
-    <details id="mien" hidden>
-      <summary id="mien-n"></summary>
-      <div id="mien-l"></div>
-      <button class="lien" id="vider" type="button">Tout vider</button>
-    </details>
     <div class="rayonnage">
-      <nav id="rayons" aria-label="Rayons"></nav>
+      <nav id="rayons" class="puces-ligne" aria-label="Rayons"></nav>
       <div>
         <div id="tuiles"></div>
-        <p class="vide" id="rien" hidden>Pas dans la liste. Essaie un autre mot.</p>
-        <button type="button" id="suite"></button>
+        <p class="vide" id="rien" hidden></p>
+        <button class="lien" id="vider" type="button" hidden></button>
       </div>
     </div>
-    <p class="petit">Les recettes sont pour 1 ou 2 personnes, avec un réchaud à gaz et une seule casserole.</p>
   </section>
 
   <section id="droite">
     <div id="liste" aria-labelledby="t-liste">
-      <a id="categories" class="retour" href="#recettes" hidden>‹ Toutes les catégories</a>
-      <div class="titre"><h2 id="t-liste" tabindex="-1">Je mange quoi&nbsp;?</h2><button type="button" id="hasard">Au hasard</button></div>
-      <div id="outils">
-        <input id="cherche" class="champ" type="search" placeholder="Chercher un plat" aria-label="Chercher une recette ou un ingrédient" autocomplete="off" maxlength="50">
-        <button type="button" id="plus-filtres" aria-expanded="false" aria-controls="filtres">Filtres<i hidden></i></button>
-        <div id="filtres" role="group" aria-label="Filtrer les recettes">
-          <select id="genre" aria-label="Catégorie"></select>
-          <select id="avec" aria-label="Avec quel ingrédient"></select>
-          <button type="button" data-filtre="peu" aria-pressed="false">3 ingrédients max</button>
-          <button type="button" data-filtre="vite" aria-pressed="false">15 min max</button>
-          <button type="button" data-filtre="gaz" aria-pressed="false">Sans gaz</button>
-          <button type="button" data-filtre="vege" aria-pressed="false">Sans viande ni poisson</button>
-        </div>
-      </div>
+      <h2 id="t-liste" tabindex="-1">Je mange quoi&nbsp;?</h2>
       <div id="idee"></div>
+      <div id="outils">
+        <input id="cherche" class="champ" type="search" placeholder="Chercher un plat" aria-label="Chercher un plat ou un ingrédient" autocomplete="off" maxlength="50">
+        <nav id="tris" class="puces-ligne" aria-label="Catégories"></nav>
+      </div>
       <div id="resultats"></div>
     </div>
     <article id="fiche"></article>
@@ -95,7 +79,7 @@
   <button type="button" id="min-stop">Arrêter</button>
 </div>
 
-<div id="barre" role="region" aria-label="Tes recettes" hidden>
+<div id="barre" role="region" aria-label="Tes plats">
   <span id="casserole" aria-hidden="true"></span>
   <a id="voir" class="btn" href="#recettes"></a>
 </div>
