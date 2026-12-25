@@ -11,7 +11,25 @@
     ['ocean', 'Océan', '#07203a', '#45c4e8'], ['cinema', 'Cinéma', '#2a0d14', '#f0b443']];
   var CLAIRS = [['papier', 'Papier', '#cdbb98', '#9a4c08'], ['brume', 'Brume', '#cfd5da', '#8a4b00'], ['prairie', 'Prairie', '#c3cfb8', '#2a5a22'],
     ['lagon', 'Lagon', '#bcd0da', '#0b5a80'], ['aurore', 'Aurore', '#dcc3bd', '#96293f']];
-  var racine = document.documentElement;
+  var racine = document.documentElement, BASE = new URL('./', document.currentScript.src).href;
+
+  /* Retour depuis Lost in Frames (?de=lif). Sur téléphone, l'appli installée n'a qu'une
+     fenêtre : ce lien y remplace la page de la radio, qui se tait. Si elle jouait il y a
+     un instant (visite.js le note en partant), on y retourne : elle reprend, et la page
+     demandée s'ouvre dans son cadre. */
+  (function () {
+    if (!/[?&]de=lif(&|$)/.test(location.search) || window.top !== window) return;
+    var base = BASE, page = location.origin + location.pathname;
+    var cle = (/^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lbf:') + 'radio-suite';
+    history.replaceState(history.state, '', location.pathname + location.hash);
+    function voir() {
+      var t = +lire(cle);
+      if (!t || page.indexOf(base) !== 0) return;
+      try { localStorage.removeItem(cle); } catch (e) {}
+      if (Date.now() - t < 15000) location.replace(base + 'radio/?suite=' + encodeURIComponent(page.slice(base.length)));
+    }
+    voir(); setTimeout(voir, 150); setTimeout(voir, 600);   // l'ancienne page peut finir de se fermer après
+  })();
 
   function lire(cle) { try { return localStorage.getItem(cle); } catch (e) { return null; } }
   function ecrire(cle, v) { try { localStorage.setItem(cle, v); } catch (e) {} }
@@ -37,6 +55,12 @@
   var PERSONNE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.8 20c1.2-3.6 4-5.4 7.2-5.4s6 1.8 7.2 5.4"/></svg>';
   var ROUE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M18.5 7H20M4 17h1.500M11 17h9"/><circle cx="15.8" cy="7" r="2.6"/><circle cx="8.2" cy="17" r="2.6"/></svg>';
 
+  function session() {
+    var s = null, p = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lbf:';
+    try { s = JSON.parse(lire(p + 'lif_session') || 'null'); } catch (e) {}
+    return s && s.email && s.emailVerified ? s : null;
+  }
+
   /* « Mon espace » puis « Réglages » : le même coin en haut à droite partout.
      Lu sur l'appareil seulement : l'initiale du compte s'il est ouvert ici. */
   function coin(base) {
@@ -44,9 +68,7 @@
     a.href = base + 'espace/'; a.setAttribute('aria-label', 'Mon espace');
     b.type = 'button'; b.title = 'Réglages'; b.setAttribute('aria-label', 'Réglages'); b.setAttribute('data-reglages', ''); b.innerHTML = ROUE;
     function compte() {
-      var s = null, p = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lbf:';
-      try { s = JSON.parse(lire(p + 'lif_session') || 'null'); } catch (e) {}
-      var ouvert = !!(s && s.email && s.emailVerified);
+      var s = session(), ouvert = !!s;
       a.title = ouvert ? 'Mon espace · ' + s.email : 'Mon espace (compte facultatif)';
       a.classList.toggle('connecte', ouvert);
       if (ouvert) a.textContent = s.email.charAt(0).toUpperCase(); else a.innerHTML = PERSONNE;
@@ -70,6 +92,15 @@
     });
     return f;
   }
+  // Une ligne de réglage : un nom, une phrase courte, et à droite un interrupteur ou une flèche.
+  // Les mêmes dans Lost in Frames (classes rg-*).
+  function ligne(nom, note, o) {
+    var l = el(o.href ? 'a' : 'button', 'rg-l' + (o.href ? ' rg-va' : '')), t = el('span', '', nom);
+    t.appendChild(el('small', '', note)); l.appendChild(t);
+    if (o.href) l.href = o.href;
+    else { l.type = 'button'; l.setAttribute('role', 'switch'); l.setAttribute('aria-checked', String(!!o.actif)); l.appendChild(el('i')); l.onclick = function () { o.clic(l); }; }
+    return l;
+  }
   function marquer() {
     if (!boite) return;
     var m = mode();
@@ -89,7 +120,9 @@
       boite.appendChild(moment);
       boite.appendChild(palette('Couleurs du jour', 'light', CLAIRS));
       boite.appendChild(palette('Couleurs de la nuit', 'dark', SOMBRES));
-      sections.forEach(function (f) { boite.appendChild(f()); });
+      boite.appendChild(el('h3', 'rg-t', 'Mon compte'));
+      var s = session(); boite.appendChild(ligne('Mon espace', s ? s.email : 'Facultatif : profil, spots, prises, radios.', { href: BASE + 'espace/' }));
+      sections.forEach(function (x) { boite.appendChild(el('h3', 'rg-t', x[0])); x[1]().forEach(function (l) { boite.appendChild(l); }); });
       boite.addEventListener('click', function (e) { if (e.target === boite) boite.close(); });   // appui à côté
       document.body.appendChild(boite);
     }
@@ -107,7 +140,7 @@
   window.LBFTheme = {
     basculer: function () { choisirMode(mode() === 'light' ? 'dark' : 'light'); },
     coin: coin, ouvrir: ouvrir, roue: ROUE,
-    section: function (f) { sections.push(f); }        // réglages propres à une page (la radio)
+    ligne: ligne, section: function (titre, f) { sections.push([titre, f]); }        // réglages propres à une page (la radio)
   };
   appliquer();
 })();

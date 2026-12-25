@@ -202,8 +202,3 @@ h2 { flex: 1; min-width: 0; margin: 0; font: 600 18px/1.2 var(--titre); outline:
   #panneau { max-height: 62%; }
 }
 @media (prefers-reduced-motion: reduce) { .inter i::after { transition: none; } }
-
-/* Réglages de la radio, dans le panneau commun */
-.rangee-eco { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; min-height: 54px; margin-top: 18px; padding: 8px 0; border: 0; border-top: 1px solid var(--filet-doux); background: none; text-align: left; }
-.rangee-eco small { display: block; color: var(--texte-doux); font-size: 13px; }
-.rangee-eco i { flex: none; }

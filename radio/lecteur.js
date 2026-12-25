@@ -96,6 +96,7 @@
   }
 
   function jouer(s, liste) {
+    if (!s && !dejaJoue) s = station;   // station préparée, jamais jouée : la notification n'a pas encore son nom
     if (s) {
       station = s; autre = false; dejaJoue = false;
       if (liste) file = liste.slice();
