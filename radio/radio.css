@@ -156,7 +156,6 @@ h2 { flex: 1; min-width: 0; margin: 0; font: 600 18px/1.2 var(--titre); outline:
 #credit { display: none; }
 #credit, #p-liste .sources { text-align: center; font-size: 13px; line-height: 1.5; color: var(--texte-doux); }
 #credit a, .sources a { color: inherit; text-underline-offset: 3px; }
-#credit .espaces a:not([aria-current]), .sources .espaces a:not([aria-current]) { color: var(--accent); }
 .liens { display: flex; justify-content: center; gap: 0 14px; }
 .liens a { display: inline-flex; align-items: center; min-height: 40px; white-space: nowrap; }
 .liens a + a::before { content: ''; width: 5px; height: 5px; margin-right: 14px; border-radius: 50%; background: var(--accent); opacity: .75; }
