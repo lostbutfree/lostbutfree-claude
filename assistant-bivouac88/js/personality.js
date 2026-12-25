@@ -145,7 +145,7 @@ const RESPONSES = {
 
   help: [
     "Demande-moi les kilomètres, la prochaine étape, la pêche, la météo, la vie sous la tente, ou lance la visite guidée. Je sais plein de choses. Pas tout. Mais plein.",
-    "Je connais le grimoire par cœur : le parcours, les étapes, les stats, les points utiles, la pêche. Et je fais la conversation, gratuitement."
+    "Je connais le site par cœur : le parcours, les étapes, les stats, les points utiles, la pêche. Et je fais la conversation, gratuitement."
   ],
 
   identity: [

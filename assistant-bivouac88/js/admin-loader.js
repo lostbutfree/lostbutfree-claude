@@ -83,8 +83,9 @@ const OUTILS = ['studio-photo.html', 'essai-garde-robe.html'];
     // Niamh accompagne Bivouac88 : elle vient sur les pages du projet,
     // même sans scène enregistrée (scene-reader.js la fait accompagner la
     // visite et se poser dans le coin). Pas sur l'accueil Lost but Free
-    // (le hub, décision de Tito le 08/12), ni sur le journal.
-    const SANS_NIAMH = ['hub', 'journal'];
+    // (le hub, décision de Tito le 08/12). Sur le journal, elle n'est qu'une
+    // petite bulle dans un coin (bulle.js, Tito 25/12).
+    const SANS_NIAMH = ['hub'];
     if (!isAdmin && !dansAtelier && (!page || SANS_NIAMH.includes(page))) return;
 
     // Charger les styles.
@@ -102,6 +103,11 @@ const OUTILS = ['studio-photo.html', 'essai-garde-robe.html'];
     cssBulles.rel = 'stylesheet';
     cssBulles.href = racine + 'assistant-bivouac88/css/bulles.css';
     document.head.appendChild(cssBulles);
+
+    if (page === 'journal' && !isAdmin && !dansAtelier) {
+      await import('./bulle.js');
+      return;
+    }
 
     // Le visiteur a caché Niamh : on ne charge rien de lourd, seulement la
     // pastille qui la rappelle (discretion.js).

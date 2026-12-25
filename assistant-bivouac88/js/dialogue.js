@@ -464,7 +464,7 @@ async function initDialogue(character) {
   const CLE_ATTENTE = "b88-niamh-attente-v1";
   const REMARQUES_ATTENTE = [
     "Tu es toujours là ? Moi oui, évidemment. Si tu as une question, je suis douée. (Très.)",
-    "Psst. Si tu cherches quelque chose, demande-moi : je connais le grimoire par cœur.",
+    "Psst. Si tu cherches quelque chose, demande-moi : je connais chaque page par cœur.",
     "Tu lis tout ? Tito va être content. Moi, je connais déjà, si tu veux la version courte.",
     "Je ne m'ennuie pas du tout, hein. Mais une petite question, ça me ferait plaisir."
   ];
@@ -487,6 +487,7 @@ async function initDialogue(character) {
 
   function remarqueAttente() {
     const visiteEnCours = window.B88TourState && window.B88TourState.active;
+    if (document.body.dataset.page === "journal") return; // on lit : elle attend qu'on lui parle
     if (window.B88_ATELIER) return; // aperçu de l'Atelier : pas de remarque
     if (window.B88_NIAMH_CACHEE) return;
     if (opened || !engine || visiteEnCours || document.hidden || attenteDejaFaite()) {

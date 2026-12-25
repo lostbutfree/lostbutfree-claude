@@ -61,7 +61,7 @@ body.page-journal .pied {
   --manuscrit: 'Caveat', 'Segoe Script', cursive;
   /* Hauteur d'une ligne d'écriture : tout ce qui est posé sur la page en
      occupe un nombre entier, pour que le texte reste sur les lignes. */
-  --l: 32px;
+  --l: 30px;
   position: relative;
   z-index: 1;
 }
@@ -148,16 +148,21 @@ body.page-journal .pied {
 }
 .feuille .texte {
   font: 400 17px/var(--l) var(--serif);
-  margin: 0 0 var(--l);
+  margin: 0;
   white-space: pre-line;
   overflow-wrap: break-word;
+  hyphens: auto;
+  hyphenate-limit-chars: 8 4 4;
+  text-wrap: pretty;
 }
-.feuille .texte.coupe { margin-bottom: 0; }
+/* Comme dans un livre : pas de ligne blanche entre deux paragraphes, mais
+   un retrait au début du suivant. */
+.feuille .texte + .texte:not(.suite) { text-indent: 1.5em; }
 /* Lettrine de la première phrase */
 .feuille .texte.lettrine::first-letter {
   float: left;
   font: 700 calc(var(--l) * 2.05)/calc(var(--l) * 1.9) var(--manuscrit);
-  padding: 0 0.2em 0 0;
+  padding: 0 0.12em 0 0;
   color: var(--teinte);
 }
 
@@ -404,6 +409,22 @@ body.page-journal .pied {
   background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 24' fill='none' stroke='%23e2ac58' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><circle cx='7' cy='17' r='6'/><circle cx='27' cy='17' r='6'/><path d='M7 17 12 8H23L27 17M12 8 16 17H7M16 17 23 8M10 5H14M12 8V5M23 8 22 4H26'/></svg>") center bottom / contain no-repeat;
 }
 .barre input::-moz-range-thumb { width: 28px; height: 20px; border: 0; border-radius: 0; transform: translateY(-6px); background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 24' fill='none' stroke='%23e2ac58' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><circle cx='7' cy='17' r='6'/><circle cx='27' cy='17' r='6'/><path d='M7 17 12 8H23L27 17M12 8 16 17H7M16 17 23 8M10 5H14M12 8V5M23 8 22 4H26'/></svg>") center bottom / contain no-repeat; }
+/* Niamh en petit : au bout de la barre sur téléphone, dans le coin en bas à
+   droite sur ordinateur. Visible aussi quand le carnet est fermé. */
+.b88-niamh-bulle.b88-niamh-bulle {
+  visibility: visible; display: block; flex: none; width: 44px; min-width: 0; height: 44px; padding: 0; overflow: hidden;
+  border: 2px solid var(--or); border-radius: 50%; cursor: pointer;
+  background: radial-gradient(circle at 50% 35%, #f4e6c4, #c79a5c);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45); transition: transform 0.2s ease;
+}
+.b88-niamh-bulle img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.b88-niamh-bulle:hover { transform: scale(1.07); }
+.b88-niamh-bulle.b88-niamh-bulle:focus-visible { outline: 2px solid var(--or); outline-offset: 2px; }
+body > .b88-niamh-bulle { position: fixed; z-index: 3; right: 12px; bottom: 12px; }
+@media (min-width: 1100px) {
+  .b88-niamh-bulle.b88-niamh-bulle { position: fixed; z-index: 3; right: 18px; bottom: 18px; width: 60px; height: 60px; }
+}
+.page-journal .b88-dialogue-cacher, .page-journal .b88-dialogue-bubble::after { display: none; }
 [data-theme="light"] .barre { color: #ffe6bd; }
 [data-theme="light"] .barre-nom { color: #1d1006; font-weight: 700; text-shadow: none; }
 [data-theme="light"] .barre button { background: rgba(58, 36, 20, 0.86); }
@@ -880,19 +901,19 @@ html.carnet-js .carnet:not(.livre-actif) > .carnet-attente::before {
   .livre.vue-g .coin.g { left: 0; right: auto; }
   .livre.pan { transition: transform 0.36s cubic-bezier(0.2, 0.7, 0.2, 1); }
   .livre .onglet, .livre .signet { display: none; }
-  .barre { width: min(560px, 100% - 16px); }
+  .barre { width: min(560px, 100% - 16px); grid-template-columns: auto 44px minmax(0, 1fr) 44px auto; }
   .onglets-chap { min-height: 31px; }
   .barre button { padding: 0 10px; font-size: 10.5px; }
   .ligne-haut { margin-bottom: 4px; }
 
-  .carnet { --l: 29px; }
+  .carnet { --l: 25px; }
   .feuille { --x-marge: 34px; --p-g: 13px; --p-d: 17px; --p-haut: 38px; --p-bas: 14px; }
   .livre .face.g > .feuille { --x-marge: 14px; --p-g: 11px; --p-d: 39px; }
   .feuille::before { left: 8px; width: 18px; background-size: 18px 60px; }
   .livre .face.g > .feuille::before { right: 8px; }
   .livre .feuille .pli { --c: 24px; }
   .tete { top: 12px; font-size: 9.5px; letter-spacing: 0.08em; }
-  .feuille .texte { font-size: 16.5px; }
+  .feuille .texte { font-size: 16px; }
   .feuille h2 { font-size: clamp(28px, 8vw, 36px); }
   .feuille .feuille-date { font-size: 12px; padding: 6px 13px 7px; }
   .cloture { min-height: 66px; }
@@ -903,9 +924,14 @@ html.carnet-js .carnet:not(.livre-actif) > .carnet-attente::before {
   .livre .ex-libris strong { font-size: 27px; }
   .cartouche { float: none; width: auto; margin: 4px 0 14px; }
 }
-@media (max-width: 380px), (max-width: 1099px) and (max-height: 640px) {
+/* Écran d'ordinateur portable peu haut : des lignes un peu plus serrées. */
+@media (min-width: 1100px) and (max-height: 780px) {
   .carnet { --l: 26px; }
   .feuille .texte { font-size: 16px; }
+}
+@media (max-width: 380px), (max-width: 1099px) and (max-height: 640px) {
+  .carnet { --l: 24px; }
+  .feuille .texte { font-size: 15.5px; }
   .couverture-emblem { width: min(50%, 130px); margin-bottom: 8px; }
 }
 /* Les faces cachées d'un feuillet restent « touchables » pour le navigateur

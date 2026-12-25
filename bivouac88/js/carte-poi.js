@@ -189,15 +189,65 @@ function appliquerPosition(pos) {
   });
 
   // ----- Catégories -----
-  function construireCategories() {
-    // Une catégorie sans lieu (disparue du classeur) n'est pas montrée
-    const noms = nomsCats.filter(function (n) { return cats[n].n > 0; });
 const TEINTES = {
   'Courses et nourriture': 28, 'Carburant': 50, 'Eau et sanitaires': 210,
   'Santé et argent': 355, 'Vélo': 175, 'Pause et plein air': 130,
   'Hébergement': 275, 'Patrimoine': 320,
   'Découverte': 90, 'Information': 240, 'Services pratiques': 20
 };
+  // Téléphone (Tito, 25/12/2026) : 50 catégories à la file, c'était trop long.
+  // Elles sont rangées par famille, les plus utiles en route d'abord. La
+  // barre au-dessus de la carte montre les familles (un appui = toute la
+  // famille) ; la feuille des filtres, le détail. Sur ordinateur, la liste ne
+  // change pas : les familles y sont cachées par le style de la page.
+  const FAMILLES = [
+    ['Eau et sanitaires', '💧', 'Eau'], ['Courses et nourriture', '🥖', 'Manger'], ['Hébergement', '⛺', 'Dormir'],
+    ['Vélo', '🔧', 'Vélo'], ['Pause et plein air', '🧺', 'Pause'], ['Santé et argent', '💊', 'Santé'],
+    ['Découverte', '👁️', 'À voir'], ['Patrimoine', '🏰', 'Patrimoine'], ['Carburant', '⛽', 'Carburant'],
+    ['Services pratiques', '📚', 'Services']
+  ];
+  let familles = [];
+  function construireFamilles(parGroupe) {
+    familles = [];
+    const connues = FAMILLES.map(function (f) { return f[0]; });
+    const noms = connues.concat(Object.keys(parGroupe).filter(function (g) { return connues.indexOf(g) < 0; }));
+    noms.forEach(function (g, rang) {
+      if (!parGroupe[g]) return;
+      const f = FAMILLES[rang] || [g, '•', g || 'Autres'], membres = parGroupe[g];
+      const li = document.createElement('li'), b = document.createElement('button');
+      li.className = 'famille';
+      li.style.setProperty('--rang', rang * 2);
+      li.style.setProperty('--teinte', 'hsl(' + (g in TEINTES ? TEINTES[g] : 0) + ',75%,50%)');
+      b.type = 'button';
+      [['pin', f[1]], ['fam-nom', g || 'Autres'], ['fam-court', f[2]], ['fam-etat', '']].forEach(function (x) {
+        const s = document.createElement('span');
+        s.className = x[0];
+        s.textContent = x[1];
+        b.appendChild(s);
+      });
+      b.addEventListener('click', function () {
+        const valeur = !membres.every(function (n) { return cats[n].actif; });
+        membres.forEach(function (n) { cats[n].actif = valeur; cats[n].cb.checked = valeur; });
+        actualiser();
+      });
+      li.appendChild(b);
+      liste.appendChild(li);
+      membres.forEach(function (n) { cats[n].rangFamille = rang * 2 + 1; });
+      familles.push({ li: li, b: b, etat: b.lastChild, membres: membres });
+    });
+  }
+  function majFamilles() {
+    familles.forEach(function (f) {
+      const k = f.membres.filter(function (n) { return cats[n].actif; }).length, tout = k === f.membres.length;
+      f.li.classList.toggle('pleine', tout);
+      f.li.classList.toggle('partie', k > 0 && !tout);
+      f.b.setAttribute('aria-pressed', tout ? 'true' : k ? 'mixed' : 'false');
+      f.etat.textContent = tout ? 'Tout retirer' : k ? k + ' sur ' + f.membres.length : 'Tout';
+    });
+  }
+  function construireCategories() {
+    // Une catégorie sans lieu (disparue du classeur) n'est pas montrée
+    const noms = nomsCats.filter(function (n) { return cats[n].n > 0; });
     noms.forEach(function (n) {
       const m = n.match(/^(\p{Extended_Pictographic}\S*)\s+(.+)$/u);
       cats[n].emoji = m ? m[1] : '•';
@@ -217,11 +267,13 @@ const TEINTES = {
         cats[n].couleur = 'hsl(' + Math.round((teinte + 360) % 360) + ',75%,' + Math.round(clarte) + '%)';
       });
     });
+    construireFamilles(parGroupe);
     noms.forEach(function (nom) {
       const c = cats[nom];
       const html = '<span class="pin" style="background:' + c.couleur + '">' + echapper(c.emoji) + '</span>';
       c.icone = L.divIcon({ html: html, className: 'pin-wrap', iconSize: [24, 24], iconAnchor: [12, 12], popupAnchor: [0, -12] });
       const li = document.createElement('li');
+      li.style.setProperty('--rang', c.rangFamille);
       const label = document.createElement('label');
       label.style.setProperty('--teinte', c.couleur); // habillage visuel uniquement : la puce chip prend la teinte de sa catégorie
       const cb = document.createElement('input');
@@ -449,6 +501,7 @@ document.getElementById('tout-toggle').addEventListener('click', function () {
 
     const choisies = nomsCats.filter(function (n) { return cats[n].actif; }).length;
     document.getElementById('titre-liste').textContent = choisies ? choisies + ' / ' + nomsCats.length : nomsCats.length;
+    majFamilles();
     toutCoche = choisies === nomsCats.length;
     document.getElementById('tout-toggle').textContent = toutCoche ? 'Tout masquer' : 'Tout afficher';
     const vide = document.getElementById('aucun-resultat');
