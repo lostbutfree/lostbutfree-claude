@@ -22,7 +22,7 @@
    À CHANGER quand la liste PRECACHE change : VERSION (n'importe quelle
    nouvelle valeur). Pour le reste, les mises à jour arrivent seules.
    ===================================================================== */
-var VERSION = 'v2.2-themes2';
+var VERSION = 'v2.2-suite';
 
 var PORTEE = self.registration.scope;              // .../ (prod) ou .../<dépôt de dev>/ (dev)
 var PREFIXE = 'b88|' + new URL(PORTEE).pathname + '|';
@@ -189,6 +189,16 @@ self.addEventListener('push', function (e) {
     }));
 });
 self.addEventListener('notificationclick', function (e) {
+  // Boutons de la radio (radio/radio.js) : l'appui est renvoyé à la page qui joue, la notification reste
+  if (e.notification.data && e.notification.data.radio) {
+    e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (l) {
+      var page = l.filter(function (c) { return new URL(c.url).pathname === new URL('radio/', PORTEE).pathname; })[0];
+      if (page && e.action) { page.postMessage({ radio: e.action }); return; }
+      e.notification.close();
+      return page ? page.focus() : self.clients.openWindow(new URL('radio/', PORTEE).href);
+    }));
+    return;
+  }
   e.notification.close();
   var url = new URL(e.notification.data && e.notification.data.chemin || '', PORTEE).href;
   if (url.indexOf(PORTEE) !== 0) url = PORTEE;

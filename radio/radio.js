@@ -480,14 +480,19 @@
     if (!$('panneau').hidden && ici) ici();
     redessiner();
   };
-  // Le même interrupteur dans le panneau Réglages (../theme.js), avec la data du mois
-  LBFTheme.section(function () {
-    var b = document.createElement('button'), t = document.createElement('span'), p = document.createElement('small');
-    b.type = 'button'; b.className = 'inter rangee-eco'; b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', String(Lecteur.eco));
-    t.textContent = 'Mode Éco de la radio'; p.textContent = 'Seulement les radios légères, 29 Mo par heure au plus. ' + dataDuMois();
-    t.appendChild(p); b.appendChild(t); b.appendChild(document.createElement('i'));
-    b.onclick = function () { $('eco').onclick(); };
-    return b;
+  // Dans le panneau Réglages (../theme.js)
+  LBFTheme.section('Radio', function () {
+    var eco = LBFTheme.ligne('Mode Éco', 'Radios légères, 29 Mo par heure au plus. ' + dataDuMois(), { actif: Lecteur.eco, clic: function () { $('eco').onclick(); } });
+    eco.classList.add('inter');   // suit le bouton Éco de la page
+    var garder = LBFTheme.ligne('Garder depuis la notification', 'Une deuxième notification, muette, avec « Garder » et « Au hasard ».', { actif: boutonsVoulus(), clic: function (l) {
+      if (boutonsVoulus()) { ecrire('radio-boutons', false); l.setAttribute('aria-checked', 'false'); boutonsNotif(); return; }
+      if (!window.Notification || !navigator.serviceWorker) { l.querySelector('small').textContent = 'Ce navigateur ne le permet pas.'; return; }
+      Notification.requestPermission().then(function (p) {
+        if (p !== 'granted') { l.querySelector('small').textContent = 'Notifications refusées : autorise-les dans les réglages du téléphone, puis réessaie.'; return; }
+        ecrire('radio-boutons', true); l.setAttribute('aria-checked', 'true'); boutonsNotif();
+      });
+    } });
+    return [eco, garder];
   });
 
   /* ---------- Styles : une case par style, puis de quoi commencer ---------- */
@@ -591,7 +596,28 @@
     rangerMes(); etoile();
     if (!$('panneau').hidden && $('p-titre').textContent === 'Mes radios') montrerMes();
   };
-  function etoile() { var s = Lecteur.station; $('l-etoile').setAttribute('aria-pressed', String(!!s && garde(s))); }
+  function etoile() { var s = Lecteur.station; $('l-etoile').setAttribute('aria-pressed', String(!!s && garde(s))); boutonsNotif(); }
+
+  /* Garder une radio depuis les notifications. Le lecteur d'Android n'accepte d'une page web que
+     lecture, précédente et suivante : nos boutons vont donc dans une notification à part, muette,
+     seulement si on l'a demandée (Réglages) et tant que la radio joue. ../sw.js renvoie les appuis ici. */
+  var TAG = 'radio-boutons', notifVue = boutonsVoulus() ? null : '';   // null : une ancienne est peut-être restée
+  function boutonsVoulus() { return lire('radio-boutons', false) === true && !!window.Notification && Notification.permission === 'granted' && !!navigator.serviceWorker; }
+  function boutonsNotif() {
+    var s = Lecteur.station, oui = boutonsVoulus() && Lecteur.actif && !!s, gardee = oui && garde(s), cle = oui ? s.u + gardee : '';
+    if (cle === notifVue) return;
+    notifVue = cle;
+    navigator.serviceWorker.register('../sw.js').then(function () { return navigator.serviceWorker.ready; }).then(function (r) {
+      if (cle !== notifVue) return;                       // déjà passé à une autre radio
+      if (!oui) return r.getNotifications({ tag: TAG }).then(function (l) { l.forEach(function (n) { n.close(); }); });
+      return r.showNotification((gardee ? '★ ' : '') + s.n, { tag: TAG, silent: true, body: gardee ? 'Dans Mes radios' : s.v || 'Radio', icon: 'icone-192.png', data: { radio: true },
+        actions: [{ action: 'garder', title: gardee ? 'Retirer' : '★ Garder' }, { action: 'hasard', title: 'Au hasard' }] });
+    }).catch(function () {});
+  }
+  if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', function (e) {
+    var a = e.data && e.data.radio;
+    if (a === 'garder') $('l-etoile').onclick(); else if (a === 'hasard') hasard();
+  });
 
   /* ---------- Barre du lecteur ---------- */
   var MOTS = { connexion: 'Connexion…', reprise: 'Coupure, je réessaie…', echec: 'Cette radio ne répond pas. Essaie une autre.', coupee: 'Son coupé par le téléphone. Appuie sur ▶' };
