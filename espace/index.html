@@ -123,31 +123,37 @@
   <h1 class="titre-page">Mon espace</h1>
   <p class="intro" id="intro">Lost but Free, c’est d’abord mon carnet de route à vélo. Le compte est un petit plus : un coin à toi pour garder tes spots, tes prises et ton pseudo, chiffrés, que personne d’autre ne peut lire. Il n’est jamais obligatoire : tout le site reste ouvert sans compte.</p>
   <div id="vue"></div>
-  <footer class="pied"><nav class="pied-liens" aria-label="Pied de page"><a href="https://www.leetchi.com/fr/c/bivouac88-4670104" target="_blank" rel="noopener">Soutenir</a><a href="../suivre/">Être prévenu</a><a href="../vie-privee/">Vie privée</a></nav>Made with ♥ by Tito <span class="pied-version" title="Version du site">(v2.2.7.3)</span></footer>
+  <footer class="pied"><nav class="pied-liens" aria-label="Pied de page"><a href="https://www.leetchi.com/fr/c/bivouac88-4670104" target="_blank" rel="noopener">Soutenir</a><a href="../suivre/">Être prévenu</a><a href="../vie-privee/">Vie privée</a></nav>Made with ♥ by Tito <span class="pied-version" title="Version du site">(v2.2.7.4)</span></footer>
 </main>
 
-<script src="../compte/kv.js"></script>
-<script src="../compte/crypto.js"></script>
-<script src="../compte/sync_firebase.js"></script>
-<script src="../compte/account.js"></script>
-<script src="../compte/perso.js"></script>
-<script src="../compte/partage.js"></script>
+<!-- La page s’affiche avec ce que l’appareil sait déjà (voir « tout de suite », plus bas) ;
+     le module du compte arrive ensuite, sans la faire attendre. -->
+<script defer src="../compte/kv.js"></script>
+<script defer src="../compte/crypto.js"></script>
+<script defer src="../compte/sync_firebase.js"></script>
+<script defer src="../compte/account.js"></script>
+<script defer src="../compte/perso.js"></script>
+<script defer src="../compte/partage.js"></script>
 <script>
 var LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lbf:';
 (function () {
   'use strict';
-  var A = window.LIFAccount, S = window.LIFSync, vue = document.getElementById('vue');
+  var A, S, vue = document.getElementById('vue'), TEST = LBFP === 'lbf-test:';
+  // Le module du compte (scripts « defer ») est là
+  var module = new Promise(function (ok) {
+    document.addEventListener('DOMContentLoaded', function () { A = window.LIFAccount; S = window.LIFSync; ok(); });
+  });
   var ctx = {onglet: 'connexion'};
   // Coins dorés des cadres : reposés à chaque changement de vue
   new MutationObserver(function () { if (window.B88Ambiance) B88Ambiance.coins(vue); }).observe(vue, {childList: true});
-  var LIF = LBFP === 'lbf-test:' ? 'https://lostinframes.github.io/lostinframes-dev/' : 'https://lostinframes.github.io/';
+  var LIF = TEST ? 'https://lostinframes.github.io/lostinframes-dev/' : 'https://lostinframes.github.io/';
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); }
   function $(s) { return vue.querySelector(s); }
   function msg(t, ok) { var m = $('#msg-general') || $('.msg'); if (m) { m.textContent = t || ''; m.className = 'msg ' + (ok ? 'ok' : 'err'); } }
   function occupe(btn, oui) { if (btn) btn.disabled = oui; }
   async function agir(btn, fn) {
     occupe(btn, true); msg('');
-    try { await fn(); } catch (e) { msg(e && e.message ? e.message : String(e)); console.warn(e); }
+    try { await module; await fn(); } catch (e) { msg(e && e.message ? e.message : String(e)); console.warn(e); }
     finally { occupe(btn, false); }
   }
 
@@ -257,6 +263,7 @@ var LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lb
     $('#changer').onclick = function () {
       var b = this; b.disabled = true; message('msg-phrase', '');
       (async function () {
+        await module;
         if ($('#p1').value !== $('#p2').value) throw new Error('Les deux nouvelles phrases ne sont pas identiques.');
         await A.changePhrase($('#p0').value, $('#p1').value);
         $('#p0').value = $('#p1').value = $('#p2').value = '';
@@ -268,30 +275,33 @@ var LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lb
       if (b.dataset.sur !== '1') { b.dataset.sur = '1'; b.textContent = 'Oui, tout supprimer définitivement'; return; }
       b.disabled = true; message('msg-suppr', 'Suppression en cours…', true);
       (async function () {
+        await module;
         // le salon Lost & Found (Discord) : le jeton est pris avant, il sert juste après pour effacer ses messages
         var jetonSalon = null; try { jetonSalon = (await A.freshSession()).idToken; } catch (e) {}
         await A.deleteEverything($('#pz').value);
         if (jetonSalon) try { await fetch('https://lbf-salon-test.lostbutfree.workers.dev/effacer-moi', {method: 'POST', credentials: 'omit', headers: {Authorization: 'Bearer ' + jetonSalon}}); } catch (e) {}
         ['pseudo', 'avatar', 'tito', 'salon_reactions', 'spots_cache', 'carnet_cache', 'profil_cache', 'spots_a_envoyer', 'carnet_a_envoyer', 'profil_a_envoyer', 'pieces_a_envoyer'].map(function (k) { return LBFP + k; }).forEach(function (k) { localStorage.removeItem(k); });
-        try { indexedDB.deleteDatabase(LBF_TEST ? 'lbf-compte-test' : 'lbf-compte'); } catch (e) {}
+        try { indexedDB.deleteDatabase(TEST ? 'lbf-compte-test' : 'lbf-compte'); } catch (e) {}
         afficher('Ton compte et tout ce qu\u2019il contenait sont supprimés.');
       })().catch(function (e) { b.disabled = false; message('msg-suppr', e.message || String(e)); });
     };
     $('#sortir').onclick = function () { agir(this, async function () { await A.lock(); ['pseudo', 'avatar', 'tito', 'salon_reactions'].forEach(function (k) { localStorage.removeItem(LBFP + k); }); afficher(); }); };
     // pseudo : gardé chiffré dans l'espace perso (boîte « profil »), recopié sur l'appareil pour le livre d'or
-    var profil = LBFPerso.boite('profil'), champ = $('#pseudo');
+    var champ = $('#pseudo'), profilP = module.then(function () { var b = LBFPerso.boite('profil'); b.ecouter(function () { lu(b); }); return b.pret.then(function () { return b; }); });
+    profilP.then(lu);
+    function garderProfil(id, v) { profilP.then(function (b) { if (b.ok) b.mettre({id: id, v: v}); }); }
     // avatar : un dessin et une couleur (images/avatars), jamais de photo. Enregistré dès qu'on le touche.
     var DESSINS = {renard: 'Renard', hibou: 'Hibou', ours: 'Ours', cerf: 'Cerf', truite: 'Truite', grenouille: 'Grenouille', tente: 'Tente', feu: 'Feu de camp', velo: 'Vélo', montagne: 'Montagne', lune: 'Lune', champignon: 'Champignon',
       raton: 'Raton laveur', herisson: 'Hérisson', loutre: 'Loutre', abeille: 'Abeille', boussole: 'Boussole', lanterne: 'Lanterne'};
     // « tito » est réservé à Tito : le relais du salon reconnaît son compte, et refuse cet avatar à tous les autres. Montré sur le site de test pour pouvoir l'essayer.
-    if (LBF_TEST || localStorage.getItem(LBFP + 'tito') === '1') DESSINS.tito = 'Dragon de Tito';
+    if (TEST || localStorage.getItem(LBFP + 'tito') === '1') DESSINS.tito = 'Dragon de Tito';
     var TEINTES = {feu: ['#e58e26', 'Orange'], foret: ['#5d8f66', 'Vert'], nuit: ['#4a5c94', 'Bleu'], brique: ['#b9573f', 'Brique'], sable: ['#d8bd8f', 'Sable'], prune: ['#8a6189', 'Prune']};
     var teinte = 'feu';
     function monAvatar() { var m = /^([a-z]+)-([a-z]+)$/.exec(localStorage.getItem(LBFP + 'avatar') || ''); return m && DESSINS[m[1]] && TEINTES[m[2]] ? {d: m[1], c: m[2]} : null; }
     function montrerAvatars() {
       if (!$('#avatars')) return;
       var moi = monAvatar(); if (moi) teinte = moi.c;
-      $('#avatars').innerHTML = Object.keys(DESSINS).map(function (d) { return (d === 'tito' ? '<div class="rien-qu-a-toi">' : '') + '<button type="button" data-d="' + d + '" aria-pressed="' + !!(moi && moi.d === d) + '" aria-label="' + DESSINS[d] + '" title="' + DESSINS[d] + '"><img src="../images/avatars/' + d + '-' + teinte + '.png?v=2" alt="" width="192" height="192"></button>' + (d === 'tito' ? '<span>Rien que pour toi, Tito</span></div>' : ''); }).join('');
+      $('#avatars').innerHTML = Object.keys(DESSINS).map(function (d) { return (d === 'tito' ? '<div class="rien-qu-a-toi">' : '') + '<button type="button" data-d="' + d + '" aria-pressed="' + !!(moi && moi.d === d) + '" aria-label="' + DESSINS[d] + '" title="' + DESSINS[d] + '"><img src="../images/avatars/' + d + '-' + teinte + '.png?v=2" alt="" width="192" height="192" loading="lazy"></button>' + (d === 'tito' ? '<span>Rien que pour toi, Tito</span></div>' : ''); }).join('');
       $('#couleurs').innerHTML = Object.keys(TEINTES).map(function (c) { return '<button type="button" data-c="' + c + '" aria-pressed="' + (teinte === c) + '" aria-label="' + TEINTES[c][1] + '" title="' + TEINTES[c][1] + '"><span style="background:' + TEINTES[c][0] + '"></span></button>'; }).join('');
       $('#sans-avatar').hidden = !moi;
       $('#mon-rond').innerHTML = (moi ? '<img class="rond" src="../images/avatars/' + moi.d + '-' + moi.c + '.png?v=2" alt="">' : '<span class="rond">' + esc(ini) + '</span>') +
@@ -306,29 +316,30 @@ var LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lb
       if (v) localStorage.setItem(LBFP + 'avatar', v); else localStorage.removeItem(LBFP + 'avatar');
       montrerAvatars(); if (focus && $(focus)) $(focus).focus();
       message('msg-avatar', v ? 'C\u2019est noté. Il apparaît à ton prochain message dans le salon.' : 'Avatar enlevé.', true);
-      profil.pret.then(function () { if (profil.ok) profil.mettre({id: 'avatar', v: v}); });
+      garderProfil('avatar', v);
     }
     $('#sans-avatar').onclick = function () { choisirAvatar(''); };
     montrerAvatars();
-    if (!LBF_TEST) (async function () {
+    if (!TEST) (async function () {
+      await module;
       var t = (await A.freshSession()).idToken;
       var r = await fetch('https://lbf-salon-test.lostbutfree.workers.dev/moi', {credentials: 'omit', headers: {Authorization: 'Bearer ' + t}});
       if (!r.ok) return;
       if ((await r.json()).tito) { localStorage.setItem(LBFP + 'tito', '1'); DESSINS.tito = 'Dragon de Tito'; } else { localStorage.removeItem(LBFP + 'tito'); delete DESSINS.tito; }
       montrerAvatars();
     })().catch(function () {});
-    function lu() {
+    function lu(profil) {
+      if (!$('#moi-nom')) return;   // déconnecté entre-temps
       var p = profil.items().filter(function (x) { return x.id === 'pseudo'; })[0];
       if (p && p.v) { localStorage.setItem(LBFP + 'pseudo', p.v); if (document.activeElement !== champ) champ.value = p.v; if ($('#moi-nom')) { montrerNom(); atelier(!$('#atelier').hidden); } }
       var a = profil.items().filter(function (x) { return x.id === 'avatar'; })[0];
       if (a) { if (a.v) localStorage.setItem(LBFP + 'avatar', a.v); else localStorage.removeItem(LBFP + 'avatar'); montrerAvatars(); }
     }
-    profil.ecouter(lu); profil.pret.then(lu);
     $('#garder-pseudo').onclick = function () {
       var v = champ.value.trim().replace(/\s+/g, ' '), m = $('#msg-pseudo');
       if (v && v.length < 2) { m.className = 'msg err'; m.textContent = 'Au moins 2 caractères.'; return; }
       if (v) localStorage.setItem(LBFP + 'pseudo', v); else localStorage.removeItem(LBFP + 'pseudo');
-      profil.pret.then(function () { if (profil.ok) profil.mettre({id: 'pseudo', v: v}); });
+      garderProfil('pseudo', v);
       m.className = 'msg ok'; m.textContent = v ? 'C\u2019est noté.' : 'Pseudo effacé.'; montrerNom();
     };
   }
@@ -353,14 +364,27 @@ var LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lb
   if (POUR_LIF) document.getElementById('intro').textContent = 'Connecte-toi une seule fois ici : Lost in Frames s\u2019ouvrira avec le même compte.';
   window.addEventListener('lbf:connecte', function () { afficher(); });
 
+  // Tout de suite, sans attendre ni le réseau ni le module : la session est lue sur l'appareil.
+  // afficher() vérifie ensuite, et ne redessine que si la réponse est différente.
+  var deja = '';
+  (function () {
+    var q = new URLSearchParams(location.search), s = null, attente = null;
+    if (q.get('mode') && q.get('oobCode')) return;
+    try { s = JSON.parse(localStorage.getItem(LBFP + 'lif_session') || 'null'); attente = localStorage.getItem(LBFP + 'lif_keyring_pending'); } catch (e) {}
+    if (!s) { deja = 'invite'; vueInvite(); }
+    else if (s.emailVerified && !attente) { deja = s.email; vueConnecte(s); }
+  })();
+
   async function afficher(note) {
-    document.getElementById('intro').hidden = false;   // caché une fois connecté
-    if (ctx.oobCode) return vueReset();
+    await module;
+    var avant = deja; deja = '';
+    if (ctx.oobCode) { document.getElementById('intro').hidden = false; return vueReset(); }
     var st = await A.status();
-    if (!st.hasAccount) { vueInvite(); if (note) msg(note, true); return; }
+    document.getElementById('intro').hidden = false;   // caché une fois connecté
+    if (!st.hasAccount) { if (avant !== 'invite') vueInvite(); if (note) msg(note, true); return; }
     if (!st.verified || st.pendingKeyring) return vueVerif(st);
     if (!st.unlocked) { await A.lock(); return vueInvite(); }
-    vueConnecte(st);
+    if (avant === st.email) document.getElementById('intro').hidden = true; else vueConnecte(st);
     if (POUR_LIF && window.opener) LBFPartage.donner(window.opener);
     else if (POUR_LIF) {   // certains téléphones coupent le lien entre l'appli installée et cette page
       var p = document.createElement('p'); p.className = 'msg ok'; vue.prepend(p);
@@ -385,7 +409,7 @@ var LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lb
     return null;
   }
 
-  lienEmail().then(function (note) {
+  module.then(lienEmail).then(function (note) {
     return afficher().then(function () { if (note) { var p = document.createElement('p'); p.className = 'msg ok'; p.textContent = note; vue.prepend(p); } });
   }).catch(function (e) { vue.innerHTML = '<div class="carte panneau"><p class="msg err">' + esc(e.message) + '</p></div>'; });
 })();

@@ -18,9 +18,23 @@
     tomatesboite: [['tomate', 'Pas de tomates en boîte ? Deux ou trois tomates fraîches en dés feront l’affaire.']],
     tomate: [['tomatesboite', 'Pas de tomates fraîches ? Prends celles en boîte.']],
     concentre: [['tomatesboite', 'Pas de concentré ? Mets quelques cuillères de tomates en boîte et un peu moins d’eau.']],
+    ail: [['ailpoudre', 'Pas d’ail frais ? Une pincée d’ail en poudre par gousse, ajoutée avec le liquide : il brûle vite dans l’huile.']],
+    paprika: [['fume', 'Pas de paprika doux ? Le paprika fumé va très bien, avec un goût de feu de bois.']],
+    curry: [['garam', 'Pas de curry ? Mets du garam masala, un peu moins : il est plus fort.']],
+    feta: [['chevre', 'Pas de feta ? Le chèvre fait l’affaire.']],
+    creme: [['tartiner', 'Pas de crème ? Deux cuillères de fromage à tartiner nature et un peu d’eau.']],
+    poulet: [['dinde', 'Pas de poulet ? La dinde se cuit pareil : plus rien de rose.']],
+    dinde: [['poulet', 'Pas de dinde ? Le poulet se cuit pareil : plus rien de rose.']],
+    saucisse: [['merguez', 'Pas de saucisse ? Des merguez, bien cuites. Ce sera plus relevé.'], ['knacks', 'Pas de saucisse fraîche ? Celles en bocal sont déjà cuites : trois minutes suffisent.']],
+    merguez: [['saucisse', 'Pas de merguez ? Une saucisse bien cuite, avec un peu de piment ou de cumin.']],
+    knacks: [['saucisse', 'Pas de saucisses en bocal ? Une saucisse fraîche, mais cuis-la à cœur avant.']],
+    fume: [['paprika', 'Pas de paprika fumé ? Le doux suffit.']],
+    poisson: [['saumon', 'Pas de poisson blanc ? Le saumon se cuit pareil.']],
+    chorizo: [['saucisson', 'Pas de chorizo ? Du saucisson, avec un peu de paprika ou de piment.']],
     persil: [['coriandre', 'Pas de persil ? La coriandre fait l’affaire, avec un autre goût.']],
     coriandre: [['persil', 'Pas de coriandre ? Le persil fait l’affaire, avec un autre goût.']],
-    herbes: [['thym', 'Pas d’herbes de Provence ? Le thym suffit.'], ['origan', 'Pas d’herbes de Provence ? L’origan suffit.']],
+    herbes: [['thym', 'Pas d’herbes de Provence ? Le thym suffit.'], ['origan', 'Pas d’herbes de Provence ? L’origan suffit.'], ['romarin', 'Pas d’herbes de Provence ? Le romarin suffit.']],
+    romarin: [['herbes', 'Pas de romarin ? Mets des herbes de Provence.'], ['thym', 'Pas de romarin ? Mets du thym.']],
     origan: [['herbes', 'Pas d’origan ? Mets des herbes de Provence.'], ['thym', 'Pas d’origan ? Mets du thym.']],
     raselhanout: [['cumin', 'Pas de ras el hanout ? Mets du cumin, et une pincée de cannelle si tu en as.']],
     haricotsrouges: [['haricotsblancs', 'Pas de haricots rouges ? Les blancs font l’affaire.']],
@@ -65,8 +79,10 @@
   function remplacant(r, id) {
     var l = REMPLACE[id];
     if (!l || jai.indexOf(id) >= 0 || (id === 'tomate' && !r.feu)) return null;
+    var emiette = r.etapes.some(function (e) { return /miette/i.test(e.t); }); // une saucisse à émietter doit être crue
     for (var i = 0; i < l.length; i++) {
       var autre = l[i][0];
+      if (autre === 'knacks' && emiette) continue;
       // pas de remplacement par un ingrédient que la recette utilise déjà
       if (jai.indexOf(autre) >= 0 && !r.ing.some(function (x) { return x.id === autre; })) return l[i];
     }
@@ -81,7 +97,7 @@
   }
   function taille(r) { return r.ing.filter(function (i) { return !i.fac; }).length; }
   RECETTES.forEach(function (r) { r.mots = nu([r.nom, r.origine].concat(r.ing.map(function (i) { return NOMS[i.id]; })).join(' ')); });
-  var ANIMAL = 'thon sardines poisson lardons saucisse jambon poulet hache chorizo crevettes maquereau anchois raviolis'.split(' ');
+  var ANIMAL = 'thon sardines poisson lardons saucisse jambon poulet hache chorizo crevettes maquereau anchois raviolis dinde boeuf porc merguez saumon saucisson knacks corned pate'.split(' ');
   var TRIS = [['', 'Tout'], ['vite', '15 min max']].concat(GENRES.filter(function (g) { return g[0] !== 'sac'; }), [['vege', 'Sans viande ni poisson']]);
   function garde(r) {
     if (rubrique === 'aime') return aime.indexOf(r.id) >= 0 || !!carnet[r.id];

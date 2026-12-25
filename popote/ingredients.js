@@ -23,7 +23,7 @@ window.POPOTE_RAYONS = [
     ['tomatesboite', 'Tomates en boîte'], ['concentre', 'Concentré de tomate'], ['tomatessechees', 'Tomates séchées'], ['pesto', 'Pesto'],
     ['mais', 'Maïs'], ['petitspois', 'Petits pois'], ['coco', 'Lait de coco'], ['raviolis', 'Raviolis en boîte'],
     ['soupe', 'Soupe en sachet'], ['olives', 'Olives'], ['cornichons', 'Cornichons'], ['capres', 'Câpres'],
-    ['choucroute', 'Choucroute']
+    ['choucroute', 'Choucroute'], ['ratatouilleboite', 'Ratatouille en boîte']
   ] },
   { id: 'secs', nom: 'Lentilles, pois, haricots', ing: [
     ['lentilles', 'Lentilles vertes'], ['corail', 'Lentilles corail'], ['poischiches', 'Pois chiches'],
@@ -32,18 +32,22 @@ window.POPOTE_RAYONS = [
   { id: 'cremerie', nom: 'Œufs, lait, fromage', ing: [
     ['oeufs', 'Œufs'], ['fromage', 'Fromage'], ['feta', 'Feta'],
     ['beurre', 'Beurre'], ['lait', 'Lait'], ['creme', 'Crème'],
-    ['yaourt', 'Yaourt nature'], ['mozzarella', 'Mozzarella'], ['tofu', 'Tofu']
+    ['yaourt', 'Yaourt nature'], ['mozzarella', 'Mozzarella'], ['tofu', 'Tofu'],
+    ['chevre', 'Fromage de chèvre'], ['tartiner', 'Fromage à tartiner']
   ] },
   { id: 'viande', nom: 'Viande et poisson', ing: [
     ['thon', 'Thon en boîte'], ['sardines', 'Sardines en boîte'], ['maquereau', 'Maquereau en boîte'], ['anchois', 'Anchois'],
-    ['jambon', 'Jambon', true], ['lardons', 'Lardons', true], ['saucisse', 'Saucisse', true], ['chorizo', 'Chorizo sec'],
-    ['poulet', 'Poulet', true], ['hache', 'Viande hachée', true], ['poisson', 'Poisson frais', true], ['crevettes', 'Crevettes', true]
+    ['corned', 'Corned-beef'], ['pate', 'Pâté en boîte'], ['knacks', 'Saucisses en bocal'],
+    ['saucisson', 'Saucisson sec'], ['chorizo', 'Chorizo sec'], ['jambon', 'Jambon', true], ['lardons', 'Lardons', true],
+    ['saucisse', 'Saucisse', true], ['merguez', 'Merguez', true], ['poulet', 'Poulet', true], ['dinde', 'Dinde', true],
+    ['boeuf', 'Bœuf', true], ['hache', 'Viande hachée', true], ['porc', 'Porc', true],
+    ['poisson', 'Poisson frais', true], ['saumon', 'Saumon', true], ['crevettes', 'Crevettes', true]
   ] },
   { id: 'sucre', nom: 'Fruits et sucré', ing: [
     ['banane', 'Banane'], ['pomme', 'Pomme'], ['orange', 'Orange'], ['citron', 'Citron'],
     ['raisins', 'Raisins secs'], ['dattes', 'Dattes'], ['noix', 'Noix, amandes'], ['cacahuete', 'Beurre de cacahuète'],
     ['chocolat', 'Chocolat'], ['cacao', 'Cacao'], ['sucre', 'Sucre'], ['miel', 'Miel'],
-    ['confiture', 'Confiture']
+    ['confiture', 'Confiture'], ['poire', 'Poire']
   ] },
   { id: 'sauces', nom: 'Sauces', ing: [
     ['bouillon', 'Bouillon cube'], ['moutarde', 'Moutarde'], ['ketchup', 'Ketchup'], ['mayonnaise', 'Mayonnaise'],
@@ -53,6 +57,7 @@ window.POPOTE_RAYONS = [
     ['herbes', 'Herbes de Provence'], ['thym', 'Thym'], ['origan', 'Origan'], ['laurier', 'Laurier'],
     ['curry', 'Curry'], ['cumin', 'Cumin'], ['paprika', 'Paprika'], ['curcuma', 'Curcuma'],
     ['raselhanout', 'Ras el hanout'], ['piment', 'Piment'], ['cannelle', 'Cannelle'], ['muscade', 'Muscade'],
-    ['sesame', 'Sésame']
+    ['sesame', 'Sésame'], ['romarin', 'Romarin'], ['ailpoudre', 'Ail en poudre'], ['fume', 'Paprika fumé'],
+    ['garam', 'Garam masala'], ['cinq', 'Cinq épices'], ['vanille', 'Sucre vanillé']
   ] }
 ];

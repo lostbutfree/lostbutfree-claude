@@ -6,11 +6,12 @@
 
   /* ---------- Reconnaître un ingrédient dans une phrase ---------- */
   var MOTS = {
-    pdt: 'pommes? de terre|patates?(?! douce)', puree: 'puree|flocons(?! d)', avoine: "flocons? d'avoine|avoine", oignon: 'oignons?', ail: 'ails?', chou: 'chou(?!-| ?fleur|croute)', choufleur: 'chou-? ?fleur',
+    pdt: 'pommes? de terre|patates?(?! douce)', puree: 'puree|flocons(?! d)', avoine: "flocons?( d'avoine)?|avoine", oignon: 'oignons?', ail: 'ails?', chou: 'chou(?!-| ?fleur|croute)', choufleur: 'chou-? ?fleur',
     haricotsverts: 'haricots? verts?', courge: 'potiron|courge(?!tte)|potimarron', tomatesboite: 'tomates?(?! sechee)', tomate: 'tomates?(?! sechee)', concentre: 'concentre', tomatessechees: 'tomates? sechees?',
-    petitspois: 'petits? pois', coco: '(lait de )?coco', raviolis: 'raviolis?', lentilles: 'lentilles?(?! corail)', corail: 'lentilles? corail|corail', poischiches: 'pois chiches?', haricotsrouges: 'haricots? rouges?|haricots?(?! verts?| blancs?)', haricotsblancs: 'haricots? blancs?|haricots?(?! verts?| rouges?)',
+    petitspois: 'petits? pois', coco: '(lait de )?coco', raviolis: 'raviolis?', lentilles: 'lentilles?(?! corail)', corail: 'lentilles? corail|corail', ratatouilleboite: 'ratatouille', chevre: 'chevre', tartiner: 'fromages? (a tartiner|frais|ail)|fromage', poischiches: 'pois chiches?', haricotsrouges: 'haricots? rouges?|haricots?(?! verts?| blancs?)', haricotsblancs: 'haricots? blancs?|haricots?(?! verts?| rouges?)',
     oeufs: 'oeufs?|jaunes?', fromage: 'fromages?|parmesan|gruyere|emmental|cheddar|pecorino|comte|raclette', beurre: 'beurre(?! de cacahuete)', lait: 'lait(?! de coco)', hache: 'viande|boeuf|hachis', soja: '(sauce )?soja', noix: 'noix(?! de (muscade|coco))|amandes?', cacahuete: 'cacahuetes?',
     pomme: 'pommes?(?! de terre)', herbes: "herbes?", raselhanout: 'ras el hanout', piment: 'piment', pates: 'pates|spaghettis?|penne|coudes|vermicelles?', riz: 'riz', pain: 'pains?|tranches de pain', wraps: 'wraps?|tortillas?', mais: 'mais', bouillon: 'bouillon', olives: 'olives?', betterave: 'betteraves?',
+    dinde: 'dinde|escalopes?', boeuf: 'boeuf|steak', knacks: 'knacks?|saucisses?', pate: 'pate', corned: 'corned.?beef', ailpoudre: 'ail en poudre|ail', fume: 'paprika fume|paprika', garam: 'garam( masala)?', cinq: 'cinq.epices', vanille: '(sucre )?vanille',
     orange: 'oranges?', citron: 'citrons?', soupe: 'sachet|soupe'
   }, REGLES = {};
   window.POPOTE_RAYONS.forEach(function (r) { r.ing.forEach(function (i) {
@@ -18,12 +19,16 @@
     REGLES[i[0]] = new RegExp("(^|[^a-z])(" + m + ')(?![a-z])');
   }); });
   // « mais » (la conjonction) n'est pas du maïs : on regarde le tréma avant de l'enlever.
-  function voit(id, t) { return id === 'mais' ? /ma[ïi]s\b/i.test(t) && /ï/i.test(t) : REGLES[id].test(nu(t)); }
-  function trouve(id, t) { var m = id === 'mais' ? voit(id, t) && ['', '', 'mais'] : nu(t).match(REGLES[id]); return m ? m[2].length : 0; }
+  function voit(id, t) { return id === 'mais' ? /maïs/i.test(t) : id === 'pate' ? /pâtés?(?![a-zé])/i.test(t) : REGLES[id].test(nu(t)); }
+  function trouve(id, t) { var m = id === 'mais' || id === 'pate' ? voit(id, t) && ['', '', id] : nu(t).match(REGLES[id]); return m ? m[2].length : 0; }
   // L'ingrédient dont parle une ligne : le mot reconnu le plus long.
   function reconnait(t) {
     var id = null, n = 0;
     Object.keys(REGLES).forEach(function (k) { var l = trouve(k, t); if (l > n) { n = l; id = k; } });
+    if (id === 'knacks' && !/knack|bocal|strasbourg|francfort/.test(nu(t))) id = 'saucisse';
+    if (id === 'ailpoudre' && !/poudre/.test(nu(t))) id = 'ail';
+    if (id === 'fume' && !/fume/.test(nu(t))) id = 'paprika';
+    if (id === 'tartiner' && !/tartiner|frais|ail/.test(nu(t))) id = 'fromage';
     if (id === 'tomate' || id === 'tomatesboite') id = /boite|conserve|pelee|concasse/.test(nu(t)) ? 'tomatesboite' : 'tomate';
     return id;
   }
