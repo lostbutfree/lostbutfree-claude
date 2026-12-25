@@ -26,7 +26,7 @@
     <a href="#" data-onglet="sac"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14v9a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM4 5h16v4H4zM9 9v4h6V9"/></svg>Sacoches</a>
     <a href="#recettes" data-onglet="recettes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10h14v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM2.500 12H5M19 12h2.500M9 7c-1-1.200 1-1.800 0-3M14 7c-1-1.200 1-1.800 0-3"/></svg>Recettes</a>
     <a href="#bases" data-onglet="bases"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3c5 0 5 10 10 10h3M4 17h3c1.700 0 2.800-1.200 3.700-2.700M13.500 9.500C14.400 8 15.400 7 17 7h3M17.500 4.500 20 7l-2.500 2.500M17.500 14.500 20 17l-2.500 2.500"/></svg>Improviser</a>
-    <a href="#aime" data-onglet="aime"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20C5 15 3 12 3 8.700a4.500 4.500 0 0 1 9-1.400 4.500 4.500 0 0 1 9 1.400C21 12 19 15 12 20z"/></svg>Préférées</a>
+    <a href="#aime" data-onglet="aime"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20C5 15 3 12 3 8.700a4.500 4.500 0 0 1 9-1.400 4.500 4.500 0 0 1 9 1.400C21 12 19 15 12 20z"/></svg>À moi</a>
   </nav>
   <span data-coin="../"></span>
   <button type="button" id="burger" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="menu"><span></span><span></span><span></span></button>
@@ -38,7 +38,7 @@
     <h2 id="t-sac">Il y a quoi dans tes sacoches&nbsp;?</h2>
     <p class="intro">Touche ce que tu as. L’eau, le sel, le poivre et l’huile sont déjà comptés.</p>
     <input id="trouve" class="champ" type="search" placeholder="Chercher un ingrédient" aria-label="Chercher un ingrédient" autocomplete="off" maxlength="40">
-    <details id="sacs"></details>
+    <div id="sacs"></div>
     <details id="mien" hidden>
       <summary id="mien-n"></summary>
       <div id="mien-l"></div>
@@ -60,7 +60,8 @@
       <a id="categories" class="retour" href="#recettes" hidden>‹ Toutes les catégories</a>
       <div class="titre"><h2 id="t-liste" tabindex="-1">Je mange quoi&nbsp;?</h2><button type="button" id="hasard">Au hasard</button></div>
       <div id="outils">
-        <input id="cherche" class="champ" type="search" placeholder="Une recette, un ingrédient" aria-label="Chercher une recette ou un ingrédient" autocomplete="off" maxlength="50">
+        <input id="cherche" class="champ" type="search" placeholder="Chercher un plat" aria-label="Chercher une recette ou un ingrédient" autocomplete="off" maxlength="50">
+        <button type="button" id="plus-filtres" aria-expanded="false" aria-controls="filtres">Filtres<i hidden></i></button>
         <div id="filtres" role="group" aria-label="Filtrer les recettes">
           <select id="genre" aria-label="Catégorie"></select>
           <select id="avec" aria-label="Avec quel ingrédient"></select>
@@ -80,6 +81,13 @@
 <footer class="pied"><nav class="pied-liens" aria-label="Pied de page"><a href="https://www.leetchi.com/fr/c/bivouac88-4670104" target="_blank" rel="noopener">Soutenir</a><a href="../suivre/">Être prévenu</a><a href="../vie-privee/">Vie privée</a></nav>Made with ♥ by Tito <span class="pied-version" title="Version du site">(v2.2.7.2)</span></footer>
 
 <div id="voile" hidden></div>
+
+<dialog id="cuisine" aria-labelledby="c-nom">
+  <div class="c-haut"><p id="c-nom"></p><button type="button" id="c-fermer" aria-label="Fermer le mode cuisine">×</button></div>
+  <div id="c-traits" aria-hidden="true"></div>
+  <div id="c-etape" tabindex="-1"></div>
+  <div class="c-bas"><button type="button" id="c-avant">‹ Avant</button><button type="button" class="btn" id="c-apres"></button></div>
+</dialog>
 
 <div id="minuteur" hidden>
   <span id="min-temps" role="timer">0:00</span>

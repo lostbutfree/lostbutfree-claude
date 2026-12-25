@@ -1,6 +1,6 @@
 /* Lost in Sauce sans réseau. Ne contrôle que son dossier.
    À CHANGER à chaque modification : VERSION. */
-var VERSION = '0.10';
+var VERSION = '0.11';
 var PREFIXE = 'popote|' + new URL(self.registration.scope).pathname + '|';
 var CACHE = PREFIXE + VERSION;
 var FICHIERS = ['./', 'popote.css', 'ingredients.js', 'recettes.js', 'precisions.js', 'bases.js', 'portions.js', 'dessins.js', 'popote.js', 'icone.svg', 'site.webmanifest', 'icone-192.png', 'icone-512.png',
@@ -19,14 +19,20 @@ self.addEventListener('activate', function (e) {
     return Promise.all(l.filter(function (n) { return n.indexOf(PREFIXE) === 0 && n !== CACHE; }).map(function (n) { return caches.delete(n); }));
   }).then(function () { return self.clients.claim(); }));
 });
-// Réseau d'abord (3 secondes au plus), sinon la copie du téléphone.
+// La copie du téléphone d'abord : tout s'ouvre d'un coup, même avec une barre de réseau.
+// Les fichiers de popote/ changent tous ensemble, avec VERSION. Ceux partagés avec le site
+// se remettent à jour derrière, pour la fois suivante.
 self.addEventListener('fetch', function (e) {
-  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
-  e.respondWith(caches.open(CACHE).then(function (c) {
+  var u = new URL(e.request.url);
+  if (e.request.method !== 'GET' || u.origin !== location.origin) return;
+  var ici = u.pathname.indexOf(new URL(self.registration.scope).pathname) === 0;
+  var travail = caches.open(CACHE).then(function (c) {
     return c.match(e.request, { ignoreSearch: true }).then(function (copie) {
+      if (copie && ici) return { rep: copie };
       var reseau = fetch(e.request, { cache: 'no-cache' }).then(function (r) { if (r.ok) c.put(e.request, r.clone()); return r; });
-      if (!copie) return reseau;
-      return Promise.race([reseau, new Promise(function (_, non) { setTimeout(non, 3000); })]).catch(function () { return copie; });
+      return copie ? { rep: copie, suite: reseau.catch(function () { /* sans réseau */ }) } : { rep: reseau };
     });
-  }));
+  });
+  e.respondWith(travail.then(function (t) { return t.rep; }));
+  e.waitUntil(travail.then(function (t) { return t.suite; }).catch(function () { /* sans réseau */ }));
 });
