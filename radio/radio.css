@@ -155,6 +155,7 @@ h2 { flex: 1; min-width: 0; margin: 0; font: 600 18px/1.2 var(--titre); outline:
 #credit { display: none; }
 #credit, #p-liste .sources { text-align: center; font-size: 13px; line-height: 1.5; color: var(--texte-doux); }
 #credit a, .sources a { color: inherit; text-underline-offset: 3px; }
+#credit .espaces a:not([aria-current]), .sources .espaces a:not([aria-current]) { color: var(--accent); }
 .liens { display: flex; justify-content: center; gap: 0 14px; }
 .liens a { display: inline-flex; align-items: center; min-height: 40px; white-space: nowrap; }
 .liens a + a::before { content: ''; width: 5px; height: 5px; margin-right: 14px; border-radius: 50%; background: var(--accent); opacity: .75; }
@@ -185,6 +186,7 @@ h2 { flex: 1; min-width: 0; margin: 0; font: 600 18px/1.2 var(--titre); outline:
   #panneau { left: 24px; right: auto; width: 376px; top: 88px; bottom: calc(var(--barres) + 20px); max-height: none; border: 1px solid var(--filet); border-top-color: var(--accent); border-radius: 12px; }
   #lecteur { padding: 0 18px; gap: 8px; }
   #credit { display: block; position: fixed; z-index: 1; left: 50%; transform: translateX(-50%); bottom: calc(var(--barres) + 8px); white-space: nowrap; }
+  #credit nav { margin: 0; } #credit nav a { min-height: 26px; }   /* serré : le globe est juste au-dessus */
   .avec-panneau #credit { left: calc(50% + 200px); }
   #onglets { grid-template-columns: repeat(5, 120px); justify-content: center; }
 }

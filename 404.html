@@ -100,6 +100,8 @@
     border-color: #f0a344;
     color: #1b1208;
   }
+  .espaces { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 16px; max-width: none; margin-top: 26px; font: 600 14.5px/1.3 Georgia, serif; letter-spacing: 0; opacity: 1; }
+  .espaces a { display: inline-flex; align-items: center; min-height: 44px; color: #e58e26; text-decoration: none; }
   .pied {
     max-width: none;
     margin-top: 34px;
@@ -129,6 +131,7 @@
       <a id="lien-resume" href="/bivouac88/resume.html">Suivi en direct</a>
       <a id="lien-journal" href="/bivouac88/journal.html">Journal de bord</a>
     </div>
+    <p class="espaces"><a href="/" data-ici="">Lost but Free</a><a href="https://lostinframes.github.io/">Lost in Frames</a><a href="/radio/" data-ici="radio/">Globe Radio</a></p>
     <p class="pied">BIVOUAC88 · TOUR D'EUROPE À VÉLO<br>Made with ♥ by Tito <span class="pied-version" title="Version du site">(v2.2)</span></p>
   </main>
 <script>
@@ -136,10 +139,11 @@
      Sur le dépôt de développement, le site vit dans un sous-dossier :
      on recale les liens pour ne pas renvoyer vers la racine du domaine. */
   (function () {
-    var m = /^\/bivouac88-[^\/]+\//.exec(location.pathname);
+    var m = /^\/lostbutfree-claude\//.exec(location.pathname);
     var base = m ? m[0] : '/';
     if (base === '/') return;
     document.getElementById('lien-accueil').href = base;
+    document.querySelectorAll('[data-ici]').forEach(function (a) { a.href = base + a.dataset.ici; });
     document.getElementById('lien-resume').href = base + 'bivouac88/resume.html';
     document.getElementById('lien-journal').href = base + 'bivouac88/journal.html';
   })();

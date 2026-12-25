@@ -78,6 +78,28 @@
     return c;
   }
 
+  /* ---------- Les trois espaces, dans le bas de chaque page ---------- */
+  function espaces() {
+    var test = /\/lostbutfree-claude\/$/.test(BASE), ici = location.pathname.replace(/index\.html$/, '');
+    var n = el('nav', 'espaces'); n.setAttribute('aria-label', 'Les trois espaces');
+    [['Lost but Free', BASE], ['Lost in Frames', 'https://lostinframes.github.io/' + (test ? 'lostinframes-dev/' : '')], ['Globe Radio', BASE + 'radio/']].forEach(function (x) {
+      var a = el('a', '', x[0]); a.href = x[1];
+      if (a.origin !== location.origin || /lostinframes/.test(a.href)) { a.target = '_blank'; a.rel = 'opener'; }   // opener : connexion partagée (compte/partage.js)
+      else if (a.pathname === ici) a.setAttribute('aria-current', 'page');
+      n.appendChild(a);
+    });
+    return n;
+  }
+  // Lien « Lost but Free » ou « Globe Radio » touché dans Lost in Frames, ouverte depuis cette page :
+  // sa fenêtre se ferme, et c'est ici qu'on change de page. Le clic passe par radio/visite.js, la radio continue.
+  window.addEventListener('message', function (e) {
+    var d = e.data;
+    if (e.origin !== 'https://lostinframes.github.io' || !d || d.lbf !== 'aller' || (d.page !== '' && d.page !== 'radio/')) return;
+    var a = el('a', 'lbf-aller'); a.href = BASE + d.page; a.hidden = true;
+    if (a.pathname === location.pathname.replace(/index\.html$/, '') && d.page === '') return;
+    document.body.appendChild(a); a.click(); a.remove();
+  });
+
   /* ---------- Panneau Réglages ---------- */
   var boite = null, sections = [];
   function palette(titre, m, liste) {
@@ -135,11 +157,12 @@
   window.addEventListener('lbf:theme', marquer);
   document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('[data-coin]').forEach(function (x) { x.replaceWith(coin(x.getAttribute('data-coin'))); });
+    document.querySelectorAll('.pied-liens, #credit .liens').forEach(function (x) { x.after(espaces()); });   // les autres pages : commun.js
   });
 
   window.LBFTheme = {
     basculer: function () { choisirMode(mode() === 'light' ? 'dark' : 'light'); },
-    coin: coin, ouvrir: ouvrir, roue: ROUE,
+    coin: coin, ouvrir: ouvrir, roue: ROUE, espaces: espaces,
     ligne: ligne, section: function (titre, f) { sections.push([titre, f]); }        // réglages propres à une page (la radio)
   };
   appliquer();

@@ -41,13 +41,13 @@
     vierge = true; // changer la taille vide la toile
     if (window.Terre) Terre.mesurer(toile.width, toile.height);
     ctx.setTransform(r, 0, 0, r, 0, 0);
-    base = Math.min(L * .46, H * (L < 760 ? .3 : .37));
+    base = Math.min(L * .46, H * (L < 760 ? .3 : L < 1180 ? .34 : .37));
     redessiner();
   }
   // Les commandes et la liste ouverte cachent une partie de l'écran : le globe se centre dans la place libre.
   function milieu() {
     var x = L / 2, ouvert = !$('panneau').hidden, y;
-    if (L >= 760) { y = H * .5; if (ouvert) x = (L + 400) / 2; }
+    if (L >= 760) { y = H * (L < 1180 ? .45 : .5); if (ouvert) x = (L + 400) / 2; }
     else {
       var bas = H - 62 - ($('lecteur').hidden ? 0 : 66);
       y = (150 + (ouvert ? bas - H * .5 : bas - 30)) / 2;
