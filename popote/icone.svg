@@ -1,1 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#ffd257"/><path d="M12 26h40v18c0 6-4 9-9 9H21c-5 0-9-3-9-9z" fill="#1d4fa3"/><path d="M44 26h8v18c0 6-4 9-9 9h-6c6-6 8-16 7-27z" fill="#143a7c"/><path d="M9 21h46v6H9z" fill="#fff"/><path d="M26 15h12v6H26z" fill="#fff"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="108 108 296 296"><!-- Logo de Lost in Sauce : l’assiette est la boussole, avec la montagne, les sapins et le soleil de la famille Lost but Free. -->
+<clipPath id="r"><circle cx="256" cy="256" r="137"/></clipPath><circle cx="256" cy="256" r="141" fill="#050504"/><g clip-path="url(#r)">
+<circle cx="328" cy="182" r="30" fill="#f28c1e"/>
+<path d="M96 318l88-128 26 38 14-14 34 58h16l34-46 16 20 14-16 60 88z" fill="#f4efe4"/>
+<path d="M126 318l22-42h-10l19-32h-9l16-28 16 28h-9l19 32h-10l22 42z" fill="#2f8f45"/><path d="M334 318l19-36h-9l16-28h-8l14-26 14 26h-8l16 28h-9l19 36z" fill="#4caf50"/>
+<path d="M100 314c60-12 240-12 312 0v110H100z" fill="#1f5f31"/></g>
+<path d="M232 220c-10-14 10-20 0-37M256 216c-11-17 11-24 0-46M280 220c-10-14 10-20 0-37" fill="none" stroke="#f4efe4" stroke-width="8" stroke-linecap="round"/>
+<path d="M326 252h45c9 0 9 17 0 17h-45z" fill="#c96f12"/><path d="M182 246h148v46c0 22-14 34-34 34h-80c-20 0-34-12-34-34z" fill="#f28c1e"/><path d="M304 246h26v46c0 22-14 34-34 34h-20c22-14 32-44 28-80z" fill="#c96f12"/><path d="M174 234h164c9 0 9 19 0 19H174c-9 0-9-19 0-19z" fill="#d9a65a"/>
+<path d="M200 268c0 14 2 24 8 32" fill="none" stroke="#ffd9a0" stroke-width="8" stroke-linecap="round"/>
+<path d="M214 356c-13-12 3-18 2-29 10 7 15 20 6 29zM248 360c-17-16 6-22 5-36 13 9 21 25 9 36zM287 356c-13-12 3-18 2-29 10 7 15 20 6 29z" fill="#ffc04a"/><path d="M190 361h132M208 361l-10 18M304 361l10 18" fill="none" stroke="#d9a65a" stroke-width="8" stroke-linecap="round"/>
+<circle cx="256" cy="256" r="141" fill="none" stroke="#d9a65a" stroke-width="9"/></svg>

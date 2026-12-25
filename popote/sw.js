@@ -1,6 +1,6 @@
 /* Lost in Sauce sans réseau. Ne contrôle que son dossier.
    À CHANGER à chaque modification : VERSION. */
-var VERSION = '0.6';
+var VERSION = '0.7';
 var PREFIXE = 'popote|' + new URL(self.registration.scope).pathname + '|';
 var CACHE = PREFIXE + VERSION;
 var FICHIERS = ['./', 'popote.css', 'ingredients.js', 'recettes.js', 'bases.js', 'portions.js', 'dessins.js', 'popote.js', 'icone.svg',
