@@ -1,10 +1,13 @@
-/* Lost in Sauce sans réseau. Ne s'occupe que de son dossier.
+/* Lost in Sauce sans réseau. Ne contrôle que son dossier.
    À CHANGER à chaque modification : VERSION. */
-var VERSION = '0.5';
+var VERSION = '0.6';
 var PREFIXE = 'popote|' + new URL(self.registration.scope).pathname + '|';
 var CACHE = PREFIXE + VERSION;
-var FICHIERS = ['./', 'popote.css', 'nuit.js', 'ingredients.js', 'recettes.js', 'bases.js', 'portions.js', 'dessins.js', 'popote.js', 'icone.svg',
-  'polices/sansita-800i.woff2', 'polices/sansita-700.woff2', 'polices/atkinson-next.woff2'];
+var FICHIERS = ['./', 'popote.css', 'ingredients.js', 'recettes.js', 'bases.js', 'portions.js', 'dessins.js', 'popote.js', 'icone.svg',
+  // partagés avec le site
+  '../theme.js', '../themes.css', '../boutons.css', '../images/lost_but_free-360.webp',
+  '../images/pied/lost-but-free.webp', '../images/pied/lost-in-frames.webp', '../images/pied/lost-in-waves.webp',
+  '../polices/cinzel-latin-63551c.woff2', '../polices/fraunces-latin-0e9bf5.woff2', '../polices/ibm-plex-mono-latin-cf8d2b.woff2'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) {

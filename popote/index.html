@@ -5,24 +5,32 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
-<meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#e9efee">
-<title>Lost in Sauce · je mange quoi ?</title>
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#12100e">
+<title>Lost in Sauce · Lost but Free</title>
 <meta name="description" content="Touche ce que tu as dans tes sacoches, trouve quoi en faire avec une casserole et un réchaud.">
 <link rel="icon" href="icone.svg" type="image/svg+xml">
-<link rel="preload" href="polices/atkinson-next.woff2" as="font" type="font/woff2" crossorigin>
-<script src="nuit.js"></script>
+<script src="../theme.js"></script>
 <link rel="stylesheet" href="popote.css">
+<link rel="stylesheet" href="../boutons.css">
+<link rel="stylesheet" href="../themes.css">
 </head>
-<body data-vue="sac">
-<header class="tete">
-  <a class="nom" href="#">Lost in Sauce</a>
-  <button class="rond" id="nuit" type="button" aria-label="Passer en mode nuit"></button>
+<body class="charte-jour" data-vue="sac">
+<header id="tete">
+  <a id="marque" href="../" title="Retour au site"><img src="../images/lost_but_free-360.webp" alt="" width="40" height="40"><span>Lost but Free</span></a>
+  <h1>Lost in Sauce</h1>
+  <nav id="onglets" aria-label="Rubriques">
+    <a href="#" data-onglet="sac"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14v9a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM4 5h16v4H4zM9 9v4h6V9"/></svg>Sacoches</a>
+    <a href="#recettes" data-onglet="recettes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10h14v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM2.500 12H5M19 12h2.500M9 7c-1-1.200 1-1.800 0-3M14 7c-1-1.200 1-1.800 0-3"/></svg>Recettes</a>
+    <a href="#bases" data-onglet="bases"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3c5 0 5 10 10 10h3M4 17h3c1.700 0 2.800-1.200 3.700-2.700M13.500 9.500C14.400 8 15.400 7 17 7h3M17.500 4.500 20 7l-2.500 2.500M17.500 14.500 20 17l-2.500 2.500"/></svg>Improviser</a>
+    <a href="#aime" data-onglet="aime"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20C5 15 3 12 3 8.700a4.500 4.500 0 0 1 9-1.400 4.500 4.500 0 0 1 9 1.400C21 12 19 15 12 20z"/></svg>Préférées</a>
+  </nav>
+  <span data-coin="../"></span>
 </header>
 
 <main>
   <section id="sac" aria-labelledby="t-sac">
-    <h1 id="t-sac">Il y a quoi dans tes sacoches&nbsp;?</h1>
+    <h2 id="t-sac">Il y a quoi dans tes sacoches&nbsp;?</h2>
     <p class="intro">Touche ce que tu as. L’eau, le sel, le poivre et l’huile sont déjà comptés.</p>
     <p class="intro">Les recettes sont pour 1 personne qui a faim, avec un réchaud à gaz et une seule casserole d’environ 1 litre. Tu peux passer à 2 dans chaque recette.</p>
     <div id="sacs"></div>
@@ -33,13 +41,23 @@
 
   <section id="droite">
     <div id="liste" aria-labelledby="t-liste">
-      <h2 id="t-liste" tabindex="-1">Je mange quoi&nbsp;?</h2>
-      <div id="genres" role="group" aria-label="Trier les recettes"></div>
+      <div class="titre"><h2 id="t-liste" tabindex="-1">Je mange quoi&nbsp;?</h2><button type="button" id="hasard">Au hasard</button></div>
+      <div id="outils">
+        <input id="cherche" type="search" placeholder="Une recette, un ingrédient" aria-label="Chercher une recette ou un ingrédient" autocomplete="off" maxlength="50">
+        <div id="filtres" role="group" aria-label="Filtrer les recettes">
+          <button type="button" data-filtre="peu" aria-pressed="false">3 ingrédients max</button>
+          <button type="button" data-filtre="vite" aria-pressed="false">15 min max</button>
+          <button type="button" data-filtre="gaz" aria-pressed="false">Sans gaz</button>
+          <select id="genre" aria-label="Catégorie"></select>
+        </div>
+      </div>
       <div id="resultats"></div>
     </div>
     <article id="fiche"></article>
   </section>
 </main>
+
+<footer class="pied"><nav class="pied-liens" aria-label="Pied de page"><a href="https://www.leetchi.com/fr/c/bivouac88-4670104" target="_blank" rel="noopener">Soutenir</a><a href="../suivre/">Être prévenu</a><a href="../vie-privee/">Vie privée</a></nav>Made with ♥ by Tito <span class="pied-version" title="Version du site">(v2.2.7.1)</span></footer>
 
 <div id="minuteur" hidden>
   <span id="min-temps" role="timer">0:00</span>
@@ -47,9 +65,9 @@
   <button type="button" id="min-stop">Arrêter</button>
 </div>
 
-<div id="barre">
+<div id="barre" hidden>
   <span id="casserole" aria-hidden="true"></span>
-  <a id="voir" href="#recettes"></a>
+  <a id="voir" class="btn" href="#recettes"></a>
 </div>
 <p id="annonce" class="cache" aria-live="polite"></p>
 

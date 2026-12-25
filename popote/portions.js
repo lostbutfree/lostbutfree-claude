@@ -20,9 +20,12 @@
     else if ((m = t.match(/^une? (?!peu)(.*)$/))) t = '2 ' + pluriel(m[1]);
     return (t + par).replace('1000 g', '1 kg').replace('1000 ml', '1 litre');
   }
-  function texte(t) {
-    return t.replace(/(\d+) (ml|cuillères|œufs)/g, function (x, n, u) { return u === 'ml' && n === '500' ? '1 litre' : n * 2 + ' ' + u; })
-      .replace(/\bune cuillère\b/g, '2 cuillères');
+  // L'eau qui s'évapore ne double pas avec le plat : pour ce qui mijote, 1,85 fois suffit.
+  function eau(ml, feu) { return Math.round(ml * (feu >= 10 ? 1.85 : 2) / 10) * 10; }
+  function texte(t, feu) {
+    return t.replace(/(\d+) ml d’eau/g, function (x, n) { n = eau(+n, feu); return (n === 1000 ? '1 litre' : n + ' mL') + ' d’eau'; })
+      .replace(/(\d+) (ml|cuillères|œufs)/g, function (x, n, u) { return n * 2 + ' ' + u; }).replace(/ mL /g, ' ml ')
+      .replace(/\bune cuillère\b/g, '2 cuillères').replace(/\b(bats|verse|casse) l’œuf/gi, '$1 les œufs');
   }
-  window.popotePourDeux = { quantite: quantite, texte: texte };
+  window.popotePourDeux = { quantite: quantite, texte: texte, eau: eau };
 })();
