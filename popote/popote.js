@@ -1,4 +1,4 @@
-/* Lost but Fed : ce que j'ai -> ce que je peux manger. Tout reste sur l'appareil. */
+/* Lost in Sauce : ce que j'ai -> ce que je peux manger. Tout reste sur l'appareil. */
 (function () {
   'use strict';
   var RAYONS = window.POPOTE_RAYONS, RECETTES = window.POPOTE_RECETTES, GENRES = window.POPOTE_GENRES;
@@ -38,17 +38,19 @@
   }
   function a(r, id) { return jai.indexOf(id) >= 0 || !!remplacant(r, id); }
   function manque(r) { return r.ing.filter(function (i) { return !i.fac && !a(r, i.id); }); }
+  function taille(r) { return r.ing.filter(function (i) { return !i.fac; }).length; }
   function duGenre(r) {
     if (genre === 'tout') return true;
     if (genre === 'aime') return aime.indexOf(r.id) >= 0;
     if (genre === 'vite') return r.temps <= 15;
+    if (genre === 'peu') return taille(r) <= 3;
     if (genre === 'gaz') return !r.feu;
     return r.genre === genre;
   }
   function classer(l) {
-    return l.map(function (r) {
-      return { r: r, m: manque(r), u: r.ing.filter(function (i) { return a(r, i.id); }).length };
-    }).sort(function (x, y) { return x.m.length - y.m.length || y.u - x.u || x.r.temps - y.r.temps; });
+    // le moins à acheter d'abord, puis le plus simple, puis le plus rapide
+    return l.map(function (r) { return { r: r, m: manque(r) }; })
+      .sort(function (x, y) { return x.m.length - y.m.length || taille(x.r) - taille(y.r) || x.r.temps - y.r.temps; });
   }
 
   /* ---------- Les sacoches ---------- */
@@ -108,9 +110,18 @@
     majListe();
   }
 
+  /* ---------- Les sacs tout prêts ----------
+     Le sac de base sort d'un calcul : parmi ce qui se garde sans frigo, les 10 ingrédients qui ouvrent le plus de recettes.
+     À refaire si les recettes changent. Affichés seulement en arrivant les sacoches vides : jamais retirés sous le doigt. */
+  var SACS = [['Le sac léger', 'pates nouilles pain oeufs fromage bouillon'.split(' ')], ['Le sac de base', 'pates riz pdt pain oeufs fromage tomatesboite oignon ail bouillon'.split(' ')]];
+  $('sacs').innerHTML = '<h2>Peu de place ? Pars avec ça</h2>' + SACS.map(function (s, n) {
+    var garde = jai; jai = s[1]; var nb = RECETTES.filter(function (r) { return !manque(r).length; }).length; jai = garde;
+    return '<button type="button" class="sac" data-sac="' + n + '"><b>' + s[0] + '</b><small>' + s[1].length + ' ingrédients, ' + nb + ' recettes</small><span class="bande">' + s[1].map(function (id) { return dessin(id); }).join('') + '</span></button>';
+  }).join('');
+
   /* ---------- La liste ---------- */
   function majGenres() {
-    var l = [['tout', 'Tout']].concat(aime.length ? [['aime', 'Mes préférées']] : [], [['vite', '15 min ou moins'], ['gaz', 'Sans gaz']], GENRES.filter(function (g) { return g[0] !== 'froid'; }));
+    var l = [['tout', 'Tout']].concat(aime.length ? [['aime', 'Mes préférées']] : [], [['peu', '3 ingrédients max'], ['vite', '15 min ou moins'], ['gaz', 'Sans gaz']], GENRES.filter(function (g) { return g[0] !== 'froid'; }));
     if (!l.some(function (g) { return g[0] === genre; })) genre = 'tout';
     $('genres').innerHTML = l.map(function (g) { return '<button type="button" data-genre="' + g[0] + '" aria-pressed="' + (genre === g[0]) + '">' + g[1] + '</button>'; }).join('');
   }
@@ -118,7 +129,7 @@
   function minuscule(s) { return s.charAt(0).toLowerCase() + s.slice(1); }
   function carte(x) {
     var r = x.r;
-    return '<li><a class="carte" href="#r=' + r.id + '"><h3>' + r.nom + '</h3><span class="infos">' + r.origine + ' · ' + duree(r.temps) + (r.feu ? '' : ' · sans gaz') + '</span>' +
+    return '<li><a class="carte" href="#r=' + r.id + '"><h3>' + r.nom + '</h3><span class="infos">' + r.origine + ' · ' + duree(r.temps) + ' · ' + taille(r) + (taille(r) > 1 ? ' ingrédients' : ' ingrédient') + (r.feu ? '' : ' · sans gaz') + '</span>' +
       '<span class="bande" aria-hidden="true">' + r.ing.filter(function (i) { return !i.fac || a(r, i.id); }).map(function (i) { return dessin(i.id, 'dessin ' + (a(r, i.id) ? 'oui' : 'non')); }).join('') + '</span>' +
       (jai.length && x.m.length ? '<span class="manque">Il manque : ' + x.m.map(function (i) { return minuscule(NOMS[i.id]); }).join(', ') + '</span>' : '') + '</a></li>';
   }
@@ -223,7 +234,8 @@
     var nv = r ? 'fiche' : h === 'recettes' ? 'liste' : 'sac';
     if (vue !== 'fiche') defile[large.matches ? 'liste' : vue] = cadre().scrollTop;
     vientDeListe = nv === 'fiche' && !premier;
-    if (r) { majFiche(r); document.title = r.nom + ' · Lost but Fed'; } else document.title = 'Lost but Fed · je mange quoi ?';
+    if (r) { majFiche(r); document.title = r.nom + ' · Lost in Sauce'; } else document.title = 'Lost in Sauce · je mange quoi ?';
+    if (nv === 'sac') $('sacs').hidden = !!jai.length;
     vue = nv; document.body.dataset.vue = nv;
     cadre().scrollTop = nv === 'fiche' ? 0 : defile[large.matches ? 'liste' : nv];
     if (premier === true) return;
@@ -238,6 +250,7 @@
     var b = ev.target.closest('button, a'); if (!b) return;
     var r = PAR_ID[(location.hash.match(/^#r=(.+)$/) || [])[1]];
     if (b.classList.contains('tuile')) basculer(b.dataset.ing, b);
+    else if (b.dataset.sac) { jai = SACS[b.dataset.sac][1].slice(); garder('popote-sac', jai); $('sacs').hidden = true; cadre().scrollTop = 0; majSac(); $('annonce').textContent = 'Sac rempli. ' + $('voir').textContent; }
     else if (b.dataset.rayon) { ev.preventDefault(); $('rayon-' + b.dataset.rayon).scrollIntoView({ behavior: calme.matches ? 'auto' : 'smooth' }); }
     else if (b.dataset.genre) { genre = b.dataset.genre; majListe(); var g = $('genres').querySelector('[aria-pressed=true]'); g.focus({ preventScroll: true }); g.scrollIntoView({ block: 'nearest', inline: 'center' }); }
     else if (b.id === 'plus') { $('autres').hidden = false; b.parentNode.remove(); }
@@ -254,7 +267,7 @@
   });
   $('vider').onclick = function () {
     if (jai.length) { precedent = jai; jai = []; } else { jai = precedent || []; }
-    garder('popote-sac', jai); majSac();
+    garder('popote-sac', jai); $('sacs').hidden = !!jai.length; majSac();
   };
 
   // Le rayon affiché s'allume dans la barre.

@@ -5,7 +5,7 @@ window.POPOTE_RAYONS = [
   { id: 'feculents', nom: 'Pâtes, riz, pain', ing: [
     ['pates', 'Pâtes'], ['riz', 'Riz'], ['semoule', 'Semoule'], ['nouilles', 'Nouilles'],
     ['pdt', 'Pommes de terre'], ['gnocchis', 'Gnocchis'], ['polenta', 'Polenta'], ['puree', 'Purée en flocons'],
-    ['avoine', 'Flocons d’avoine'], ['pain', 'Pain'], ['wraps', 'Wraps']
+    ['avoine', 'Flocons d’avoine'], ['pain', 'Pain'], ['wraps', 'Wraps'], ['chips', 'Chips']
   ] },
   { id: 'legumes', nom: 'Légumes', ing: [
     ['oignon', 'Oignon'], ['ail', 'Ail'], ['carotte', 'Carotte'], ['tomate', 'Tomate'],
@@ -14,7 +14,8 @@ window.POPOTE_RAYONS = [
   ] },
   { id: 'conserves', nom: 'Conserves', ing: [
     ['tomatesboite', 'Tomates en boîte'], ['concentre', 'Concentré de tomate'], ['mais', 'Maïs'],
-    ['petitspois', 'Petits pois'], ['coco', 'Lait de coco'], ['olives', 'Olives']
+    ['petitspois', 'Petits pois'], ['coco', 'Lait de coco'], ['olives', 'Olives'],
+    ['raviolis', 'Raviolis en boîte'], ['soupe', 'Soupe en sachet']
   ] },
   { id: 'secs', nom: 'Lentilles, pois, haricots', ing: [
     ['lentilles', 'Lentilles vertes'], ['corail', 'Lentilles corail'], ['poischiches', 'Pois chiches'],
@@ -34,7 +35,7 @@ window.POPOTE_RAYONS = [
     ['cacahuete', 'Beurre de cacahuète']
   ] },
   { id: 'epices', nom: 'Sauces et épices', ing: [
-    ['bouillon', 'Bouillon cube'], ['soja', 'Sauce soja'], ['moutarde', 'Moutarde'], ['vinaigre', 'Vinaigre'],
+    ['bouillon', 'Bouillon cube'], ['ketchup', 'Ketchup'], ['mayonnaise', 'Mayonnaise'], ['soja', 'Sauce soja'], ['moutarde', 'Moutarde'], ['vinaigre', 'Vinaigre'],
     ['curry', 'Curry'], ['cumin', 'Cumin'], ['paprika', 'Paprika'], ['piment', 'Piment'],
     ['herbes', 'Herbes de Provence'], ['cannelle', 'Cannelle']
   ] }

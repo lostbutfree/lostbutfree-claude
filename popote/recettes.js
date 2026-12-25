@@ -25,6 +25,296 @@
     });
   }
 
+  /* ---------- Fond de sacoche : 1 à 3 ingrédients ---------- */
+  R('pates-beurre', 'Pâtes au beurre', 'sac', 'Partout', 13, 11, 420,
+    'pates 150 g; beurre 1 belle noix; ?fromage un peu',
+    `Porte 420 ml d’eau salée à ébullition et ajoute les pâtes.
+    Cuis en remuant, jusqu’à ce qu’il reste 2 cuillères d’eau.|10
+    Coupe le feu, ajoute le beurre et beaucoup de poivre, puis le fromage.`,
+    'Le petit fond d’eau et le beurre font une vraie sauce si tu remues fort.');
+  R('pates-ketchup', 'Pâtes au ketchup', 'sac', 'Partout', 13, 11, 420,
+    'pates 150 g; ketchup 3 cuillères; ?fromage un peu; ?saucisse 1',
+    `Fais bien cuire la saucisse en rondelles, puis mets-la de côté.|7
+    Porte 420 ml d’eau salée à ébullition et cuis les pâtes en remuant, jusqu’à ce que l’eau soit presque partie.|10
+    Ajoute le ketchup, laisse chauffer une minute, puis remets la saucisse et le fromage.`,
+    'Les Italiens ne regardent pas, c’est bon.');
+  R('pates-sucre', 'Pâtes au beurre et au sucre', 'sac', 'Belgique', 13, 11, 420,
+    'pates 130 g; beurre 1 belle noix; sucre 2 cuillères; ?cannelle 1 pincée',
+    `Porte 420 ml d’eau à ébullition et cuis les pâtes, jusqu’à ce que l’eau soit partie.|10
+    Ajoute le beurre, puis le sucre et la cannelle.`,
+    'À la cassonade, c’est encore mieux. Un repas de grand-mère.');
+  R('pates-thon', 'Pâtes au thon', 'sac', 'Partout', 13, 11, 420,
+    'pates 130 g; thon 1 boîte; ?mayonnaise 1 cuillère; ?citron un trait; ?mais 1 poignée',
+    `Porte 420 ml d’eau salée à ébullition et cuis les pâtes en remuant, jusqu’à ce que l’eau soit presque partie.|10
+    Coupe le feu et ajoute le thon égoutté.
+    Mélange avec la mayonnaise, le citron et le maïs, ou juste un filet d’huile.`,
+    'Bon aussi froid le lendemain midi, si la nuit a été fraîche.');
+  R('pates-sardines', 'Pâtes et boîte de sardines', 'sac', 'Partout', 13, 11, 420,
+    'pates 130 g; sardines 1 boîte; ?piment 1 pincée; ?ail 1 gousse; ?citron un trait',
+    `Porte 420 ml d’eau salée à ébullition et cuis les pâtes avec l’ail écrasé, jusqu’à ce que l’eau soit presque partie.|10
+    Verse la boîte de sardines avec son huile, écrase et mélange.
+    Ajoute le piment et le citron.`,
+    'L’huile de la boîte, c’est la sauce. Ne la jette pas.');
+  R('pates-creme', 'Pâtes à la crème', 'sac', 'France', 14, 12, 400,
+    'pates 130 g; creme 100 ml; ?lardons une poignée; ?fromage un peu',
+    `Fais dorer les lardons, puis mets-les de côté.|4
+    Porte 400 ml d’eau salée à ébullition et cuis les pâtes, jusqu’à ce que l’eau soit presque partie.|10
+    Ajoute la crème et du poivre, chauffe une minute, puis remets les lardons et le fromage.`,
+    '');
+  R('pates-bouillon', 'Bouillon de pâtes', 'sac', 'Partout', 13, 12, 600,
+    'pates 100 g; bouillon 1 cube; ?oeufs 1; ?fromage un peu',
+    `Porte 600 ml d’eau à ébullition avec le bouillon.
+    Ajoute les pâtes et cuis.|10
+    Casse l’œuf dedans et remue, puis râpe le fromage.|1`,
+    'Pour les soirs où il pleut et où tu ne veux plus parler à personne.');
+  R('pates-soupe', 'Pâtes cuites dans la soupe', 'sac', 'Partout', 14, 13, 550,
+    'soupe 1 sachet; pates 100 g; ?fromage un peu',
+    `Mélange le sachet de soupe avec 550 ml d’eau froide, puis porte à ébullition en remuant.
+    Ajoute les pâtes et cuis en remuant souvent : ça accroche vite.|11
+    Râpe le fromage dessus.`,
+    'La soupe à la tomate ou aux légumes marche le mieux.');
+  R('haluski', 'Pâtes au chou', 'sac', 'Pologne', 22, 20, 350,
+    'pates 100 g; chou un quart; beurre 1 belle noix; ?oignon 1; ?lardons une poignée',
+    `Fais dorer le chou en lanières dans le beurre, avec l’oignon et les lardons.|9
+    Ajoute 350 ml d’eau salée. À ébullition, ajoute les pâtes.
+    Cuis en remuant, jusqu’à ce que l’eau soit partie. Poivre beaucoup.|10`,
+    'Un chou coûte presque rien et tient des jours dans une sacoche.');
+  R('nouilles-oeuf', 'Nouilles et œuf', 'sac', 'Asie', 7, 6, 450,
+    'nouilles 1 sachet; oeufs 2',
+    `Porte 450 ml d’eau à ébullition, avec la poudre du sachet s’il y en a une.
+    Ajoute les nouilles.|2
+    Casse les œufs dedans, couvre et attends que le blanc soit pris.|3`,
+    'Deux euros à tout casser, et ça tient au ventre.');
+  R('nouilles-fromage', 'Nouilles au fromage', 'sac', 'Corée', 6, 5, 350,
+    'nouilles 1 sachet; fromage 1 ou 2 tranches; ?oeufs 1; ?piment 1 pincée',
+    `Porte 350 ml d’eau à ébullition, avec la poudre du sachet et le piment.
+    Cuis les nouilles et casse l’œuf dedans.|4
+    Pose le fromage dessus et couvre une minute hors du feu.|1`,
+    'En Corée, c’est un classique des nuits sans sommeil.');
+  R('nouilles-beurre-soja', 'Nouilles beurre soja', 'sac', 'Japon', 7, 5, 400,
+    'nouilles 125 g; beurre 1 noix; soja 2 cuillères; ?ail 1 gousse',
+    `Cuis les nouilles dans 400 ml d’eau, le temps écrit sur le paquet, puis égoutte-les.|4
+    Remets la casserole sur le feu avec le beurre, l’ail haché et la sauce soja. Mélange trente secondes.`,
+    '');
+  R('riz-beurre-soja', 'Riz beurre soja', 'sac', 'Japon', 16, 13, 280,
+    'riz 130 g; beurre 1 noix; soja 1 cuillère',
+    `Mets le riz et 280 ml d’eau dans la casserole. À ébullition, couvre et baisse au minimum.|12
+    Coupe le feu et laisse reposer sans ouvrir.|3
+    Ajoute le beurre et la sauce soja.`,
+    'Trois choses. Et on en reprend.');
+  R('riz-oeuf', 'Riz et œufs au plat', 'sac', 'Partout', 20, 16, 280,
+    'riz 130 g; oeufs 2; ?soja 1 cuillère; ?piment 1 pincée',
+    `Cuis le riz à couvert et à feu très doux dans 280 ml d’eau salée, puis mets-le dans ton bol.|12
+    Fais chauffer un peu d’huile et casse les œufs dedans.|3
+    Pose-les sur le riz avec la sauce soja et le piment.`,
+    'Garde le jaune coulant, c’est lui la sauce.');
+  R('riz-thon', 'Riz au thon', 'sac', 'Japon', 16, 13, 280,
+    'riz 130 g; thon 1 boîte; ?mayonnaise 1 cuillère; ?soja un trait',
+    `Cuis le riz à couvert et à feu très doux dans 280 ml d’eau salée.|12
+    Coupe le feu, laisse reposer, puis ajoute le thon égoutté.|3
+    Mélange avec la mayonnaise et la sauce soja.`,
+    'La garniture préférée des boulettes de riz japonaises.');
+  R('riz-haricots', 'Riz et haricots rouges', 'sac', 'Amérique latine', 18, 16, 280,
+    'riz 120 g; haricotsrouges 1 petite boîte (200 g); ?piment 1 pincée; ?cumin 1 pincée; ?ail 1 gousse',
+    `Mets le riz, l’ail écrasé, le cumin, le piment, du sel et 280 ml d’eau dans la casserole. Couvre, feu doux.|13
+    Ajoute les haricots égouttés et une cuillère d’huile, puis réchauffe.|3`,
+    'Des millions de gens mangent ça tous les jours, et c’est complet.');
+  R('omurice', 'Riz ketchup à l’omelette', 'sac', 'Japon', 21, 18, 280,
+    'riz 120 g; ketchup 3 cuillères; oeufs 2; ?jambon 1 tranche; ?petitspois 1 poignée',
+    `Cuis le riz à couvert et à feu très doux dans 280 ml d’eau salée.|12
+    Ajoute le ketchup, le jambon et les petits pois, chauffe une minute, puis mets tout dans ton bol.|1
+    Bats les œufs, cuis-les en omelette molle dans un peu d’huile et pose-la sur le riz.|3`,
+    'L’omurice, plat star des cafés japonais.');
+  R('congee', 'Riz en bouillie', 'sac', 'Chine', 33, 32, 700,
+    'riz 70 g; bouillon 1 cube; ?oeufs 1; ?soja un trait',
+    `Mets le riz, le bouillon et 700 ml d’eau dans la casserole. Porte à ébullition.
+    Cuis à tout petit feu, à moitié couvert, en remuant de temps en temps.|28
+    Casse l’œuf dedans, remue et ajoute la sauce soja.|2`,
+    'Le congee remplit le ventre avec une seule poignée de riz. Il demande par contre plus de gaz.');
+  R('semoule-bouillon', 'Semoule au bouillon', 'sac', 'Maghreb', 8, 2, 150,
+    'semoule 130 g; bouillon 1 cube; ?raisins 1 poignée; ?beurre 1 noix',
+    `Fais bouillir 150 ml d’eau avec le bouillon et les raisins.
+    Coupe le feu, verse la semoule, couvre et laisse gonfler.|5
+    Égrène à la fourchette avec le beurre ou un filet d’huile.`,
+    'Deux minutes de gaz. Le plat chaud le moins cher de la liste.');
+  R('semoule-thon', 'Semoule au thon', 'sac', 'Partout', 15, 0, 130,
+    'semoule 120 g; thon 1 boîte; ?citron un demi; ?tomate 1; ?mais 1 poignée',
+    `Mélange la semoule avec 130 ml d’eau froide, le citron, une cuillère d’huile et du sel.
+    Laisse gonfler.|12
+    Ajoute le thon, la tomate en dés et le maïs.`,
+    'Rien à cuire.');
+  R('semoule-chiches', 'Semoule et pois chiches', 'sac', 'Maghreb', 10, 4, 150,
+    'semoule 100 g; poischiches 1 petite boîte (200 g); ?cumin 1 pincée; ?bouillon un demi cube',
+    `Fais bouillir 150 ml d’eau avec les pois chiches égouttés, le bouillon et le cumin.|3
+    Coupe le feu, verse la semoule, couvre et laisse gonfler.|5
+    Égrène avec un bon filet d’huile et du sel.`,
+    '');
+  R('puree-saucisse', 'Saucisse purée', 'sac', 'France, Belgique', 14, 12, 350,
+    'puree 80 g; saucisse 1 ou 2; ?moutarde un peu; ?beurre 1 noix',
+    `Cuis bien la saucisse à feu moyen en la retournant, puis mets-la de côté.|10
+    Verse 350 ml d’eau dans la casserole, sale et fais frémir. Coupe le feu et ajoute la purée en flocons.
+    Remue avec le beurre, puis mange avec la saucisse et la moutarde.`,
+    'La purée récupère le goût de la saucisse au fond de la casserole.');
+  R('puree-fromage', 'Purée au fromage', 'sac', 'Partout', 6, 4, 380,
+    'puree 90 g; fromage 60 g; ?jambon 1 tranche',
+    `Fais frémir 380 ml d’eau avec du sel, puis coupe le feu.
+    Verse la purée en flocons et remue.
+    Ajoute le fromage en morceaux et le jambon. Couvre deux minutes.|2`,
+    '');
+  R('brandade', 'Purée au thon', 'sac', 'France', 8, 5, 380,
+    'puree 80 g; thon 1 boîte; ?ail 1 gousse; ?citron un trait',
+    `Fais frémir 380 ml d’eau avec du sel et l’ail écrasé, puis coupe le feu.
+    Verse la purée en flocons et remue.
+    Ajoute le thon émietté, 2 cuillères d’huile, du poivre et le citron.`,
+    'La brandade du pauvre : la vraie se fait à la morue.');
+  R('patates-beurre', 'Patates au beurre', 'sac', 'Partout', 22, 20, 450,
+    'pdt 4 moyennes; beurre 1 belle noix; ?fromage un peu',
+    `Coupe les pommes de terre en morceaux, sans les peler. Couvre-les avec 450 ml d’eau salée.
+    Cuis à couvert, jusqu’à ce que la pointe du couteau rentre toute seule.|16
+    Égoutte, écrase un peu et ajoute le beurre, du sel et le fromage.`,
+    'Des morceaux de la taille d’une noix cuisent deux fois plus vite qu’une patate entière.');
+  R('patates-oeufs', 'Patates sautées et œufs', 'sac', 'Partout', 25, 24, 0,
+    'pdt 3 moyennes; oeufs 2; ?oignon un demi',
+    `Coupe les pommes de terre en petits dés. Cuis-les dans 3 cuillères d’huile avec l’oignon, à couvert, en remuant parfois.|19
+    Pousse-les sur le côté et casse les œufs dans la place libre.|4
+    Sale et mange dans la casserole.`,
+    '');
+  R('raviolis-boite', 'Raviolis en boîte, améliorés', 'sac', 'France', 8, 7, 0,
+    'raviolis 1 boîte; ?fromage un peu; ?herbes 1 pincée; ?piment 1 pincée',
+    `Verse les raviolis dans la casserole. Ne chauffe jamais une boîte fermée.
+    Chauffe à feu doux en remuant délicatement, avec les herbes et le piment.|6
+    Pose le fromage dessus et couvre une minute.|1`,
+    'Les grandes boîtes font 800 g : la moitié ce soir, ou tout si l’étape était longue.');
+  R('franks-beans', 'Haricots saucisse', 'sac', 'États-Unis', 14, 13, 50,
+    'haricotsblancs 1 boîte (400 g); saucisse 1; ?ketchup 2 cuillères; ?moutarde un peu',
+    `Fais bien cuire la saucisse en rondelles.|7
+    Ajoute les haricots égouttés, 50 ml d’eau, le ketchup et la moutarde.
+    Laisse mijoter.|5`,
+    'Le dîner des vagabonds du rail en Amérique. Tu es dans la bonne tradition.');
+  R('corail-bouillon', 'Lentilles corail au bouillon', 'sac', 'Partout', 17, 16, 500,
+    'corail 120 g; bouillon 1 cube; ?curry 1 pincée; ?citron un trait',
+    `Mets les lentilles corail, le bouillon, le curry et 500 ml d’eau dans la casserole.
+    Cuis à feu doux en remuant de temps en temps.|14
+    Ajoute un filet d’huile et le citron.`,
+    'Un sachet et un cube : un repas complet qui pèse moins de 150 g dans la sacoche.');
+  R('chiches-poeles', 'Pois chiches grillés', 'sac', 'Partout', 11, 10, 0,
+    'poischiches 1 boîte (400 g); paprika 1 cuillère à café; ?ail 1 gousse; ?pain 1 morceau',
+    `Égoutte les pois chiches et sèche-les un peu.
+    Fais-les dorer dans 3 cuillères d’huile, sans trop remuer, pour qu’ils croustillent.|9
+    Hors du feu, ajoute le paprika, l’ail haché et du sel. Mange avec le pain.`,
+    '');
+  R('chou-lardons', 'Chou aux lardons', 'sac', 'France', 18, 17, 50,
+    'chou un tiers; lardons 100 g; ?vinaigre un trait; ?pain 1 morceau',
+    `Fais dorer les lardons.|4
+    Ajoute le chou en lanières et 50 ml d’eau. Couvre et remue parfois.|12
+    Ajoute le vinaigre, poivre, et mange avec le pain.`,
+    '');
+  R('mais-beurre', 'Maïs au beurre', 'sac', 'États-Unis', 6, 5, 0,
+    'mais 1 boîte; beurre 1 belle noix; ?piment 1 pincée; ?fromage un peu',
+    `Égoutte le maïs et fais-le dorer dans le beurre.|5
+    Sale, ajoute le piment et le fromage.`,
+    '');
+  R('panade', 'Soupe au pain', 'sac', 'France, Belgique', 14, 12, 500,
+    'pain 3 tranches rassises; bouillon 1 cube; ?beurre 1 noix; ?oeufs 1; ?ail 1 gousse',
+    `Porte 500 ml d’eau à ébullition avec le bouillon et l’ail écrasé.
+    Ajoute le pain en morceaux et laisse-le se défaire à feu doux.|9
+    Remue fort avec le beurre et l’œuf battu.|1`,
+    'La panade : on n’a rien inventé de mieux pour le pain dur comme du bois.');
+  R('soupe-pain', 'Soupe en sachet et pain au fromage', 'sac', 'Partout', 10, 9, 500,
+    'soupe 1 sachet; pain 2 tranches; ?fromage 40 g',
+    `Mélange le sachet de soupe avec 500 ml d’eau froide.
+    Porte à ébullition en remuant, puis laisse cuire le temps écrit sur le sachet.|6
+    Pose le pain et le fromage dessus et laisse tremper.`,
+    'Le pain transforme une entrée en repas.');
+  R('grilled-cheese', 'Pain grillé au fromage', 'sac', 'États-Unis', 8, 7, 0,
+    'pain 2 tranches; fromage 60 g; ?beurre 1 noix; ?jambon 1 tranche',
+    `Mets le fromage et le jambon entre les tranches de pain.
+    Dore un côté à feu doux dans le beurre ou un peu d’huile, en appuyant dessus.|3
+    Retourne et attends que ça fonde.|3`,
+    'Feu doux et couvercle : le fromage fond avant que le pain brûle.');
+  R('oeuf-trou', 'Œuf dans le pain', 'sac', 'Royaume-Uni', 6, 5, 0,
+    'pain 2 tranches; oeufs 2; ?beurre 1 noix',
+    `Fais un trou au milieu de chaque tranche de pain.
+    Fais chauffer le beurre ou un peu d’huile, pose une tranche et casse un œuf dans le trou.|2
+    Retourne une minute, sale, et recommence avec l’autre.|1`,
+    'Mange aussi le rond de pain, doré à côté.');
+  R('omelette-chips', 'Omelette aux chips', 'sac', 'Espagne', 8, 5, 0,
+    'oeufs 3; chips 2 poignées',
+    `Bats les œufs et écrase les chips dedans. Laisse ramollir quelques minutes.|3
+    Verse dans la casserole huilée et cuis à feu doux.|3
+    Retourne ou plie, et compte encore une minute.|1`,
+    'Une vraie tortilla sans éplucher de patates. Des grands chefs espagnols la font aussi.');
+  R('jambon-beurre', 'Jambon-beurre', 'sac', 'Paris', 3, 0, 0,
+    'pain 1 beau morceau; jambon 2 tranches; beurre 1 belle noix; ?moutarde un peu',
+    `Ouvre le pain et beurre-le largement.
+    Ajoute le jambon et la moutarde.`,
+    'Le sandwich le plus vendu de France pendant longtemps, et il y a une raison.');
+  R('pain-sardines', 'Sardines sur du pain', 'sac', 'Portugal', 2, 0, 0,
+    'sardines 1 boîte; pain 1 beau morceau; ?citron un trait; ?tomate 1',
+    `Ouvre la boîte et pose les sardines sur le pain, avec la tomate en tranches.
+    Arrose avec l’huile de la boîte et le citron.`,
+    '');
+  R('thon-mayo', 'Sandwich thon mayo', 'sac', 'Partout', 4, 0, 0,
+    'pain 1 beau morceau; thon 1 boîte; mayonnaise 2 cuillères; ?mais 1 poignée; ?tomate 1',
+    `Égoutte le thon et écrase-le avec la mayonnaise et le maïs.
+    Remplis le pain et ajoute la tomate en tranches.`,
+    'Une fois ouverte, la mayo n’aime pas la chaleur : préfère les sachets individuels.');
+  R('chip-butty', 'Sandwich aux chips', 'sac', 'Royaume-Uni', 2, 0, 0,
+    'pain 2 tranches; chips 1 bonne poignée; ?beurre 1 noix; ?mayonnaise 1 cuillère; ?ketchup 1 cuillère',
+    `Tartine le pain de beurre, de mayonnaise ou de ketchup.
+    Ajoute les chips, referme et écrase jusqu’à ce que ça craque.`,
+    'Parfaitement assumé par tout un pays.');
+  R('chili-pie', 'Chips aux haricots', 'sac', 'Texas', 7, 6, 0,
+    'chips 1 petit sachet; haricotsrouges 1 petite boîte (200 g); ?fromage un peu; ?ketchup 1 cuillère; ?piment 1 pincée',
+    `Chauffe les haricots avec un peu de leur jus, le ketchup et le piment.|5
+    Ouvre le sachet de chips, verse les haricots dedans et ajoute le fromage.
+    Mange directement dans le sachet.`,
+    'Zéro vaisselle, ou presque.');
+  R('wrap-cacahuete', 'Wrap cacahuète banane', 'sac', 'États-Unis', 2, 0, 0,
+    'wraps 1 ou 2; cacahuete 2 cuillères; banane 1; ?miel 1 cuillère',
+    `Tartine le wrap de beurre de cacahuète, avec le miel.
+    Pose la banane entière au bord et roule.`,
+    'Le carburant du midi sans descendre du vélo longtemps.');
+  R('tartine-cacahuete', 'Tartines cacahuète', 'sac', 'États-Unis', 2, 0, 0,
+    'pain 3 tranches; cacahuete 2 belles cuillères; ?miel 1 cuillère; ?banane 1',
+    `Tartine le pain de beurre de cacahuète.
+    Ajoute le miel ou la banane en rondelles.`,
+    '');
+  R('pizza-wrap', 'Pizza de wrap', 'sac', 'Partout', 8, 6, 0,
+    'wraps 1; concentre 1 cuillère; fromage 60 g; ?herbes 1 pincée; ?olives quelques-unes; ?jambon 1 tranche',
+    `Dore une face du wrap dans la casserole légèrement huilée, puis retourne-le.|1
+    Étale le concentré, ajoute le fromage, les herbes, les olives et le jambon.
+    Couvre à feu très doux, jusqu’à ce que le fromage fonde.|4`,
+    'Si le wrap est trop grand, plie-le en deux avec la garniture dedans.');
+  R('oeufs-mayo', 'Œufs mayonnaise', 'sac', 'France', 14, 12, 400,
+    'oeufs 3; mayonnaise 2 cuillères; ?pain 1 morceau; ?moutarde un peu',
+    `Fais bouillir 400 ml d’eau et cuis les œufs.|9
+    Passe-les à l’eau froide, écale-les et coupe-les en deux.
+    Mélange la mayonnaise avec la moutarde et mange avec le pain.`,
+    'Cuis-en deux de plus pour le lendemain matin.');
+  R('gruau', 'Avoine à l’eau', 'sac', 'Écosse', 7, 6, 400,
+    'avoine 90 g; sucre 1 cuillère; ?raisins 1 poignée',
+    `Mets les flocons d’avoine, 400 ml d’eau, les raisins et une pincée de sel dans la casserole.
+    Remue à feu doux jusqu’à ce que ça épaississe, puis sucre.|5`,
+    'Le petit-déjeuner le moins cher du monde.');
+  R('avoine-choco', 'Avoine au chocolat', 'sac', 'Partout', 7, 6, 380,
+    'avoine 80 g; chocolat 3 carrés; ?banane 1; ?cacahuete 1 cuillère',
+    `Mets les flocons d’avoine, 380 ml d’eau et une pincée de sel dans la casserole.
+    Remue à feu doux jusqu’à ce que ça épaississe.|5
+    Fais fondre le chocolat dedans, avec le beurre de cacahuète et la banane en rondelles.`,
+    '');
+  R('boules-avoine', 'Boules d’avoine à la cacahuète', 'sac', 'Partout', 8, 0, 0,
+    'avoine 60 g; cacahuete 2 cuillères; miel 1 cuillère; ?chocolat 2 carrés; ?raisins 1 poignée',
+    `Mélange bien les flocons d’avoine, le beurre de cacahuète et le miel.
+    Ajoute le chocolat en éclats et les raisins.
+    Roule des petites boules dans tes mains.`,
+    'Trop sec : un peu de miel. Trop collant : un peu d’avoine. À garder dans la sacoche de guidon.');
+  R('banane-choco', 'Banane fondue au chocolat', 'sac', 'Partout', 6, 4, 30,
+    'banane 2; chocolat 4 carrés',
+    `Fais fondre le chocolat à feu très doux avec 30 ml d’eau, en remuant.|2
+    Ajoute les bananes en rondelles et réchauffe une minute.|1`,
+    '');
+
   /* ---------- Matin ---------- */
   R('porridge', 'Porridge', 'matin', 'Écosse', 8, 6, 200,
     'avoine 80 g; lait 200 ml; ?miel 1 cuillère; ?banane 1',
@@ -844,7 +1134,8 @@
     'Laisse-le deux minutes au soleil : le chocolat fond tout seul.');
 
   window.POPOTE_GENRES = [
-    ['matin', 'Matin'], ['pates', 'Pâtes'], ['riz', 'Riz et semoule'], ['patates', 'Patates'], ['soupes', 'Soupes'],
+    ['sac', 'Fond de sacoche'],
+        ['matin', 'Matin'], ['pates', 'Pâtes'], ['riz', 'Riz et semoule'], ['patates', 'Patates'], ['soupes', 'Soupes'],
     ['secs', 'Lentilles et haricots'], ['oeufs', 'Œufs, légumes, fromage'], ['viande', 'Viande et poisson'], ['froid', 'Sans cuisson'], ['sucre', 'Sucré']
   ];
   window.POPOTE_RECETTES = liste;

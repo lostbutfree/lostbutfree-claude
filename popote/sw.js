@@ -1,6 +1,6 @@
-/* Lost but Fed sans réseau. Ne s'occupe que de son dossier.
+/* Lost in Sauce sans réseau. Ne s'occupe que de son dossier.
    À CHANGER à chaque modification : VERSION. */
-var VERSION = '0.1';
+var VERSION = '0.3';
 var PREFIXE = 'popote|' + new URL(self.registration.scope).pathname + '|';
 var CACHE = PREFIXE + VERSION;
 var FICHIERS = ['./', 'popote.css', 'nuit.js', 'ingredients.js', 'recettes.js', 'dessins.js', 'popote.js', 'icone.svg',
