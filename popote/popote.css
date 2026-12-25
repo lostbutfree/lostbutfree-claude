@@ -39,8 +39,32 @@ h2:focus, #plat:focus { outline: none; }
 #marque img { width: 36px; height: 36px; border-radius: 50%; }
 #marque:hover { color: var(--clair); }
 #tete h1 { font: 600 16px/1.2 var(--titre); color: var(--accent); white-space: nowrap; display: flex; align-items: center; gap: 8px; }
-@media (max-width: 349px) { #tete h1 img { display: none; } body #filtres button { padding: 0 5px; font-size: .78rem; } body .etats button { font-size: .78rem; white-space: nowrap; } }
+@media (max-width: 349px) { #tete { padding-left: 12px; padding-right: 12px; } #tete h1 { font-size: 14px; } #tete .coin { gap: 6px; } body #filtres button { padding: 0 5px; font-size: .78rem; } body .etats button { font-size: .78rem; white-space: nowrap; } }
 #tete .coin { margin-left: auto; }
+main, .pied { position: relative; z-index: 1; } /* au-dessus des flocons et des feuilles de ambiance.js */
+
+/* ---------- Le menu, le même volet que sur le hub ---------- */
+#tete { position: relative; z-index: 8; }
+#burger { flex: none; display: flex; flex-direction: column; justify-content: center; gap: 5px; width: 40px; height: 40px; margin-left: -3px; padding: 0 9px; border: 1px solid color-mix(in srgb, var(--lbf-or) 48%, transparent); border-radius: 8px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--papier) 12%, var(--carte)), color-mix(in srgb, var(--papier) 3%, var(--carte))); }
+#burger:hover { border-color: var(--lbf-or); }
+#burger span { display: block; height: 2px; border-radius: 2px; background: var(--papier); transition: transform .2s ease, opacity .2s ease; }
+[aria-expanded=true] > span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+[aria-expanded=true] > span:nth-child(2) { opacity: 0; }
+[aria-expanded=true] > span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+#voile { position: fixed; z-index: 7; inset: 0; background: rgba(8, 6, 4, .62); -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px); }
+[data-theme="light"] #voile { background: rgba(60, 40, 18, .42); }
+#menu { position: absolute; top: 100%; left: 0; right: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 16px 14px; border-radius: 0 0 20px 20px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--papier) 12%, var(--carte)), color-mix(in srgb, var(--papier) 6%, var(--carte))); box-shadow: 0 30px 70px -10px rgba(0, 0, 0, .75); animation: menu .3s cubic-bezier(.2, .7, .2, 1); }
+#menu::before { content: ''; position: absolute; top: 0; left: 8%; right: 8%; height: 2px; background: linear-gradient(90deg, transparent, var(--accent), transparent); }
+#menu > * { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-width: 0; height: 80px; padding: 0 4px; border: 0; border-radius: 14px; background: color-mix(in srgb, var(--papier) 8%, transparent);
+  font: 500 15px/1.1 var(--serif); text-align: center; text-decoration: none; }
+#menu img { border-radius: 50%; }
+#menu svg { width: 23px; height: 23px; color: var(--accent); }
+.menu-ouvert { overflow: hidden; }
+@keyframes menu { from { opacity: 0; translate: 0 -10px; } }
+@media (max-width: 389px) { #marque { display: none; } } /* pas la place pour deux logos : le retour au hub est la première case du menu */
+
 #onglets {
   position: fixed; z-index: 6; inset: auto 0 0; height: calc(var(--onglets) + var(--bas)); padding-bottom: var(--bas); display: grid; grid-template-columns: repeat(4, 1fr);
   background: var(--carte); border-top: 1px solid var(--filet);
@@ -58,6 +82,10 @@ body[data-vue=sac] #droite, body[data-vue=liste] #sac, body[data-vue=fiche] #sac
 body[data-vue=liste] #fiche, body[data-vue=fiche] #liste { display: none; }
 
 /* ---------- Les sacoches ---------- */
+/* Place gardée pendant le chargement : la page ne saute pas quand les ingrédients arrivent */
+#sacs:empty { min-height: 48px; }
+#rayons:empty { min-height: 60px; }
+#tuiles:empty { min-height: 100vh; }
 #sacs { margin-top: 12px; border: 1px solid var(--filet); border-radius: 10px; }
 #sacs .sac { display: block; width: calc(100% - 20px); margin: 0 10px 10px; }
 .sac, .carte, .base { border: 1px solid var(--filet); border-radius: 12px; background: var(--carte); text-align: left; }
@@ -117,7 +145,23 @@ body[data-vue=sac]:has(#barre:not([hidden])) { --pot: 66px; }
 body:not([data-vue=sac]) #barre { display: none; }
 .vole { position: fixed; z-index: 9; width: 54px; height: 54px; pointer-events: none; }
 
+/* La vapeur monte pendant que le minuteur tourne */
+.vapeur { fill: none; stroke: var(--papier); stroke-width: 2.4; stroke-linecap: round; opacity: 0; }
+.minute .vapeur { opacity: .55; }
+.minute .vapeur path { animation: vapeur 2.6s ease-in-out infinite; }
+.minute .vapeur path:nth-child(2) { animation-delay: -.9s; }
+.minute .vapeur path:nth-child(3) { animation-delay: -1.7s; }
+@keyframes vapeur { 0% { opacity: 0; transform: translateY(7px); } 45% { opacity: 1; } 100% { opacity: 0; transform: translateY(-8px); } }
+
 /* ---------- La liste ---------- */
+/* Le petit filet doré sous les titres, comme sur les autres pages du site */
+#t-sac::after, #t-liste::after, #fiche h2::after { content: ''; display: block; width: 132px; height: 7px; margin-top: 8px;
+  background: radial-gradient(circle, var(--accent) 0 2.4px, transparent 2.8px) left center / 7px 7px no-repeat, linear-gradient(90deg, var(--filet), transparent) 14px center / 118px 1px no-repeat; }
+.idee { display: grid; grid-template-columns: 78px minmax(0, 1fr); align-items: center; gap: 16px; margin-top: 16px; padding: 14px 16px; text-decoration: none; line-height: 1.3; color: var(--papier-doux); }
+.ambiance .idee.panneau { background: radial-gradient(110% 90% at 50% 0%, var(--or-doux), transparent 65%), var(--carte); border-color: var(--filet); }
+.idee svg { display: block; width: 78px; height: 78px; overflow: visible; }
+.idee small { display: block; font: 600 12px/1.4 var(--titre); letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
+.idee b { display: block; margin: 1px 0 2px; font-size: 1.25rem; line-height: 1.2; font-weight: 600; color: var(--papier); }
 .titre { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 46px; }
 #hasard { flex: none; min-height: 44px; padding: 0 15px; border-radius: 8px; font-weight: 600; font-size: .95rem; }
 #outils { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 14px; }
@@ -175,6 +219,9 @@ body:not([data-vue=sac]) #barre { display: none; }
 .volet > :last-child { margin-bottom: 12px; }
 .volet .sous { margin-top: 0; }
 #fiche h2 { font-size: 1.75rem; }
+.enseigne { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+.enseigne > span { flex: none; width: 88px; margin-top: 12px; }
+.enseigne svg { display: block; width: 88px; height: 88px; overflow: visible; }
 .origine { margin: 5px 0 0; color: var(--papier-doux); }
 .haut { display: flex; align-items: center; justify-content: space-between; }
 .coeur { width: 48px; height: 48px; margin-right: -8px; padding: 11px; border: 0; background: none; color: var(--accent); }
@@ -261,7 +308,7 @@ body[data-vue=sac]:has(#barre:not([hidden])) #minuteur { bottom: calc(var(--ongl
 @media (min-width: 1000px) {
   :root { --onglets: 0px; }
   main { max-width: 1160px; }
-  #tete { position: sticky; top: 0; z-index: 6; width: 100%; height: 72px; gap: 18px; padding: 0 24px; background: var(--fond); border-bottom: 1px solid var(--filet-doux); }
+  #tete { position: sticky; top: 0; width: 100%; height: 72px; gap: 18px; padding: 0 24px; background: var(--fond); border-bottom: 1px solid var(--filet-doux); }
   #tete h1 { font-size: 19px; padding-left: 18px; border-left: 1px solid var(--filet); }
   #tete .coin { margin-left: 0; }
   #onglets { position: static; display: flex; gap: 6px; height: auto; margin: 0 auto; padding: 0; background: none; border: 0; }
@@ -271,8 +318,14 @@ body[data-vue=sac]:has(#barre:not([hidden])) #minuteur { bottom: calc(var(--ongl
   #sac .champ, #sacs, #mien { max-width: 520px; }
   #outils .champ { max-width: 420px; }
   #outils { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-  #outils .champ { flex: 1; }
+  #outils .champ { flex: 1 1 300px; }
+  #menu { left: auto; right: 24px; width: 400px; border-radius: 0 0 20px 20px; }
+  #burger { margin-left: -10px; }
+  .cases { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .idee { width: calc(50% - 4px); }
   .rayonnage { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 24px; align-items: start; margin-top: 18px; }
+  #rayons:empty { min-height: 456px; }
+  #tuiles:empty { min-height: 0; }
   #rayons { position: static; flex-direction: column; gap: 4px; margin: 0; padding: 0; background: none; }
   #rayons button { justify-content: space-between; min-height: 42px; border-radius: 8px; border-color: transparent; background: none; }
   #rayons button:hover:not([aria-current]) { background: var(--carte); }
@@ -296,4 +349,4 @@ body[data-vue=sac]:has(#barre:not([hidden])) #minuteur { bottom: calc(var(--ongl
   .tuile:not([aria-pressed=true]):hover { border-color: var(--filet); background: color-mix(in srgb, var(--accent) 9%, var(--carte)); }
   #onglets a:hover { color: var(--clair); }
 }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
