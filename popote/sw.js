@@ -1,9 +1,9 @@
 /* Lost in Sauce sans réseau. Ne s'occupe que de son dossier.
    À CHANGER à chaque modification : VERSION. */
-var VERSION = '0.4';
+var VERSION = '0.5';
 var PREFIXE = 'popote|' + new URL(self.registration.scope).pathname + '|';
 var CACHE = PREFIXE + VERSION;
-var FICHIERS = ['./', 'popote.css', 'nuit.js', 'ingredients.js', 'recettes.js', 'bases.js', 'dessins.js', 'popote.js', 'icone.svg',
+var FICHIERS = ['./', 'popote.css', 'nuit.js', 'ingredients.js', 'recettes.js', 'bases.js', 'portions.js', 'dessins.js', 'popote.js', 'icone.svg',
   'polices/sansita-800i.woff2', 'polices/sansita-700.woff2', 'polices/atkinson-next.woff2'];
 
 self.addEventListener('install', function (e) {
