@@ -15,5 +15,9 @@
     { "src": "images/lbf-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
     { "src": "images/lbf-icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
     { "src": "images/lbf-icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Lost in Waves", "short_name": "Lost in Waves", "description": "Les radios du monde", "url": "radio/", "icons": [{ "src": "radio/icone-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Mon espace", "url": "espace/", "icons": [{ "src": "images/lbf-icon-192.png", "sizes": "192x192", "type": "image/png" }] }
   ]
 }

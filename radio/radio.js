@@ -481,7 +481,7 @@
     redessiner();
   };
   // Dans le panneau Réglages (../theme.js)
-  LBFTheme.section('Radio', function () {
+  LBFTheme.section('Lost in Waves', function () {
     var eco = LBFTheme.ligne('Mode Éco', 'Radios légères, 29 Mo par heure au plus. ' + dataDuMois(), { actif: Lecteur.eco, clic: function () { $('eco').onclick(); } });
     eco.classList.add('inter');   // suit le bouton Éco de la page
     var garder = LBFTheme.ligne('Garder depuis la notification', 'Une deuxième notification, muette, avec « Garder » et « Au hasard ».', { actif: boutonsVoulus(), clic: function (l) {
@@ -631,7 +631,7 @@
     $('geste').hidden = !geste; if (geste) $('geste-nom').textContent = s.n;
     $('l-etat').textContent = MOTS[etat] || (geste ? 'Appuie sur ▶ pour écouter' : '') || [parHeure(s), s.v].filter(Boolean).join(' · ');
     compterData(etat, s);
-    document.title = (Lecteur.actif ? s.n + ' · ' : '') + 'Radio · Lost but Free';
+    document.title = (Lecteur.actif ? s.n + ' · ' : '') + 'Lost in Waves · Lost but Free';
     if (etat === 'lecture') ecrire('radio-derniere', s);
     etoile(); marquer();
     document.body.classList.toggle('joue', Lecteur.actif);

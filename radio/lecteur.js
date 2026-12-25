@@ -102,7 +102,7 @@
       if (liste) file = liste.slice();
       if ('mediaSession' in navigator && window.MediaMetadata) {
         navigator.mediaSession.metadata = new MediaMetadata({
-          title: s.n, artist: s.v || 'Radio', album: 'Lost but Free',
+          title: s.n, artist: s.v || 'Radio', album: 'Lost in Waves',
           artwork: [192, 512].map(function (t) {
             return { src: new URL('icone-' + t + '.png', location.href).href, sizes: t + 'x' + t, type: 'image/png' };
           })
