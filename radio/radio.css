@@ -146,7 +146,8 @@ h2 { flex: 1; min-width: 0; margin: 0; font: 600 18px/1.2 var(--titre); outline:
 #geste span { color: var(--texte-doux); }
 
 #site { position: fixed; z-index: 4; inset: 0 0 calc(56px + var(--bas)); width: 100%; height: calc(100% - 56px - var(--bas)); border: 0; background: var(--fond); }
-.visite main, .visite #titre, .visite #coin, .visite #onglets, .visite #panneau, .visite #credit, .visite #l-etoile { display: none; }
+.visite main, .visite #titre, .visite #coin, .visite #onglets, .visite #panneau, .visite #credit, .visite #l-etoile, .visite #lecteur #l-partager { display: none; }
+@media (max-width: 759px) { #lecteur #l-partager { display: none; } }   /* pas la place : en tête de la fiche (appui sur le nom) */
 .visite #lecteur { bottom: 0; height: calc(56px + var(--bas)); padding-bottom: var(--bas); gap: 0; }
 .visite #lecteur #l-jouer { width: 42px; height: 42px; margin: 0 4px; }
 .visite #l-nom, .visite #l-etat { line-height: 1.3; }

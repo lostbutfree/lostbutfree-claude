@@ -701,6 +701,10 @@
     demandeVille++; choisie = null; onglet(''); vue(ouvrirFiche);
     afficher(s.n, [s.v, styles(s), parHeure(s)].filter(Boolean).join(' · '), []);
     var v = villeDe(s), l = [];
+    var p = carte('Partager cette radio', 'Le lien ouvre le globe sur elle, prête à jouer.', 'M12 15V4M8 7.500 12 3.500l4 4M6 11.500H5V20h14v-8.500h-1', 'ambiance', function () {
+      partager(function (mot) { p.querySelector('small').textContent = mot; });
+    });
+    l.push(p);
     if (v) l.push(carte('Voir sur le globe', v.nom + ', ' + nomPays(v.cc), DESSINS.monde, 'ambiance', function () { ouvrirVille(v); }));
     var li = document.createElement('li'), t = document.createElement('p'), g = document.createElement('div');
     li.className = 'minuterie'; t.textContent = arret ? 'La radio s\'arrête dans ' + reste() + ' min.' : 'S\'endormir en musique : arrêter dans';
@@ -739,23 +743,46 @@
       if (v) aller(v.lo, v.la, Math.max(zoom, 6));
     }).catch(function () { afficher(r.nom, 'Pas de réseau pour charger cette radio. Réessaie dans un moment.', []); });
   }
-  /* Lien direct vers une radio, donné par le bot Discord (/radio) : #r=PAYS;ville;nom.
+  /* Lien direct vers une radio, donné par « Partager » ou par le bot Discord (/radio) : #r=PAYS;ville;nom
+     (ville « * » : radio nationale ou sans ville connue).
      Le navigateur demande souvent un geste avant le premier son : dans ce cas, un grand ▶
      couvre l'écran et le premier appui, n'importe où, lance la radio. */
   $('geste').onclick = function () { Lecteur.jouer(); };
   var attendGeste = false;
   function ouvrirLien() {
     var m = /^#r=([A-Z]{2});([^;]+);(.+)$/.exec(location.hash); if (!m) return;
-    var nom; try { nom = decodeURIComponent(m[3]); } catch (e) { return; }
-    var v = villes.filter(function (x) { return x.cc === m[1] && x.cle === m[2]; })[0]; if (!v) return;
-    ouvrirVille(v);
-    lirePays(v.cc).then(function (d) {
-      var l = (d[v.cle] || []).map(function (s) { return station(s, v.nom + ', ' + nomPays(v.cc), v.cc, v.cle); });
+    var cc = m[1], cle, nom; try { cle = decodeURIComponent(m[2]); nom = decodeURIComponent(m[3]); } catch (e) { return; }
+    var v = villes.filter(function (x) { return x.cc === cc && x.cle === cle; })[0]; if (!v && !(cle === '*' && partout[cc])) return;
+    if (v) ouvrirVille(v); else { onglet('explorer'); ouvrirPays(cc); }
+    lirePays(cc).then(function (d) {
+      var l = (d[cle] || []).map(function (s) { return station(s, (v ? v.nom + ', ' : '') + nomPays(cc), cc, cle); });
       var s = l.filter(function (x) { return x.n === nom; })[0]; if (!s) return;
       attendGeste = true; Lecteur.jouer(s, l);
     }).catch(function () {});              // ouvrirVille affiche déjà la panne
   }
   window.addEventListener('hashchange', ouvrirLien);
+  // Une radio venue d'une liste toute faite ne connaît pas sa ville exacte : on la retrouve par son flux
+  function lienDe(s) {
+    var cle = s.k ? Promise.resolve(s.k) : lirePays(s.cc).then(function (d) {
+      return Object.keys(d).filter(function (k) { return d[k].some(function (x) { return x[1] === s.u && x[0] === s.n; }); })[0];
+    });
+    return cle.then(function (k) {
+      if (!k) throw new Error('radio introuvable');
+      // Parenthèses, étoiles… : certaines messageries coupent le lien dessus
+      return location.origin + location.pathname + '#r=' + s.cc + ';' + encodeURIComponent(k).replace('%2C', ',').replace('*', '%2A') + ';' +
+        encodeURIComponent(s.n).replace(/[!'()*~]/g, function (c) { return '%' + c.charCodeAt(0).toString(16).toUpperCase(); }).replace(/\.$/, '%2E');
+    });
+  }
+  function partager(dire) {
+    var s = Lecteur.station; if (!s) return;
+    lienDe(s).then(function (url) {
+      if (navigator.share) return navigator.share({ title: s.n, text: '♪ ' + s.n + (s.v ? ' · ' + s.v : ''), url: url }).catch(function (e) { if (e.name !== 'AbortError') throw e; });
+      return navigator.clipboard.writeText(url).then(function () { dire('Lien copié'); });
+    }).catch(function () { dire('Le lien n\'a pas pu être préparé. Réessaie.'); });
+  }
+  $('l-partager').onclick = function () {
+    partager(function (mot) { var e = $('l-etat'), avant = e.textContent; e.textContent = mot; setTimeout(function () { if (e.textContent === mot) e.textContent = avant; }, 2500); });
+  };
   function fermerResultats() { $('resultats').hidden = true; }
   function chercher() {
     var q = plat($('saisie').value.trim()), ul = $('resultats');
