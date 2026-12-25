@@ -53,6 +53,14 @@ main { max-width: 1320px; margin: 0 auto; }
 #sac, #droite { padding: 6px 16px 28px; min-width: 0; }
 .intro { margin: 8px 0 0; color: var(--doux); max-width: 34em; }
 
+#sacs { display: grid; gap: 9px; margin-top: 18px; }
+#sacs h2 { font-size: 1.25rem; }
+.sac { padding: 12px 14px; border: 0; border-radius: 16px; background: var(--email); box-shadow: inset 0 0 0 2px var(--trait); text-align: left; }
+.sac b { font: 700 1.12rem/1.2 Sansita, sans-serif; }
+.sac small { margin-left: 9px; font-size: .93rem; color: var(--doux); }
+.sac .bande { margin-top: 9px; }
+.sac .bande .dessin { width: 30px; height: 30px; padding: 2px; background: none; }
+
 /* Une seule vue à la fois sur téléphone */
 body[data-vue=sac] #droite, body[data-vue=liste] #sac, body[data-vue=fiche] #sac,
 body[data-vue=liste] #fiche, body[data-vue=fiche] #liste { display: none; }
