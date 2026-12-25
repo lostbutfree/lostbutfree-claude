@@ -7,8 +7,8 @@
    Lost in Frames a les mêmes thèmes, recopiés dans son propre fichier. */
 (function () {
   'use strict';
-  var SOMBRES = [['lbf', 'Lost but Free', '#12100e', '#e58e26'], ['nuit', 'Nuit', '#0c0e12', '#e9b44c'], ['foret', 'Forêt', '#0d1210', '#d1a95b'],
-    ['ocean', 'Océan', '#0b1118', '#5bb8e8'], ['cinema', 'Cinéma', '#120b0d', '#d4a24c']];
+  var SOMBRES = [['lbf', 'Lost but Free', '#12100e', '#e58e26'], ['nuit', 'Nuit', '#14112b', '#a99bf5'], ['foret', 'Forêt', '#0f2118', '#8fcf6b'],
+    ['ocean', 'Océan', '#07203a', '#45c4e8'], ['cinema', 'Cinéma', '#2a0d14', '#f0b443']];
   var CLAIRS = [['papier', 'Papier', '#cdbb98', '#9a4c08'], ['brume', 'Brume', '#cfd5da', '#8a4b00'], ['prairie', 'Prairie', '#c3cfb8', '#2a5a22'],
     ['lagon', 'Lagon', '#bcd0da', '#0b5a80'], ['aurore', 'Aurore', '#dcc3bd', '#96293f']];
   var racine = document.documentElement;
@@ -74,7 +74,7 @@
     if (!boite) return;
     var m = mode();
     boite.querySelectorAll('.moment button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.mode === m)); });
-    boite.querySelectorAll('.ton').forEach(function (b) { b.setAttribute('aria-pressed', String(ton(b.dataset.mode)[0] === b.dataset.id)); });
+    boite.querySelectorAll('.ton').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.mode === m && ton(m)[0] === b.dataset.id)); });
   }
   function ouvrir() {
     if (!boite) {
