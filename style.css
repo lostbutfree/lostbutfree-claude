@@ -310,21 +310,23 @@ h1.titre-page {
 .pied {
   margin-top: 28px;
   text-align: center;
-  font: 400 clamp(11.5px, 0.4vw + 10px, 12.5px)/1.7 var(--mono);
+  font: 400 clamp(11.5px, 0.4vw + 10px, 12.5px)/1.6 var(--mono);
   letter-spacing: 0.08em;
   color: color-mix(in srgb, var(--papier-doux) 70%, var(--fond));
 }
-.pied a {
+.pied.pied a {
   color: inherit;
   text-decoration: underline;
   text-decoration-color: var(--accent-trait);
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
 }
-.pied a:hover { color: var(--accent); text-decoration-color: var(--accent); }
-/* Liens écartés et hauts d'au moins 40 px : faciles à viser au doigt */
+.pied.pied a:hover { color: var(--accent); text-decoration-color: var(--accent); }
+/* Le même bas de page partout : à répéter dans radio/radio.css, 404.html et l'app Lost in Frames (src/app_template.html).
+   Lignes serrées ; un peu plus hautes au doigt qu'à la souris. */
 .pied-liens { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 clamp(10px, 3vw, 18px); }
-.pied-liens a { display: inline-flex; align-items: center; min-height: 40px; white-space: nowrap; }
+.pied-liens a { display: inline-flex; align-items: center; min-height: 36px; white-space: nowrap; }
+@media (hover: hover) and (pointer: fine) { .pied-liens a { min-height: 28px; } }
 .pied-liens a + a::before { content: ""; width: 5px; height: 5px; margin-right: clamp(10px, 3vw, 18px); border-radius: 50%; background: var(--accent, #e58e26); opacity: .75; }
 
 /* Numéro de version : discret, entre parenthèses après « Made with ♥ by Tito ».
