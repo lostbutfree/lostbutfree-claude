@@ -29,7 +29,7 @@ const trip = {
 };
 
 const biblio = lire("data/bibliotheque.json");
-const poissons = JSON.parse(fs.readFileSync(path.join(racine, "../peche/poissons.json"), "utf8"));
+const poissons = JSON.parse(fs.readFileSync(path.join(racine, "../bivouac88/peche/poissons.json"), "utf8"));
 const fromSheet = [
   ...k.buildComputedIntents(trip),
   ...k.buildLibraryIntents(biblio, trip),
