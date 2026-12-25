@@ -524,8 +524,10 @@
   function hasard() {
     var l = villes.filter(function (v) { return nombre(v); }); if (!l.length) return;
     var v = l[Math.floor(Math.random() * l.length)];
-    ouvrirVille(v);
-    stationsDe(v.cc, v.cle, v.nom + ', ' + nomPays(v.cc)).then(function (s) { if (s.length) Lecteur.jouer(s[Math.floor(Math.random() * s.length)], s); }).catch(function () {});
+    // Pas de liste : elle cacherait le bouton, et on veut pouvoir retirer au sort aussitôt.
+    // Les autres radios de la ville sont dans la fiche (appui sur le nom, puis « Voir sur le globe »).
+    fermer(); aller(v.lo, v.la, Math.max(zoom, 6));
+    stationsDe(v.cc, v.cle, v.nom + ', ' + nomPays(v.cc)).then(function (s) { choisie = v; redessiner(); if (s.length) Lecteur.jouer(s[Math.floor(Math.random() * s.length)], s); }).catch(function () {});
   }
   $('hasard').onclick = function () { essaisHasard = 3; hasard(); };
   // « Suivante » dans la notification, avec une seule radio dans la liste : mes radios, sinon au hasard
