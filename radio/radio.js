@@ -10,7 +10,7 @@
   var calme = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   var villes = [], partout = {}, zones = {}, regions = [], filtre = '', terre = null, frontieres = null, terreFine = null, frontieresFines = null, fineDemandee = false;
-  var L = 0, H = 0, base = 1, zoom = 1, ZMAX = 40;
+  var L = 0, H = 0, base = 1, haut = 0, zoom = 1, ZMAX = 40;
   var centre = [8, 47];                     // longueur, latitude au milieu de l'écran
   var choisie = null, attente = 0, bouge = false, demande = 0, vol = null, tourne = !calme;
   var projection = d3.geoOrthographic().clipAngle(90).precision(.4);
@@ -42,12 +42,18 @@
     if (window.Terre) Terre.mesurer(toile.width, toile.height);
     ctx.setTransform(r, 0, 0, r, 0, 0);
     base = Math.min(L * .46, H * (L < 760 ? .3 : L < 1180 ? .34 : .37));
+    // Grand écran : le globe et son halo tiennent entre les onglets et le bas de page
+    haut = 0;
+    if (L >= 760 && $('credit').offsetHeight) {
+      var plafond = 78, sol = $('credit').getBoundingClientRect().top - 24;
+      base = Math.min(base, (sol - plafond) / 2); haut = (sol + plafond) / 2;
+    }
     redessiner();
   }
   // Les commandes et la liste ouverte cachent une partie de l'écran : le globe se centre dans la place libre.
   function milieu() {
     var x = L / 2, ouvert = !$('panneau').hidden, y;
-    if (L >= 760) { y = H * (L < 1180 ? .45 : .5); if (ouvert) x = (L + 400) / 2; }
+    if (L >= 760) { y = haut || H * (L < 1180 ? .45 : .5); if (ouvert) x = (L + 400) / 2; }
     else {
       var bas = H - 62 - ($('lecteur').hidden ? 0 : 66);
       y = (150 + (ouvert ? bas - H * .5 : bas - 30)) / 2;
@@ -70,6 +76,7 @@
       dernierTour = t;
     }
     var R = base * zoom, m = milieu();
+    document.body.classList.toggle('de-pres', zoom > 1.12);
     projection.scale(R).translate(m).rotate([-centre[0], -centre[1]]).clipExtent([[-5, -5], [L + 5, H + 5]]);
     if (!vierge) { ctx.clearRect(0, 0, L, H); vierge = true; }
     if (terre) {
@@ -622,7 +629,7 @@
   /* ---------- Barre du lecteur ---------- */
   var MOTS = { connexion: 'Connexion…', reprise: 'Coupure, je réessaie…', echec: 'Cette radio ne répond pas. Essaie une autre.', coupee: 'Son coupé par le téléphone. Appuie sur ▶' };
   Lecteur.suivre(function (etat, s) {
-    $('lecteur').hidden = false; document.body.classList.add('avec-lecteur');
+    if ($('lecteur').hidden) { $('lecteur').hidden = false; document.body.classList.add('avec-lecteur'); mesurer(); }   // la barre remonte le bas de page
     $('lecteur').classList.toggle('joue', Lecteur.actif);
     $('l-jouer').setAttribute('aria-label', Lecteur.actif ? 'Pause' : 'Lire');
     $('l-nom').textContent = s.n;
@@ -845,6 +852,7 @@
   function json(u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
   mesurer();
   window.addEventListener('resize', mesurer);
+  if (window.ResizeObserver) new ResizeObserver(mesurer).observe($('credit'));   // polices et liens arrivés après coup
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { dernierTour = 0; redessiner(); } });
   Promise.all([json('terre.json'), json('villes.json')]).then(function (d) {
     terre = topojson.feature(d[0], d[0].objects.countries);
