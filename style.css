@@ -452,13 +452,6 @@ html { scroll-padding-top: calc(var(--hauteur-menu) + 8px); }
 .menu-site__boussole:hover svg { transform: rotate(45deg); }
 
 /* Mon espace (compte facultatif) : petit rond en bout de menu, sans texte sur ordinateur */
-.menu-site__liens a.menu-site__compte { padding: 7px 8px; gap: 10px; align-items: center; }
-.menu-site__liens a.menu-site__compte::after { display: none; }
-.menu-site__compte-rond { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; flex: none;
-  border: 1px solid var(--accent-trait, rgba(229,142,38,.35)); color: var(--accent); font: 700 13px/1 var(--serif, Georgia, serif); }
-.menu-site__compte-rond svg { width: 16px; height: 16px; }
-.menu-site__compte-rond.connecte { background: var(--accent); border-color: var(--accent); color: #1a120a; }
-.menu-site__compte-texte { display: none; }
 
 /* Éléments réservés au mobile */
 .menu-site__page,
@@ -541,8 +534,6 @@ html { scroll-padding-top: calc(var(--hauteur-menu) + 8px); }
   }
   .menu-site__liens li:last-child a { border-bottom: 0; }
   .menu-site__liens a.menu-site__boussole { padding: 14px 4px; }
-  .menu-site__liens a.menu-site__compte { padding: 12px 4px; display: flex; }
-  .menu-site__compte-texte { display: inline; }
   .menu-site__liens a::after { display: none; }
   .menu-site__liens a:hover { background: none; }
   .menu-site__liens a[aria-current="page"]::before {

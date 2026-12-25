@@ -22,7 +22,7 @@
    À CHANGER quand la liste PRECACHE change : VERSION (n'importe quelle
    nouvelle valeur). Pour le reste, les mises à jour arrivent seules.
    ===================================================================== */
-var VERSION = 'v2.1.2-stats';
+var VERSION = 'v2.2-themes';
 
 var PORTEE = self.registration.scope;              // .../ (prod) ou .../<dépôt de dev>/ (dev)
 var PREFIXE = 'b88|' + new URL(PORTEE).pathname + '|';
@@ -40,7 +40,7 @@ PLAFONDS[DONNEES] = 300;
 var PRECACHE = [
   './', 'index.html', 'bivouac88/resume.html', 'bivouac88/etapes.html', 'bivouac88/etape.html', 'bivouac88/stats.html', 'bivouac88/carte-poi.html',
   'bivouac88/journal.html', 'bivouac88/peche/meteo.html',
-  'style.css', 'theme.js', 'commun.js', 'ambiance.css', 'boutons.css', 'pages-simples.css', 'ambiance.js', 'site.webmanifest', 'bivouac88/site.webmanifest',
+  'style.css', 'theme.js', 'commun.js', 'ambiance.css', 'boutons.css', 'themes.css', 'pages-simples.css', 'ambiance.js', 'site.webmanifest', 'bivouac88/site.webmanifest',
   'lib/leaflet.min.css', 'lib/leaflet-cartes.min.css', 'lib/leaflet.min.js',
   'bivouac88/journal/carnet.css', 'bivouac88/journal/carnet.js', 'bivouac88/journal/journal-3d.css', 'bivouac88/journal/journal-3d.js', 'bivouac88/js/mes-spots.js',
   'espace/', 'vie-privee/', 'suivre/', 'suivre/suivre.js', 'suivre/semaine.html', 'suivre/semaine.css', 'suivre/semaine.js', 'salon/salon.js', 'salon/salon.css', 'compte/kv.js', 'compte/crypto.js', 'compte/sync_firebase.js', 'compte/account.js', 'compte/partage.js', 'compte/perso.js', 'bivouac88/peche/carnet.js', 'bivouac88/peche/prises.js',

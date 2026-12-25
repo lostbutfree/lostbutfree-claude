@@ -1,2 +1,113 @@
-/* Pose le mode jour ou nuit choisi avant l'affichage, sur les pages sans commun.js (Mon espace, Vie privée, Être prévenu). */
-try { document.documentElement.setAttribute('data-theme', localStorage.getItem('theme') || 'dark'); } catch (e) { document.documentElement.setAttribute('data-theme', 'dark'); }
+/* Les thèmes du site : 5 pour la nuit, 5 pour le jour (couleurs dans themes.css).
+   Chargé tout en haut de chaque page, avant l'affichage.
+   - <html data-theme="dark|light"> : jour ou nuit, comme avant ;
+   - <html data-ton="…"> : le thème choisi pour ce moment-là.
+   Le bouton jour / nuit passe de l'un à l'autre ; le panneau « Réglages »
+   (tout bouton portant data-reglages) choisit les couleurs de chacun.
+   Lost in Frames a les mêmes thèmes, recopiés dans son propre fichier. */
+(function () {
+  'use strict';
+  var SOMBRES = [['lbf', 'Lost but Free', '#12100e', '#e58e26'], ['nuit', 'Nuit', '#0c0e12', '#e9b44c'], ['foret', 'Forêt', '#0d1210', '#d1a95b'],
+    ['ocean', 'Océan', '#0b1118', '#5bb8e8'], ['cinema', 'Cinéma', '#120b0d', '#d4a24c']];
+  var CLAIRS = [['papier', 'Papier', '#cdbb98', '#9a4c08'], ['brume', 'Brume', '#cfd5da', '#8a4b00'], ['prairie', 'Prairie', '#c3cfb8', '#2a5a22'],
+    ['lagon', 'Lagon', '#bcd0da', '#0b5a80'], ['aurore', 'Aurore', '#dcc3bd', '#96293f']];
+  var racine = document.documentElement;
+
+  function lire(cle) { try { return localStorage.getItem(cle); } catch (e) { return null; } }
+  function ecrire(cle, v) { try { localStorage.setItem(cle, v); } catch (e) {} }
+  function parmi(liste, id) { return liste.filter(function (t) { return t[0] === id; })[0] || liste[0]; }
+  function mode() { return lire('theme') === 'light' ? 'light' : 'dark'; }       // sombre par défaut pour tout le monde
+  function ton(m) { return m === 'light' ? parmi(CLAIRS, lire('theme-jour')) : parmi(SOMBRES, lire('theme-nuit')); }
+
+  var barre = null;
+  function appliquer() {
+    var m = mode(), t = ton(m);
+    racine.setAttribute('data-theme', m); racine.setAttribute('data-ton', t[0]);
+    // Barre du téléphone : la couleur de la page, sauf pour les deux thèmes d'origine
+    var meta = document.querySelector('meta[name=theme-color]');
+    if (meta) { if (barre === null) barre = meta.content; meta.content = t[0] === 'lbf' || t[0] === 'papier' ? barre : t[2]; }
+    if (typeof window.mettreAJourMarqueursTheme === 'function') window.mettreAJourMarqueursTheme(m);
+    window.dispatchEvent(new CustomEvent('lbf:theme', { detail: { mode: m, ton: t[0] } }));
+  }
+  function choisirMode(m) { ecrire('theme', m); appliquer(); }
+  function choisirTon(m, id) { ecrire(m === 'light' ? 'theme-jour' : 'theme-nuit', id); choisirMode(m); }
+
+  /* ---------- Petites aides ---------- */
+  function el(nom, classe, texte) { var e = document.createElement(nom); if (classe) e.className = classe; if (texte) e.textContent = texte; return e; }
+  var PERSONNE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.8 20c1.2-3.6 4-5.4 7.2-5.4s6 1.8 7.2 5.4"/></svg>';
+  var ROUE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M18.5 7H20M4 17h1.500M11 17h9"/><circle cx="15.8" cy="7" r="2.6"/><circle cx="8.2" cy="17" r="2.6"/></svg>';
+
+  /* « Mon espace » puis « Réglages » : le même coin en haut à droite partout.
+     Lu sur l'appareil seulement : l'initiale du compte s'il est ouvert ici. */
+  function coin(base) {
+    var c = el('div', 'coin'), a = el('a', 'coin-b coin-compte'), b = el('button', 'coin-b');
+    a.href = base + 'espace/'; a.setAttribute('aria-label', 'Mon espace');
+    b.type = 'button'; b.title = 'Réglages'; b.setAttribute('aria-label', 'Réglages'); b.setAttribute('data-reglages', ''); b.innerHTML = ROUE;
+    function compte() {
+      var s = null, p = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lbf:';
+      try { s = JSON.parse(lire(p + 'lif_session') || 'null'); } catch (e) {}
+      var ouvert = !!(s && s.email && s.emailVerified);
+      a.title = ouvert ? 'Mon espace · ' + s.email : 'Mon espace (compte facultatif)';
+      a.classList.toggle('connecte', ouvert);
+      if (ouvert) a.textContent = s.email.charAt(0).toUpperCase(); else a.innerHTML = PERSONNE;
+    }
+    compte(); window.addEventListener('lbf:connecte', compte);
+    c.appendChild(a); c.appendChild(b);
+    return c;
+  }
+
+  /* ---------- Panneau Réglages ---------- */
+  var boite = null, sections = [];
+  function palette(titre, m, liste) {
+    var f = el('fieldset', 'tons'); f.appendChild(el('legend', '', titre));
+    liste.forEach(function (t) {
+      var b = el('button', 'ton'), i = el('i');
+      b.type = 'button'; b.dataset.mode = m; b.dataset.id = t[0];
+      i.style.background = 'linear-gradient(135deg, ' + t[2] + ' 54%, ' + t[3] + ' 55%)';
+      b.appendChild(i); b.appendChild(document.createTextNode(t[1]));
+      b.onclick = function () { choisirTon(m, t[0]); };
+      f.appendChild(b);
+    });
+    return f;
+  }
+  function marquer() {
+    if (!boite) return;
+    var m = mode();
+    boite.querySelectorAll('.moment button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.mode === m)); });
+    boite.querySelectorAll('.ton').forEach(function (b) { b.setAttribute('aria-pressed', String(ton(b.dataset.mode)[0] === b.dataset.id)); });
+  }
+  function ouvrir() {
+    if (!boite) {
+      boite = el('dialog', 'reglages-boite'); boite.setAttribute('aria-labelledby', 'reglages-titre');
+      var tete = el('div', 'reglages-tete'), h = el('h2', '', 'Réglages'), x = el('button', 'reglages-fermer', '×');
+      h.id = 'reglages-titre'; h.tabIndex = -1; h.autofocus = true; x.type = 'button'; x.setAttribute('aria-label', 'Fermer les réglages'); x.onclick = function () { boite.close(); };
+      tete.appendChild(h); tete.appendChild(x); boite.appendChild(tete);
+      var moment = el('div', 'moment'); moment.setAttribute('role', 'group'); moment.setAttribute('aria-label', 'Jour ou nuit');
+      [['light', 'Jour'], ['dark', 'Nuit']].forEach(function (c) {
+        var b = el('button', '', c[1]); b.type = 'button'; b.dataset.mode = c[0]; b.onclick = function () { choisirMode(c[0]); }; moment.appendChild(b);
+      });
+      boite.appendChild(moment);
+      boite.appendChild(palette('Couleurs du jour', 'light', CLAIRS));
+      boite.appendChild(palette('Couleurs de la nuit', 'dark', SOMBRES));
+      sections.forEach(function (f) { boite.appendChild(f()); });
+      boite.addEventListener('click', function (e) { if (e.target === boite) boite.close(); });   // appui à côté
+      document.body.appendChild(boite);
+    }
+    marquer(); boite.showModal();
+  }
+
+  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-reglages]')) ouvrir(); });
+  // Un autre onglet, ou la radio pendant la visite du site, a changé le thème
+  window.addEventListener('storage', function (e) { if (/^theme/.test(e.key || '')) appliquer(); });
+  window.addEventListener('lbf:theme', marquer);
+  document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('[data-coin]').forEach(function (x) { x.replaceWith(coin(x.getAttribute('data-coin'))); });
+  });
+
+  window.LBFTheme = {
+    basculer: function () { choisirMode(mode() === 'light' ? 'dark' : 'light'); },
+    coin: coin, ouvrir: ouvrir, roue: ROUE,
+    section: function (f) { sections.push(f); }        // réglages propres à une page (la radio)
+  };
+  appliquer();
+})();

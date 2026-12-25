@@ -2,7 +2,7 @@
    À charger après style.css, ambiance.css et boutons.css. */
 body { --doux: var(--papier-doux); --orne: var(--titre-orne); --discret: #a89c86; --rouge: #e88570; --vert: #7cc391;
   min-height: 100vh; margin: 0; padding: 0 16px 48px; color: var(--doux); font: 16px/1.6 var(--serif); }
-[data-theme="light"] body.charte-jour { --discret: #574430; --rouge: #a5351c; --vert: #2f6b3c; }
+[data-theme="light"] body.charte-jour { --discret: var(--t-discret); --rouge: #a5351c; --vert: #2f6b3c; }
 header, main { position: relative; z-index: 1; max-width: 800px; margin: 0 auto; }
 main { padding: 0; }
 header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 0; }

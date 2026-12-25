@@ -1,0 +1,91 @@
+/* Couleurs des 10 thèmes (choix : theme.js, panneau Réglages). À charger en dernier.
+   Un thème = 8 couleurs. Tout le reste en découle, plus bas.
+   « lbf » (nuit) et « papier » (jour) sont les couleurs d'origine du site : elles
+   restent écrites dans style.css et ambiance.css, qui font foi pour ces deux-là.
+   Le carnet (page-journal) garde sa table de bois. */
+[data-ton="lbf"] { --t-fond: #12100e; --t-carte: #1b1612; --t-trait: #342a22; --t-papier: #f2ebd9; --t-doux: #ded2bd; --t-discret: #9c907b; --t-accent: #e58e26; --t-or: #e9b35a; }
+[data-ton="nuit"] { --t-fond: #0c0e12; --t-carte: #161a21; --t-trait: #2a303b; --t-papier: #eceef2; --t-doux: #c9ced8; --t-discret: #929aab; --t-accent: #e9b44c; --t-or: #e9c57c; }
+[data-ton="foret"] { --t-fond: #0d1210; --t-carte: #16201b; --t-trait: #293a32; --t-papier: #e8f0ea; --t-doux: #c4d3c9; --t-discret: #8fa597; --t-accent: #d1a95b; --t-or: #d9bd80; }
+[data-ton="ocean"] { --t-fond: #0b1118; --t-carte: #142030; --t-trait: #26384d; --t-papier: #e6f1fa; --t-doux: #c2d5e4; --t-discret: #8aa2b8; --t-accent: #5bb8e8; --t-or: #8accee; }
+[data-ton="cinema"] { --t-fond: #120b0d; --t-carte: #21141a; --t-trait: #3d2732; --t-papier: #f5e9e4; --t-doux: #e0cfca; --t-discret: #b39a9a; --t-accent: #d4a24c; --t-or: #e0bb7c; }
+[data-ton="papier"] { --t-fond: #cdbb98; --t-carte: #f5eddc; --t-trait: #c4ad86; --t-papier: #24180e; --t-doux: #3f2d1d; --t-discret: #574430; --t-accent: #9a4c08; --t-or: #6b3f0b; }
+[data-ton="brume"] { --t-fond: #cfd5da; --t-carte: #f4f6f8; --t-trait: #aeb8c1; --t-papier: #1a2129; --t-doux: #33404c; --t-discret: #47545f; --t-accent: #8a4b00; --t-or: #5f4211; }
+[data-ton="prairie"] { --t-fond: #c3cfb8; --t-carte: #f3f6ec; --t-trait: #a3b394; --t-papier: #17210f; --t-doux: #2f3d25; --t-discret: #435237; --t-accent: #2a5a22; --t-or: #3a5520; }
+[data-ton="lagon"] { --t-fond: #bcd0da; --t-carte: #eff6f9; --t-trait: #98b3c1; --t-papier: #0d202b; --t-doux: #25404e; --t-discret: #3a5361; --t-accent: #0b5a80; --t-or: #174b66; }
+[data-ton="aurore"] { --t-fond: #dcc3bd; --t-carte: #fbf1ee; --t-trait: #c3a29b; --t-papier: #2b1416; --t-doux: #4a2a2c; --t-discret: #624244; --t-accent: #96293f; --t-or: #742f3a; }
+
+/* ---------- Le site habillé d'un autre thème ---------- */
+html[data-ton]:not([data-ton="lbf"], [data-ton="papier"], :has(> body.page-journal)),
+html[data-ton]:not([data-ton="lbf"], [data-ton="papier"]) body.charte-jour {
+  --fond: var(--t-fond);
+  --carte: var(--t-carte);
+  --carte-hover: color-mix(in srgb, var(--t-papier) 6%, var(--t-carte));
+  --carte-prochaine: color-mix(in srgb, var(--t-accent) 7%, var(--t-carte));
+  --trait: var(--t-trait);
+  --trait-subtil: color-mix(in srgb, var(--t-trait) 60%, var(--t-carte));
+  --trait-actif: color-mix(in srgb, var(--t-trait) 72%, var(--t-papier));
+  --papier: var(--t-papier);
+  --papier-doux: var(--t-doux);
+  --discret: var(--t-discret);
+  --discret-sombre: color-mix(in srgb, var(--t-discret) 66%, var(--t-fond));
+  --accent: var(--t-accent);
+  --accent-hover: color-mix(in srgb, var(--t-accent) 86%, var(--t-papier));
+  --accent-fond: color-mix(in srgb, var(--t-accent) 12%, transparent);
+  --accent-trait: color-mix(in srgb, var(--t-accent) 38%, transparent);
+  --lueur: color-mix(in srgb, var(--t-accent) 16%, transparent);
+  --fond-carte-leaflet: var(--t-fond);
+  --lbf-or: var(--t-or);
+  --or-trait: color-mix(in srgb, var(--t-or) 42%, transparent);
+  --or-doux: color-mix(in srgb, var(--t-or) 13%, transparent);
+  --panneau-fond: linear-gradient(180deg, color-mix(in srgb, var(--t-papier) 2%, var(--t-carte)), color-mix(in srgb, var(--t-fond) 45%, var(--t-carte)));
+  --b-haut: color-mix(in srgb, #fff 34%, var(--t-accent));
+  --b-milieu: var(--t-accent);
+  --b-bas: color-mix(in srgb, #000 20%, var(--t-accent));
+  --b-tranche: color-mix(in srgb, #000 58%, var(--t-accent));
+  --b-or: var(--t-or);
+}
+html[data-theme="light"][data-ton]:not([data-ton="papier"], :has(> body.page-journal)),
+html[data-theme="light"][data-ton]:not([data-ton="papier"]) body.charte-jour {
+  --or-doux: rgba(255, 255, 255, .8);
+  --lueur: rgba(255, 255, 255, .55);
+  --panneau-fond: linear-gradient(180deg, #fff, var(--t-carte) 60%, color-mix(in srgb, var(--t-fond) 22%, var(--t-carte)));
+  --panneau-ombre: 0 1px 0 rgba(255, 255, 255, .8) inset, 0 1px 2px color-mix(in srgb, var(--t-papier) 18%, transparent), 0 14px 30px -14px color-mix(in srgb, var(--t-papier) 45%, transparent);
+  --b-tranche-or: color-mix(in srgb, var(--t-trait) 85%, var(--t-papier));
+  --b-ombre: color-mix(in srgb, var(--t-papier) 40%, transparent);
+}
+html[data-theme="light"][data-ton]:not([data-ton="papier"], :has(> body.page-journal)) { background: var(--t-fond); }
+
+/* ---------- Mon espace et Réglages : le coin en haut à droite ---------- */
+.coin { display: flex; flex: none; gap: 8px; }
+.menu-site .coin { margin-left: 8px; }
+/* Carnet en mode jour : la barre reste claire sur le bois, avec des lettres foncées */
+html[data-theme="light"] body.page-journal .menu-site { --carte: #f6eedd; --papier: #24180e; --papier-doux: #3f2d1d; --discret: #574430; --lbf-or: #6b3f0b; --b-or: #6b3f0b; --accent: #9a4c08; }
+@media (max-width: 767px) { .menu-site .coin { margin: 0 8px 0 auto; } }
+.coin .coin-b { display: grid; place-items: center; width: 40px; height: 40px; min-height: 0; padding: 0; border: 1px solid color-mix(in srgb, var(--b-or) 48%, transparent); border-radius: 8px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--b-or) 17%, var(--carte, #1b1612)), color-mix(in srgb, var(--b-or) 5%, var(--carte, #1b1612)));
+  color: var(--b-or); font: 700 15px/1 var(--serif, Georgia, serif); text-decoration: none; cursor: pointer; }
+.coin .coin-b:hover { border-color: var(--b-or); }
+.coin .coin-b svg { width: 19px; height: 19px; }
+.coin .coin-compte.connecte { background: var(--b-or); color: var(--carte, #1b1612); }
+@media (max-width: 560px) { .vers-voyage { display: none !important; } }
+
+/* ---------- Panneau Réglages ---------- */
+.reglages-boite { width: min(440px, calc(100vw - 24px)); max-height: min(86vh, 760px); margin: auto; padding: 18px 20px 22px; overflow: auto; overscroll-behavior: contain;
+  border: 1px solid var(--trait, #342a22); border-radius: 14px; background: var(--carte, #1b1612); color: var(--papier, #f2ebd9); font: 16px/1.45 var(--serif, Georgia, serif); box-shadow: 0 30px 70px -10px rgba(0, 0, 0, .6); }
+.reglages-boite::backdrop { background: rgba(8, 7, 6, .55); }
+.reglages-tete { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.reglages-tete h2 { margin: 0; outline: none; color: inherit; font: 600 22px/1.2 var(--serif, Georgia, serif); }
+.reglages-fermer { width: 44px; height: 44px; margin-right: -10px; border: 0; background: none; color: inherit; font-size: 28px; line-height: 1; cursor: pointer; }
+.reglages-boite .moment { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border: 1px solid var(--trait, #342a22); border-radius: 10px; }
+.reglages-boite .moment button { min-height: 44px; border: 0; border-radius: 7px; background: none; color: inherit; font: inherit; cursor: pointer; }
+.reglages-boite .moment button[aria-pressed="true"] { background: var(--accent, #e58e26); color: var(--b-encre, #1d1106); font-weight: 600; }
+.reglages-boite .tons { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin: 18px 0 0; padding: 0; border: 0; min-width: 0; }
+.reglages-boite .tons legend { margin-bottom: 6px; padding: 0; color: var(--papier-doux, #ded2bd); font-size: 15px; }
+.reglages-boite .ton { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 7px 2px; border: 2px solid transparent; border-radius: 10px; background: none; color: var(--papier-doux, #ded2bd); font: 13px/1.2 var(--serif, Georgia, serif); cursor: pointer; }
+.reglages-boite .ton i { width: 100%; max-width: 52px; height: 34px; border: 1px solid var(--trait-actif, #5c4a3b); border-radius: 8px; }
+.reglages-boite .ton[aria-pressed="true"] { border-color: var(--accent, #e58e26); color: var(--papier, #f2ebd9); }
+.reglages-boite :focus-visible:not(h2) { outline: 2px solid var(--accent, #e58e26); outline-offset: 2px; }
+
+/* ---------- Dessins du site : la forêt prend la teinte du thème ---------- */
+html[data-ton]:not([data-ton="lbf"], [data-ton="papier"]) .hub-hero.hub-hero { background-color: color-mix(in srgb, var(--t-accent) 14%, #808080); background-blend-mode: normal, luminosity; }
+html[data-ton]:not([data-ton="lbf"], [data-ton="papier"]) .moi-decor { background-color: color-mix(in srgb, var(--t-accent) 14%, #808080); background-blend-mode: normal, luminosity; }

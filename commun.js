@@ -507,29 +507,13 @@ var marque = el('div', insta ? 'marque marque--insta' : 'marque');
     return marque;
   }
 
-  function themeChoisi() {    try { return localStorage.getItem('theme'); } catch (e) { return null; }
-  }
-  function themeActuel() {
-    return document.documentElement.getAttribute('data-theme') || 'dark';
-  }
+  // Le thème lui-même (jour, nuit, couleurs) vit dans theme.js, chargé juste avant.
   function majIcone() {
     var b = document.getElementById('btn-theme');
-    if (b) b.innerHTML = (themeActuel() === 'light') ? LUNE : SOLEIL; // SVG constants, aucune donnée externe
+    if (b) b.innerHTML = (document.documentElement.getAttribute('data-theme') === 'light') ? LUNE : SOLEIL; // SVG constants, aucune donnée externe
   }
-  function appliquer(theme, memoriser) {
-    document.documentElement.setAttribute('data-theme', theme);
-    if (memoriser) { try { localStorage.setItem('theme', theme); } catch (e) {} }
-    majIcone();
-    // Les pages qui ont une carte (index) peuvent définir cette fonction
-    if (typeof window.mettreAJourMarqueursTheme === 'function') {
-      window.mettreAJourMarqueursTheme(theme);
-    }
-  }
+  window.addEventListener('lbf:theme', majIcone);
 
-  // Appliqué tout de suite, avant l'affichage
-// Sombre par défaut pour tout le monde (choix de Tito, 08/12/2026 : c'est l'univers du
-// site). Le mode jour reste disponible avec le bouton, et ce choix est retenu.
-document.documentElement.setAttribute('data-theme', themeChoisi() || 'dark');
 if (/Instagram/.test(navigator.userAgent)) document.documentElement.classList.add('insta');
   // Haut de page (bouton de thème, en-tête, menu). Chaque page l'appelle juste
   // après <div id="entete-site"> pour qu'il soit là dès le premier affichage :
@@ -549,7 +533,7 @@ if (/Instagram/.test(navigator.userAgent)) document.documentElement.classList.ad
       (document.querySelector('main') || document.body).prepend(b);
     }
     majIcone();
-    b.onclick = function () { appliquer(themeActuel() === 'light' ? 'dark' : 'light', true); };
+    b.onclick = LBFTheme.basculer;
     // ---- En-tête commun (si la page contient <div id="entete-site">) ----
     var hote = document.getElementById('entete-site');
     if (hote) hote.replaceWith(construireEntete());
@@ -597,25 +581,6 @@ if (/Instagram/.test(navigator.userAgent)) document.documentElement.classList.ad
         ul.appendChild(li);
       });
 
-      // « Mon espace » (compte Lost but Free, facultatif) : un petit rond en bout de menu.
-      // Lu sur l'appareil seulement (aucun appel réseau) : initiale si on est connecté.
-      (function () {
-        var li = document.createElement('li'), a = document.createElement('a');
-        a.href = dossier + 'espace/';
-        a.className = 'menu-site__compte';
-        var s = null, LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lbf:'; try { s = JSON.parse(localStorage.getItem(LBFP + 'lif_session') || 'null'); } catch (e) {}
-        var co = !!(s && s.email && s.emailVerified);
-        a.title = co ? 'Mon espace · ' + s.email : 'Mon espace (compte facultatif)';
-        a.setAttribute('aria-label', 'Mon espace');
-        var rond = el('span', 'menu-site__compte-rond' + (co ? ' connecte' : ''));
-        if (co) rond.textContent = s.email.charAt(0).toUpperCase();
-        else rond.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.8 20c1.2-3.6 4-5.4 7.2-5.4s6 1.8 7.2 5.4"/></svg>';
-        a.appendChild(rond);
-        a.appendChild(el('span', 'menu-site__compte-texte', 'Mon espace'));
-        li.appendChild(a);
-        ul.appendChild(li);
-      })();
-
       var menuNav = el('nav', 'menu-site');
       menuNav.setAttribute('aria-label', 'Navigation principale');
       var barre = el('div', 'menu-site__barre');
@@ -627,6 +592,7 @@ if (/Instagram/.test(navigator.userAgent)) document.documentElement.classList.ad
       for (var i = 0; i < 3; i++) burger.appendChild(document.createElement('span'));
       barre.appendChild(el('span', 'menu-site__page', nomCourant));
       barre.appendChild(ul);
+      barre.appendChild(LBFTheme.coin(dossier));   // Mon espace et Réglages, toujours visibles
       barre.appendChild(burger);
       menuNav.appendChild(barre);
       document.body.insertBefore(menuNav, document.body.firstChild);
