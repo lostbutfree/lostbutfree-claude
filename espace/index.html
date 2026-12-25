@@ -96,6 +96,7 @@
   .app .ico { display: grid; place-items: center; color: var(--or); border: 1px solid var(--or-trait); background: radial-gradient(circle at 50% 35%, var(--or-doux), transparent 70%); }
   .app .ico svg { width: 26px; height: 26px; }
   .app b { color: var(--papier); display: block; font-size: 18px; line-height: 1.25; font-weight: 600; } .app small { display: block; margin-top: 4px; color: var(--discret); font-size: 14px; line-height: 1.45; }
+  .apps:not(.seule) .app:last-child:nth-child(odd) { grid-column: 1 / -1; flex-direction: row; align-items: center; }
   .apps.seule { grid-template-columns: 1fr; }
   .apps.seule .app { flex-direction: row; align-items: center; }
 
@@ -123,7 +124,7 @@
   <h1 class="titre-page">Mon espace</h1>
   <p class="intro" id="intro">Lost but Free, c’est d’abord mon carnet de route à vélo. Le compte est un petit plus : un coin à toi pour garder tes spots, tes prises et ton pseudo, chiffrés, que personne d’autre ne peut lire. Il n’est jamais obligatoire : tout le site reste ouvert sans compte.</p>
   <div id="vue"></div>
-  <footer class="pied"><nav class="pied-liens" aria-label="Pied de page"><a href="https://www.leetchi.com/fr/c/bivouac88-4670104" target="_blank" rel="noopener">Soutenir</a><a href="../suivre/">Être prévenu</a><a href="../vie-privee/">Vie privée</a></nav>Made with ♥ by Tito <span class="pied-version" title="Version du site">(v2.2.8)</span></footer>
+  <footer class="pied"><nav class="pied-liens" aria-label="Pied de page"><a href="https://www.leetchi.com/fr/c/bivouac88-4670104" target="_blank" rel="noopener">Soutenir</a><a href="../suivre/">Être prévenu</a><a href="../vie-privee/">Vie privée</a></nav>Made with ♥ by Tito <span class="pied-version" title="Version du site">(v2.2.9)</span></footer>
 </main>
 
 <!-- La page s’affiche avec ce que l’appareil sait déjà (voir « tout de suite », plus bas) ;
@@ -159,6 +160,7 @@ var LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lb
 
   // ---------- les vues ----------
   var RADIO = '<a class="app panneau" href="../radio/"><img src="../radio/icone-192.png" alt=""><span><b>Lost in Waves</b><small>Les radios du monde sur un globe à faire tourner.</small></span></a>';
+  var SAUCE = '<a class="app panneau" href="../popote/"><img src="../popote/icone-192.png" alt=""><span><b>Lost in Sauce</b><small>Dis ce que tu as dans tes sacoches, trouve quoi cuisiner.</small></span></a>';
   function vueInvite() {
     var c = ctx.onglet === 'creation';
     vue.innerHTML = '<div class="carte panneau"><div class="onglets"><button data-o="connexion" class="' + (c ? '' : 'on') + '">Se connecter</button><button data-o="creation" class="' + (c ? 'on' : '') + '">Créer un compte</button></div>' +
@@ -168,7 +170,7 @@ var LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lb
       '<button class="btn" id="go">' + (c ? 'Créer mon compte' : 'Me connecter') + '</button>' +
       (c ? '' : '<br><button class="lien" id="oubli">Phrase oubliée ?</button>') +
       '<p class="msg"></p></div>' +
-      '<h2 class="orne">Sans compte</h2><div class="apps seule">' + RADIO + '</div>';
+      '<h2 class="orne">Sans compte</h2><div class="apps seule">' + RADIO + SAUCE + '</div>';
     vue.querySelectorAll('[data-o]').forEach(function (b) { b.onclick = function () { ctx.email = $('#mail').value; ctx.onglet = b.dataset.o; vueInvite(); }; });
     $('#go').onclick = function () {
       var email = $('#mail').value, phrase = $('#phrase').value; ctx.email = email;
@@ -237,7 +239,7 @@ var LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lb
       '<a class="app panneau" href="../bivouac88/carte-poi.html"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 21.5c4.4-5 6.8-8.6 6.8-12a6.8 6.8 0 1 0-13.6 0c0 3.4 2.4 7 6.8 12z"/><path d="m12 6.2 1.05 2.15 2.35.33-1.7 1.66.4 2.35L12 11.58l-2.1 1.11.4-2.35-1.7-1.66 2.35-.33z"/></svg></span><span><b>Mes spots</b><small>Tes coins à toi, sur la carte. Privés.</small></span></a>' +
       '<a class="app panneau" href="../bivouac88/peche/meteo.html#prises"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M2.5 12c2.8-4 6-5.7 9.3-5.7 3 0 5.2 1.7 6.7 3.7l3-2.6v9.2l-3-2.6c-1.5 2-3.7 3.7-6.7 3.7-3.3 0-6.5-1.7-9.3-5.7z"/><path d="M7.5 11v.02M11.5 9.2c.9 1.8.9 3.800 0 5.6"/></svg></span><span><b>Mes prises</b><small>Tes poissons, avec photo et lieu. Privés.</small></span></a>' +
       '<a class="app panneau" href="' + LIF + '" target="_blank" rel="opener"><img src="../images/lost-in-frames-240.webp" alt=""><span><b>Lost in Frames</b><small>Films, séries et animes.</small></span></a>' +
-      RADIO + '</div>' +
+      RADIO + SAUCE + '</div>' +
       '<h2 class="orne">Mon compte</h2><section class="carte panneau reglages">' +
       '<details><summary>Changer ma phrase secrète</summary><div>' +
       '<label for="p0">Phrase actuelle</label><input id="p0" type="password" autocomplete="current-password">' +
