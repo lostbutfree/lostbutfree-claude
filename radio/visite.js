@@ -84,7 +84,7 @@
   var SUITE = (/^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lbf:') + 'radio-suite';
   window.addEventListener('pagehide', function () { if (Lecteur.actif) try { localStorage.setItem(SUITE, Date.now()); } catch (e) {} });
   var suite = new URLSearchParams(location.search).get('suite');
-  history.replaceState({ site: false }, '', location.pathname);
+  history.replaceState({ site: false }, '', location.pathname + location.hash);   // #r=… : lien vers une radio (radio.js)
   window.addEventListener('popstate', function (e) { montrer(!!(cadre && e.state && e.state.site)); });
   if (suite !== null && Lecteur.station) {
     var racine = $('retour').href, voulue; try { voulue = new URL(suite, racine).href; } catch (e) {}
