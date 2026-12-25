@@ -23,6 +23,9 @@
     herbes: [['thym', 'Pas d’herbes de Provence ? Le thym suffit.'], ['origan', 'Pas d’herbes de Provence ? L’origan suffit.']],
     origan: [['herbes', 'Pas d’origan ? Mets des herbes de Provence.'], ['thym', 'Pas d’origan ? Mets du thym.']],
     raselhanout: [['cumin', 'Pas de ras el hanout ? Mets du cumin, et une pincée de cannelle si tu en as.']],
+    haricotsrouges: [['haricotsblancs', 'Pas de haricots rouges ? Les blancs font l’affaire.']],
+    haricotsblancs: [['haricotsrouges', 'Pas de haricots blancs ? Les rouges font l’affaire.']],
+    vinaigre: [['citron', 'Pas de vinaigre ? Mets un peu de jus de citron.']],
     harissa: [['piment', 'Pas de harissa ? Une pincée de piment et un peu d’ail la remplacent.']]
   };
 
@@ -31,10 +34,21 @@
   function garder(cle, v) { try { localStorage.setItem(cle, JSON.stringify(v)); } catch (e) { /* navigation privée */ } }
   var jai = lire('popote-sac').filter(function (id) { return NOMS[id]; });
   var aime = lire('popote-aime').filter(function (id) { return PAR_ID[id]; });
-  var rubrique = 'recettes', filtres = {}, genre = '', avec = '', cherche = '', precedent = null, faites = {}, pers = 1, rayon = RAYONS[0].id, etat = '', page = 0;
+  var rubrique = 'recettes', filtres = {}, genre = '', avec = '', cherche = '', precedent = null, faites = {},  pers = 1, rayon = RAYONS[0].id, etat = '', page = 0;
   try { pers = localStorage.getItem('popote-pers') === '2' ? 2 : 1; } catch (e) { /* 1 personne */ }
   var mix = {}, pourTout = {};
   try { mix = JSON.parse(localStorage.getItem('popote-mix')) || {}; } catch (e) { /* rien de gardé */ }
+
+  // Les étapes cochées survivent à une page rechargée en pleine cuisson, puis s'effacent après 6 heures.
+  var REPAS = 6 * 3600e3;
+  try { faites = JSON.parse(localStorage.getItem('popote-etapes')) || {}; } catch (e) { /* rien de gardé */ }
+  function coches(cle) { var f = faites[cle]; return f && Date.now() - f.t < REPAS ? f : (faites[cle] = {}); }
+  function cocher(cle, n) {
+    var f = coches(cle); f[n] = !f[n]; f.t = Date.now();
+    Object.keys(faites).forEach(function (k) { if (!(Date.now() - faites[k].t < REPAS)) delete faites[k]; });
+    try { localStorage.setItem('popote-etapes', JSON.stringify(faites)); } catch (e) { /* navigation privée */ }
+    return f[n];
+  }
 
   /* ---------- Ce qui est possible ---------- */
   function remplacant(r, id) {
@@ -52,12 +66,14 @@
   function taille(r) { return r.ing.filter(function (i) { return !i.fac; }).length; }
   RECETTES.forEach(function (r) { r.mots = nu([r.nom, r.origine].concat(r.ing.map(function (i) { return NOMS[i.id]; })).join(' ')); });
   function contient(r, id) { return r.ing.some(function (i) { return i.id === id && !i.fac; }); }
+  function dans(r, g) { return g === 'sac' ? r.fond : r.genre === g; } // « Fond de sacoche » reprend des plats des autres catégories
+  var ANIMAL = 'thon sardines poisson lardons saucisse jambon poulet hache chorizo crevettes maquereau anchois raviolis'.split(' ');
   function garde(r) {
     if (rubrique === 'aime') return aime.indexOf(r.id) >= 0;
-    return (!filtres.peu || taille(r) <= 3) && (!filtres.vite || r.temps <= 15) && (!filtres.gaz || !r.feu) && (!genre || r.genre === genre) && (!avec || contient(r, avec)) &&
+    return (!filtres.peu || taille(r) <= 3) && (!filtres.vite || r.temps <= 15) && (!filtres.gaz || !r.feu) && (!genre || dans(r, genre)) && (!filtres.vege || !r.ing.some(function (i) { return !i.fac && ANIMAL.indexOf(i.id) >= 0; })) && (!avec || contient(r, avec)) &&
       nu(cherche).split(/\s+/).every(function (m) { return r.mots.indexOf(m) >= 0; });
   }
-  function filtre() { return !!(genre || avec || cherche.trim() || filtres.peu || filtres.vite || filtres.gaz); }
+  function filtre() { return !!(genre || avec || cherche.trim() || filtres.peu || filtres.vite || filtres.gaz || filtres.vege); }
   function classer(l) {
     // le moins à acheter d'abord, puis le plus simple, puis le plus rapide
     return l.map(function (r) { return { r: r, m: manque(r) }; })
@@ -171,9 +187,9 @@
       (n < 2 ? '' : '<nav class="pages" aria-label="Pages"><button type="button" data-page="-1"' + (page ? '' : ' disabled') + '>‹ Avant</button><span>' + (page + 1) + ' sur ' + n + '</span><button type="button" data-page="1"' + (page < n - 1 ? '' : ' disabled') + '>Après ›</button></nav>');
   }
   function categories() {
-    var une = { sac: 'fromage', matin: 'avoine', pates: 'pates', riz: 'riz', patates: 'pdt', soupes: 'soupe', secs: 'lentilles', oeufs: 'oeufs', viande: 'poulet', froid: 'salade', sucre: 'chocolat' };
+    var une = { sac: 'fromage', matin: 'avoine', pain: 'pain', pates: 'pates', riz: 'riz', patates: 'pdt', soupes: 'soupe', secs: 'lentilles', oeufs: 'oeufs', viande: 'poulet', froid: 'salade', sucre: 'chocolat' };
     return '<ul class="cases">' + GENRES.map(function (g) {
-      return '<li><a class="case" href="#c=' + g[0] + '">' + dessin(une[g[0]]) + '<b>' + g[1] + '</b><small>' + RECETTES.filter(function (r) { return r.genre === g[0]; }).length + ' recettes</small></a></li>';
+      return '<li><a class="case" href="#c=' + g[0] + '">' + dessin(une[g[0]]) + '<b>' + g[1] + '</b><small>' + RECETTES.filter(function (r) { return dans(r, g[0]); }).length + ' recettes</small></a></li>';
     }).join('') + '</ul>';
   }
   function achats() {
@@ -202,7 +218,7 @@
   // « Avec… » : les ingrédients qui reviennent dans la catégorie ouverte, du plus courant au plus rare.
   function majAvec() {
     var n = {};
-    RECETTES.forEach(function (r) { if (!genre || r.genre === genre) r.ing.forEach(function (i) { if (!i.fac) n[i.id] = (n[i.id] || 0) + 1; }); });
+    RECETTES.forEach(function (r) { if (!genre || dans(r, genre)) r.ing.forEach(function (i) { if (!i.fac) n[i.id] = (n[i.id] || 0) + 1; }); });
     if (!n[avec]) avec = '';
     var l = Object.keys(n).filter(function (id) { return n[id] >= (genre ? 2 : 8) || id === avec; }).sort(function (x, y) { return n[y] - n[x]; });
     $('avec').innerHTML = '<option value="">Avec…</option>' + l.map(function (id) { return '<option value="' + id + '">' + NOMS[id] + ' (' + n[id] + ')</option>'; }).join('');
@@ -231,6 +247,8 @@
         return '<button type="button" data-etat="' + x.id + '" aria-pressed="' + (x === g) + '"' + (x.l.length ? '' : ' disabled') + '>' + x.nom + '<b>' + x.l.length + '</b></button>';
       }).join('') + '</div>' + pages(g.l, g.id === 'ok' ? 'complet' : '') + (filtre() ? '' : achats());
     }
+    var ailleurs = genre && cherche.trim() ? RECETTES.filter(function (r) { var g = genre; genre = ''; var ok = garde(r); genre = g; return ok && !dans(r, g); }).length : 0;
+    if (ailleurs) h += '<p class="vide"><a class="lien" href="#recettes">Chercher dans toutes les catégories (' + ailleurs + ' de plus)</a></p>';
     $('resultats').innerHTML = h;
   }
 
@@ -267,12 +285,23 @@
     }).join('');
   }
   function bas(feu) {
-    return '<p class="petit">Cuillère sans précision : une cuillère à soupe. Les grammes sont là pour t’aider, à peu près suffit.</p>' +
+    return '<p class="petit">Une fois cuit, mange-le dans les 2 heures. Sans frigo, ne garde pas de restes, surtout de riz, de pâtes ou de viande : les réchauffer ne suffit pas.</p>' +
+      '<p class="petit">Cuillère sans précision : une cuillère à soupe. Les grammes sont là pour t’aider, à peu près suffit.</p>' +
       (feu ? '<p class="petit">Le réchaud, c’est toujours dehors. Jamais dans la tente : le gaz brûlé ne se sent pas et peut tuer.</p>' : '');
+  }
+  // Ce qu'il manque, prêt à envoyer ou à coller dans ses notes.
+  function courses(r) {
+    return r.nom + ', pour ' + pers + '\n' + manque(r).map(function (i) { var l = window.popoteLequel(r, i); return '- ' + NOMS[i.id] + ' : ' + qt(i.q) + (l ? ' (' + l + ')' : ''); }).join('\n');
+  }
+  function donnerCourses(r, b) {
+    var t = courses(r), dire = function (m) { b.textContent = m; $('annonce').textContent = m; };
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) { navigator.share({ text: t }).catch(function () { /* fermé sans envoyer */ }); return; }
+    if (!navigator.clipboard) { dire('Impossible de copier ici'); return; }
+    navigator.clipboard.writeText(t).then(function () { dire('Liste copiée'); }, function () { dire('Impossible de copier ici'); });
   }
   var ouverts = {}; // les volets que tu as dépliés
   function majFiche(r) {
-    var f = faites[r.id] || (faites[r.id] = {});
+    var f = coches(r.id);
     var bloc = function (i) {
       return '<li><button type="button" data-ing="' + i.id + '" aria-pressed="' + a(r, i.id) + '">' + dessin(i.id) + '<span><b>' + NOMS[i.id] + '</b>' + qt(i.q) + lequel(r, i) + '</span></button></li>';
     };
@@ -284,9 +313,10 @@
       '<button type="button" class="coeur" id="coeur" aria-pressed="' + (aime.indexOf(r.id) >= 0) + '" aria-label="Garder dans mes préférées"><svg viewBox="0 0 24 24"><path d="M12 20.500C5 15.500 2.500 12 2.500 8.500a4.800 4.800 0 0 1 9.500-1.500 4.800 4.800 0 0 1 9.500 1.500c0 3.500-2.500 7-9.500 12z" stroke-linejoin="round"/></svg></button></div>' +
       '<h2 tabindex="-1">' + r.nom + '</h2><p class="origine">' + r.origine + '</p>' + pour() +
       mesures(r.temps, r.feu, r.eau) +
-      '<div class="deux"><div><h3>Ce qu’il te faut</h3><ul class="besoin">' + base.map(bloc).join('') + '</ul>' + notes +
+      '<div class="deux"><div><h3>Ce qu’il te faut</h3><ul class="besoin">' + base.map(bloc).join('') + '</ul>' + (manque(r).length ? '<button type="button" class="lien" id="courses">Ma liste de courses</button>' : '') + notes +
       (plus.length ? '<details class="volet" data-volet="plus"' + (ouverts.plus || large.matches ? ' open' : '') + '><summary>En plus, si tu as<small>' + plus.length + '</small></summary><p class="sous">Ce que tu n’as pas ici, saute-le dans la recette.</p><ul class="besoin">' + plus.map(bloc).join('') + '</ul></details>' : '') +
       '</div><div><h3>La recette</h3><ol class="etapes">' + etapes(r.etapes, f, r.feu) + '</ol>' +
+      (window.POPOTE_LEGERS.indexOf(r.id) >= 0 ? '<p class="note">C’est un plat léger. Grosse faim ? Ajoute du pain, un œuf, ou un dessert.</p>' : '') +
       (r.astuce ? '<p class="note">' + tx(r.astuce, r.feu) + '</p>' : '') +
       (frais.length ? '<p class="note">' + frais.map(function (i, n) { return n ? minuscule(NOMS[i.id]) : NOMS[i.id]; }).join(', ') + ' : à cuire le jour de l’achat, tu n’as pas de frigo.</p>' : '') +
       bas(r.feu) + '</div></div>';
@@ -336,7 +366,7 @@
     garderMix(b);
   }
   function majBase(b) {
-    var m = mixDe(b), f = faites['b=' + b.id] || (faites['b=' + b.id] = {}), r = window.popoteComposer(b, m.pris, m.socle);
+    var m = mixDe(b), f = coches('b=' + b.id), r = window.popoteComposer(b, m.pris, m.socle);
     var aMoi = function (id) { return jai.indexOf(id) >= 0; };
     var qte = function (i, on, attr) { return '<li><button type="button" ' + attr + '="' + i.id + '" aria-pressed="' + on + '">' + dessin(i.id) + '<span><b>' + NOMS[i.id] + '</b>' + qt(i.q) + lequel(null, i) + '</span></button></li>'; };
     var filtre = jai.length && !pourTout[b.id], caches = 0;
@@ -389,18 +419,25 @@
     if (sonne % 3 === 0 && sonne < 60) bip();
     sonne++;
   }
+  function noter(nom) { try { if (fin) localStorage.setItem('popote-minuteur', JSON.stringify({ fin: fin, nom: nom })); else localStorage.removeItem('popote-minuteur'); } catch (e) { /* navigation privée */ } }
   function lancer(min, nom) {
     try { son = son || new (window.AudioContext || window.webkitAudioContext)(); if (son.state === 'suspended') son.resume(); } catch (e) { son = null; }
-    clearInterval(tic); sonne = 0; fin = Date.now() + min * 60000;
+    clearInterval(tic); sonne = 0; fin = Date.now() + min * 60000; noter(nom);
+    montrer(nom); eveille();
+  }
+  function montrer(nom) {
     $('minuteur').classList.remove('fini'); $('min-nom').textContent = nom; $('min-stop').textContent = 'Arrêter';
     $('minuteur').hidden = false; document.body.classList.add('minute');
-    battre(); tic = setInterval(battre, 1000); eveille();
+    battre(); tic = setInterval(battre, 1000);
   }
   $('min-stop').onclick = function () {
-    clearInterval(tic); fin = 0; $('minuteur').hidden = true; document.body.classList.remove('minute');
+    clearInterval(tic); fin = 0; noter(); $('minuteur').hidden = true; document.body.classList.remove('minute');
     if (verrou) { verrou.release(); verrou = null; }
   };
   document.addEventListener('visibilitychange', function () { if (!document.hidden && fin) { battre(); eveille(); } });
+
+  // La page a été rechargée pendant que ça cuisait : le minuteur reprend où il en était.
+  try { var reste = JSON.parse(localStorage.getItem('popote-minuteur')); if (reste && Date.now() - reste.fin < 600000) { fin = reste.fin; montrer(reste.nom); eveille(); } } catch (e) { /* rien à reprendre */ }
 
   /* ---------- Où on est ---------- */
   var defile = { sac: 0, recettes: 0, bases: 0, aime: 0 }, vue = 'sac', vientDeListe = false;
@@ -461,13 +498,14 @@
     else if (b.dataset.filtre) { filtres[b.dataset.filtre] = !filtres[b.dataset.filtre]; page = 0; majListe(); }
     else if (b.id === 'sans-filtre') { filtres = {}; avec = ''; cherche = $('cherche').value = ''; if (genre) location.hash = 'recettes'; else majListe(); $('cherche').focus(); }
     else if (b.id === 'hasard') piocher();
+    else if (b.id === 'courses' && r) donnerCourses(r, b);
     else if (b.id === 'a-la-recette') { $('plat').focus({ preventScroll: true }); $('plat').scrollIntoView({ behavior: calme.matches ? 'auto' : 'smooth', block: 'start' }); }
     else if (b.id === 'retour') { if (vientDeListe) history.back(); else location.hash = rubrique === 'recettes' && genre ? 'c=' + genre : rubrique; }
     else if (b.id === 'coeur' && r) {
       var i = aime.indexOf(r.id); if (i >= 0) aime.splice(i, 1); else aime.push(r.id);
       garder('popote-aime', aime); b.setAttribute('aria-pressed', i < 0); majListe();
     } else if (b.dataset.min) lancer(+b.dataset.min, r || ba ? (r || ba).nom + ', étape ' + (+b.dataset.n + 1) : '');
-    else if (b.dataset.etape && (r || ba)) { var f = faites[r ? r.id : 'b=' + ba.id]; f[b.dataset.etape] = !f[b.dataset.etape]; b.setAttribute('aria-pressed', f[b.dataset.etape]); }
+    else if (b.dataset.etape && (r || ba)) b.setAttribute('aria-pressed', cocher(r ? r.id : 'b=' + ba.id, b.dataset.etape));
     else if (ba && (b.dataset.mix || b.dataset.socle || b.dataset.classique || b.id === 'compose' || b.id === 'pourtout')) {
       var haut = b.getBoundingClientRect().top, cle = b.id ? '#' + b.id : b.dataset.mix ? '[data-mix=' + b.dataset.mix + ']' : b.dataset.socle ? '[data-id=' + b.dataset.id + ']' : '[data-classique="' + b.dataset.classique + '"]';
       if (b.dataset.mix) prendre(ba, b.dataset.mix);

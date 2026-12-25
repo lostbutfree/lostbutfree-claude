@@ -37,7 +37,9 @@ main::before { content: ''; position: fixed; z-index: 1; inset: 0 0 auto; height
 #retour { pointer-events: auto; display: flex; align-items: center; gap: 9px; min-height: 44px; color: var(--texte); text-decoration: none; font: 600 14px/1 var(--titre); white-space: nowrap; }
 #retour img { width: 36px; height: 36px; border-radius: 50%; }
 #retour:hover { color: var(--accent-clair); }
-h1 { margin: 0; font: 600 14px/1.2 var(--titre); color: var(--accent); }
+h1 { margin: 0; font: 600 14px/1.2 var(--titre); color: var(--accent); display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+h1 img { border-radius: 50%; }
+@media (max-width: 349px) { h1 img { display: none; } }
 #coin { position: fixed; z-index: 5; top: calc(12px + var(--haut)); right: 16px; }
 #recherche { position: fixed; z-index: 5; top: calc(62px + var(--haut)); left: 16px; right: 16px; }
 #saisie { width: 100%; height: 46px; padding: 0 52px 0 14px; border: 1px solid var(--filet); border-radius: 8px; background: var(--panneau); color: var(--texte); font: 16px var(--serif); -webkit-appearance: none; appearance: none; }
@@ -201,8 +203,8 @@ h2 { flex: 1; min-width: 0; margin: 0; font: 600 18px/1.2 var(--titre); outline:
   #onglets svg { width: 18px; height: 18px; }
   #lecteur { bottom: 0; height: calc(66px + var(--bas)); padding-bottom: var(--bas); }
 }
-/* Entre les deux, le titre passait sous l'onglet Globe : gardé pour les lecteurs d'écran seulement */
-@media (min-width: 1180px) and (max-width: 1379px) { h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
+/* Entre les deux, pas la place pour les deux noms à côté des onglets : on garde celui de la page */
+@media (min-width: 1180px) and (max-width: 1379px) { #retour span { display: none; } #titre { gap: 12px; } h1 { font-size: 18px; padding-left: 12px; } }
 @media (max-height: 520px) {
   h1, #idee, #credit { display: none; }
   #panneau { max-height: 62%; }
