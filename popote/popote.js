@@ -24,7 +24,8 @@
   function garder(cle, v) { try { localStorage.setItem(cle, JSON.stringify(v)); } catch (e) { /* navigation privée */ } }
   var jai = lire('popote-sac').filter(function (id) { return NOMS[id]; });
   var aime = lire('popote-aime').filter(function (id) { return PAR_ID[id]; });
-  var genre = 'tout', precedent = null, faites = {};
+  var genre = 'tout', precedent = null, faites = {}, pers = 1;
+  try { pers = localStorage.getItem('popote-pers') === '2' ? 2 : 1; } catch (e) { /* 1 personne */ }
   var mix = {}, pourTout = {};
   try { mix = JSON.parse(localStorage.getItem('popote-mix')) || {}; } catch (e) { /* rien de gardé */ }
 
@@ -187,9 +188,21 @@
 
   /* ---------- La fiche ---------- */
   function litres(ml) { return !ml ? 'aucune' : ml < 1000 ? ml + ' ml' : (ml / 1000).toFixed(1).replace('.', ',') + ' l'; }
+  // Les recettes sont écrites pour 1 ; pour 2, portions.js double.
+  function qt(q) { return colle(pers === 2 ? window.popotePourDeux.quantite(q) : q); }
+  function tx(t) { return colle(pers === 2 ? window.popotePourDeux.texte(t) : t); }
+  function pour() {
+    return '<div class="pour" role="group" aria-label="Pour combien de personnes">' + [1, 2].map(function (n) { return '<button type="button" data-pers="' + n + '" aria-pressed="' + (pers === n) + '">Pour ' + n + '</button>'; }).join('') + '</div>';
+  }
+  function mesures(temps, feu, eau) {
+    var plus = pers === 2 ? Math.round(feu * .2) : 0; // deux fois plus d'eau met plus longtemps à bouillir
+    return '<dl class="mesures"><div><dt>En tout</dt><dd>' + duree(temps + plus) + '</dd></div><div><dt>Réchaud</dt><dd>' + (feu ? duree(feu + plus) : 'éteint') + '</dd></div><div><dt>Eau</dt><dd>' + litres(eau * pers) + '</dd></div></dl>' +
+      (!feu ? '' : pers === 2 ? '<p class="note">Pour 2, prends une casserole d’environ 2 litres. Avec une petite d’un litre, ça risque de déborder : fais plutôt deux fois la recette pour 1.</p>'
+        : '<p class="sous materiel">Prévu pour un réchaud à gaz et une casserole d’environ 1 litre.</p>');
+  }
   function etapes(l, f) {
     return l.map(function (e, n) {
-      return '<li><button type="button" class="etape" data-etape="' + n + '" aria-pressed="' + !!f[n] + '"><span>' + colle(e.t) + '</span></button>' +
+      return '<li><button type="button" class="etape" data-etape="' + n + '" aria-pressed="' + !!f[n] + '"><span>' + tx(e.t) + '</span></button>' +
         (e.m ? '<button type="button" class="lancer" data-min="' + e.m + '" data-n="' + n + '">Lancer ' + e.m + ' min</button>' : '') + '</li>';
     }).join('');
   }
@@ -200,7 +213,7 @@
   function majFiche(r) {
     var f = faites[r.id] || (faites[r.id] = {});
     var bloc = function (i) {
-      return '<li><button type="button" data-ing="' + i.id + '" aria-pressed="' + a(r, i.id) + '">' + dessin(i.id) + '<span><b>' + NOMS[i.id] + '</b>' + colle(i.q) + '</span></button></li>';
+      return '<li><button type="button" data-ing="' + i.id + '" aria-pressed="' + a(r, i.id) + '">' + dessin(i.id) + '<span><b>' + NOMS[i.id] + '</b>' + qt(i.q) + '</span></button></li>';
     };
     var base = r.ing.filter(function (i) { return !i.fac; }), plus = r.ing.filter(function (i) { return i.fac; });
     var notes = base.map(function (i) { return remplacant(r, i.id); }).filter(Boolean).map(function (x) { return '<p class="note">' + x[1] + '</p>'; }).join('');
@@ -208,12 +221,12 @@
     $('fiche').innerHTML =
       '<div class="haut"><button type="button" class="retour" id="retour">‹ Les recettes</button>' +
       '<button type="button" class="coeur" id="coeur" aria-pressed="' + (aime.indexOf(r.id) >= 0) + '" aria-label="Garder dans mes préférées"><svg viewBox="0 0 24 24"><path d="M12 20.500C5 15.500 2.500 12 2.500 8.500a4.800 4.800 0 0 1 9.500-1.500 4.800 4.800 0 0 1 9.500 1.500c0 3.500-2.500 7-9.500 12z" stroke-linejoin="round"/></svg></button></div>' +
-      '<h2 tabindex="-1">' + r.nom + '</h2><p class="origine">' + r.origine + '. Pour une personne qui a faim.</p>' +
-      '<dl class="mesures"><div><dt>En tout</dt><dd>' + duree(r.temps) + '</dd></div><div><dt>Réchaud</dt><dd>' + (r.feu ? duree(r.feu) : 'éteint') + '</dd></div><div><dt>Eau</dt><dd>' + litres(r.eau) + '</dd></div></dl>' +
+      '<h2 tabindex="-1">' + r.nom + '</h2><p class="origine">' + r.origine + '</p>' + pour() +
+      mesures(r.temps, r.feu, r.eau) +
       '<h3>Ce qu’il te faut</h3><ul class="besoin">' + base.map(bloc).join('') + '</ul>' + notes +
       (plus.length ? '<h3>En plus, si tu as</h3><p class="sous">Ce que tu n’as pas ici, saute-le dans la recette.</p><ul class="besoin">' + plus.map(bloc).join('') + '</ul>' : '') +
       '<h3>La recette</h3><ol class="etapes">' + etapes(r.etapes, f) + '</ol>' +
-      (r.astuce ? '<p class="note">' + r.astuce + '</p>' : '') +
+      (r.astuce ? '<p class="note">' + tx(r.astuce) + '</p>' : '') +
       (frais.length ? '<p class="note">' + frais.map(function (i, n) { return n ? minuscule(NOMS[i.id]) : NOMS[i.id]; }).join(', ') + ' : à cuire le jour de l’achat, tu n’as pas de frigo.</p>' : '') +
       bas(r.feu);
   }
@@ -264,7 +277,7 @@
   function majBase(b) {
     var m = mixDe(b), f = faites['b=' + b.id] || (faites['b=' + b.id] = {}), r = window.popoteComposer(b, m.pris, m.socle);
     var aMoi = function (id) { return jai.indexOf(id) >= 0; };
-    var qte = function (i, on, attr) { return '<li><button type="button" ' + attr + '="' + i.id + '" aria-pressed="' + on + '">' + dessin(i.id) + '<span><b>' + NOMS[i.id] + '</b>' + colle(i.q) + '</span></button></li>'; };
+    var qte = function (i, on, attr) { return '<li><button type="button" ' + attr + '="' + i.id + '" aria-pressed="' + on + '">' + dessin(i.id) + '<span><b>' + NOMS[i.id] + '</b>' + qt(i.q) + '</span></button></li>'; };
     var filtre = jai.length && !pourTout[b.id], caches = 0;
     var choix = b.choix.map(function (c) {
       var l = c.ing.filter(function (i) { var ok = !filtre || aMoi(i.id) || m.pris.indexOf(i.id) >= 0; if (!ok) caches++; return ok; });
@@ -273,7 +286,7 @@
     var tout = m.socle.concat(m.pris), frais = m.pris.filter(function (id) { return FRAIS[id]; });
     $('fiche').innerHTML =
       '<div class="haut"><button type="button" class="retour" id="retour">‹ Les recettes</button></div>' +
-      '<h2 tabindex="-1">' + b.nom + '</h2><p class="origine">' + b.accroche + '</p>' +
+      '<h2 tabindex="-1">' + b.nom + '</h2><p class="origine">' + b.accroche + '</p>' + pour() +
       '<h3>La base</h3>' + b.socle.map(function (g, n) { return '<ul class="besoin">' + g.map(function (i) { return qte(i, m.socle[n] === i.id, g.length > 1 ? 'data-socle="' + n + '" data-id' : 'disabled data-id'); }).join('') + '</ul>'; }).join('') +
       '<h3>Mets dedans ce que tu veux</h3><p class="sous">' + (filtre ? 'Voici ce que tu as et qui va avec.' : 'Rien n’est obligatoire.') + '</p>' +
       '<button type="button" class="lancer hasard" id="hasard">Compose pour moi</button>' + choix +
@@ -283,7 +296,7 @@
         return '<button type="button" data-classique="' + n + '" aria-pressed="' + on + '">' + c.nom + (jai.length && !il ? ' ✓' : '') + '</button>';
       }).join('') + '</div>' +
       '<div class="plat"><span aria-hidden="true">' + casserole(tout) + '</span><div><h3>Ta recette</h3><p>' + tout.map(function (id, n) { return n ? minuscule(NOMS[id]) : NOMS[id]; }).join(', ') + '</p></div></div>' +
-      '<dl class="mesures"><div><dt>En tout</dt><dd>' + duree(r.temps) + '</dd></div><div><dt>Réchaud</dt><dd>' + (r.feu ? duree(r.feu) : 'éteint') + '</dd></div><div><dt>Eau</dt><dd>' + litres(r.eau) + '</dd></div></dl>' +
+      mesures(r.temps, r.feu, r.eau) +
       '<ol class="etapes libre">' + etapes(r.etapes, f) + '</ol>' +
       (frais.length ? '<p class="note">' + frais.map(function (id, n) { return n ? minuscule(NOMS[id]) : NOMS[id]; }).join(', ') + ' : à cuire le jour de l’achat, tu n’as pas de frigo.</p>' : '') + bas(r.feu);
   }
@@ -355,6 +368,13 @@
     if (b.classList.contains('tuile')) { basculer(b.dataset.ing, b); if (r) majFiche(r); else if (ba) majBase(ba); }
     else if (b.dataset.sac) { jai = SACS[b.dataset.sac][1].slice(); garder('popote-sac', jai); $('sacs').hidden = true; cadre().scrollTop = 0; majSac(); $('annonce').textContent = 'Sac rempli. ' + $('voir').textContent; }
     else if (b.dataset.rayon) { ev.preventDefault(); $('rayon-' + b.dataset.rayon).scrollIntoView({ behavior: calme.matches ? 'auto' : 'smooth' }); }
+    else if (b.dataset.pers) {
+      pers = +b.dataset.pers;
+      try { localStorage.setItem('popote-pers', pers); } catch (e) { /* navigation privée */ }
+      if (r) majFiche(r); else majBase(ba);
+      $('fiche').querySelector('[data-pers="' + pers + '"]').focus({ preventScroll: true });
+      $('annonce').textContent = 'Quantités pour ' + pers;
+    }
     else if (b.dataset.genre) { genre = b.dataset.genre; majListe(); var g = $('genres').querySelector('[aria-pressed=true]'); g.focus({ preventScroll: true }); g.scrollIntoView({ block: 'nearest', inline: 'center' }); }
     else if (b.id === 'plus') { $('autres').hidden = false; b.parentNode.remove(); }
     else if (b.id === 'retour') { if (vientDeListe) history.back(); else location.hash = 'recettes'; }
