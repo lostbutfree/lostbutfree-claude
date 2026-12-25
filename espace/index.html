@@ -152,7 +152,7 @@ var LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lb
   }
 
   // ---------- les vues ----------
-  var RADIO = '<a class="app panneau" href="../radio/"><img src="../radio/icone-192.png" alt=""><span><b>Radio</b><small>Un globe à faire tourner, les radios du monde à écouter.</small></span></a>';
+  var RADIO = '<a class="app panneau" href="../radio/"><img src="../radio/icone-192.png" alt=""><span><b>Lost in Waves</b><small>Les radios du monde sur un globe à faire tourner.</small></span></a>';
   function vueInvite() {
     var c = ctx.onglet === 'creation';
     vue.innerHTML = '<div class="carte panneau"><div class="onglets"><button data-o="connexion" class="' + (c ? '' : 'on') + '">Se connecter</button><button data-o="creation" class="' + (c ? 'on' : '') + '">Créer un compte</button></div>' +

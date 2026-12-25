@@ -82,7 +82,7 @@
   function espaces() {
     var test = /\/lostbutfree-claude\/$/.test(BASE), ici = location.pathname.replace(/index\.html$/, '');
     var n = el('nav', 'espaces'); n.setAttribute('aria-label', 'Les trois espaces');
-    [['Lost but Free', BASE], ['Lost in Frames', 'https://lostinframes.github.io/' + (test ? 'lostinframes-dev/' : '')], ['Globe Radio', BASE + 'radio/']].forEach(function (x) {
+    [['Lost but Free', BASE], ['Lost in Frames', 'https://lostinframes.github.io/' + (test ? 'lostinframes-dev/' : '')], ['Lost in Waves', BASE + 'radio/']].forEach(function (x) {
       var a = el('a', '', x[0]); a.href = x[1];
       if (a.origin !== location.origin || /lostinframes/.test(a.href)) { a.target = '_blank'; a.rel = 'opener'; }   // opener : connexion partagée (compte/partage.js)
       else if (a.pathname === ici) a.setAttribute('aria-current', 'page');
@@ -90,7 +90,7 @@
     });
     return n;
   }
-  // Lien « Lost but Free » ou « Globe Radio » touché dans Lost in Frames, ouverte depuis cette page :
+  // Lien « Lost but Free » ou « Lost in Waves » touché dans Lost in Frames, ouverte depuis cette page :
   // sa fenêtre se ferme, et c'est ici qu'on change de page. Le clic passe par radio/visite.js, la radio continue.
   window.addEventListener('message', function (e) {
     var d = e.data;
@@ -117,11 +117,26 @@
   // Une ligne de réglage : un nom, une phrase courte, et à droite un interrupteur ou une flèche.
   // Les mêmes dans Lost in Frames (classes rg-*).
   function ligne(nom, note, o) {
-    var l = el(o.href ? 'a' : 'button', 'rg-l' + (o.href ? ' rg-va' : '')), t = el('span', '', nom);
+    var l = el(o.href ? 'a' : 'button', 'rg-l' + (o.href || o.bouton ? ' rg-va' : '')), t = el('span', '', nom);
     t.appendChild(el('small', '', note)); l.appendChild(t);
     if (o.href) l.href = o.href;
+    else if (o.bouton) { l.type = 'button'; l.onclick = o.bouton; }
     else { l.type = 'button'; l.setAttribute('role', 'switch'); l.setAttribute('aria-checked', String(!!o.actif)); l.appendChild(el('i')); l.onclick = function () { o.clic(l); }; }
     return l;
+  }
+  /* Trois applis à installer ensemble ou séparément : Lost but Free, Lost in Frames, Lost in Waves.
+     La ligne n'apparaît que si le navigateur propose d'installer celle-ci (donc pas si elle l'est déjà). */
+  var invite = null;
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); invite = e; if (boite) ligneInstaller(); });
+  window.addEventListener('appinstalled', function () { invite = null; if (boite) ligneInstaller(); });
+  function ligneInstaller() {
+    var l = boite.querySelector('.rg-installer'); if (l) l.remove();
+    if (!invite) return;
+    var ici = location.pathname.slice(new URL(BASE).pathname.length);
+    l = ligne('Installer ' + (ici.indexOf('radio/') === 0 ? 'Lost in Waves' : ici.indexOf('bivouac88/') === 0 ? 'Bivouac88' : 'Lost but Free'), 'Son icône sur ton écran d\'accueil.', { bouton: function () {
+      var i = invite; invite = null; i.prompt(); i.userChoice.then(ligneInstaller, ligneInstaller);
+    } });
+    l.classList.add('rg-installer'); boite.querySelector('.rg-compte').after(l);
   }
   function marquer() {
     if (!boite) return;
@@ -143,12 +158,13 @@
       boite.appendChild(palette('Couleurs du jour', 'light', CLAIRS));
       boite.appendChild(palette('Couleurs de la nuit', 'dark', SOMBRES));
       boite.appendChild(el('h3', 'rg-t', 'Mon compte'));
-      var s = session(); boite.appendChild(ligne('Mon espace', s ? s.email : 'Facultatif : profil, spots, prises, radios.', { href: BASE + 'espace/' }));
+      var s = session(), compte = ligne('Mon espace', s ? s.email : 'Facultatif : profil, spots, prises, radios.', { href: BASE + 'espace/' });
+      compte.classList.add('rg-compte'); boite.appendChild(compte);
       sections.forEach(function (x) { boite.appendChild(el('h3', 'rg-t', x[0])); x[1]().forEach(function (l) { boite.appendChild(l); }); });
       boite.addEventListener('click', function (e) { if (e.target === boite) boite.close(); });   // appui à côté
       document.body.appendChild(boite);
     }
-    marquer(); boite.showModal();
+    ligneInstaller(); marquer(); boite.showModal();
   }
 
   document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-reglages]')) ouvrir(); });

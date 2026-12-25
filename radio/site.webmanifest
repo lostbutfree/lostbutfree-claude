@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Radio · Lost but Free",
-  "short_name": "Radio",
-  "description": "Les radios du monde, ville par ville.",
+  "name": "Lost in Waves",
+  "short_name": "Lost in Waves",
+  "description": "Les ondes du monde : un globe à faire tourner, des radios à écouter ville par ville.",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",
