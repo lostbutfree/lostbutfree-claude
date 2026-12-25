@@ -324,6 +324,8 @@ body[data-vue=sac]:has(#barre:not([hidden])) #minuteur { bottom: calc(var(--ongl
   .cases { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .idee { width: calc(50% - 4px); }
   .rayonnage { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 24px; align-items: start; margin-top: 18px; }
+  #rayons:empty { min-height: 456px; }
+  #tuiles:empty { min-height: 0; }
   #rayons { position: static; flex-direction: column; gap: 4px; margin: 0; padding: 0; background: none; }
   #rayons button { justify-content: space-between; min-height: 42px; border-radius: 8px; border-color: transparent; background: none; }
   #rayons button:hover:not([aria-current]) { background: var(--carte); }
