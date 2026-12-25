@@ -34,10 +34,21 @@
   function garder(cle, v) { try { localStorage.setItem(cle, JSON.stringify(v)); } catch (e) { /* navigation privée */ } }
   var jai = lire('popote-sac').filter(function (id) { return NOMS[id]; });
   var aime = lire('popote-aime').filter(function (id) { return PAR_ID[id]; });
-  var rubrique = 'recettes', filtres = {}, genre = '', avec = '', cherche = '', precedent = null, faites = {},  pers = 1, rayon = RAYONS[0].id, etat = '', page = 0;
+  var rubrique = 'recettes', filtres = {}, genre = '', avec = '', cherche = '', precedent = null, faites = {},  pers = 1, rayon = RAYONS[0].id, etat = '', page = 0, perso = 'aime';
   try { pers = localStorage.getItem('popote-pers') === '2' ? 2 : 1; } catch (e) { /* 1 personne */ }
   var mix = {}, pourTout = {};
   try { mix = JSON.parse(localStorage.getItem('popote-mix')) || {}; } catch (e) { /* rien de gardé */ }
+
+  // Mon carnet : une note et le nombre de fois où la recette a été cuisinée.
+  var carnet = {};
+  try { carnet = JSON.parse(localStorage.getItem('popote-carnet')) || {}; } catch (e) { /* rien de gardé */ }
+  function ecrireCarnet(id, f) {
+    var c = carnet[id] || (carnet[id] = { n: '', f: 0, d: 0 }); f(c);
+    if (!c.n && !c.f) delete carnet[id];
+    try { localStorage.setItem('popote-carnet', JSON.stringify(carnet)); } catch (e) { /* navigation privée */ }
+  }
+  function fois(id) { return carnet[id] ? carnet[id].f : 0; }
+  function cuisinee(id) { ecrireCarnet(id, function (c) { c.f++; c.d = Date.now(); }); }
 
   // Les étapes cochées survivent à une page rechargée en pleine cuisson, puis s'effacent après 6 heures.
   var REPAS = 6 * 3600e3;
@@ -69,7 +80,7 @@
   function dans(r, g) { return g === 'sac' ? r.fond : r.genre === g; } // « Fond de sacoche » reprend des plats des autres catégories
   var ANIMAL = 'thon sardines poisson lardons saucisse jambon poulet hache chorizo crevettes maquereau anchois raviolis'.split(' ');
   function garde(r) {
-    if (rubrique === 'aime') return aime.indexOf(r.id) >= 0;
+    if (rubrique === 'aime') return perso === 'aime' ? aime.indexOf(r.id) >= 0 : !!carnet[r.id];
     return (!filtres.peu || taille(r) <= 3) && (!filtres.vite || r.temps <= 15) && (!filtres.gaz || !r.feu) && (!genre || dans(r, genre)) && (!filtres.vege || !r.ing.some(function (i) { return !i.fac && ANIMAL.indexOf(i.id) >= 0; })) && (!avec || contient(r, avec)) &&
       nu(cherche).split(/\s+/).every(function (m) { return r.mots.indexOf(m) >= 0; });
   }
@@ -82,11 +93,15 @@
 
   /* ---------- Les sacoches ---------- */
   // Un seul rayon à la fois, ou les ingrédients trouvés par la recherche.
-  $('rayons').innerHTML = RAYONS.map(function (r) { return '<button type="button" data-rayon="' + r.id + '"><span>' + r.nom + '</span><i></i></button>'; }).join('');
+  $('rayons').innerHTML = RAYONS.map(function (r) { return '<button type="button" data-rayon="' + r.id + '">' + dessin(r.ing[0][0]) + '<span>' + r.nom + '</span><i></i></button>'; }).join('');
   $('tuiles').innerHTML = RAYONS.map(function (r) {
     return '<section class="rayon" data-de="' + r.id + '" aria-label="' + r.nom + '"><div class="grille">' +
-      r.ing.map(function (i) { return '<button class="tuile" type="button" data-ing="' + i[0] + '">' + dessin(i[0]) + '<span>' + i[1] + '</span></button>'; }).join('') + '</div></section>';
+      r.ing.map(function (i) { return '<button class="tuile" type="button" data-ing="' + i[0] + '"><svg class="dessin" viewBox="4 4 56 56" aria-hidden="true"></svg><span>' + i[1] + '</span></button>'; }).join('') + '</div></section>';
   }).join('');
+  // Le dessin n'est posé qu'au moment où son rayon s'affiche : l'ouverture reste légère.
+  function peindre() {
+    document.querySelectorAll('.rayon:not([hidden]) .tuile:not([hidden]) > .dessin:empty').forEach(function (s) { s.innerHTML = window.POPOTE_DESSINS[s.parentNode.dataset.ing]; });
+  }
   function majRayon() {
     var q = nu($('trouve').value.trim()), n = 0, i = RAYONS.findIndex(function (r) { return r.id === rayon; }), suite = RAYONS[i + 1];
     document.querySelectorAll('.tuile').forEach(function (t) { t.hidden = !!q && nu(NOMS[t.dataset.ing]).indexOf(q) < 0; if (q && !t.hidden) n++; });
@@ -94,6 +109,7 @@
     document.querySelectorAll('#rayons button').forEach(function (b) {
       if (!q && b.dataset.rayon === rayon) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
     });
+    peindre();
     $('rien').hidden = !q || n > 0;
     $('suite').hidden = !!q || !suite;
     if (suite) { $('suite').textContent = suite.nom + ' ›'; $('suite').dataset.rayon = suite.id; }
@@ -169,9 +185,9 @@
      Le sac de base vient d'un calcul : parmi ce qui se garde sans frigo, 10 ingrédients qui ouvrent beaucoup de recettes (seules des chips à la place des pâtes feraient un peu mieux).
      À refaire si les recettes changent. Affichés seulement en arrivant les sacoches vides : jamais retirés sous le doigt. */
   var SACS = [['Le sac léger', 'pates nouilles pain oeufs fromage bouillon'.split(' ')], ['Le sac de base', 'pates riz pdt pain oeufs fromage tomatesboite oignon ail bouillon'.split(' ')]];
-  $('sacs').innerHTML = '<summary>Deux sacs tout prêts</summary>' + SACS.map(function (s, n) {
+  $('sacs').innerHTML = '<p>Pas envie de tout cocher ? Pars d’un sac tout prêt :</p>' + SACS.map(function (s, n) {
     var garde = jai; jai = s[1]; var nb = RECETTES.filter(function (r) { return !manque(r).length; }).length; jai = garde;
-    return '<button type="button" class="sac" data-sac="' + n + '"><b>' + s[0] + '</b><small>' + s[1].length + ' ingrédients, ' + nb + ' recettes</small><span class="bande">' + s[1].map(function (id) { return dessin(id); }).join('') + '</span></button>';
+    return '<button type="button" class="sac" data-sac="' + n + '"><b>' + s[0] + '</b><small>' + nb + ' recettes</small><span class="bande">' + s[1].map(function (id) { return dessin(id); }).join('') + '</span></button>';
   }).join('');
 
   /* ---------- La liste ---------- */
@@ -181,7 +197,7 @@
   function minuscule(s) { return s.charAt(0).toLowerCase() + s.slice(1); }
   function carte(x) {
     var r = x.r;
-    return '<li><a class="carte" href="#r=' + r.id + '"><h3>' + r.nom + '</h3><span class="infos">' + r.origine + ' · ' + duree(r.temps) + ' · ' + taille(r) + (taille(r) > 1 ? ' ingrédients' : ' ingrédient') + (r.feu ? '' : ' · sans gaz') + '</span>' +
+    return '<li><a class="carte" href="#r=' + r.id + '"><h3>' + r.nom + '</h3><span class="infos">' + r.origine + ' · ' + duree(r.temps) + ' · ' + taille(r) + (taille(r) > 1 ? ' ingrédients' : ' ingrédient') + (r.feu ? '' : ' · sans gaz') + (fois(r.id) ? ' · <b>déjà cuisinée</b>' : '') + '</span>' +
       '<span class="bande" aria-hidden="true">' + r.ing.filter(function (i) { return !i.fac || a(r, i.id); }).map(function (i) { return dessin(i.id, 'dessin ' + (!jai.length ? 'neutre' : a(r, i.id) ? 'oui' : 'non')); }).join('') + '</span>' +
       (jai.length && x.m.length ? '<span class="manque">Il manque : ' + x.m.map(function (i) { return minuscule(NOMS[i.id]); }).join(', ') + '</span>' : '') + '</a></li>';
   }
@@ -241,16 +257,19 @@
   function majListe() {
     majAvec();
     document.querySelectorAll('#filtres [data-filtre]').forEach(function (b) { b.setAttribute('aria-pressed', !!filtres[b.dataset.filtre]); });
+    var actifs = Object.keys(filtres).filter(function (k) { return filtres[k]; }).length + (avec ? 1 : 0), pastille = $('plus-filtres').querySelector('i');
+    pastille.textContent = actifs || ''; pastille.hidden = !actifs;
     $('genre').classList.toggle('actif', !!genre); $('genre').value = genre;
     $('t-liste').dataset.genre = genre;
     $('outils').hidden = rubrique !== 'recettes';
-    $('t-liste').textContent = rubrique === 'bases' ? 'À toutes les sauces' : rubrique === 'aime' ? 'Mes préférées' : genre ? GENRES.filter(function (g) { return g[0] === genre; })[0][1] : 'Je mange quoi ?';
+    $('t-liste').textContent = rubrique === 'bases' ? 'À toutes les sauces' : rubrique === 'aime' ? 'Mes recettes' : genre ? GENRES.filter(function (g) { return g[0] === genre; })[0][1] : 'Je mange quoi ?';
     $('categories').hidden = rubrique !== 'recettes' || !genre;
-    $('hasard').hidden = rubrique === 'aime' && aime.length < 2;
+    $('hasard').hidden = rubrique === 'aime' && RECETTES.filter(garde).length < 2;
     $('idee').innerHTML = rubrique === 'recettes' && !jai.length && !filtre() ? idee() : '';
     if (rubrique === 'bases') return majBases();
     var l = classer(RECETTES.filter(garde)), h = '';
-    if (rubrique === 'aime') h = l.length ? pages(l) : '<p class="vide">Rien pour l’instant. Touche le cœur d’une recette pour la garder ici.</p>';
+    if (rubrique === 'aime') h = '<div class="pour perso" role="group" aria-label="Quelles recettes">' + [['aime', 'Préférées'], ['carnet', 'Mon carnet']].map(function (x) { return '<button type="button" data-perso="' + x[0] + '" aria-pressed="' + (perso === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>' +
+      (l.length ? pages(l) : '<p class="vide">' + (perso === 'aime' ? 'Rien pour l’instant. Touche le cœur d’une recette pour la garder ici.' : 'Les recettes que tu as cuisinées ou notées arrivent ici.') + '</p>');
     else if (!l.length) h = '<p class="vide">Aucune recette ne correspond. <button type="button" class="lien" id="sans-filtre">Effacer les filtres</button></p>';
     else if (!jai.length) h = filtre() ? '<p class="compte">' + l.length + (l.length > 1 ? ' recettes' : ' recette') + '</p>' + pages(l) : categories();
     else {
@@ -314,6 +333,7 @@
     if (!navigator.clipboard) { dire('Impossible de copier ici'); return; }
     navigator.clipboard.writeText(t).then(function () { dire('Liste copiée'); }, function () { dire('Impossible de copier ici'); });
   }
+  var CUISINER = '<button type="button" class="btn" id="cuisiner">Cuisiner, étape par étape</button>';
   var ouverts = {}; // les volets que tu as dépliés
   function majFiche(r) {
     var f = coches(r.id);
@@ -324,17 +344,33 @@
     var notes = base.map(function (i) { return remplacant(r, i.id); }).filter(Boolean).map(function (x) { return '<p class="note">' + x[1] + '</p>'; }).join('');
     var frais = r.ing.filter(function (i) { return FRAIS[i.id] && (!i.fac || a(r, i.id)); });
     $('fiche').innerHTML =
-      '<div class="haut"><button type="button" class="retour" id="retour">‹ ' + (rubrique === 'aime' ? 'Mes préférées' : 'Les recettes') + '</button>' +
+      '<div class="haut"><button type="button" class="retour" id="retour">‹ ' + (rubrique === 'aime' ? 'Mes recettes' : 'Les recettes') + '</button>' +
       '<button type="button" class="coeur" id="coeur" aria-pressed="' + (aime.indexOf(r.id) >= 0) + '" aria-label="Garder dans mes préférées"><svg viewBox="0 0 24 24"><path d="M12 20.500C5 15.500 2.500 12 2.500 8.500a4.800 4.800 0 0 1 9.500-1.500 4.800 4.800 0 0 1 9.500 1.500c0 3.500-2.500 7-9.500 12z" stroke-linejoin="round"/></svg></button></div>' +
       '<div class="enseigne"><div><h2 tabindex="-1">' + r.nom + '</h2><p class="origine">' + r.origine + '</p></div><span aria-hidden="true">' + image(r) + '</span></div>' + pour() +
       mesures(r.temps, r.feu, r.eau) +
+      CUISINER +
       '<div class="deux"><div><h3>Ce qu’il te faut</h3><ul class="besoin">' + base.map(bloc).join('') + '</ul>' + (manque(r).length ? '<button type="button" class="lien" id="courses">Ma liste de courses</button>' : '') + notes +
       (plus.length ? '<details class="volet" data-volet="plus"' + (ouverts.plus || large.matches ? ' open' : '') + '><summary>En plus, si tu as<small>' + plus.length + '</small></summary><p class="sous">Ce que tu n’as pas ici, saute-le dans la recette.</p><ul class="besoin">' + plus.map(bloc).join('') + '</ul></details>' : '') +
       '</div><div><h3>La recette</h3><ol class="etapes">' + etapes(r.etapes, f, r.feu) + '</ol>' +
       (window.POPOTE_LEGERS.indexOf(r.id) >= 0 ? '<p class="note">C’est un plat léger. Grosse faim ? Ajoute du pain, un œuf, ou un dessert.</p>' : '') +
       (r.astuce ? '<p class="note">' + tx(r.astuce, r.feu) + '</p>' : '') +
       (frais.length ? '<p class="note">' + frais.map(function (i, n) { return n ? minuscule(NOMS[i.id]) : NOMS[i.id]; }).join(', ') + ' : à cuire le jour de l’achat, tu n’as pas de frigo.</p>' : '') +
-      bas(r.feu) + '</div></div>';
+      monCarnet(r) + bas(r.feu) + '</div></div>' + voisines(r);
+  }
+  function monCarnet(r) {
+    var c = carnet[r.id] || { n: '', f: 0 };
+    return '<h3>Mon carnet</h3><div class="carnet"><p><span id="fois">' + (c.f ? 'Cuisinée ' + c.f + ' fois, la dernière le ' + new Date(c.d).toLocaleDateString('fr-BE', { day: 'numeric', month: 'long' }) : 'Pas encore cuisinée') + '</span>' +
+      (c.f ? '<button type="button" class="lien" id="moins">Enlever une fois</button>' : '') + '</p><button type="button" class="btn fantome" id="plus">Je l’ai cuisinée</button>' +
+      '<label for="note">Ma note</label><textarea id="note" rows="2" maxlength="400" placeholder="Moins d’eau, plus d’ail…">' + c.n.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</textarea></div>';
+  }
+  // Trois plats qui ressemblent : même catégorie d'abord, puis le plus d'ingrédients en commun.
+  function voisines(r) {
+    var ids = r.ing.filter(function (i) { return !i.fac; }).map(function (i) { return i.id; });
+    var l = RECETTES.filter(function (x) { return x !== r; }).map(function (x) {
+      var n = x.ing.filter(function (i) { return !i.fac && ids.indexOf(i.id) >= 0; }).length;
+      return { r: x, m: manque(x), n: n / Math.sqrt(taille(x)) + (x.genre === r.genre ? .8 : 0) - (jai.length ? manque(x).length * .15 : 0) };
+    }).sort(function (x, y) { return y.n - x.n; }).slice(0, 3);
+    return '<section class="voisines"><h3>Dans le même genre</h3><ul class="recettes">' + l.map(carte).join('') + '</ul></section>';
   }
 
   /* ---------- La fiche d'une base : on choisit, la recette s'écrit ---------- */
@@ -405,7 +441,7 @@
       '<button type="button" class="btn" id="a-la-recette">Voir la recette</button></div><div>' +
       '<div class="plat" id="plat" tabindex="-1"><span aria-hidden="true">' + casserole(tout) + '</span><div><h3>Ta recette</h3><p>' + tout.map(function (id, n) { return n ? minuscule(NOMS[id]) : NOMS[id]; }).join(', ') + '</p></div></div>' +
       mesures(r.temps, r.feu, r.eau) +
-      '<ol class="etapes libre">' + etapes(r.etapes, f, r.feu) + '</ol>' +
+      CUISINER + '<ol class="etapes libre">' + etapes(r.etapes, f, r.feu) + '</ol>' +
       (frais.length ? '<p class="note">' + frais.map(function (id, n) { return n ? minuscule(NOMS[id]) : NOMS[id]; }).join(', ') + ' : à cuire le jour de l’achat, tu n’as pas de frigo.</p>' : '') + bas(r.feu) + '</div></div>';
   }
 
@@ -423,8 +459,8 @@
   }
   // L'écran reste allumé pendant le minuteur, sinon le téléphone l'endort et rien ne sonne.
   function eveille() {
-    if (!navigator.wakeLock || !fin || document.hidden) return;
-    navigator.wakeLock.request('screen').then(function (v) { if (fin) verrou = v; else v.release(); }).catch(function () { /* batterie faible */ });
+    if (!navigator.wakeLock || (!fin && !ouvert()) || document.hidden || (verrou && !verrou.released)) return;
+    navigator.wakeLock.request('screen').then(function (v) { if (fin || ouvert()) verrou = v; else v.release(); }).catch(function () { /* batterie faible */ });
   }
   function battre() {
     var s = Math.max(0, Math.ceil((fin - Date.now()) / 1000));
@@ -447,12 +483,61 @@
   }
   $('min-stop').onclick = function () {
     clearInterval(tic); fin = 0; noter(); $('minuteur').hidden = true; document.body.classList.remove('minute');
-    if (verrou) { verrou.release(); verrou = null; }
+    if (verrou && !ouvert()) { verrou.release(); verrou = null; }
   };
-  document.addEventListener('visibilitychange', function () { if (!document.hidden && fin) { battre(); eveille(); } });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && ouvert()) eveille(); if (!document.hidden && fin) { battre(); eveille(); } });
 
   // La page a été rechargée pendant que ça cuisait : le minuteur reprend où il en était.
   try { var reste = JSON.parse(localStorage.getItem('popote-minuteur')); if (reste && Date.now() - reste.fin < 600000) { fin = reste.fin; montrer(reste.nom); eveille(); } } catch (e) { /* rien à reprendre */ }
+
+  /* ---------- Le mode cuisine ----------
+     Une étape à la fois, en grand. Le bouton retour du téléphone le ferme, une page rechargée le rouvre. */
+  var plat = null, pas = 0;
+  function ouvert() { return $('cuisine').open; }
+  function platOuvert() {
+    var h = decodeURIComponent(location.hash), r = PAR_ID[(h.match(/^#r=(.+)$/) || [])[1]], b = PAR_BASE[(h.match(/^#b=(.+)$/) || [])[1]];
+    if (r) return { cle: r.id, id: r.id, nom: r.nom, feu: r.feu, etapes: r.etapes, ing: r.ing.filter(function (i) { return !i.fac || a(r, i.id); }).map(function (i) { return { id: i.id, q: i.q, l: lequel(r, i) }; }) };
+    if (!b) return null;
+    var m = mixDe(b), x = window.popoteComposer(b, m.pris, m.socle), tous = [].concat.apply([], b.socle.concat(b.choix.map(function (c) { return c.ing; })));
+    return { cle: 'b=' + b.id, nom: b.nom, feu: x.feu, etapes: x.etapes, ing: m.socle.concat(m.pris).map(function (id) { var i = tous.filter(function (t) { return t.id === id; })[0]; return { id: id, q: i.q, l: lequel(null, i) }; }) };
+  }
+  // pas : 0 = tout sortir, 1 à n = les étapes, n + 1 = à table
+  function montrerPas() {
+    var n = plat.etapes.length, e = plat.etapes[pas - 1], h;
+    $('c-nom').textContent = plat.nom + ', pour ' + pers;
+    $('c-traits').innerHTML = plat.etapes.map(function (x, k) { return '<i class="' + (k < pas - 1 ? 'fait' : k === pas - 1 ? 'ici' : '') + '"></i>'; }).join('');
+    if (!pas) h = '<p class="c-n">D’abord</p><p class="c-t">Sors tout ce qu’il te faut.</p><ul class="c-ing">' + plat.ing.map(function (i) { return '<li>' + dessin(i.id) + '<span><b>' + NOMS[i.id] + '</b>' + qt(i.q) + i.l + '</span></li>'; }).join('') + '</ul>';
+    else if (e) h = '<p class="c-n">Étape ' + pas + ' sur ' + n + '</p><p class="c-t">' + tx(e.t, plat.feu) + '</p>' + (e.m ? '<button type="button" class="btn" data-min="' + e.m + '" data-n="' + (pas - 1) + '">Lancer ' + e.m + ' min</button>' : '');
+    else h = '<div class="c-fin"><span aria-hidden="true">' + casserole(plat.ing.slice(0, 3).map(function (i) { return i.id; })) + '</span><p class="c-t">C’est prêt, bon appétit !</p><p>' + (plat.feu ? 'Ferme le gaz. ' : '') + 'Mange-le dans les 2 heures, sans garder de restes.</p></div>';
+    $('c-etape').innerHTML = h; $('c-etape').scrollTop = 0;
+    $('c-avant').disabled = !pas;
+    $('c-apres').textContent = !pas ? 'C’est parti' : pas < n ? 'Fait, la suite ›' : pas === n ? 'Fait, à table !' : plat.id ? 'Dans mon carnet' : 'Fermer';
+  }
+  function cuisiner() {
+    plat = platOuvert(); if (!plat) return;
+    var f = coches(plat.cle), k = 0;
+    while (k < plat.etapes.length && f[k]) k++;
+    pas = !k ? 0 : k >= plat.etapes.length ? 0 : k + 1; // on reprend à la première étape pas encore faite
+    $('cuisine').insertBefore($('minuteur'), $('cuisine').querySelector('.c-bas'));
+    montrerPas(); $('cuisine').showModal(); $('c-etape').focus(); eveille();
+  }
+  function quitter() {
+    if (!ouvert()) return;
+    $('cuisine').close(); document.body.insertBefore($('minuteur'), $('barre'));
+    if (!fin && verrou) { verrou.release(); verrou = null; }
+    route(true);
+    var b = $('fiche').querySelector('#cuisiner'); if (b) b.focus({ preventScroll: true });
+  }
+  $('cuisine').addEventListener('cancel', function (e) { e.preventDefault(); history.back(); });
+  $('c-fermer').onclick = function () { history.back(); };
+  $('c-avant').onclick = function () { if (pas) { pas--; montrerPas(); $('c-etape').focus(); } };
+  $('c-apres').onclick = function () {
+    var n = plat.etapes.length;
+    if (pas > n) { if (plat.id) { cuisinee(plat.id); $('annonce').textContent = 'Noté dans ton carnet'; } delete faites[plat.cle]; majListe(); history.back(); return; }
+    if (pas && !coches(plat.cle)[pas - 1]) cocher(plat.cle, pas - 1);
+    pas++; montrerPas(); $('c-etape').focus();
+  };
+  window.addEventListener('popstate', function (e) { if (e.state && e.state.cuisine) { if (!ouvert()) cuisiner(); } else quitter(); });
 
   /* ---------- Où on est ---------- */
   var defile = { sac: 0, recettes: 0, bases: 0, aime: 0 }, vue = 'sac', vientDeListe = false;
@@ -549,7 +634,7 @@
     var r = PAR_ID[(location.hash.match(/^#r=(.+)$/) || [])[1]];
     var ba = PAR_BASE[(location.hash.match(/^#b=(.+)$/) || [])[1]];
     if (b.classList.contains('tuile')) { basculer(b.dataset.ing, b); if (r) majFiche(r); else if (ba) majBase(ba); }
-    else if (b.dataset.sac) { jai = SACS[b.dataset.sac][1].slice(); garder('popote-sac', jai); $('sacs').hidden = true; $('sacs').open = false; cadre().scrollTop = 0; majSac(); $('annonce').textContent = 'Sac rempli. ' + $('voir').textContent; }
+    else if (b.dataset.sac) { jai = SACS[b.dataset.sac][1].slice(); garder('popote-sac', jai); $('sacs').hidden = true; cadre().scrollTop = 0; majSac(); $('annonce').textContent = 'Sac rempli. ' + $('voir').textContent; }
     else if (b.dataset.rayon) { $('trouve').value = ''; rayon = b.dataset.rayon; majRayon(); voirRayon(); }
     else if (b.dataset.oter) { basculer(b.dataset.oter); $('mien-n').focus(); }
     else if (b.dataset.etat) { etat = b.dataset.etat; page = 0; majListe(); $('resultats').querySelector('[data-etat="' + etat + '"]').focus({ preventScroll: true }); }
@@ -562,6 +647,13 @@
     else if (b.dataset.filtre) { filtres[b.dataset.filtre] = !filtres[b.dataset.filtre]; page = 0; majListe(); }
     else if (b.id === 'sans-filtre') { filtres = {}; avec = ''; cherche = $('cherche').value = ''; if (genre) location.hash = 'recettes'; else majListe(); $('cherche').focus(); }
     else if (b.id === 'hasard') piocher();
+    else if (b.id === 'cuisiner') { history.pushState({ cuisine: 1 }, ''); cuisiner(); }
+    else if (b.id === 'plus-filtres') { var o = $('outils').classList.toggle('ouverts'); b.setAttribute('aria-expanded', o); }
+    else if (b.dataset.perso) { perso = b.dataset.perso; page = 0; majListe(); $('resultats').querySelector('[data-perso=' + perso + ']').focus({ preventScroll: true }); }
+    else if ((b.id === 'plus' || b.id === 'moins') && r) {
+      if (b.id === 'plus') cuisinee(r.id); else ecrireCarnet(r.id, function (c) { c.f--; });
+      majFiche(r); majListe(); $('annonce').textContent = $('fois').textContent; $('plus').focus({ preventScroll: true });
+    }
     else if (b.id === 'courses' && r) donnerCourses(r, b);
     else if (b.id === 'a-la-recette') { $('plat').focus({ preventScroll: true }); $('plat').scrollIntoView({ behavior: calme.matches ? 'auto' : 'smooth', block: 'start' }); }
     else if (b.id === 'retour') { if (vientDeListe) history.back(); else location.hash = rubrique === 'recettes' && genre ? 'c=' + genre : rubrique; }
@@ -587,6 +679,11 @@
       var n = $('fiche').querySelector('[data-ing="' + id + '"]'); if (n) n.focus({ preventScroll: true });
     }
   });
+  $('fiche').addEventListener('input', function (e) {
+    var r = e.target.id === 'note' && PAR_ID[location.hash.slice(3)]; if (!r) return;
+    var t = e.target.value; ecrireCarnet(r.id, function (c) { c.n = t.trim() ? t : ''; });
+  });
+  $('fiche').addEventListener('change', function (e) { if (e.target.id === 'note') majListe(); });
   $('avec').onchange = function () { avec = this.value; page = 0; majListe(); };
   $('genre').onchange = function () { location.hash = this.value ? 'c=' + this.value : 'recettes'; };
   $('trouve').oninput = majRayon;
@@ -609,5 +706,10 @@
   }
 
   majSac(); majRayon(); route(true);
+  if (history.state && history.state.cuisine) cuisiner(); // rechargée en pleine cuisine
+  // Une nouvelle version vient d'arriver : on la montre tout de suite, sauf si on a déjà commencé à toucher la page.
+  var touche = false;
+  ['pointerdown', 'keydown'].forEach(function (n) { addEventListener(n, function () { touche = true; }, { once: true, passive: true }); });
+  if ('serviceWorker' in navigator && navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', function () { if (!touche) location.reload(); });
   if ('serviceWorker' in navigator && /^https:|localhost/.test(location.href)) navigator.serviceWorker.register('sw.js').catch(function () { /* sans réseau la prochaine fois */ });
 })();
