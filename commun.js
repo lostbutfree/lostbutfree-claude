@@ -647,6 +647,7 @@ if (/Instagram/.test(navigator.userAgent)) document.documentElement.classList.ad
         liens.appendChild(a);
       });
       f.appendChild(liens);
+      if (window.LBFTheme && LBFTheme.espaces) f.appendChild(LBFTheme.espaces());   // les trois espaces (theme.js)
 
 // Mention propre à une page
 var credit = (document.querySelector('main') || document.body).getAttribute('data-credit');

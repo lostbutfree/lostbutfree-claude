@@ -74,7 +74,9 @@
 
   // Bouton retour du téléphone : d'abord les pages visitées, puis le globe
   document.addEventListener('click', function (e) {             // Bas de page, Mon espace : même règle que « Retour au site »
-    var a = e.target.closest && e.target.closest('#credit a, .sources a, #coin a, .reglages-boite a'); if (!a || a.target || !lancee) return;
+    var a = e.target.closest && e.target.closest('#credit a, .sources a, #coin a, .reglages-boite a, .lbf-aller'); if (!a || a.target) return;
+    if (estRadio(new URL(a.href))) { e.preventDefault(); aller(false); return; }   // déjà ici : ne pas recharger, la radio se tairait
+    if (!lancee) return;
     var b = a.closest('dialog'); if (b) b.close();
     e.preventDefault(); ouvrir(); cadre.contentWindow.location.href = a.href;
   });
@@ -87,6 +89,6 @@
   if (suite !== null && Lecteur.station) {
     var racine = $('retour').href, voulue; try { voulue = new URL(suite, racine).href; } catch (e) {}
     lancee = true; Lecteur.jouer(Lecteur.station);
-    ouvrir(voulue && voulue.indexOf(racine) === 0 && !estRadio(new URL(voulue)) ? voulue : racine);
+    if (!voulue || !estRadio(new URL(voulue))) ouvrir(voulue && voulue.indexOf(racine) === 0 ? voulue : racine);
   }
 })();
