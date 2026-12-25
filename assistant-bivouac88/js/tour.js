@@ -31,7 +31,7 @@
     {
       target: '.hub-eco-grille',
       title: 'Quatre portes',
-      text: 'Bivouac88 pour suivre le voyage. Lost in Frames pour tes films et séries. Lost in Waves pour les radios du monde. Lost & Found pour discuter.'
+      text: 'Bivouac88 pour suivre le voyage. Lost in Waves pour les radios du monde. Lost in Frames pour tes films et séries. Lost in Sauce pour cuisiner au réchaud. Lost & Found pour discuter.'
     },
     {
       target: '.hub-direct',

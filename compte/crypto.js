@@ -1,4 +1,4 @@
-/* Copie de lostinframes.github.io (src/crypto.js) : le compte Lost but Free est le même partout. Modifier d'abord là-bas. */
+/* Module du compte Lost but Free, commun à tout le site. Lost in Frames le reprend dans sa page (source-lost-in-frames/build.py) : la reconstruire après un changement ici. */
 /* Lost in Frames · chiffrement de bout en bout (Web Crypto uniquement, aucune bibliothèque).
  *
  *  - Clé de données : AES-GCM 256 bits, tirée au hasard sur l'appareil à l'inscription. Elle chiffre tous les paquets.

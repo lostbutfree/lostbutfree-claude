@@ -652,12 +652,11 @@
       menu.appendChild(e);
       return e;
     }
-    var espaces = [].slice.call(LBFTheme.espaces().children).map(function (a) { // Lost but Free, Lost in Frames, Lost in Waves : mêmes adresses que le bas de page
-      var i = a.querySelector('img'); i.width = i.height = 30; return a;
-    });
-    menu.appendChild(espaces[0]);
-    case_('Bivouac88', '<img src="../images/logo-entete.webp" alt="" width="30" height="30">', { href: '../bivouac88/resume.html' });
-    menu.appendChild(espaces[1]); menu.appendChild(espaces[2]);
+    function image(u) { return '<img src="' + u + '" alt="" width="30" height="30">'; }
+    case_('Lost but Free', image('../images/lost_but_free-360.webp'), { href: '../' });
+    case_('Bivouac88', image('../images/logo-entete.webp'), { href: '../bivouac88/resume.html' });
+    case_('Lost in Waves', image('../radio/icone-192.png'), { href: '../radio/' });
+    case_('Lost in Frames', image('../images/lost-in-frames-240.webp'), { href: '../lost-in-frames/' });
     case_('Mon espace', trait('<circle cx="12" cy="8.500" r="3.600"/><path d="M4.800 20c1.200-3.600 4-5.400 7.200-5.400s6 1.800 7.200 5.400"/>'), { href: '../espace/' });
     case_('Réglages', LBFTheme.roue, { clic: function () { ouvrir(false); LBFTheme.ouvrir(); } });
     case_('Soutenir', trait('<path d="M12 19.500C7 16 4 13 4 9.300A4.200 4.200 0 0 1 12 7.500a4.200 4.200 0 0 1 8 1.800C20 13 17 16 12 19.500z"/>'), { href: document.querySelector('.pied-liens a').href, dehors: true });

@@ -6,8 +6,6 @@ document.addEventListener('DOMContentLoaded', function () {
   var a = document.createElement('a');
   a.className = 'btn-partage btn-livre';
   a.href = '../livre-dor/carte-vivante.html';
-  a.target = '_blank'; // page à part, sans pied de page ni retour
-  a.rel = 'noopener';
   a.textContent = "Livre d'or";
   marque.appendChild(a);
   // Téléphone : ces boutons passent sous la carte, pour qu'on la voie dès l'arrivée

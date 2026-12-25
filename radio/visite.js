@@ -74,21 +74,12 @@
 
   // Bouton retour du téléphone : d'abord les pages visitées, puis le globe
   document.addEventListener('click', function (e) {             // Bas de page, Mon espace : même règle que « Retour au site »
-    var a = e.target.closest && e.target.closest('#credit a, .sources a, #coin a, .reglages-boite a, .lbf-aller'); if (!a || a.target) return;
+    var a = e.target.closest && e.target.closest('#credit a, .sources a, #coin a, .reglages-boite a'); if (!a || a.target) return;
     if (estRadio(new URL(a.href))) { e.preventDefault(); aller(false); return; }   // déjà ici : ne pas recharger, la radio se tairait
     if (!lancee) return;
     var b = a.closest('dialog'); if (b) b.close();
     e.preventDefault(); ouvrir(); cadre.contentWindow.location.href = a.href;
   });
-  // Page quittée pendant que ça joue (lien venu d'une autre appli) : theme.js s'en sert pour revenir ici
-  var SUITE = (/^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lbf:') + 'radio-suite';
-  window.addEventListener('pagehide', function () { if (Lecteur.actif) try { localStorage.setItem(SUITE, Date.now()); } catch (e) {} });
-  var suite = new URLSearchParams(location.search).get('suite');
   history.replaceState({ site: false }, '', location.pathname + location.hash);   // #r=… : lien vers une radio (radio.js)
   window.addEventListener('popstate', function (e) { montrer(!!(cadre && e.state && e.state.site)); });
-  if (suite !== null && Lecteur.station) {
-    var racine = $('retour').href, voulue; try { voulue = new URL(suite, racine).href; } catch (e) {}
-    lancee = true; Lecteur.jouer(Lecteur.station);
-    if (!voulue || !estRadio(new URL(voulue))) ouvrir(voulue && voulue.indexOf(racine) === 0 ? voulue : racine);
-  }
 })();

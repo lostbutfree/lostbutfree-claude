@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" role="img" aria-label="Mes prises">
+<defs><clipPath id="r"><circle cx="96" cy="96" r="84"/></clipPath></defs>
+<circle cx="96" cy="96" r="92" fill="#0b0a09"/>
+<g clip-path="url(#r)"><circle cx="140" cy="46" r="15" fill="#e58e26"/><path d="M0 84 42 40l24 28 24-36 36 48 18-16 48 40v20H0z" fill="#f2ebd9"/><path d="M0 92c30-14 62-14 96-6s66 6 96-4v110H0z" fill="#2f7a46"/><path d="M0 112c16-8 32-8 48 0s32 8 48 0 32-8 48 0 32 8 48 0v80H0z" fill="#1d5f86"/><path d="M0 146c16-7 32-7 48 0s32 7 48 0 32-7 48 0 32 7 48 0v46H0z" fill="#174b6b"/></g>
+<circle cx="96" cy="96" r="86" fill="none" stroke="#d9a65a" stroke-width="8"/>
+<path d="M34 112c14-24 34-34 58-34 20 0 34 9 44 21l24-19c-4 12-6 22-6 32s2 20 6 32l-24-19c-10 12-24 21-44 21-24 0-44-10-58-34z" fill="#e58e26" stroke="#0b0a09" stroke-width="5" stroke-linejoin="round"/><circle cx="62" cy="105" r="6" fill="#0b0a09"/><path d="M84 92c7 13 7 27 0 40" fill="none" stroke="#0b0a09" stroke-width="5" stroke-linecap="round"/>
+</svg>

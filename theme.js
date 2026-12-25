@@ -4,7 +4,7 @@
    - <html data-ton="…"> : le thème choisi pour ce moment-là.
    Le bouton jour / nuit passe de l'un à l'autre ; le panneau « Réglages »
    (tout bouton portant data-reglages) choisit les couleurs de chacun.
-   Lost in Frames a les mêmes thèmes, recopiés dans son propre fichier. */
+   Lost in Frames a les mêmes thèmes et lit le même choix (source-lost-in-frames/src/app_template.html). */
 (function () {
   'use strict';
   var SOMBRES = [['lbf', 'Lost but Free', '#12100e', '#e58e26'], ['nuit', 'Nuit', '#14112b', '#a99bf5'], ['foret', 'Forêt', '#0f2118', '#8fcf6b'],
@@ -12,24 +12,6 @@
   var CLAIRS = [['papier', 'Papier', '#cdbb98', '#9a4c08'], ['brume', 'Brume', '#cfd5da', '#8a4b00'], ['prairie', 'Prairie', '#c3cfb8', '#2a5a22'],
     ['lagon', 'Lagon', '#bcd0da', '#0b5a80'], ['aurore', 'Aurore', '#dcc3bd', '#96293f']];
   var racine = document.documentElement, BASE = new URL('./', document.currentScript.src).href;
-
-  /* Retour depuis Lost in Frames (?de=lif). Sur téléphone, l'appli installée n'a qu'une
-     fenêtre : ce lien y remplace la page de la radio, qui se tait. Si elle jouait il y a
-     un instant (visite.js le note en partant), on y retourne : elle reprend, et la page
-     demandée s'ouvre dans son cadre. */
-  (function () {
-    if (!/[?&]de=lif(&|$)/.test(location.search) || window.top !== window) return;
-    var base = BASE, page = location.origin + location.pathname;
-    var cle = (/^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lbf:') + 'radio-suite';
-    history.replaceState(history.state, '', location.pathname + location.hash);
-    function voir() {
-      var t = +lire(cle);
-      if (!t || page.indexOf(base) !== 0) return;
-      try { localStorage.removeItem(cle); } catch (e) {}
-      if (Date.now() - t < 15000) location.replace(base + 'radio/?suite=' + encodeURIComponent(page.slice(base.length)));
-    }
-    voir(); setTimeout(voir, 150); setTimeout(voir, 600);   // l'ancienne page peut finir de se fermer après
-  })();
 
   function lire(cle) { try { return localStorage.getItem(cle); } catch (e) { return null; } }
   function ecrire(cle, v) { try { localStorage.setItem(cle, v); } catch (e) {} }
@@ -73,33 +55,20 @@
       a.classList.toggle('connecte', ouvert);
       if (ouvert) a.textContent = s.email.charAt(0).toUpperCase(); else a.innerHTML = PERSONNE;
     }
-    compte(); window.addEventListener('lbf:connecte', compte);
+    compte(); window.addEventListener('pageshow', compte); window.addEventListener('storage', compte);   // page rouverte par « retour », ou connexion faite dans un autre onglet
     c.appendChild(a); c.appendChild(b);
     return c;
   }
 
-  /* ---------- Les trois espaces, dans le bas de chaque page ---------- */
+  /* ---------- Le retour à la maison, dans le bas de chaque page : un seul lien, le hub ---------- */
   function espaces() {
-    var test = /\/lostbutfree-claude\/$/.test(BASE), ici = location.pathname.replace(/index\.html$/, '');
-    var n = el('nav', 'espaces'); n.setAttribute('aria-label', 'Les trois espaces');
-    [['Lost but Free', BASE, 'lost-but-free'], ['Lost in Frames', 'https://lostinframes.github.io/' + (test ? 'lostinframes-dev/' : ''), 'lost-in-frames'], ['Lost in Waves', BASE + 'radio/', 'lost-in-waves']].forEach(function (x) {
-      var a = el('a', '', x[0]), i = el('img'); a.href = x[1];
-      i.src = BASE + 'images/pied/' + x[2] + '.webp'; i.alt = ''; i.width = i.height = 18; a.prepend(i);
-      if (a.origin !== location.origin || /lostinframes/.test(a.href)) { a.target = '_blank'; a.rel = 'opener'; }   // opener : connexion partagée (compte/partage.js)
-      else if (a.pathname === ici) a.setAttribute('aria-current', 'page');
-      n.appendChild(a);
-    });
+    var n = el('nav', 'espaces'), a = el('a', '', 'Lost but Free'), i = el('img');
+    n.setAttribute('aria-label', 'Accueil du site');
+    a.href = location.pathname.replace(/index\.html$/, '') === new URL(BASE).pathname ? '#accueil' : BASE;   // déjà sur le hub : on remonte en haut
+    i.src = BASE + 'images/pied/lost-but-free.webp'; i.alt = ''; i.width = i.height = 18; a.prepend(i);
+    n.appendChild(a);
     return n;
   }
-  // Lien « Lost but Free » ou « Lost in Waves » touché dans Lost in Frames, ouverte depuis cette page :
-  // sa fenêtre se ferme, et c'est ici qu'on change de page. Le clic passe par radio/visite.js, la radio continue.
-  window.addEventListener('message', function (e) {
-    var d = e.data;
-    if (e.origin !== 'https://lostinframes.github.io' || !d || d.lbf !== 'aller' || (d.page !== '' && d.page !== 'radio/')) return;
-    var a = el('a', 'lbf-aller'); a.href = BASE + d.page; a.hidden = true;
-    if (a.pathname === location.pathname.replace(/index\.html$/, '') && d.page === '') return;
-    document.body.appendChild(a); a.click(); a.remove();
-  });
 
   /* ---------- Panneau Réglages ---------- */
   var boite = null, sections = [];
@@ -159,7 +128,7 @@
       boite.appendChild(palette('Couleurs du jour', 'light', CLAIRS));
       boite.appendChild(palette('Couleurs de la nuit', 'dark', SOMBRES));
       boite.appendChild(el('h3', 'rg-t', 'Mon compte'));
-      var s = session(), compte = ligne('Mon espace', s ? s.email : 'Facultatif : profil, spots, prises, radios.', { href: BASE + 'espace/' });
+      var s = session(), compte = ligne('Mon espace', s ? s.email : 'Facultatif : tes films, recettes, spots et prises.', { href: BASE + 'espace/' });
       compte.classList.add('rg-compte'); boite.appendChild(compte);
       sections.forEach(function (x) { boite.appendChild(el('h3', 'rg-t', x[0])); x[1]().forEach(function (l) { boite.appendChild(l); }); });
       boite.addEventListener('click', function (e) { if (e.target === boite) boite.close(); });   // appui à côté

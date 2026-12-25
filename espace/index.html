@@ -89,16 +89,11 @@
 
   /* Mes affaires */
   .apps { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-  @media (min-width: 760px) { .apps:not(.seule) { grid-template-columns: repeat(4, 1fr); } }
-  .app { display: flex; flex-direction: column; gap: 12px; padding: 20px 16px; color: inherit; text-decoration: none; transition: border-color .2s ease, transform .2s ease; }
+  @media (min-width: 760px) { .apps { grid-template-columns: repeat(4, 1fr); } }
+  .app { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 20px 14px; text-align: center; color: inherit; text-decoration: none; transition: border-color .2s ease, transform .2s ease; }
   .app:hover { border-color: var(--or); transform: translateY(-2px); }
-  .app img, .app .ico { width: 52px; height: 52px; border-radius: 50%; flex: none; object-fit: cover; }
-  .app .ico { display: grid; place-items: center; color: var(--or); border: 1px solid var(--or-trait); background: radial-gradient(circle at 50% 35%, var(--or-doux), transparent 70%); }
-  .app .ico svg { width: 26px; height: 26px; }
-  .app b { color: var(--papier); display: block; font-size: 18px; line-height: 1.25; font-weight: 600; } .app small { display: block; margin-top: 4px; color: var(--discret); font-size: 14px; line-height: 1.45; }
-  .apps:not(.seule) .app:last-child:nth-child(odd) { grid-column: 1 / -1; flex-direction: row; align-items: center; }
-  .apps.seule { grid-template-columns: 1fr; }
-  .apps.seule .app { flex-direction: row; align-items: center; }
+  .app img { width: 76px; height: 76px; margin-bottom: 6px; border-radius: 50%; object-fit: cover; }
+  .app b { color: var(--papier); font-size: 18px; line-height: 1.25; font-weight: 600; } .app small { color: var(--discret); font-size: 14px; line-height: 1.45; }
 
   /* Réglages : une seule liste */
   .reglages { padding: 6px clamp(18px, 5vw, 26px); }
@@ -117,14 +112,13 @@
 <body class="ambiance charte-jour">
 <header>
   <a class="enseigne" href="../index.html"><img src="../images/lbf-icon-192.png" alt=""> Lost but Free</a>
-  <a class="vers-voyage" href="../bivouac88/resume.html">← Suivre l’aventure</a>
   <span data-coin="../"></span>
 </header>
 <main>
   <h1 class="titre-page">Mon espace</h1>
-  <p class="intro" id="intro">Lost but Free, c’est d’abord mon carnet de route à vélo. Le compte est un petit plus : un coin à toi pour garder tes spots, tes prises et ton pseudo, chiffrés, que personne d’autre ne peut lire. Il n’est jamais obligatoire : tout le site reste ouvert sans compte.</p>
+  <p class="intro" id="intro">Lost but Free, c’est d’abord mon carnet de route à vélo. Le compte est un petit plus : un coin à toi pour garder tes films, tes recettes, tes spots et tes prises, chiffrés, que personne d’autre ne peut lire. Il n’est jamais obligatoire : tout le site reste ouvert sans compte.</p>
   <div id="vue"></div>
-  <footer class="pied"><nav class="pied-liens" aria-label="Pied de page"><a href="https://www.leetchi.com/fr/c/bivouac88-4670104" target="_blank" rel="noopener">Soutenir</a><a href="../suivre/">Être prévenu</a><a href="../vie-privee/">Vie privée</a></nav>Made with ♥ by Tito <span class="pied-version" title="Version du site">(v2.2.9.2)</span></footer>
+  <footer class="pied"><nav class="pied-liens" aria-label="Pied de page"><a href="https://www.leetchi.com/fr/c/bivouac88-4670104" target="_blank" rel="noopener">Soutenir</a><a href="../suivre/">Être prévenu</a><a href="../vie-privee/">Vie privée</a></nav>Made with ♥ by Tito <span class="pied-version" title="Version du site">(v2.3)</span></footer>
 </main>
 
 <!-- La page s’affiche avec ce que l’appareil sait déjà (voir « tout de suite », plus bas) ;
@@ -134,7 +128,6 @@
 <script defer src="../compte/sync_firebase.js"></script>
 <script defer src="../compte/account.js"></script>
 <script defer src="../compte/perso.js"></script>
-<script defer src="../compte/partage.js"></script>
 <script>
 var LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lbf:';
 (function () {
@@ -147,7 +140,6 @@ var LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lb
   var ctx = {onglet: 'connexion'};
   // Coins dorés des cadres : reposés à chaque changement de vue
   new MutationObserver(function () { if (window.B88Ambiance) B88Ambiance.coins(vue); }).observe(vue, {childList: true});
-  var LIF = TEST ? 'https://lostinframes.github.io/lostinframes-dev/' : 'https://lostinframes.github.io/';
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); }
   function $(s) { return vue.querySelector(s); }
   function msg(t, ok) { var m = $('#msg-general') || $('.msg'); if (m) { m.textContent = t || ''; m.className = 'msg ' + (ok ? 'ok' : 'err'); } }
@@ -159,8 +151,11 @@ var LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lb
   }
 
   // ---------- les vues ----------
-  var RADIO = '<a class="app panneau" href="../radio/"><img src="../radio/icone-192.png" alt=""><span><b>Lost in Waves</b><small>Les radios du monde sur un globe à faire tourner.</small></span></a>';
-  var SAUCE = '<a class="app panneau" href="../popote/"><img src="../popote/icone-192.png" alt=""><span><b>Lost in Sauce</b><small>Dis ce que tu as dans tes sacoches, trouve quoi cuisiner.</small></span></a>';
+  // Seulement ce qui est à toi : quatre raccourcis. Les espaces eux-mêmes sont sur le hub.
+  var AFFAIRES = [['lost-in-frames/', 'images/lost-in-frames-240.webp', 'Mes films', 'Vus, à voir, et l\u2019épisode suivant.'],
+    ['popote/#aime', 'popote/icone-192.png', 'Mes recettes', 'Celles que tu aimes et les tiennes.'],
+    ['bivouac88/carte-poi.html', 'images/mes-spots.svg', 'Mes spots', 'Tes coins, sur la carte.'],
+    ['bivouac88/peche/meteo.html#prises', 'images/mes-prises.svg', 'Mes prises', 'Ton carnet de pêche.']];
   function vueInvite() {
     var c = ctx.onglet === 'creation';
     vue.innerHTML = '<div class="carte panneau"><div class="onglets"><button data-o="connexion" class="' + (c ? '' : 'on') + '">Se connecter</button><button data-o="creation" class="' + (c ? 'on' : '') + '">Créer un compte</button></div>' +
@@ -169,8 +164,7 @@ var LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lb
       (c ? '<p class="aide">Au moins 12 caractères : une petite phrase à toi, facile à retenir. Elle sert de mot de passe et chiffre ton espace. Personne d\u2019autre ne la connaît.</p><label for="phrase2">La même phrase, encore une fois</label><input id="phrase2" type="password" autocomplete="new-password">' : '') +
       '<button class="btn" id="go">' + (c ? 'Créer mon compte' : 'Me connecter') + '</button>' +
       (c ? '' : '<br><button class="lien" id="oubli">Phrase oubliée ?</button>') +
-      '<p class="msg"></p></div>' +
-      '<h2 class="orne">Sans compte</h2><div class="apps seule">' + RADIO + SAUCE + '</div>';
+      '<p class="msg"></p></div>';
     vue.querySelectorAll('[data-o]').forEach(function (b) { b.onclick = function () { ctx.email = $('#mail').value; ctx.onglet = b.dataset.o; vueInvite(); }; });
     $('#go').onclick = function () {
       var email = $('#mail').value, phrase = $('#phrase').value; ctx.email = email;
@@ -236,10 +230,7 @@ var LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lb
       '<p class="msg" id="msg-avatar" role="status"></p><button class="lien" id="sans-avatar" hidden>Enlever mon avatar</button></div>' +
       '</div></section>' +
       '<h2 class="orne">Mes affaires</h2><div class="apps">' +
-      '<a class="app panneau" href="../bivouac88/carte-poi.html"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 21.5c4.4-5 6.8-8.6 6.8-12a6.8 6.8 0 1 0-13.6 0c0 3.4 2.4 7 6.8 12z"/><path d="m12 6.2 1.05 2.15 2.35.33-1.7 1.66.4 2.35L12 11.58l-2.1 1.11.4-2.35-1.7-1.66 2.35-.33z"/></svg></span><span><b>Mes spots</b><small>Tes coins à toi, sur la carte. Privés.</small></span></a>' +
-      '<a class="app panneau" href="../bivouac88/peche/meteo.html#prises"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M2.5 12c2.8-4 6-5.7 9.3-5.7 3 0 5.2 1.7 6.7 3.7l3-2.6v9.2l-3-2.6c-1.5 2-3.7 3.7-6.7 3.7-3.3 0-6.5-1.7-9.3-5.7z"/><path d="M7.5 11v.02M11.5 9.2c.9 1.8.9 3.800 0 5.6"/></svg></span><span><b>Mes prises</b><small>Tes poissons, avec photo et lieu. Privés.</small></span></a>' +
-      '<a class="app panneau" href="' + LIF + '" target="_blank" rel="opener"><img src="../images/lost-in-frames-240.webp" alt=""><span><b>Lost in Frames</b><small>Films, séries et animes.</small></span></a>' +
-      RADIO + SAUCE + '</div>' +
+      AFFAIRES.map(function (x) { return '<a class="app panneau" href="../' + x[0] + '"><img src="../' + x[1] + '" alt=""><b>' + x[2] + '</b><small>' + x[3] + '</small></a>'; }).join('') + '</div>' +
       '<h2 class="orne">Mon compte</h2><section class="carte panneau reglages">' +
       '<details><summary>Changer ma phrase secrète</summary><div>' +
       '<label for="p0">Phrase actuelle</label><input id="p0" type="password" autocomplete="current-password">' +
@@ -361,10 +352,6 @@ var LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lb
     };
   }
 
-  // Ouvert par Lost in Frames pour partager la connexion (?pour=lif) : une fois connecté ici, l'appli reçoit le compte et ferme cette fenêtre
-  var POUR_LIF = new URLSearchParams(location.search).get('pour') === 'lif';
-  if (POUR_LIF) document.getElementById('intro').textContent = 'Connecte-toi une seule fois ici : Lost in Frames s\u2019ouvrira avec le même compte.';
-  window.addEventListener('lbf:connecte', function () { afficher(); });
 
   // Tout de suite, sans attendre ni le réseau ni le module : la session est lue sur l'appareil.
   // afficher() vérifie ensuite, et ne redessine que si la réponse est différente.
@@ -387,11 +374,6 @@ var LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lb
     if (!st.verified || st.pendingKeyring) return vueVerif(st);
     if (!st.unlocked) { await A.lock(); return vueInvite(); }
     if (avant === st.email) document.getElementById('intro').hidden = true; else vueConnecte(st);
-    if (POUR_LIF && window.opener) LBFPartage.donner(window.opener);
-    else if (POUR_LIF) {   // certains téléphones coupent le lien entre l'appli installée et cette page
-      var p = document.createElement('p'); p.className = 'msg ok'; vue.prepend(p);
-      p.textContent = 'Ton compte est prêt. Ton navigateur n\u2019a pas laissé passer la connexion toute seule : retourne dans Lost in Frames et choisis « Me connecter ici avec ma phrase ».';
-    }
   }
 
   // ---------- liens reçus par e-mail (?mode=verifyEmail|resetPassword&oobCode=…) ----------

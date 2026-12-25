@@ -1906,3 +1906,20 @@
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(lancer); else lancer();
   }); });
 })();
+
+/* Retour à la page d'où l'on vient (carnet, spots…). Depuis le hub ou un lien extérieur, le logo suffit. */
+(function () {
+  'use strict';
+  var a = document.getElementById('avant'), u;
+  try { u = new URL(document.referrer); } catch (e) { return; }
+  var racine = new URL('../', location.href);
+  if (u.origin !== racine.origin || u.pathname.indexOf(racine.pathname) !== 0) return;
+  var noms = { 'bivouac88/journal.html': 'Retour au carnet', 'bivouac88/carte-poi.html': 'Retour aux spots', 'vie-privee/': 'Retour à Vie privée' };
+  var nom = noms[u.pathname.slice(racine.pathname.length).replace(/index\.html$/, '')];
+  if (!nom) return;
+  a.href = u.href; a.textContent = '← ' + nom; a.hidden = false;
+  a.addEventListener('click', function (e) {   // même effet que le bouton retour : la page revient là où on l'avait laissée
+    if (e.ctrlKey || e.metaKey || e.shiftKey || history.length < 2) return;
+    e.preventDefault(); history.back();
+  });
+})();

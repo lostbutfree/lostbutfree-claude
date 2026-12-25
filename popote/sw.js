@@ -1,13 +1,13 @@
 /* Lost in Sauce sans réseau. Ne contrôle que son dossier.
    À CHANGER à chaque modification : VERSION. */
-var VERSION = '1.0.2';
+var VERSION = '1.0.3';
 var PREFIXE = 'popote|' + new URL(self.registration.scope).pathname + '|';
 var CACHE = PREFIXE + VERSION;
 var FICHIERS = ['./', 'popote.css', 'ingredients.js', 'recettes.js', 'precisions.js', 'bases.js', 'portions.js', 'dessins.js', 'gestes.js', 'miennes.js', 'popote.js', 'icone.svg', 'site.webmanifest', 'icone-192.png', 'icone-512.png',
   // partagés avec le site
   '../theme.js', '../ambiance.css', '../ambiance.js', '../images/logo-entete.webp', '../themes.css', '../boutons.css', '../images/lost_but_free-360.webp',
   '../compte/perso.js', '../compte/kv.js', '../compte/crypto.js', '../compte/sync_firebase.js', '../compte/account.js',
-  '../images/pied/lost-but-free.webp', '../images/pied/lost-in-frames.webp', '../images/pied/lost-in-waves.webp',
+  '../images/pied/lost-but-free.webp', '../images/lost-in-frames-240.webp', '../radio/icone-192.png',
   '../polices/cinzel-latin-63551c.woff2', '../polices/fraunces-latin-0e9bf5.woff2', '../polices/ibm-plex-mono-latin-cf8d2b.woff2'];
 
 self.addEventListener('install', function (e) {

@@ -2,11 +2,15 @@
 @font-face { font-family: 'Caveat'; src: url('../polices/caveat-latin-14ecf1.woff2') format('woff2'); font-weight: 400 700; font-display: swap; }
 @font-face { font-family: 'Fraunces'; src: url('../polices/fraunces-latin-0e9bf5.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
 @font-face { font-family: 'IBM Plex Mono'; src: url('../polices/ibm-plex-mono-latin-d53d00.woff2') format('woff2'); font-weight: 500; font-display: swap; }
-:root { --papier: #f4ecd8; --encre: #3b2f23; --douce: #6f5f4b; --tampon: #a94c14; --trait: rgba(120, 100, 70, .3); --serif: 'Fraunces', Georgia, serif; --main: 'Caveat', 'Segoe Script', cursive; --mono: 'IBM Plex Mono', ui-monospace, monospace; }
+body { --papier: #f4ecd8; --encre: #3b2f23; --douce: #6f5f4b; --tampon: #a94c14; --trait: rgba(120, 100, 70, .3); --serif: 'Fraunces', Georgia, serif; --main: 'Caveat', 'Segoe Script', cursive; --mono: 'IBM Plex Mono', ui-monospace, monospace; }
 * { box-sizing: border-box; }
 body { margin: 0; min-height: 100vh; color: var(--encre); font: 17px/1.6 var(--serif); padding: clamp(14px, 4vw, 48px) clamp(10px, 3vw, 24px) 32px;
   background: radial-gradient(ellipse 120% 90% at 50% 30%, transparent 40%, rgba(0, 0, 0, .55)), linear-gradient(rgba(36, 24, 16, .35), rgba(36, 24, 16, .35)), url('../images/bois.webp') 0 0 / 640px #3a281b; }
 main { max-width: 680px; margin: 0 auto; }
+header { display: flex; align-items: center; justify-content: space-between; max-width: 680px; margin: 0 auto 16px; }
+.enseigne { display: inline-flex; align-items: center; gap: 10px; min-height: 40px; color: #f4ecd8; font-size: clamp(16px, 4.6vw, 18px); text-decoration: none; }
+.enseigne img { width: 36px; height: 36px; border-radius: 50%; }
+.pied-liens { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 clamp(10px, 3vw, 18px); } .pied-liens a { display: inline-flex; align-items: center; min-height: 36px; }
 a { color: inherit; }
 .lettre { --cote: clamp(20px, 6.5vw, 56px); position: relative; min-height: 60vh; overflow: hidden; padding: clamp(24px, 6vw, 52px) var(--cote) clamp(28px, 6vw, 48px); border-radius: 3px;
   background: linear-gradient(transparent 33.2%, rgba(90, 65, 35, .1) 33.3%, rgba(255, 255, 255, .28) 33.5%, transparent 35%, transparent 66.5%, rgba(90, 65, 35, .1) 66.6%, rgba(255, 255, 255, .28) 66.8%, transparent 68.3%), url('../images/carnet/papier-fibre.webp'), var(--papier);
