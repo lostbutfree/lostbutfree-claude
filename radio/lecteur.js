@@ -6,7 +6,12 @@
                    g: styles (lettres), v: ville, l: flux léger, ld: son débit }
    Mode Éco (Lecteur.eco) : on joue le flux léger quand il existe.
    Un flux http:// ne peut pas jouer dans une page https : il passe par notre
-   relais (relais/worker.js). */
+   relais (relais/worker.js).
+
+   Sur le téléphone, Android ne laisse vivre la page en arrière-plan que tant que
+   la notification du lecteur est là, et le navigateur la retire une demi-seconde
+   après la fin d'un flux. Pendant une connexion ou une coupure de réseau, une
+   piste muette (silence.mp3) joue donc à la place de la radio et garde la notification. */
 (function () {
   'use strict';
 
@@ -27,15 +32,25 @@
 
   var station = null, file = [], eco = false, dejaJoue = false;
   var voulu = false;            // l'utilisateur veut du son (≠ le son sort)
+  var coupee = false;           // le téléphone a pris le son
   var essais = 0, minuteur = null, garde = null, autre = false;
-  var abonnes = [];
+  var abonnes = [], secours = null;
   var ATTENTES = [1, 3, 6, 12, 20, 30, 45, 60]; // secondes entre deux reprises : environ 3 min
+
+  var silence = new Audio('silence.mp3'), tenir = false;
+  silence.preload = 'auto'; silence.loop = true;
+  function tenirNotif(oui) {
+    tenir = oui;
+    if (!oui) silence.pause();
+    else if (silence.paused) { var p = silence.play(); if (p) p.catch(function () {}); }
+  }
 
   function dire(etat) { abonnes.forEach(function (f) { f(etat, station); }); }
   function oublier() { clearTimeout(minuteur); clearTimeout(garde); minuteur = garde = null; }
 
   function brancher() {
     oublier();
+    tenirNotif(true);
     // Toujours rouvrir le flux : après une pause, on reprend le direct et non la vieille mémoire tampon.
     var leger = eco && station.l;
     audio.src = adresse(autre ? (leger ? station.u : station.u2 || station.u) : (leger || station.u));
@@ -44,7 +59,7 @@
     var p = audio.play();
     if (p) p.catch(function (e) {
       // Lecture refusée par le navigateur (pas de geste) : inutile d'insister
-      if (e.name === 'NotAllowedError') { voulu = false; oublier(); etatSysteme(); dire('pause'); }
+      if (e.name === 'NotAllowedError') { arreter(); dire('pause'); }
     });
   }
 
@@ -55,15 +70,26 @@
     // Jamais entendue : trois essais suffisent. Coupée en route : on insiste plus longtemps.
     if (essais >= (dejaJoue ? ATTENTES.length : 3)) { arreter(); dire('echec'); return; }
     autre = !autre;
+    tenirNotif(true);
     dire('reprise');
     minuteur = setTimeout(function () { minuteur = null; brancher(); }, ATTENTES[essais++] * 1000);
   }
 
   function arreter() {
-    voulu = false; oublier();
-    audio.pause();
+    voulu = false; coupee = false; oublier();
+    audio.pause(); tenirNotif(false);
     etatSysteme();
   }
+
+  /* Une autre appli (appel, vidéo) a pris le son : le navigateur a mis la page en
+     pause sans passer par nos boutons. Même chose pour un casque débranché : pas
+     question alors de relancer nous-mêmes, le son sortirait du haut-parleur. La
+     notification reste, et la radio repart quand le téléphone rend le son. */
+  function interrompre() {
+    voulu = false; coupee = true; oublier(); tenir = false;
+    etatSysteme(); dire('coupee');
+  }
+  function rendu() { if (coupee) jouer(); }
 
   function etatSysteme() {
     if ('mediaSession' in navigator) navigator.mediaSession.playbackState = voulu ? 'playing' : 'paused';
@@ -83,18 +109,20 @@
       }
     }
     if (!station) return;
-    voulu = true; essais = 0;
+    voulu = true; coupee = false; essais = 0;
     etatSysteme();
     brancher();
   }
   function pause() { arreter(); dire('pause'); }
   function voisine(pas) {
-    if (!station || !file.length) return;
+    if (!station) return;
+    if (file.length < 2 && secours) { secours(); return; }   // rien à côté : la page en choisit une autre
+    if (!file.length) return;
     var i = file.findIndex(function (x) { return x.u === station.u; });
     jouer(file[i < 0 ? 0 : (i + pas + file.length) % file.length]);
   }
 
-  audio.addEventListener('playing', function () { if (!voulu) return; oublier(); essais = 0; dejaJoue = true; dire('lecture'); });
+  audio.addEventListener('playing', function () { if (!voulu) return; oublier(); tenirNotif(false); essais = 0; dejaJoue = true; dire('lecture'); });
   audio.addEventListener('waiting', function () {
     if (!voulu || minuteur) return;
     dire('connexion');
@@ -102,10 +130,13 @@
   });
   audio.addEventListener('error', rebrancher);
   audio.addEventListener('ended', rebrancher);   // une radio ne finit pas : c'est une coupure
-  // Pause venue du téléphone (appel, casque débranché) : on la respecte.
+  // Pause que nous n'avons pas demandée. « paused » écarte une vieille pause, annoncée après la relance.
   audio.addEventListener('pause', function () {
-    if (voulu && !minuteur && !audio.ended && !audio.error) pause();
+    if (voulu && !minuteur && audio.paused && !audio.ended && !audio.error) interrompre();
   });
+  silence.addEventListener('pause', function () { if (voulu && tenir && silence.paused) { audio.pause(); interrompre(); } });
+  audio.addEventListener('play', rendu);
+  silence.addEventListener('play', rendu);
   window.addEventListener('online', function () {
     if (voulu && minuteur) { oublier(); essais = 0; brancher(); }
   });
@@ -121,6 +152,7 @@
     preparer: function (s, liste) { station = s; file = liste || [s]; dire('pause'); },
     basculer: function () { if (voulu) pause(); else jouer(); },
     suivre: function (f) { abonnes.push(f); },
+    set secours(f) { secours = f; },
     get station() { return station; },
     volumeReglable: volumeReglable,
     get volume() { return volume; },
