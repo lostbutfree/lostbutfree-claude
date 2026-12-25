@@ -342,7 +342,7 @@ accepter.focus();
 // Être prévenu, lettre de la semaine, Vie privée, radio, 404) l'ont en clair dans leur
 // HTML : pour la changer partout, chercher « pied-version ».
 // Règle (Tito, 24/12) : +0.1 ou +0.01 pour un paquet testé puis mis en prod, +0.001 pour une petite retouche ; même numéro sur Lost in Frames (build.py).
-var VERSION = 'v2.2.5';
+var VERSION = 'v2.2.5.1';
 
 // Badge d'état du voyage (résumé, étapes, stats) : « Préparatifs » tant que
 // la date de départ n'est pas passée, « En route » ensuite.

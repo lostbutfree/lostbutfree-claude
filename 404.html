@@ -100,8 +100,10 @@
     border-color: #f0a344;
     color: #1b1208;
   }
-  .espaces { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 16px; max-width: none; margin-top: 26px; font: 600 14.5px/1.3 Georgia, serif; letter-spacing: 0; opacity: 1; }
-  .espaces a { display: inline-flex; align-items: center; min-height: 44px; color: #e58e26; text-decoration: none; }
+  .espaces { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 clamp(9px, 3vw, 20px); max-width: none; margin-top: 26px; font: 400 clamp(11px, 3vw, 13px)/1.3 Georgia, serif; letter-spacing: 0; }
+  .espaces a { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; color: inherit; text-decoration: none; white-space: nowrap; }
+  .espaces img { border-radius: 50%; box-shadow: 0 0 0 1px rgba(222, 210, 189, .38); }
+  .espaces a:hover { color: #e58e26; }
   .pied {
     max-width: none;
     margin-top: 34px;
@@ -131,8 +133,8 @@
       <a id="lien-resume" href="/bivouac88/resume.html">Suivi en direct</a>
       <a id="lien-journal" href="/bivouac88/journal.html">Journal de bord</a>
     </div>
-    <p class="espaces"><a href="/" data-ici="">Lost but Free</a><a href="https://lostinframes.github.io/">Lost in Frames</a><a href="/radio/" data-ici="radio/">Lost in Waves</a></p>
-    <p class="pied">BIVOUAC88 · TOUR D'EUROPE À VÉLO<br>Made with ♥ by Tito <span class="pied-version" title="Version du site">(v2.2.5)</span></p>
+    <p class="espaces"><a href="/" data-ici=""><img src="/images/pied/lost-but-free.webp" alt="" width="18" height="18">Lost but Free</a><a href="https://lostinframes.github.io/"><img src="/images/pied/lost-in-frames.webp" alt="" width="18" height="18">Lost in Frames</a><a href="/radio/" data-ici="radio/"><img src="/images/pied/lost-in-waves.webp" alt="" width="18" height="18">Lost in Waves</a></p>
+    <p class="pied">BIVOUAC88 · TOUR D'EUROPE À VÉLO<br>Made with ♥ by Tito <span class="pied-version" title="Version du site">(v2.2.5.1)</span></p>
   </main>
 <script>
   /* GitHub Pages sert ce fichier pour n'importe quelle URL introuvable.
@@ -144,6 +146,7 @@
     if (base === '/') return;
     document.getElementById('lien-accueil').href = base;
     document.querySelectorAll('[data-ici]').forEach(function (a) { a.href = base + a.dataset.ici; });
+    document.querySelectorAll('.espaces img').forEach(function (i) { i.src = base + i.getAttribute('src').slice(1); });
     document.getElementById('lien-resume').href = base + 'bivouac88/resume.html';
     document.getElementById('lien-journal').href = base + 'bivouac88/journal.html';
   })();

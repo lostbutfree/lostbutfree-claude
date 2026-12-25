@@ -82,8 +82,9 @@
   function espaces() {
     var test = /\/lostbutfree-claude\/$/.test(BASE), ici = location.pathname.replace(/index\.html$/, '');
     var n = el('nav', 'espaces'); n.setAttribute('aria-label', 'Les trois espaces');
-    [['Lost but Free', BASE], ['Lost in Frames', 'https://lostinframes.github.io/' + (test ? 'lostinframes-dev/' : '')], ['Lost in Waves', BASE + 'radio/']].forEach(function (x) {
-      var a = el('a', '', x[0]); a.href = x[1];
+    [['Lost but Free', BASE, 'lost-but-free'], ['Lost in Frames', 'https://lostinframes.github.io/' + (test ? 'lostinframes-dev/' : ''), 'lost-in-frames'], ['Lost in Waves', BASE + 'radio/', 'lost-in-waves']].forEach(function (x) {
+      var a = el('a', '', x[0]), i = el('img'); a.href = x[1];
+      i.src = BASE + 'images/pied/' + x[2] + '.webp'; i.alt = ''; i.width = i.height = 18; a.prepend(i);
       if (a.origin !== location.origin || /lostinframes/.test(a.href)) { a.target = '_blank'; a.rel = 'opener'; }   // opener : connexion partagée (compte/partage.js)
       else if (a.pathname === ici) a.setAttribute('aria-current', 'page');
       n.appendChild(a);
