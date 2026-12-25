@@ -134,7 +134,7 @@
     var l = boite.querySelector('.rg-installer'); if (l) l.remove();
     if (!invite) return;
     var ici = location.pathname.slice(new URL(BASE).pathname.length);
-    l = ligne('Installer ' + (ici.indexOf('radio/') === 0 ? 'Lost in Waves' : ici.indexOf('bivouac88/') === 0 ? 'Bivouac88' : 'Lost but Free'), 'Son icône sur ton écran d\'accueil.', { bouton: function () {
+    l = ligne('Installer ' + (ici.indexOf('radio/') === 0 ? 'Lost in Waves' : ici.indexOf('popote/') === 0 ? 'Lost in Sauce' : ici.indexOf('bivouac88/') === 0 ? 'Bivouac88' : 'Lost but Free'), 'Son icône sur ton écran d\'accueil.', { bouton: function () {
       var i = invite; invite = null; i.prompt(); i.userChoice.then(ligneInstaller, ligneInstaller);
     } });
     l.classList.add('rg-installer'); boite.querySelector('.rg-compte').after(l);

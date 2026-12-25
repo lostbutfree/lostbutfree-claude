@@ -13,11 +13,12 @@
 <link rel="apple-touch-icon" href="icone-192.png">
 <link rel="icon" href="icone.svg" type="image/svg+xml">
 <script src="../theme.js"></script>
+<link rel="stylesheet" href="../ambiance.css">
 <link rel="stylesheet" href="popote.css">
 <link rel="stylesheet" href="../boutons.css">
 <link rel="stylesheet" href="../themes.css">
 </head>
-<body class="charte-jour" data-vue="sac">
+<body class="ambiance charte-jour" data-vue="sac">
 <header id="tete">
   <a id="marque" href="../" title="Retour au site"><img src="../images/lost_but_free-360.webp" alt="" width="40" height="40"><span>Lost but Free</span></a>
   <h1><img src="icone.svg" alt="" width="30" height="30">Lost in Sauce</h1>
@@ -28,6 +29,8 @@
     <a href="#aime" data-onglet="aime"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20C5 15 3 12 3 8.700a4.500 4.500 0 0 1 9-1.400 4.500 4.500 0 0 1 9 1.400C21 12 19 15 12 20z"/></svg>Préférées</a>
   </nav>
   <span data-coin="../"></span>
+  <button type="button" id="burger" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="menu"><span></span><span></span><span></span></button>
+  <nav id="menu" aria-label="Menu" hidden></nav>
 </header>
 
 <main>
@@ -67,6 +70,7 @@
           <button type="button" data-filtre="vege" aria-pressed="false">Sans viande ni poisson</button>
         </div>
       </div>
+      <div id="idee"></div>
       <div id="resultats"></div>
     </div>
     <article id="fiche"></article>
@@ -74,6 +78,8 @@
 </main>
 
 <footer class="pied"><nav class="pied-liens" aria-label="Pied de page"><a href="https://www.leetchi.com/fr/c/bivouac88-4670104" target="_blank" rel="noopener">Soutenir</a><a href="../suivre/">Être prévenu</a><a href="../vie-privee/">Vie privée</a></nav>Made with ♥ by Tito <span class="pied-version" title="Version du site">(v2.2.7.2)</span></footer>
+
+<div id="voile" hidden></div>
 
 <div id="minuteur" hidden>
   <span id="min-temps" role="timer">0:00</span>
@@ -95,5 +101,6 @@
 <script src="portions.js"></script>
 <script src="dessins.js"></script>
 <script src="popote.js"></script>
+<script src="../ambiance.js"></script>
 </body>
 </html>
