@@ -125,7 +125,7 @@ body:not([data-vue=sac]) #barre { display: none; }
 .champ { display: block; width: 100%; height: 46px; padding: 0 14px; border: 1px solid var(--filet); border-radius: 8px; background: var(--carte); -webkit-appearance: none; appearance: none; }
 .champ::placeholder { color: var(--discret); opacity: 1; }
 #filtres { display: flex; flex-wrap: wrap; gap: 6px; }
-@media (max-width: 699px) { #filtres button { flex: 1 0 auto; justify-content: center; padding: 0 9px; font-size: .88rem; } #filtres select { flex: 1 0 100%; border-radius: 8px; } }
+@media (max-width: 699px) { #filtres button { flex: 1 0 auto; justify-content: center; padding: 0 9px; font-size: .88rem; } #filtres select { flex: 1 1 40%; min-width: 0; font-size: .92rem; border-radius: 8px; } }
 #filtres select { max-width: 100%; padding-right: 8px; }
 #filtres option { background: var(--carte); color: var(--papier); }
 .retour { text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; color: var(--clair); background: none; border: 0; padding: 0; }
@@ -188,7 +188,7 @@ body:not([data-vue=sac]) #barre { display: none; }
 .mesures dt { font-size: .88rem; color: var(--papier-doux); }
 .mesures dd { margin: 0; font-size: 1.2rem; font-weight: 600; line-height: 1.25; }
 #fiche h3 { margin: 28px 0 10px; }
-.besoin { grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 8px; }
+.besoin { grid-template-columns: repeat(auto-fill, minmax(min(100%, 215px), 1fr)); gap: 8px; }
 .besoin + .besoin { margin-top: 8px; }
 .besoin button {
   width: 100%; height: 100%; min-height: 60px; display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: center; gap: 9px; padding: 7px 9px;
@@ -196,6 +196,8 @@ body:not([data-vue=sac]) #barre { display: none; }
 }
 .besoin button:disabled { cursor: default; color: inherit; }
 .besoin b { display: block; font-weight: 600; }
+.besoin i { display: block; margin-top: 2px; font-style: normal; font-size: .84rem; color: var(--papier-doux); }
+.besoin button[aria-pressed=true] i { color: inherit; }
 .sous { margin: -4px 0 10px; font-size: .95rem; color: var(--papier-doux); }
 .sous.materiel { margin: 9px 0 0; }
 .note { margin: 14px 0 0; padding: 11px 14px; border-radius: 10px; background: color-mix(in srgb, var(--accent) 11%, var(--carte)); }
