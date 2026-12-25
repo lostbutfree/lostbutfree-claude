@@ -22,7 +22,11 @@
     dattes: 'sans noyau, ou à dénoyauter', cacao: 'en poudre, sans sucre',
     bouillon: 'légumes ou volaille', mayonnaise: 'en tube, à garder au frais', soja: 'salée, pas la sucrée', moutarde: 'forte, de Dijon', vinaigre: 'de vin ou de cidre', harissa: 'en tube, ça pique',
     curry: 'en poudre', cumin: 'moulu', paprika: 'doux, en poudre', piment: 'en poudre ou en flocons', herbes: 'séchées', cannelle: 'moulue', curcuma: 'en poudre', raselhanout: 'en poudre',
-    muscade: 'moulue', thym: 'séché ou frais', origan: 'séché', laurier: 'à retirer avant de manger', sesame: 'en graines'
+    muscade: 'moulue', thym: 'séché ou frais', origan: 'séché', laurier: 'à retirer avant de manger', sesame: 'en graines',
+    corned: 'en boîte, bœuf salé déjà cuit', pate: 'de campagne ou de foie, en boîte', knacks: 'en bocal ou en boîte, déjà cuites', saucisson: 'pur porc, entier', merguez: 'crues, à bien cuire',
+    dinde: 'escalope, crue', boeuf: 'steak ou rumsteck, tendre', porc: 'côte ou filet, sans os, cru', saumon: 'pavé frais, sans arêtes',
+    chevre: 'en bûche', tartiner: 'nature', poire: 'mûre mais ferme', ratatouilleboite: 'nature, déjà cuite',
+    romarin: 'séché ou frais', ailpoudre: 'sans sel', fume: 'doux, fumé, en poudre', garam: 'en poudre', cinq: 'en poudre, chinois', vanille: 'en sachet'
   };
   // Plat sucré : rien d'épicé, d'aux herbes ou de salé.
   var SUCRE = {
@@ -36,8 +40,8 @@
     'aglio-olio': DUR, 'pomodoro': DUR, 'arrabbiata': PECORINO, 'carbonara': PECORINO, 'amatriciana': PECORINO, 'cacio-pepe': 'pecorino, râpé très fin', 'pasta-patate': 'qui fond : provola, scamorza',
     'bolognaise': DUR, 'norma': 'ricotta salée ou parmesan', 'pates-champignons': DUR, 'nerano': 'provolone ou parmesan', 'pasta-piselli': DUR, 'pasta-limone': DUR,
     'gnocchis-sorrentina': 'mozzarella, ou qui fond', 'gnocchis-beurre': DUR, 'pates-pesto': DUR, 'pates-genovese': DUR, 'pates-brocoli': PECORINO, 'pates-courge': DUR, 'pates-tomates-sechees': DUR,
-    'mac-cheese': CHEDDAR, 'grilled-cheese': CHEDDAR, 'chili-pie': CHEDDAR, 'beans-toast': CHEDDAR, 'mais-beurre': CHEDDAR, 'soupe-brocoli': CHEDDAR, 'choufleur-fromage': CHEDDAR,
-    'quesadilla': CHEDDAR, 'huevos-rancheros': CHEDDAR, 'nouilles-fromage': 'en tranche fine, qui fond', 'tartine-fromage-confiture': 'de brebis, type ossau-iraty', 'rosti': 'gruyère ou raclette'
+    'mac-cheese': CHEDDAR, 'grilled-cheese': CHEDDAR, 'chili-pie': CHEDDAR, 'beans-toast': CHEDDAR, 'soupe-brocoli': CHEDDAR, 'choufleur-fromage': CHEDDAR,
+    'quesadilla': CHEDDAR, 'huevos-rancheros': CHEDDAR, 'tartine-fromage-confiture': 'de brebis, type ossau-iraty', 'rosti': 'gruyère ou raclette'
   };
   var ROND = { riz: 'rond, à risotto si possible' };
   var CAS = {
@@ -49,7 +53,7 @@
   };
   var SUCRES = ['banane', 'confiture', 'chocolat', 'cacao', 'miel', 'sucre', 'dattes'];
   var SALES = ['oignon', 'ail', 'soja', 'vinaigre', 'moutarde', 'concentre', 'tomate', 'tomatesboite', 'curry', 'cumin', 'ketchup', 'fromage', 'feta', 'piment', 'bouillon', 'mayonnaise', 'salade', 'poischiches',
-    'betterave', 'carotte', 'poulet', 'hache', 'lardons', 'saucisse', 'raselhanout'];
+    'boeuf', 'porc', 'dinde', 'saumon', 'chevre', 'betterave', 'carotte', 'poulet', 'hache', 'lardons', 'saucisse', 'raselhanout'];
   function sucree(r) {
     if (r.genre === 'sucre') return true;
     var dans = function (l) { return r.ing.some(function (i) { return l.indexOf(i.id) >= 0; }); };

@@ -38,9 +38,14 @@
     chorizo: ['50 g', 'le chorizo en rondelles', 3], crevettes: ['120 g', 'les crevettes', 5], maquereau: ['1 petite boîte (110 g)', 'le maquereau en morceaux', 0], anchois: ['3 filets (10 g)', 'les anchois', 1],
     orange: ['1', 'l’orange en morceaux', 0], dattes: ['3 (30 g)', 'les dattes en morceaux', 0], confiture: ['1 cuillère (20 g)', 'la confiture', 0], cacao: ['1 cuillère (8 g)', 'le cacao', 0],
     harissa: ['une demi-cuillère à café', 'la harissa', 0], curcuma: ['1 pincée', 'le curcuma', 0], raselhanout: ['1 cuillère à café', 'le ras el hanout', 0], muscade: ['1 pincée', 'la muscade', 0], thym: ['1 brin', 'le thym', 0],
+    dinde: ['120 g', 'la dinde en petits dés', 8], boeuf: ['1 petit steak (120 g)', 'le bœuf en fines lanières', 4], porc: ['120 g', 'le porc en petits dés', 8], merguez: ['2 (110 g)', 'les merguez en rondelles', 9],
+    saumon: ['120 g', 'le saumon en dés', 0], saucisson: ['50 g', 'le saucisson en petits dés', 2], knacks: ['2 (100 g)', 'les saucisses en bocal en rondelles', 3], corned: ['1 petite boîte (200 g)', 'le corned-beef émietté', 2],
+    pate: ['1 petite boîte (80 g)', 'le pâté', 0], chevre: ['50 g', 'le chèvre en morceaux', 0], tartiner: ['2 cuillères (40 g)', 'le fromage à tartiner', 0], poire: ['1', 'la poire en petits dés', 0],
+    romarin: ['1 brin', 'le romarin', 0], ailpoudre: ['1 pincée', 'l’ail en poudre', 0], fume: ['1 pincée', 'le paprika fumé', 0], garam: ['une demi-cuillère à café', 'le garam masala', 0], cinq: ['1 pincée', 'les cinq épices', 0],
+    vanille: ['1 cuillère à café', 'le sucre vanillé', 0],
     origan: ['1 pincée', 'l’origan', 0], laurier: ['1 feuille', 'le laurier', 0], sesame: ['1 cuillère à café', 'le sésame', 0]
   };
-  var CRUS = { saucisse: 1, poulet: 1, hache: 1, lardons: 1, crevettes: 1 };
+  var CRUS = { dinde: 1, porc: 1, merguez: 1, saucisse: 1, poulet: 1, hache: 1, lardons: 1, crevettes: 1 };
   var CRU_DIT = { carotte: 'la carotte en copeaux', courgette: 'la courgette en fines lamelles' };
   // ce qui apporte ou boit de l'eau
   var EAU = { tomatesboite: -120, coco: -140, tomate: -40, lait: -200, corail: 130, courge: -30 };
@@ -87,9 +92,9 @@
   B('onepot', 'One pot pasta', 'Tout cuit ensemble, pâtes comprises. L’eau devient la sauce.', 13, 11, 420, 'pates 130 g',
     `La sauce |1| tomatesboite:C concentre:C coco:C creme:D pesto:D
     Les légumes |2| oignon:A ail:C tomate:C champignons:A courgette:C poivron:A epinards:C poireau:A carotte:C aubergine:A petitspois:C brocoli:C haricotsverts:C courge:C tomatessechees:C
-    Pour caler |1| thon:D sardines:D lardons:A saucisse:A poulet:A jambon:D hache:A poischiches:C haricotsblancs:C chorizo:A crevettes:A tofu:A maquereau:D anchois:B
-    Le goût |2| bouillon:C herbes:C piment:C olives:C curry:C paprika:C moutarde:D citron:D thym:C origan:C laurier:C harissa:C capres:D muscade:D persil:D basilic:D
-    Pour finir |1| fromage:D feta:D beurre:D mozzarella:D`,
+    Pour caler |1| thon:D sardines:D lardons:A saucisse:A merguez:A knacks:A poulet:A dinde:A jambon:D hache:A poischiches:C haricotsblancs:C chorizo:A saucisson:A crevettes:A tofu:A maquereau:D anchois:B
+    Le goût |2| bouillon:C herbes:C romarin:C piment:C olives:C curry:C paprika:C fume:C moutarde:D citron:D thym:C origan:C laurier:C harissa:C capres:D muscade:D persil:D basilic:D
+    Pour finir |1| fromage:D feta:D chevre:D beurre:D mozzarella:D`,
     `La vraie, tomate et ail : tomatesboite ail herbes fromage
     Thon tomate : concentre thon oignon olives
     Carbonara de sacoche : creme lardons oignon fromage
@@ -107,8 +112,8 @@
 
   B('omelette', 'Omelette', 'Des œufs, et n’importe quoi dedans.', 8, 5, 0, 'oeufs 3',
     `Les légumes |2| oignon:A ail:B tomate:A champignons:A courgette:A poivron:A epinards:B poireau:A pdt:A aubergine:A petitspois:B mais:B haricotsverts:A brocoli:A tomatessechees:F
-    Pour caler |1| jambon:B lardons:A saucisse:A thon:F chips:F haricotsrouges:B chorizo:A crevettes:A anchois:F
-    Le fromage |1| fromage:D feta:D mozzarella:D
+    Pour caler |1| jambon:B lardons:A saucisse:A merguez:A knacks:A thon:F chips:F haricotsrouges:B chorizo:A saucisson:A crevettes:A anchois:F
+    Le fromage |1| fromage:D feta:D chevre:D mozzarella:D
     Le goût |2| herbes:F piment:F paprika:F curry:F moutarde:F creme:F persil:F basilic:F menthe:F coriandre:F thym:F origan:F harissa:F curcuma:F muscade:F`,
     `Paysanne : pdt lardons oignon
     Forestière : champignons ail fromage
@@ -127,8 +132,8 @@
   B('riz', 'Riz tout-en-un', 'Le riz cuit avec le reste et prend tout le goût.', 19, 13, 280, 'riz 130 g',
     `La sauce |1| tomatesboite:C concentre:C coco:C
     Les légumes |2| oignon:A ail:B carotte:A poivron:A courgette:A champignons:A petitspois:C mais:C poireau:A chou:A tomate:C epinards:C brocoli:C haricotsverts:C choufleur:C courge:C patatedouce:C celeri:A
-    Pour caler |2| oeufs:O poulet:A saucisse:A lardons:A jambon:D thon:D hache:A haricotsrouges:C poischiches:C chorizo:A crevettes:A tofu:A maquereau:D
-    Le goût |2| bouillon:C curry:C cumin:C paprika:C piment:C soja:D citron:D herbes:C raisins:C curcuma:C raselhanout:C gingembre:B harissa:C thym:C laurier:C coriandre:D persil:D sesame:D
+    Pour caler |2| oeufs:O poulet:A dinde:A porc:A saucisse:A merguez:A knacks:A lardons:A jambon:D thon:D hache:A haricotsrouges:C poischiches:C chorizo:A saucisson:A crevettes:A tofu:A maquereau:D
+    Le goût |2| bouillon:C ailpoudre:C curry:C cinq:C cumin:C paprika:C fume:C piment:C soja:D citron:D herbes:C romarin:C raisins:C curcuma:C raselhanout:C gingembre:B harissa:C thym:C laurier:C coriandre:D persil:D sesame:D
     Pour finir |1| beurre:D fromage:D`,
     `Cantonais : oeufs petitspois jambon soja
     Façon paella : poulet poivron paprika bouillon
@@ -148,8 +153,8 @@
 
   B('nouilles', 'Bol de nouilles', 'Un bouillon, des nouilles, et tout ce qui traîne.', 10, 8, 450, 'nouilles 1 sachet (85 g)',
     `Les légumes |2| carotte:C chou:C champignons:C epinards:C poireau:C ail:C oignon:A poivron:C petitspois:C mais:C courgette:C brocoli:C
-    Pour caler |1| oeufs:O poulet:A jambon:D sardines:D thon:D saucisse:A lardons:A hache:A crevettes:A tofu:A
-    Le goût |3| bouillon:C soja:D curry:C piment:C citron:D cacahuete:D coco:C gingembre:C coriandre:D menthe:D sesame:D
+    Pour caler |1| oeufs:O poulet:A dinde:A porc:A jambon:D sardines:D thon:D saucisse:A merguez:A knacks:A lardons:A hache:A crevettes:A tofu:A
+    Le goût |3| bouillon:C soja:D curry:C cinq:C piment:C citron:D cacahuete:D coco:C gingembre:C coriandre:D menthe:D sesame:D
     Pour finir |1| fromage:D beurre:D`,
     `Ramen du bivouac : oeufs epinards bouillon soja
     Cacahuète : cacahuete soja carotte piment
@@ -167,8 +172,8 @@
 
   B('semoule', 'Semoule express', 'Presque pas de gaz : la semoule gonfle toute seule.', 8, 2, 170, 'semoule 130 g',
     `Les légumes |2| oignon:A courgette:A poivron:A carotte:A tomate:D aubergine:A ail:B epinards:B mais:C concombre:D petitspois:C haricotsverts:A brocoli:A betterave:D radis:D tomatessechees:C avocat:D
-    Pour caler |1| poischiches:C thon:D sardines:D saucisse:A poulet:A hache:A feta:D jambon:D crevettes:A chorizo:A maquereau:D
-    Le goût |3| bouillon:C cumin:C curry:C paprika:C piment:C raisins:C olives:D citron:D herbes:C raselhanout:C curcuma:C harissa:C persil:D coriandre:D menthe:D dattes:D orange:D
+    Pour caler |1| poischiches:C thon:D sardines:D saucisse:A merguez:A knacks:A poulet:A dinde:A porc:A hache:A feta:D chevre:D jambon:D crevettes:A chorizo:A saucisson:A maquereau:D
+    Le goût |3| bouillon:C ailpoudre:C cumin:C curry:C paprika:C fume:C piment:C raisins:C olives:D citron:D herbes:C romarin:C raselhanout:C curcuma:C harissa:C persil:D coriandre:D menthe:D dattes:D orange:D
     Pour finir |1| beurre:D noix:D`,
     `Façon couscous : poischiches carotte courgette bouillon raisins
     Façon taboulé : tomate concombre citron
@@ -185,9 +190,9 @@
 
   B('patates', 'Poêlée de patates', 'Des patates dorées, et le reste par-dessus.', 18, 14, 0, 'pdt 3 moyennes (350 g)',
     `Les légumes |2| oignon:A ail:B poivron:A champignons:A poireau:A courgette:A chou:A tomate:A epinards:B haricotsverts:A brocoli:A
-    Pour caler |1| oeufs:O lardons:A saucisse:A jambon:B sardines:D thon:D hache:A chorizo:A maquereau:D
-    Le goût |2| paprika:D herbes:D cumin:D piment:D moutarde:D ketchup:D curry:D thym:D origan:D persil:D coriandre:D muscade:D harissa:D curcuma:D cornichons:D
-    Pour finir |2| fromage:D feta:D beurre:D creme:D yaourt:D`,
+    Pour caler |1| oeufs:O lardons:A saucisse:A merguez:A knacks:A jambon:B sardines:D thon:D hache:A chorizo:A saucisson:A maquereau:D
+    Le goût |2| paprika:D fume:D herbes:D cumin:D piment:D moutarde:D ketchup:D curry:D thym:D origan:D persil:D coriandre:D muscade:D harissa:D curcuma:D cornichons:D
+    Pour finir |2| fromage:D feta:D chevre:D beurre:D creme:D yaourt:D`,
     `Façon tartiflette : lardons oignon creme fromage
     Œufs patates : oeufs oignon paprika
     Saucisse moutarde : saucisse oignon moutarde
@@ -204,8 +209,8 @@
   B('soupe', 'Soupe de fond de sacoche', 'Les légumes fatigués font les meilleures soupes.', 26, 23, 600, 'bouillon 1 cube',
     `Les légumes |3| carotte:C poireau:A oignon:A pdt:C chou:C courgette:C tomate:C champignons:A epinards:C ail:C petitspois:C mais:C concentre:C courge:C brocoli:C choufleur:C patatedouce:C haricotsverts:C celeri:A
     Pour caler |1| pates:E riz:C corail:C haricotsblancs:C poischiches:C boulgour:E quinoa:C
-    La viande ou l’œuf |1| lardons:A saucisse:A poulet:A oeufs:O poisson:E chorizo:A crevettes:E tofu:E
-    Le goût |2| herbes:C curry:C cumin:C paprika:C piment:C citron:D coco:C gingembre:C curcuma:C thym:C laurier:C harissa:C raselhanout:C muscade:D persil:D coriandre:D menthe:D
+    La viande ou l’œuf |1| lardons:A saucisse:A merguez:A knacks:A poulet:A dinde:A porc:A oeufs:O poisson:E saumon:E chorizo:A saucisson:A crevettes:E tofu:E
+    Le goût |2| herbes:C romarin:C curry:C cumin:C paprika:C fume:C piment:C citron:D coco:C gingembre:C curcuma:C thym:C laurier:C harissa:C raselhanout:C muscade:D persil:D coriandre:D menthe:D
     Pour finir |1| fromage:D creme:D beurre:D pain:D`,
     `Façon minestrone : carotte courgette concentre pates herbes
     Poireau patate : poireau pdt creme
@@ -225,7 +230,7 @@
 
   B('curry', 'Curry de ce que tu as', 'Le curry pardonne tout. Même la courgette molle.', 19, 17, 100, 'curry 1 cuillère; coco 200 ml / tomatesboite 1 petite boîte (200 g)',
     `Les légumes |3| oignon:A ail:B carotte:C courgette:C aubergine:A poivron:A champignons:A epinards:C chou:C pdt:C petitspois:C choufleur:C brocoli:C patatedouce:C courge:C haricotsverts:C
-    Pour caler |1| poischiches:C poulet:A corail:C oeufs:O poisson:E haricotsblancs:C hache:A crevettes:A tofu:A
+    Pour caler |1| poischiches:C poulet:A dinde:A porc:A corail:C oeufs:O poisson:E saumon:E haricotsblancs:C hache:A crevettes:A tofu:A
     Le goût |2| cumin:C piment:C citron:D raisins:C cacahuete:D gingembre:B curcuma:C coriandre:D menthe:D yaourt:D
     À manger avec |1| semoule:S pain:D`,
     `Pois chiches épinards : poischiches epinards ail semoule
@@ -246,9 +251,9 @@
 
   B('puree', 'Purée garnie', 'Trois minutes de gaz, et ça tient au ventre.', 6, 3, 470, 'puree 80 g',
     `Les légumes |2| oignon:A ail:B champignons:A poireau:A epinards:B petitspois:C mais:C carotte:A brocoli:A courge:A
-    Pour caler |1| saucisse:A lardons:A jambon:D thon:D hache:A sardines:D chorizo:A maquereau:D
-    Pour finir |2| fromage:D beurre:D creme:D moutarde:D feta:D mozzarella:D
-    Le goût |1| herbes:C paprika:D cumin:D curry:C muscade:D thym:C persil:D`,
+    Pour caler |1| saucisse:A merguez:A knacks:A lardons:A jambon:D thon:D hache:A corned:A sardines:D chorizo:A saucisson:A maquereau:D
+    Pour finir |2| fromage:D beurre:D creme:D moutarde:D feta:D chevre:D mozzarella:D
+    Le goût |1| herbes:C romarin:C paprika:D fume:D cumin:D curry:C muscade:D thym:C persil:D`,
     `Façon hachis : hache oignon fromage
     Saucisse moutarde : saucisse oignon moutarde
     Façon aligot : ail fromage creme
@@ -262,7 +267,7 @@
     });
 
   B('croque', 'Croque à la casserole', 'Du pain, du fromage qui fond, et ce que tu veux entre les deux.', 9, 6, 0, 'pain 4 tranches (160 g) / wraps 2; fromage 60 g',
-    `Dedans |2| jambon:D thon:D tomate:D oignon:D epinards:D poivron:D haricotsrouges:D mais:D olives:D pomme:D chips:D chorizo:D tomatessechees:D anchois:D cornichons:D avocat:D
+    `Dedans |2| jambon:D thon:D tomate:D oignon:D epinards:D poivron:D haricotsrouges:D mais:D olives:D pomme:D chips:D chorizo:D saucisson:D tomatessechees:D anchois:D cornichons:D avocat:D
     Le goût |2| moutarde:F ketchup:F mayonnaise:F herbes:D piment:D miel:F pesto:F confiture:F harissa:F basilic:D origan:D
     Pour dorer |1| beurre:G`,
     `Le vrai : jambon moutarde beurre
@@ -278,8 +283,8 @@
     });
 
   B('cassecroute', 'Casse-croûte', 'Zéro gaz, zéro vaisselle. Le midi au bord de la route.', 5, 0, 0, 'pain 1 beau morceau (100 g) / wraps 2',
-    `À étaler |1| mayonnaise:F moutarde:F beurre:F ketchup:F cacahuete:F pesto:F yaourt:F confiture:F harissa:F
-    Pour caler |1| thon:D sardines:D jambon:D fromage:D feta:D poischiches:D chorizo:D maquereau:D mozzarella:D
+    `À étaler |1| mayonnaise:F moutarde:F tartiner:F pate:F beurre:F ketchup:F cacahuete:F pesto:F yaourt:F confiture:F harissa:F
+    Pour caler |1| thon:D sardines:D jambon:D knacks:D fromage:D feta:D chevre:D poischiches:D chorizo:D saucisson:D maquereau:D mozzarella:D
     Les légumes |3| tomate:D concombre:D oignon:D carotte:D epinards:D poivron:D mais:D olives:D chips:D salade:D radis:D avocat:D cornichons:D betterave:D
     Le goût |2| citron:D herbes:D piment:D miel:D banane:D basilic:D menthe:D capres:D`,
     `Jambon beurre : jambon beurre
@@ -300,7 +305,7 @@
 
   B('salade', 'Salade de boîtes', 'On ouvre, on mélange, on mange. Sans gaz.', 6, 0, 0, 'poischiches 1 boîte (400 g) / haricotsblancs 1 boîte (400 g) / haricotsrouges 1 boîte (400 g)',
     `Les légumes |3| tomate:D concombre:D oignon:D poivron:D carotte:D mais:D olives:D epinards:D avocat:D betterave:D radis:D salade:D celeri:D cornichons:D tomatessechees:D
-    Pour caler |1| thon:D sardines:D feta:D fromage:D jambon:D maquereau:D mozzarella:D chorizo:D anchois:D
+    Pour caler |1| thon:D sardines:D feta:D chevre:D fromage:D jambon:D maquereau:D mozzarella:D chorizo:D saucisson:D anchois:D
     La sauce |2| citron:F vinaigre:F moutarde:F mayonnaise:F soja:F yaourt:F pesto:F harissa:F
     Le goût |2| cumin:F paprika:F piment:F herbes:F ail:F noix:D raisins:D persil:D coriandre:D menthe:D basilic:D capres:D raselhanout:F`,
     `Grecque : feta concombre tomate olives citron
@@ -318,10 +323,10 @@
   liste[liste.length - 1].cru = true;
 
   B('porridge', 'Porridge à tout', 'Le petit déj qui te tient jusqu’à midi.', 7, 5, 350, 'avoine 80 g',
-    `Le fruit |2| banane:C pomme:C raisins:C orange:D dattes:C
+    `Le fruit |2| banane:C pomme:C poire:C raisins:C orange:D dattes:C
     Le sucré |1| miel:D sucre:D chocolat:D confiture:D cacao:C
     Le gras |2| lait:C beurre:D cacahuete:D noix:D creme:D yaourt:D sesame:D
-    Le goût |1| cannelle:C citron:D gingembre:C curcuma:C muscade:C`,
+    Le goût |1| cannelle:C vanille:C citron:D gingembre:C curcuma:C muscade:C`,
     `Banane chocolat : banane chocolat
     Tarte aux pommes : pomme cannelle sucre beurre
     Cacahuète banane : cacahuete banane miel
@@ -379,6 +384,11 @@
     avocat: 'raisins courgette aubergine jambon cacahuete banane betterave carotte'.split(' '),
     courge: 'olives citron thon sardines coriandre concombre'.split(' '),
     radis: 'raisins cacahuete banane miel ketchup dattes orange'.split(' '),
+    saucisson: 'curry coco soja cacahuete miel raisins banane creme lardons saucisse merguez knacks chorizo'.split(' '), merguez: 'soja coco creme curry cacahuete lardons saucisse chorizo miel banane moutarde cinq pesto'.split(' '),
+    knacks: 'coco curry soja raisins cacahuete harissa saucisse lardons cinq raselhanout'.split(' '), corned: 'coco curry fromage feta soja pesto cinq raisins'.split(' '), pate: 'fromage feta chevre thon sardines maquereau banane miel menthe jambon chorizo poischiches'.split(' '),
+    saumon: 'fromage feta mozzarella chorizo raisins saucisse lardons cumin raselhanout haricotsrouges'.split(' '), porc: 'feta chevre olives'.split(' '), chevre: 'curry coco soja ketchup cacahuete chorizo thon sardines maquereau anchois cinq mayonnaise'.split(' '),
+    tartiner: 'banane miel cacahuete fromage feta mozzarella chevre'.split(' '), cinq: 'fromage feta chevre creme olives herbes thym origan romarin curry tomatesboite cumin raselhanout harissa moutarde ketchup paprika fume basilic pesto mozzarella'.split(' '),
+    fume: 'coco soja curry paprika cinq'.split(' '), romarin: 'curry coco soja cinq coriandre menthe cumin raselhanout herbes thym gingembre sesame cacahuete'.split(' '), ailpoudre: 'ail'.split(' '), vanille: 'citron curcuma'.split(' '), poire: 'orange citron confiture'.split(' '),
     mozzarella: 'curry coco soja cumin raisins ketchup cacahuete miel banane piment moutarde'.split(' ')
   };
   function faches(a, b) { return (FACHES[a] || []).indexOf(b) >= 0 || (FACHES[b] || []).indexOf(a) >= 0; }
