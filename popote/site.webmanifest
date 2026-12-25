@@ -1,0 +1,26 @@
+{
+  "id": "./",
+  "name": "Lost in Sauce",
+  "short_name": "Lost in Sauce",
+  "description": "Ce que tu as dans tes sacoches, et quoi en faire avec une casserole et un réchaud.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#12100e",
+  "theme_color": "#12100e",
+  "icons": [
+    {
+      "src": "icone-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icone-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -9,6 +9,8 @@
 <meta name="theme-color" content="#12100e">
 <title>Lost in Sauce · Lost but Free</title>
 <meta name="description" content="Touche ce que tu as dans tes sacoches, trouve quoi en faire avec une casserole et un réchaud.">
+<link rel="manifest" href="site.webmanifest">
+<link rel="apple-touch-icon" href="icone-192.png">
 <link rel="icon" href="icone.svg" type="image/svg+xml">
 <script src="../theme.js"></script>
 <link rel="stylesheet" href="popote.css">
@@ -62,6 +64,7 @@
           <button type="button" data-filtre="peu" aria-pressed="false">3 ingrédients max</button>
           <button type="button" data-filtre="vite" aria-pressed="false">15 min max</button>
           <button type="button" data-filtre="gaz" aria-pressed="false">Sans gaz</button>
+          <button type="button" data-filtre="vege" aria-pressed="false">Sans viande ni poisson</button>
         </div>
       </div>
       <div id="resultats"></div>
@@ -70,7 +73,7 @@
   </section>
 </main>
 
-<footer class="pied"><nav class="pied-liens" aria-label="Pied de page"><a href="https://www.leetchi.com/fr/c/bivouac88-4670104" target="_blank" rel="noopener">Soutenir</a><a href="../suivre/">Être prévenu</a><a href="../vie-privee/">Vie privée</a></nav>Made with ♥ by Tito <span class="pied-version" title="Version du site">(v2.2.7.1)</span></footer>
+<footer class="pied"><nav class="pied-liens" aria-label="Pied de page"><a href="https://www.leetchi.com/fr/c/bivouac88-4670104" target="_blank" rel="noopener">Soutenir</a><a href="../suivre/">Être prévenu</a><a href="../vie-privee/">Vie privée</a></nav>Made with ♥ by Tito <span class="pied-version" title="Version du site">(v2.2.7.2)</span></footer>
 
 <div id="minuteur" hidden>
   <span id="min-temps" role="timer">0:00</span>
@@ -78,7 +81,7 @@
   <button type="button" id="min-stop">Arrêter</button>
 </div>
 
-<div id="barre" hidden>
+<div id="barre" role="region" aria-label="Tes recettes" hidden>
   <span id="casserole" aria-hidden="true"></span>
   <a id="voir" class="btn" href="#recettes"></a>
 </div>
