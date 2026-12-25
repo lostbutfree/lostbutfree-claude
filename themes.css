@@ -4,10 +4,10 @@
    restent écrites dans style.css et ambiance.css, qui font foi pour ces deux-là.
    Le carnet (page-journal) garde sa table de bois. */
 [data-ton="lbf"] { --t-fond: #12100e; --t-carte: #1b1612; --t-trait: #342a22; --t-papier: #f2ebd9; --t-doux: #ded2bd; --t-discret: #9c907b; --t-accent: #e58e26; --t-or: #e9b35a; }
-[data-ton="nuit"] { --t-fond: #0c0e12; --t-carte: #161a21; --t-trait: #2a303b; --t-papier: #eceef2; --t-doux: #c9ced8; --t-discret: #929aab; --t-accent: #e9b44c; --t-or: #e9c57c; }
-[data-ton="foret"] { --t-fond: #0d1210; --t-carte: #16201b; --t-trait: #293a32; --t-papier: #e8f0ea; --t-doux: #c4d3c9; --t-discret: #8fa597; --t-accent: #d1a95b; --t-or: #d9bd80; }
-[data-ton="ocean"] { --t-fond: #0b1118; --t-carte: #142030; --t-trait: #26384d; --t-papier: #e6f1fa; --t-doux: #c2d5e4; --t-discret: #8aa2b8; --t-accent: #5bb8e8; --t-or: #8accee; }
-[data-ton="cinema"] { --t-fond: #120b0d; --t-carte: #21141a; --t-trait: #3d2732; --t-papier: #f5e9e4; --t-doux: #e0cfca; --t-discret: #b39a9a; --t-accent: #d4a24c; --t-or: #e0bb7c; }
+[data-ton="nuit"] { --t-fond: #14112b; --t-carte: #1f1b3d; --t-trait: #3a3460; --t-papier: #eeebfa; --t-doux: #cdc7e6; --t-discret: #a199c6; --t-accent: #a99bf5; --t-or: #c3b8f8; }
+[data-ton="foret"] { --t-fond: #0f2118; --t-carte: #183024; --t-trait: #2e503e; --t-papier: #e9f3ea; --t-doux: #c5d9c9; --t-discret: #93b09d; --t-accent: #8fcf6b; --t-or: #b5d98f; }
+[data-ton="ocean"] { --t-fond: #07203a; --t-carte: #0e2e4f; --t-trait: #23507d; --t-papier: #e6f2fb; --t-doux: #c0d7ea; --t-discret: #8cadc9; --t-accent: #45c4e8; --t-or: #8adcf0; }
+[data-ton="cinema"] { --t-fond: #2a0d14; --t-carte: #3c151e; --t-trait: #672c3d; --t-papier: #f9ebe4; --t-doux: #e6cdc6; --t-discret: #c39e9b; --t-accent: #f0b443; --t-or: #f2cb7f; }
 [data-ton="papier"] { --t-fond: #cdbb98; --t-carte: #f5eddc; --t-trait: #c4ad86; --t-papier: #24180e; --t-doux: #3f2d1d; --t-discret: #574430; --t-accent: #9a4c08; --t-or: #6b3f0b; }
 [data-ton="brume"] { --t-fond: #cfd5da; --t-carte: #f4f6f8; --t-trait: #aeb8c1; --t-papier: #1a2129; --t-doux: #33404c; --t-discret: #47545f; --t-accent: #8a4b00; --t-or: #5f4211; }
 [data-ton="prairie"] { --t-fond: #c3cfb8; --t-carte: #f3f6ec; --t-trait: #a3b394; --t-papier: #17210f; --t-doux: #2f3d25; --t-discret: #435237; --t-accent: #2a5a22; --t-or: #3a5520; }
