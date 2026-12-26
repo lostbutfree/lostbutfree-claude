@@ -369,6 +369,75 @@ function assembleCatalog(buckets){
   };
 }
 
+// ---------- Liste du disque absente : la retrouver depuis les coches ----------
+// Les identifiants des coches viennent des noms de fichiers : on y relit le titre, l'année, la saison et l'épisode.
+// Même identifiant qu'au scan : le jour où la vraie liste revient, les coches retombent sur les mêmes titres.
+// infos : fiches TMDB connues (id → {tmdbId, title, year}) ; ajoutes : numéros TMDB des séries déjà ajoutées à la main.
+const GROUPE_RE = /-(saison-\d|season-\d|livre-[ivxlc]+(?=-|$)|s-?\d{1,2}(?=-|$)|episodes(?=-|$)|integrale(?=-|$)|specials?(?=-|$)|extras?(?=-|$))/;
+const titreGroupe = label => { const n = seasonNumberFromLabel(label); return n ? 'Saison ' + n : label === 'Episodes' ? 'Épisodes' : label; };
+const lisible = slug => slug.replace(/-/g, ' ').replace(/^./, c => c.toUpperCase());
+function reconstruire(state, infos, ajoutes){
+  const films = [], animeMovies = [], shows = new Map();
+  const ids = Object.keys(state).sort();
+  const parSlug = new Map();   // « titre-année » → déjà rangé (anciens identifiants qui portaient aussi le nom du dossier)
+  const parTmdb = new Map();
+  const unFilm = (id, slug, liste) => {
+    const y = slug.replace(/((?:19|20)\d{2})-\d$/, '$1').match(/^(.+?)-((?:19|20)\d{2})(?:-\2)?$/);
+    const base = y ? y[1] : slug, year = y ? y[2] : null, t = infos[id] || {};
+    const it = {id, title: t.title || lisible(base.replace(/^(\d)-(?=\d*[a-z])/, '')), year: year || t.year || null, size: 0, path: null, genre: 'Sur le disque', franchise: null};
+    const vu = !!(state[id] && state[id].vu), memes = parTmdb.get(t.tmdbId) || parSlug.get(year + base)
+      || [...parSlug.values()].find(e => e.base.length > 7 && base.endsWith('-' + e.base) && (!year || year === e.year));
+    if (memes){ if (vu && !memes.vu) { memes.liste[memes.liste.indexOf(memes.it)] = it; Object.assign(memes, {it, vu}); } return; }
+    const e = {it, vu, liste, base, year};
+    liste.push(it); parSlug.set(year + base, e); if (t.tmdbId) parTmdb.set(t.tmdbId, e);
+  };
+  // les titres les plus courts d'abord : « action-mon-film » rejoint « mon-film »
+  const slugs = ids.map(id => [id, id.match(/^i-(film|animemovie)-(.+)$/)]).filter(x => x[1]).sort((a, b) => a[1][2].length - b[1][2].length);
+  for (const [id, m] of slugs) unFilm(id, m[2], m[1] === 'film' ? films : animeMovies);
+
+  const connus = Object.keys(infos).filter(k => /^s-(serie|anime)s?-/.test(k)).sort((a, b) => b.length - a.length);
+  for (const id of ids){
+    const m = id.match(/^e-(series?|animes?)-(.+)$/); if (!m) continue;
+    const prefix = m[1];
+    let corps = m[2], num = null, season = null, titre = null;
+    const ep = corps.match(/-(?:s(\d+))?e(\d+)(?:-\d+)?$/);
+    if (ep){ corps = corps.slice(0, ep.index); num = ep[2]; season = ep[1] ? +ep[1] : null; }
+    const bonus = /-bonus(-|$)/.test(corps);
+    const connu = connus.find(k => k.startsWith('s-' + prefix + '-') && (corps + '-').startsWith(k.slice(prefix.length + 3) + '-'));
+    let nom, groupe;
+    if (connu){ nom = connu.slice(prefix.length + 3); groupe = corps.slice(nom.length + 1); }
+    else {
+      const g = corps.match(GROUPE_RE);
+      nom = g ? corps.slice(0, g.index) : corps; groupe = g ? corps.slice(g.index + 1) : '';
+      // le dossier de saison répète souvent le nom de la série : « lupin-lupin-s01 »
+      for (let i = nom.indexOf('-'); i > 0; i = nom.indexOf('-', i + 1)){ const fin = nom.slice(i + 1), debut = nom.slice(0, i); if (debut === fin || debut.endsWith('-' + fin)){ nom = debut; break; } }
+    }
+    if (bonus){ const b = groupe.split(/-?bonus-?/); groupe = b[0]; if (!ep) titre = lisible(b[1] || 'bonus'); }
+    else if (!ep){ const g = groupe.match(/^((?:.*?-)?(?:saison|season|livre)-[^-]+|.*?extras?|s\d+|episodes)-(.+)$/); if (g){ groupe = g[1]; titre = lisible(g[2]); } }
+    const sid = 's-' + prefix + '-' + nom, label = lisible(groupe || 'episodes');
+    if (!shows.has(sid)) shows.set(sid, {id: sid, cat: /^anime/.test(prefix) ? 'animes' : 'series', name: (infos[sid] || {}).title || lisible(nom), franchise: null, groups: []});
+    const sh = shows.get(sid), key = slugify(label);
+    let gr = sh.groups.find(x => x.key === key);
+    if (!gr) sh.groups.push(gr = {key, label, title: titreGroupe(label), seasonNum: seasonNumberFromLabel(label), episodes: []});
+    gr.episodes.push({id, season, num, title: titre, size: 0, bonus, path: null});
+  }
+  // séries dont les coches portent déjà le numéro TMDB et que rien d'autre ne range (seulement s'il y avait un disque :
+  // sinon ce sont des séries que la personne a retirées elle-même)
+  if (!films.length && !animeMovies.length && !shows.size) return {version: 3, reconstruite: true, films, animeMovies, shows: []};
+  const ranges = new Set([...ajoutes].map(Number));
+  for (const sh of shows.values()){ const t = infos[sh.id]; if (t && t.tmdbId) ranges.add(+t.tmdbId); }
+  for (const id of ids){
+    const m = id.match(/^v-(\d+)-/); if (!m || !state[id].vu || ranges.has(+m[1])) continue;
+    ranges.add(+m[1]);
+    const sid = 's-tv-' + m[1], t = infos[sid] || {};
+    shows.set(sid, {id: sid, cat: 'series', name: t.title || 'Série', tmdbId: +m[1], franchise: null, groups: []});
+  }
+  const liste = [...shows.values()];
+  for (const sh of liste){ for (const g of sh.groups) g.episodes.sort((a, b) => cmpKeys(epSortKey(a), epSortKey(b))); sh.groups.sort((a, b) => cmpKeys(groupSortKey(a), groupSortKey(b))); }
+  liste.sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+  return {version: 3, reconstruite: true, films, animeMovies, shows: liste};
+}
+
 // ---------- Similarité ----------
 function levenshtein(a, b){
   const m = a.length, n = b.length;
@@ -517,7 +586,7 @@ function reconcile(oldCat, newCat, isPrecious){
 const EXPORTS = {
   VIDEO_EXT, stripAccents, norm, slugify, makeUidFactory, cleanTitle, extractYear,
   parseEpisode, seasonNumberFromLabel, buildFilmsCatalog, buildShows, assembleCatalog,
-  dedupeByTitle, similarity, similarAtLeast, reconcile, flattenItems,
+  reconstruire, dedupeByTitle, similarity, similarAtLeast, reconcile, flattenItems,
   get KNOWN_YEARS(){ return knownYearsTable(); }
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = EXPORTS;

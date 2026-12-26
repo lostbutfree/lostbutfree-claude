@@ -32,7 +32,7 @@ async function device(name, srv, key, uid){
     collections: [
       {name: 'state', parts: 16, read: () => app.state, write: m => { app.state = m; }},
       {name: 'custom', read: () => Object.fromEntries(app.custom.map(c => [c.id, c])), write: m => { app.custom = Object.values(m); }},
-      {name: 'catalog', pack: id => id, read: () => app.catalog.films.length ? {films: app.catalog.films} : {},   // pas de catalogue tant qu'aucun scan
+      {name: 'catalog', garde: true, pack: id => id, read: () => app.catalog.films.length ? {films: app.catalog.films} : {},   // pas de catalogue tant qu'aucun scan
        write: m => { app.catalog.films = m.films || []; }}
     ]});
   return {app, eng, kv};
@@ -121,5 +121,20 @@ async function device(name, srv, key, uid){
   fakeNow += 1000; await P.eng.sync(); await A.eng.sync();
   assert.deepStrictEqual(P.app.state['e-a'], A.app.state['e-a']); assert(!A.app.state['e-a'].ancien, 'l\u2019ancien n\u2019écrase pas');
   assert(A.app.state['seulement-ici'], 'le reste est envoyé');
+  // 11. un appareil qui a perdu la liste du disque la reprend dans le compte, sans l'effacer pour les autres
+  const liste = JSON.stringify(A.app.catalog.films);
+  fakeNow += 1000; B.app.catalog.films = [];
+  await B.eng.sync(); assert.strictEqual(JSON.stringify(B.app.catalog.films), liste, 'liste reprise');
+  await A.eng.sync(); assert.strictEqual(JSON.stringify(A.app.catalog.films), liste, 'liste intacte ailleurs');
+  // 12. liste déjà effacée en ligne par une ancienne version : l'appareil qui l'a encore la remet, les autres la retrouvent
+  const cle = 'packs/catalog-films', d = srv.docs.get(cle), ver = d.data.ver + 1;
+  fakeNow += 1000;
+  srv.docs.set(cle, {data: {ver, sealed: await C.sealPack(key, uid, 'catalog-films', ver, {schema: 1, col: 'catalog', entries: {films: [fakeNow, 'vieux', null, 1]}})}, at: 'z1'});
+  const man = srv.docs.get('manifest'); srv.docs.set('manifest', {data: Object.assign({}, man.data, {'catalog-films': ver}), at: 'z2'});
+  const V = await device('E-vide', srv, key, uid); await V.eng.sync(); assert.strictEqual(V.app.catalog.films.length, 0);
+  assert.strictEqual((await V.eng.sync()).pushed, 0, 'un appareil sans liste n\u2019écrit rien');
+  await A.eng.sync(); assert.strictEqual(JSON.stringify(A.app.catalog.films), liste, 'liste gardée ici');
+  await V.eng.sync(); assert.strictEqual(JSON.stringify(V.app.catalog.films), liste, 'liste revenue');
+  assert.strictEqual((await A.eng.sync()).pushed + (await V.eng.sync()).pushed, 0, 'plus rien à échanger');
   console.log('synchro : tous les tests passent (' + (Date.now() - t0) + ' ms)');
 })().catch(e => { console.error('ÉCHEC', e); process.exit(1); });
