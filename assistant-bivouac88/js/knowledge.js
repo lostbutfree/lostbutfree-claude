@@ -478,7 +478,7 @@ export function buildExtraIntents(trip = {}, poissons = null, maintenant = new D
   // Compte à rebours avant le départ (trip.depart = « 2026-12-20T08:00 »).
   const depart = trip?.depart ? new Date(trip.depart) : null;
   if (depart && !isNaN(depart)) {
-    const jours = Math.ceil((depart - maintenant) / 86400000);
+    const jours = depart > maintenant ? Math.max(1, Math.round((new Date(depart).setHours(0, 0, 0, 0) - new Date(maintenant).setHours(0, 0, 0, 0)) / 86400000)) : 0;   // jours du calendrier, comme partout sur le site
     intents.push({
       id: "calc_depart",
       label: "le départ",

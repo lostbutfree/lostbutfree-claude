@@ -22,7 +22,7 @@
    À CHANGER quand la liste PRECACHE change : VERSION (n'importe quelle
    nouvelle valeur). Pour le reste, les mises à jour arrivent seules.
    ===================================================================== */
-var VERSION = 'v2.4.0.4';
+var VERSION = 'v2.4.1';
 
 var PORTEE = self.registration.scope;              // .../ (prod) ou .../<dépôt de dev>/ (dev)
 var PREFIXE = 'b88|' + new URL(PORTEE).pathname + '|';
@@ -38,13 +38,13 @@ PLAFONDS[DONNEES] = 300;
 
 // Ce qui doit marcher hors ligne dès la première visite.
 var PRECACHE = [
-  './', 'index.html', 'bivouac88/resume.html', 'bivouac88/etapes.html', 'bivouac88/etape.html', 'bivouac88/stats.html', 'bivouac88/carte-poi.html',
+  './', 'index.html', 'hors-ligne.html', 'bivouac88/resume.html', 'bivouac88/etapes.html', 'bivouac88/etape.html', 'bivouac88/stats.html', 'bivouac88/carte-poi.html',
   'bivouac88/journal.html', 'bivouac88/peche/meteo.html',
   'style.css', 'theme.js', 'commun.js', 'ambiance.css', 'boutons.css', 'themes.css', 'pages-simples.css', 'ambiance.js', 'site.webmanifest', 'bivouac88/site.webmanifest',
   'lib/leaflet.min.css', 'lib/leaflet-cartes.min.css', 'lib/leaflet.min.js',
   'bivouac88/journal/carnet.css', 'bivouac88/journal/carnet.js', 'bivouac88/journal/journal-3d.css', 'bivouac88/journal/journal-3d.js', 'bivouac88/js/mes-spots.js',
   'espace/', 'vie-privee/', 'suivre/', 'suivre/suivre.js', 'suivre/semaine.html', 'suivre/semaine.css', 'suivre/semaine.js', 'salon/salon.js', 'salon/salon.css', 'compte/kv.js', 'compte/crypto.js', 'compte/sync_firebase.js', 'compte/account.js', 'compte/perso.js', 'bivouac88/peche/carnet.js', 'bivouac88/peche/prises.js',
-  'images/logo-velo-boussole-512.png', 'images/lost_but_free.webp', 'images/lost_but_free-360.webp', 'images/accueil-foret.webp',
+  'images/logo-velo-boussole-512.png', 'images/logo-velo-boussole-400.webp', 'images/lost_but_free.webp', 'images/lost_but_free-360.webp', 'images/accueil-foret.webp',
   'images/favicon.ico', 'images/favicon-32x32.png', 'images/favicon-16x16.png',
   'images/apple-touch-icon.png', 'images/icon-192.png', 'images/lbf-icon-192.png',
   'images/lbf-favicon.ico', 'images/lbf-favicon-32x32.png', 'images/lbf-favicon-16x16.png', 'images/lbf-apple-touch-icon.png',
@@ -83,7 +83,7 @@ self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (cles) {
     return Promise.all(cles.filter(function (k) {
       return k.indexOf(PREFIXE + 'statique|') === 0 && k !== STATIQUE;
-    }).map(function (k) { return caches.delete(k); }));
+    }).map(function (k) { return reprendre(k).then(function () { return caches.delete(k); }); }));
   }).then(function () {
     // Les carrés de spots étaient rangés avec les autres données (avant v2.1)
     return caches.open(DONNEES).then(function (c) {
@@ -93,6 +93,19 @@ self.addEventListener('activate', function (e) {
     });
   }).then(function () { return self.clients.claim(); }));
 });
+
+// Nouvelle version : ce que la visite avait gardé en plus de PRECACHE (radio, livre d'or, Niamh)
+// est repris, sinon ces pages ne s'ouvraient plus hors ligne après chaque mise à jour. Les images
+// communes n'en font pas partie : les anciennes ne doivent pas revenir.
+function reprendre(ancien) {
+  return Promise.all([caches.open(ancien), caches.open(STATIQUE)]).then(function (c) {
+    return c[0].keys().then(function (cles) {
+      return Promise.all(cles.filter(function (r) { return /^(radio|livre-dor|assistant-bivouac88|lib|polices)\//.test(r.url.slice(PORTEE.length)); }).map(function (r) {
+        return c[1].match(r).then(function (deja) { return deja || c[0].match(r).then(function (x) { return x && c[1].put(r, x); }); });
+      }));
+    });
+  }).catch(function () { /* tant pis : la prochaine visite les regardera */ });
+}
 
 function duSite(url) {
   if (url.origin !== self.location.origin || url.href.indexOf(PORTEE) !== 0) return false;
@@ -127,7 +140,25 @@ function copie(req, nomCache, options) {
 
 // Réseau d'abord, cache si hors ligne. `cle` permet de ranger plusieurs
 // adresses sous une seule entrée (météo : la position change sans cesse).
+// Avec une seule barre de réseau, une demande peut traîner une minute : pour
+// les fichiers du site, passé PATIENCE, la copie s'affiche et le réseau finit derrière.
+// Une fois la lenteur constatée, les fichiers suivants n'attendent plus (30 s).
+var PATIENCE = 4000, lentJusqua = 0;
 function reseauDabord(req, nomCache, cle, revalider) {
+  var attente = reseauSeul(req, nomCache, cle, revalider);
+  if (nomCache !== STATIQUE) return attente;
+  return new Promise(function (oui) {
+    var t = setTimeout(function () { lentJusqua = Date.now() + 30000; copie(req, nomCache, { ignoreSearch: req.mode === 'navigate' }).then(function (r) { if (r) oui(r); }); }, Date.now() < lentJusqua ? 200 : PATIENCE);
+    attente.then(function (r) { clearTimeout(t); oui(r); });
+  });
+}
+// Page jamais ouverte sur cet appareil, et pas de réseau : on le dit, au lieu de montrer l'accueil à une mauvaise adresse.
+function horsLigne() {
+  return copie(PORTEE + 'hors-ligne.html', STATIQUE).then(function (r) {
+    return r ? r.text().then(function (t) { return new Response(t.replace('<head>', '<head><base href="' + PORTEE + '">'), { headers: { 'Content-Type': 'text/html; charset=utf-8' } }); }) : Response.error();
+  });
+}
+function reseauSeul(req, nomCache, cle, revalider) {
   var cleCache = cle || req;
   // revalider : demander au serveur si le fichier a changé, au lieu de se
   // contenter de la copie du navigateur (GitHub Pages la garde 10 min).
@@ -137,7 +168,7 @@ function reseauDabord(req, nomCache, cle, revalider) {
   }).catch(function () {
     return copie(cleCache, nomCache, { ignoreSearch: !cle && req.mode === 'navigate' }).then(function (r) {
       if (r) return r;
-      if (req.mode === 'navigate') return copie(PORTEE, STATIQUE, { ignoreSearch: true }).then(function (i) { return i || Response.error(); });
+      if (req.mode === 'navigate') return horsLigne();
       return Response.error();
     });
   });
@@ -240,6 +271,9 @@ self.addEventListener('fetch', function (e) {
     e.respondWith(cacheDabord(req, STATIQUE, true));
     return;
   }
+
+  // Lost in Sauce et Lost in Frames ont leur propre sw.js : ici, seulement la première visite sans réseau
+  if (req.mode === 'navigate' && url.href.indexOf(PORTEE) === 0 && /^(popote|lost-in-frames)\//.test(url.href.slice(PORTEE.length))) { e.respondWith(fetch(req).catch(horsLigne)); return; }
 
   // API Apps Script (étapes, journal, GPX, commentaires…)
   if (url.hostname === 'script.google.com' || url.hostname === 'script.googleusercontent.com') {

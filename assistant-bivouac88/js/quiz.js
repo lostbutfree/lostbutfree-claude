@@ -65,7 +65,7 @@ export function questionsDuQuiz(trip, maintenant = new Date()) {
 
   const depart = trip?.depart ? new Date(trip.depart) : null;
   if (depart && !isNaN(depart)) {
-    const jours = Math.ceil((depart - maintenant) / 86400000);
+    const jours = depart > maintenant ? Math.max(1, Math.round((new Date(depart).setHours(0, 0, 0, 0) - new Date(maintenant).setHours(0, 0, 0, 0)) / 86400000)) : 0;   // jours du calendrier, comme partout sur le site
     if (jours > 1) {
       questions.push({
         id: "depart",

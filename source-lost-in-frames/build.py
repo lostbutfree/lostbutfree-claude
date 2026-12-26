@@ -22,13 +22,13 @@ for nom, contenu in {
     out = out.replace(nom, contenu)
 
 # Protection CSP : seuls les scripts de l'app (empreintes calculées ici) et les services utilisés
-# (TMDB, Wikipédia pour les bios, connexion et base Firebase) sont permis ; tout script injecté ou tout autre envoi est bloqué.
+# (TMDB, Wikipédia pour les bios, connexion et base Firebase, mesure d'audience Cloudflare) sont permis ; tout script injecté ou tout autre envoi est bloqué.
 empreintes = sorted({"'sha256-" + base64.b64encode(hashlib.sha256(m.encode('utf-8')).digest()).decode() + "'"
                      for m in re.findall(r'<script>(.*?)</script>', out, re.S)})
-csp = ("default-src 'self'; script-src 'self' " + ' '.join(empreintes) + "; style-src 'self' 'unsafe-inline'; "
+csp = ("default-src 'self'; script-src 'self' https://static.cloudflareinsights.com " + ' '.join(empreintes) + "; style-src 'self' 'unsafe-inline'; "
        "img-src 'self' data: blob: https://image.tmdb.org; font-src 'self'; "
        "connect-src 'self' https://api.themoviedb.org https://image.tmdb.org https://www.wikidata.org https://fr.wikipedia.org https://identitytoolkit.googleapis.com "
-       "https://securetoken.googleapis.com https://firestore.googleapis.com; "
+       "https://securetoken.googleapis.com https://firestore.googleapis.com https://cloudflareinsights.com; "
        "worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'")
 out = out.replace('__CSP__', '<meta http-equiv="Content-Security-Policy" content="' + csp + '">\n', 1)
 

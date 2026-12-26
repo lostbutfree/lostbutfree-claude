@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://bivouac88-auth.lostbutfree.workers.dev blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://bivouac88-auth.lostbutfree.workers.dev blob: https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'none'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Étape · Bivouac88</title>
@@ -220,8 +220,8 @@
   // ---- Étape inconnue ou pas encore faite : on n'affiche RIEN d'autre que le cachet ----
   // Même règle de discrétion que etapes.html : aucune donnée d'une étape non
   // validée ne doit apparaître, même si quelqu'un tape le numéro à la main.
-  function afficherSecret() {
-    var n = Number.isInteger(JOUR) && JOUR > 0 ? JOUR : null;
+  function afficherSecret(total, prochaine) {
+    var n = Number.isInteger(JOUR) && JOUR > 0 && !(total && JOUR > total) ? JOUR : null;
     document.title = (n ? 'Étape ' + n : 'Étape') + ' · Bivouac88';
     $('titre').textContent = n ? 'Étape ' + n : 'Étape introuvable';
     $('sous-titre').textContent = '';
@@ -229,11 +229,11 @@
     f.className = 'fiche mystere';
     f.innerHTML =
       '<div class="fiche-corps">' +
-      '<div class="fiche-entete"><span class="jour"><span class="point"></span>' + (n ? 'Étape ' + n : 'Étape') + '</span><span class="badge">Secret</span></div>' +
+      '<div class="fiche-entete"><span class="jour"><span class="point"></span>' + (n ? 'Étape ' + n : 'Étape') + '</span>' + (n ? '<span class="badge">Secret</span>' : '') + '</div>' +
       '<div class="mystere-contenu">' +
       '<div class="mystere-sceau"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.2" opacity=".55"/><path d="M12 3.2 13.5 12 12 10.7 10.5 12Z"/><path d="M12 20.8 13.5 12 12 13.3 10.5 12Z" opacity=".5"/><path d="M3.2 12 12 10.5 10.7 12 12 13.5Z" opacity=".5"/><path d="M20.8 12 12 10.5 13.3 12 12 13.5Z" opacity=".5"/></svg></div>' +
-      '<div>Destination tenue secrète</div>' +
-      '<div class="mystere-sous">Révélée une fois validée</div>' +
+      '<div>' + (n ? 'Destination tenue secrète' : 'Cette étape n’existe pas') + '</div>' +
+      '<div class="mystere-sous">' + (!n ? 'Toutes les autres sont dans la liste, juste au-dessus' : prochaine ? 'Révélée au départ' : 'Révélée une fois validée') + '</div>' +
       '</div></div>';
   }
 
@@ -340,7 +340,7 @@
     var cle = e && e.fait ? JSON.stringify(e) : 'secret';
     if (cle === dejaRendu) return;
     dejaRendu = cle;
-    if (e && e.fait) afficherEtape(e); else afficherSecret();
+    if (e && e.fait) afficherEtape(e); else afficherSecret(d.totaux && Number(d.totaux.jours), !!e);
   }
 
   if (!Number.isInteger(JOUR) || JOUR < 1) {
