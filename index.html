@@ -750,101 +750,99 @@
     /* ================= Galerie : la route en images =================
        Alimentée par les photos des étapes faites et des pages publiées du
        journal. Rien n'est stocké ici : une photo retirée là-bas disparaît. */
-    /* Chaque photo est montrée entière, jamais recadrée : --r est son rapport
-       largeur / hauteur (posé par le script), les photos d'une rangée ont donc
-       la même hauteur et se partagent la largeur. */
-    .hub-galerie-grille {
-      --h: clamp(190px, 14vw + 130px, 300px);
+    /* Une bande à faire glisser. Toutes les photos ont la même hauteur et sont
+       montrées entières : --r est leur rapport largeur / hauteur (posé par le
+       script). Chacune ouvre le carnet de Bivouac88 à sa page. */
+    .hub-bande { position: relative; }
+    .hub-bande ul {
+      --h: clamp(130px, 5vw + 112px, 190px);
+      --fondu: 44px;
       display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: clamp(8px, .6vw + 6px, 14px);
+      gap: clamp(10px, .6vw + 8px, 16px);
       margin: 0;
-      padding: 0;
+      padding: 4px 0 6px;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scroll-snap-type: x proximity;
+      scrollbar-width: none;
       list-style: none;
     }
-    .hub-galerie-grille li {
-      flex: var(--r, 1.333) 1 calc(var(--r, 1.333) * var(--h));
-      max-width: min(100%, calc(var(--r, 1.333) * var(--h) * 1.35));
-    }
-    @media (max-width: 600px) { .hub-galerie-grille li { max-width: 100%; } }
-    .hub-galerie-grille button {
+    .hub-bande ul::-webkit-scrollbar { display: none; }
+    /* Le bord s'estompe du côté où il reste des photos. */
+    .hub-bande.suite ul { -webkit-mask-image: linear-gradient(to left, transparent, #000 var(--fondu)); mask-image: linear-gradient(to left, transparent, #000 var(--fondu)); }
+    .hub-bande.avant ul { -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fondu)); mask-image: linear-gradient(to right, transparent, #000 var(--fondu)); }
+    .hub-bande.avant.suite ul { -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fondu), #000 calc(100% - var(--fondu)), transparent); mask-image: linear-gradient(to right, transparent, #000 var(--fondu), #000 calc(100% - var(--fondu)), transparent); }
+    .hub-bande:not(.avant):not(.suite) ul { justify-content: center; }
+    .hub-bande li { flex: none; scroll-snap-align: center; }
+    .hub-bande li:first-child { scroll-snap-align: start; }
+    .hub-bande li:last-child { scroll-snap-align: end; }
+    .hub-bande a { display: block; color: inherit; text-decoration: none; -webkit-user-drag: none; user-select: none; }
+    .hub-bande .vue {
       display: block;
-      width: 100%;
-      aspect-ratio: var(--r, 1.333);
-      padding: 0;
-      border: 1px solid var(--trait, #342a22);
-      border-radius: 4px;
+      box-sizing: border-box;
+      width: min(calc(var(--h) * var(--r, 1.5)), 84vw);
+      height: var(--h);
+      border: 1px solid var(--trait-actif, #5c4a3b);
+      border-radius: 6px;
       background: var(--carte, #1b1612);
       overflow: hidden;
-      cursor: zoom-in;
+      transition: border-color .25s ease;
     }
-    .hub-galerie-grille img {
+    .hub-bande img { display: block; width: 100%; height: 100%; object-fit: contain; transition: transform .4s ease; }
+    .hub-bande .cartel {
       display: block;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      transition: opacity .3s ease;
+      width: 0;
+      min-width: 100%;
+      margin-top: 8px;
+      overflow: hidden;
+      color: var(--papier-doux, #ded2bd);
+      font: italic 14px/1.4 var(--serif, Georgia, serif);
+      text-align: center;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
-    .hub-galerie-grille button:hover img,
-    .hub-galerie-grille button:focus-visible img { opacity: .85; }
-    .hub-galerie-plus {
-      display: block;
-      margin: clamp(18px, 1vw + 14px, 26px) auto 0;
-      padding: 10px 18px;
-      border: 1px solid var(--trait-actif, #5c4a3b);
-      border-radius: 3px;
-      background: transparent;
-      color: var(--papier, #f2ebd9);
-      font: 600 15px/1.4 var(--serif, Georgia, serif);
-      cursor: pointer;
-    }
-    .hub-galerie-plus[hidden] { display: none; }
-    .hub-visionneuse {
-      position: fixed;
-      inset: 0;
-      z-index: 2000;
+    .hub-bande a:hover .vue, .hub-bande a:focus-visible .vue { border-color: var(--accent, #e58e26); }
+    .hub-bande a:hover img { transform: scale(1.03); }
+    /* La dernière case : le carnet en entier. */
+    .hub-bande .tout .vue {
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 12px;
-      padding: 16px;
-      background: rgba(10, 8, 6, .94);
-    }
-    .hub-visionneuse[hidden] { display: none; }
-    .hub-visionneuse img {
-      max-width: 100%;
-      max-height: calc(100vh - 140px);
-      max-height: calc(100dvh - 140px);
-      object-fit: contain;
-      border-radius: 3px;
-    }
-    .hub-visionneuse p {
-      margin: 0;
-      max-width: 760px;
-      color: #f2ebd9;
-      font-size: 14px;
-      line-height: 1.6;
+      gap: 10px;
+      width: clamp(130px, 4vw + 110px, 165px);
+      padding: 14px;
+      font: 600 17px/1.35 var(--serif, Georgia, serif);
       text-align: center;
     }
-    .hub-visionneuse a { color: var(--accent, #e58e26); }
-    .hub-visionneuse button {
+    .hub-bande .tout img { flex: none; width: 48px; height: 48px; border-radius: 14px; }
+    .hub-bande .tout b { color: var(--accent, #e58e26); font-size: 20px; }
+    .hub-bande > button {
       position: absolute;
+      z-index: 2;
+      top: calc(4px + clamp(130px, 5vw + 112px, 190px) / 2 - 22px);
       width: 44px;
       height: 44px;
-      border: 0;
+      padding: 0;
+      border: 1px solid var(--trait-actif, #5c4a3b);
       border-radius: 50%;
-      background: rgba(0, 0, 0, .5);
-      color: #f2ebd9;
-      font-size: 22px;
+      background: var(--carte, #1b1612);
+      color: var(--papier, #f2ebd9);
+      font-size: 24px;
       line-height: 1;
       cursor: pointer;
+      display: none;
     }
-    .hub-visionneuse button:hover { background: rgba(0, 0, 0, .75); }
-    .hub-visionneuse .v-fermer { top: 12px; right: 12px; }
-    .hub-visionneuse .v-prec { left: 8px; top: 50%; transform: translateY(-50%); }
-    .hub-visionneuse .v-suiv { right: 8px; top: 50%; transform: translateY(-50%); }
+    .hub-bande > button:hover { border-color: var(--accent, #e58e26); }
+    .hub-bande .prec { left: -14px; }
+    .hub-bande .suiv { right: -14px; }
+    @media (hover: hover) and (pointer: fine) {
+      .hub-bande.avant .prec, .hub-bande.suite .suiv { display: block; }
+      .hub-bande.avant ul, .hub-bande.suite ul { cursor: grab; }
+      .hub-bande.tire ul, .hub-bande.tire a { cursor: grabbing; }
+    }
+    .hub-bande.tire ul { scroll-snap-type: none; }
+    @media (prefers-reduced-motion: reduce) { .hub-bande .vue, .hub-bande img { transition: none; } }
   </style>
   <link rel="stylesheet" href="./ambiance.css">
   <link rel="stylesheet" href="./boutons.css">
@@ -1119,20 +1117,16 @@
            Section cachée tant qu'il n'y a aucune photo. -->
       <section class="hub-content" id="galerie" data-niamh="galerie" hidden>
         <div class="hub-section-heading apparait">
-          <p class="hub-kicker orne">Carnet d'images</p>
+          <p class="hub-kicker orne">Le carnet de Bivouac88</p>
           <h2>La route en images</h2>
-          <p>Les photos des étapes et du journal, des plus récentes aux plus anciennes.</p>
+          <p>Un aperçu du voyage. Choisis une photo, le carnet s'ouvre à sa page.</p>
         </div>
-        <ul class="hub-galerie-grille" id="hub-galerie-grille"></ul>
-        <button class="hub-galerie-plus" type="button" id="hub-galerie-plus" hidden>Voir plus de photos</button>
+        <div class="hub-bande" id="hub-bande">
+          <button class="prec" type="button" aria-label="Photos précédentes">‹</button>
+          <ul id="hub-bande-photos"></ul>
+          <button class="suiv" type="button" aria-label="Photos suivantes">›</button>
+        </div>
       </section>
-      <div class="hub-visionneuse" id="hub-visionneuse" role="dialog" aria-modal="true" aria-label="Photo en grand" hidden>
-        <button class="v-fermer" type="button" aria-label="Fermer">×</button>
-        <button class="v-prec" type="button" aria-label="Photo précédente">‹</button>
-        <img id="hub-visionneuse-img" alt="">
-        <p id="hub-visionneuse-legende"></p>
-        <button class="v-suiv" type="button" aria-label="Photo suivante">›</button>
-      </div>
 
 
 
@@ -1284,15 +1278,13 @@
        la retire d'ici au prochain chargement. */
     (function () {
       const section = document.getElementById('galerie');
-      const grille = document.getElementById('hub-galerie-grille');
-      const plus = document.getElementById('hub-galerie-plus');
-      const vue = document.getElementById('hub-visionneuse');
-      const vueImg = document.getElementById('hub-visionneuse-img');
-      const vueLeg = document.getElementById('hub-visionneuse-legende');
+      const bande = document.getElementById('hub-bande');
+      const liste = document.getElementById('hub-bande-photos');
       if (!section || !window.B88) return;
-      const PAGE = 12;
+      const MAX = 16;
       const JOUR_MS = 86400000;
-      let etapes = [], journal = [], photos = [], affichees = PAGE, courante = -1, dernierFocus = null;
+      const CARNET = 'bivouac88/journal.html';
+      let etapes = [], journal = [], pageDuJour = {}, photos = [], dernier = '';
       const sure = u => typeof u === 'string' && /^https:\/\/lh3\.googleusercontent\.com\//.test(u);
       const taille = (u, w) => u.split('=')[0] + '=w' + w;
 
@@ -1300,72 +1292,61 @@
       const CLE_R = 'b88-carnet-ratios';
       let ratios = {};
       try { ratios = JSON.parse(localStorage.getItem(CLE_R)) || {}; } catch (e) {}
-      grille.addEventListener('load', e => {
-        const i = e.target, p = i.tagName === 'IMG' && photos[Number(i.closest('button').getAttribute('data-i'))];
+      liste.addEventListener('load', e => {
+        const i = e.target, p = photos[Number(i.getAttribute('data-i') || -1)];
         if (!p || !i.naturalWidth || !i.naturalHeight) return;
         const r = i.naturalWidth / i.naturalHeight;
         i.closest('li').style.setProperty('--r', r);
+        bords();
         if (Math.abs((ratios[p.url] || 0) - r) < .01) return;
         ratios[p.url] = r;
         try { localStorage.setItem(CLE_R, JSON.stringify(ratios)); } catch (e2) {}
       }, true);
 
       function fusionner() {
-        const liste = [];
-        etapes.forEach(p => liste.push(p));
-        journal.forEach(p => liste.push(p));
         const vues = {};
-        photos = liste.filter(p => { const k = p.url.split('=')[0]; if (vues[k]) return false; vues[k] = 1; return true; })
-          .sort((a, b) => b.t - a.t || a.ordre - b.ordre);
-        dessiner();
-      }
-      function dessiner() {
+        photos = etapes.concat(journal)
+          .filter(p => { const k = p.url.split('=')[0]; if (vues[k]) return false; vues[k] = 1; return true; })
+          .sort((a, b) => b.t - a.t || a.ordre - b.ordre).slice(0, MAX);
         section.hidden = !photos.length;
-        grille.innerHTML = photos.slice(0, affichees).map((p, i) =>
-          '<li' + (ratios[p.url] > 0 ? ' style="--r:' + Number(ratios[p.url]) + '"' : '') + '><button type="button" data-i="' + i + '" aria-label="' + B88.esc(p.alt) + '">'
-          + '<img src="' + B88.esc(taille(p.url, 800)) + '" alt="" loading="lazy" decoding="async"></button></li>').join('');
-        plus.hidden = photos.length <= affichees;
+        const html = photos.map((p, i) =>
+          '<li' + (ratios[p.url] > 0 ? ' style="--r:' + Number(ratios[p.url]) + '"' : '') + '>'
+          + '<a href="' + B88.esc(p.jour != null && pageDuJour[p.jour] ? pageDuJour[p.jour] : p.lien) + '" draggable="false"><span class="vue">'
+          + '<img src="' + B88.esc(taille(p.url, 800)) + '" data-i="' + i + '" alt="" draggable="false" loading="lazy" decoding="async"></span>'
+          + '<span class="cartel">' + B88.esc(p.alt) + '</span></a></li>').join('')
+          + '<li class="tout"><a href="' + CARNET + '" draggable="false"><span class="vue"><img src="images/icon-192.png" alt="" width="64" height="64" draggable="false">Ouvrir tout le carnet<b aria-hidden="true">→</b></span></a></li>';
+        if (html !== dernier) { dernier = html; liste.innerHTML = html; }
+        bords();
       }
-      function ouvrir(i) {
-        if (i < 0 || i >= photos.length) return;
-        if (courante < 0) dernierFocus = document.activeElement;
-        courante = i;
-        const p = photos[i];
-        vueImg.src = taille(p.url, 1600);
-        vueImg.alt = p.alt;
-        vueLeg.innerHTML = B88.esc(p.legende) + ' · <a href="' + p.lien + '">' + (p.source === 'journal' ? 'Lire la page' : 'Voir l\'étape') + '</a>';
-        vue.hidden = false;
-        document.body.style.overflow = 'hidden';
-        vue.querySelector('.v-fermer').focus();
+      // De quel côté reste-t-il des photos ? (flèches et bords estompés)
+      function bords() {
+        const reste = liste.scrollWidth - liste.clientWidth;
+        bande.classList.toggle('avant', reste > 4 && liste.scrollLeft > 4);
+        bande.classList.toggle('suite', reste > 4 && liste.scrollLeft < reste - 4);
       }
-      function fermer() {
-        vue.hidden = true; courante = -1; vueImg.removeAttribute('src');
-        document.body.style.overflow = '';
-        if (dernierFocus && dernierFocus.focus) dernierFocus.focus();
-      }
-      grille.addEventListener('click', e => {
-        const b = e.target.closest('button[data-i]');
-        if (b) ouvrir(Number(b.getAttribute('data-i')));
+      liste.addEventListener('scroll', bords, { passive: true });
+      window.addEventListener('resize', bords);
+      const doux = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+      const avancer = sens => liste.scrollBy({ left: sens * liste.clientWidth * .7, behavior: doux });
+      bande.querySelector('.prec').addEventListener('click', () => avancer(-1));
+      bande.querySelector('.suiv').addEventListener('click', () => avancer(1));
+
+      // Au doigt, la bande glisse toute seule ; à la souris, on la tire.
+      let prise = null, tiree = false;
+      liste.addEventListener('pointerdown', e => {
+        tiree = false;
+        if (e.pointerType === 'mouse' && e.button === 0) prise = { x: e.clientX, d: liste.scrollLeft };
       });
-      plus.addEventListener('click', () => { affichees += PAGE; dessiner(); });
-      vue.addEventListener('click', e => {
-        if (e.target.closest('.v-fermer') || e.target === vue) fermer();
-        else if (e.target.closest('.v-prec')) ouvrir((courante - 1 + photos.length) % photos.length);
-        else if (e.target.closest('.v-suiv')) ouvrir((courante + 1) % photos.length);
+      window.addEventListener('pointermove', e => {
+        if (!prise) return;
+        const dx = e.clientX - prise.x;
+        if (!tiree && Math.abs(dx) < 6) return;
+        tiree = true;
+        bande.classList.add('tire');
+        liste.scrollLeft = prise.d - dx;
       });
-      document.addEventListener('keydown', e => {
-        if (vue.hidden) return;
-        if (e.key === 'Escape') fermer();
-        else if (e.key === 'ArrowLeft') ouvrir((courante - 1 + photos.length) % photos.length);
-        else if (e.key === 'ArrowRight') ouvrir((courante + 1) % photos.length);
-      });
-      let toucheX = null;
-      vue.addEventListener('touchstart', e => { toucheX = e.touches[0].clientX; }, { passive: true });
-      vue.addEventListener('touchend', e => {
-        if (toucheX === null) return;
-        const dx = e.changedTouches[0].clientX - toucheX; toucheX = null;
-        if (Math.abs(dx) > 50) ouvrir((courante + (dx < 0 ? 1 : photos.length - 1)) % photos.length);
-      });
+      ['pointerup', 'pointercancel'].forEach(n => window.addEventListener(n, () => { prise = null; bande.classList.remove('tire'); }));
+      liste.addEventListener('click', e => { if (tiree) { e.preventDefault(); tiree = false; } }, true);
 
       // Étapes : seules les étapes faites, comme partout ailleurs sur le site.
       hubPublic.suivre(function (d) {
@@ -1377,7 +1358,7 @@
           [e.note.photo, e.note.photo2, e.note.photo3, e.note.photo4].forEach((u, k) => {
             if (!sure(u)) return;
             const leg = 'Jour ' + e.jour + ' · ' + (e.depart || '') + ' → ' + (e.arrivee || '');
-            etapes.push({ url: u, t: t, ordre: k, source: 'etape', legende: leg, alt: 'Photo du ' + leg, lien: 'bivouac88/etapes.html' });
+            etapes.push({ url: u, t: t, ordre: k, alt: leg, jour: e.jour, lien: 'bivouac88/etape.html?n=' + encodeURIComponent(e.jour) });
           });
         });
         fusionner();
@@ -1390,12 +1371,14 @@
         valide: d => !!(d && Array.isArray(d.pages)),
         verifTaille: txt => txt.length <= 2000000,
         afficher: function (d) {
-          journal = [];
+          journal = []; pageDuJour = {};
           d.pages.forEach(pg => {
-            (Array.isArray(pg.blocs) ? pg.blocs : []).forEach((b, k) => {
-              if (!b || !sure(b.photo)) return;
-              const leg = [pg.tampon, pg.titre, b.legende].filter(Boolean).join(' · ');
-              journal.push({ url: b.photo, t: Number(pg.t) || 0, ordre: 10 + k, source: 'journal', legende: leg, alt: b.legende || pg.titre || 'Photo du journal', lien: 'bivouac88/journal.html' + (pg.id ? '#p=' + encodeURIComponent(pg.id) : '') });
+            const page = CARNET + (pg.id ? '#p=' + encodeURIComponent(pg.id) : '');
+            // Les photos d'une étape mènent à sa page du carnet dès qu'elle existe.
+            if (pg.etape != null && pg.id && !pageDuJour[pg.etape]) pageDuJour[pg.etape] = page;
+            (Array.isArray(pg.blocs) ? pg.blocs.filter(Boolean) : []).forEach((b, k) => {
+              if (!sure(b.photo)) return;
+              journal.push({ url: b.photo, t: Number(pg.t) || 0, ordre: 10 + k, alt: b.legende || pg.titre || 'Photo du carnet', lien: page + (pg.id ? '&photo=' + k : '') });
             });
           });
           fusionner();
