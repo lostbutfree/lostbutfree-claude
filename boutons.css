@@ -43,7 +43,7 @@
 
 /* ---------- Contour ---------- */
 :is(#b, .hub-nav-partage, .hub-nav-insta, .hub-nav-theme, .hub-burger, .btn-partage, .bouton-theme, .menu-site__burger, .btn.fantome, .btn.danger,
-  .salon-btn.f, .hub-galerie-plus, .b88-geo-refuser, .b88-tour-skip, .b88-tour-previous, .carnet-btn.secondaire, .popup-go.secondaire,
+  .salon-btn.f, .b88-geo-refuser, .b88-tour-skip, .b88-tour-previous, .carnet-btn.secondaire, .popup-go.secondaire,
   .bouton-lien, .bouton-carte-recentrer, .btn-plein, .fleche-suite, .bouton-plus button, .onglet, #plus.plus, .vers-eau, .pm-viser, #hasard) {
   border: 1px solid color-mix(in srgb, var(--b-or) 48%, transparent);
   background: linear-gradient(180deg, color-mix(in srgb, var(--b-or) 17%, var(--carte, #1b1612)), color-mix(in srgb, var(--b-or) 5%, var(--carte, #1b1612)));
@@ -56,7 +56,7 @@
 /* ---------- Survol, appui, clavier ---------- */
 :is(#b, .hub-guided-button, .hub-nav-don, .btn-don, .btn, .salon-btn, .b88-geo-accepter, .b88-geo-refuser, .b88-tour-next, .b88-tour-skip, .b88-tour-previous,
   .carnet-btn, .popup-go, .comment-form button, #poser, #premier, .f-envoyer, .hub-nav-partage, .hub-nav-insta, .hub-nav-theme, .hub-burger, .btn-partage,
-  .bouton-theme, .menu-site__burger, .hub-galerie-plus, .bouton-lien, .bouton-carte-recentrer, .btn-plein, .fleche-suite, .bouton-plus button, .onglet,
+  .bouton-theme, .menu-site__burger, .bouton-lien, .bouton-carte-recentrer, .btn-plein, .fleche-suite, .bouton-plus button, .onglet,
   #plus.plus, .vers-eau, .pm-viser, #hasard) {
   transform: none;
   transition: translate .09s ease, box-shadow .09s ease, filter .18s ease, border-color .18s ease;
@@ -65,12 +65,12 @@
 @media (hover: hover) {
   :is(#b, .hub-guided-button, .hub-nav-don, .btn-don, .btn, .salon-btn, .b88-geo-accepter, .b88-geo-refuser, .b88-tour-next, .b88-tour-skip, .b88-tour-previous,
     .carnet-btn, .popup-go, .comment-form button, #poser, #premier, .f-envoyer, .hub-nav-partage, .hub-nav-insta, .hub-nav-theme, .hub-burger, .btn-partage,
-    .bouton-theme, .menu-site__burger, .hub-galerie-plus, .bouton-lien, .bouton-carte-recentrer, .btn-plein, .fleche-suite, .bouton-plus button, .onglet,
+    .bouton-theme, .menu-site__burger, .bouton-lien, .bouton-carte-recentrer, .btn-plein, .fleche-suite, .bouton-plus button, .onglet,
     #plus.plus, .vers-eau, .pm-viser, #hasard):hover:not(:disabled) { filter: brightness(1.1); }
 }
 :is(#b, .hub-guided-button, .hub-nav-don, .btn-don, .btn, .salon-btn, .b88-geo-accepter, .b88-geo-refuser, .b88-tour-next, .b88-tour-skip, .b88-tour-previous,
   .carnet-btn, .popup-go, .comment-form button, #poser, #premier, .f-envoyer, .hub-nav-partage, .hub-nav-insta, .hub-nav-theme, .hub-burger, .btn-partage,
-  .bouton-theme, .menu-site__burger, .hub-galerie-plus, .bouton-lien, .bouton-carte-recentrer, .btn-plein, .fleche-suite, .bouton-plus button, .onglet,
+  .bouton-theme, .menu-site__burger, .bouton-lien, .bouton-carte-recentrer, .btn-plein, .fleche-suite, .bouton-plus button, .onglet,
   #plus.plus, .vers-eau, .pm-viser, #hasard):active:not(:disabled) {
   translate: 0 3px;
   filter: brightness(.94);

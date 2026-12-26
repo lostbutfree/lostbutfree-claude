@@ -344,6 +344,7 @@
         fig.style.setProperty('--angle', angle + 'deg');
         // Repère pour la galerie photo de l'accueil.
         fig.setAttribute('data-galerie', 'journal');
+        fig.setAttribute('data-bloc', b.bloc);
         fig.setAttribute('data-date', e.tampon);
         var img = imageDiferee(b.photo + '=w800');
         img.alt = b.legende || 'Photo';
@@ -379,9 +380,9 @@
       }
 
       var suite = [];
-      e.blocs.forEach(function (b) {
+      e.blocs.forEach(function (b, i) {
         typo(b.texte).split(/\n\s*\n/).forEach(function (t) { t = t.trim(); if (t) suite.push({ t: t }); });
-        if (sureUrl(b.photo)) suite.push({ photo: b.photo, legende: b.legende || '' });
+        if (sureUrl(b.photo)) suite.push({ photo: b.photo, legende: b.legende || '', bloc: i });
       });
       var basse = deuxPages() ? 82 : 74, premierTexte = true;
       suite.forEach(function (s, i) {
@@ -540,12 +541,13 @@
       history.replaceState(id ? { carnet: id } : null, '', location.pathname + location.search + (id ? '#p=' + encodeURIComponent(id) : ''));
     } catch (e) {}
   }
+  /* #p=<entrée>, et &photo=<bloc> quand le lien vient d'une photo du hub. */
   function idAdresse() {
-    var m = /^#p=(.+)$/.exec(location.hash);
+    var m = /^#p=([^&]+)(?:&photo=(\d+))?$/.exec(location.hash);
     if (!m) return null;
     try {
       var id = decodeURIComponent(m[1]);
-      return history.state && history.state.carnet === id ? null : id;
+      return history.state && history.state.carnet === id && !m[2] ? null : { id: id, photo: m[2] };
     } catch (e) { return null; }
   }
 
@@ -1141,6 +1143,10 @@
        tout de suite au bon endroit, sans animation. */
     if (reprise && reprise.page >= 0 || reprise && indexEntree(reprise.id) >= 0) {
       var j = indexEntree(reprise.id);
+      // Une entrée peut tenir sur plusieurs pages : on ouvre celle de la photo.
+      if (reprise.photo != null) for (k = Math.max(0, j); k < n; k++) {
+        if (pages[k].entree === reprise.id && pages[k].corps.querySelector('[data-bloc="' + reprise.photo + '"]')) { j = k; break; }
+      }
       var c0 = etatPour(j >= 0 ? j : clamp(reprise.page, 0, n - 1));
       for (k = 0; k < c0.q; k++) ang[k] = 180;
       cote = c0.cote;
@@ -1303,7 +1309,7 @@
       donnees = d;
       if (livre) livre.demonter();
       annoncer(d);
-      livre = monter(d, couv, cadre, garde, lien != null ? { id: lien, page: -1, caler: true } : null);
+      livre = monter(d, couv, cadre, garde, lien != null ? { id: lien.id, photo: lien.photo, page: -1, caler: true } : null);
       taille = livre.taille();
       if (voulu) livre.ouvrir();
     }
@@ -1319,10 +1325,10 @@
 
     // Un lien #p=… suivi alors que le carnet est déjà ouvert
     window.addEventListener('hashchange', function () {
-      var id = idAdresse();
-      if (id == null || !livre || donnees.provisoire) return;
+      var vers = idAdresse();
+      if (vers == null || !livre || donnees.provisoire) return;
       livre.demonter();
-      livre = monter(donnees, couv, cadre, garde, { id: id, page: -1, caler: true });
+      livre = monter(donnees, couv, cadre, garde, { id: vers.id, photo: vers.photo, page: -1, caler: true });
       taille = livre.taille();
     });
 
