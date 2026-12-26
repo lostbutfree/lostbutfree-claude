@@ -62,7 +62,7 @@
   }
 
   /* ---------- Le menu ☰, le même sur toutes les pages : aller partout en deux appuis ---------- */
-  var ESPACES = [['Lost but Free', '', 'images/lost_but_free-360.webp'], ['Bivouac88', 'bivouac88/resume.html', 'images/icon-192.png'], ['Lost in Waves', 'radio/', 'radio/icone-192.png'],
+  var ESPACES = [['Lost but Free', '', 'images/lbf-icon-192.png'], ['Bivouac88', 'bivouac88/resume.html', 'images/icon-192.png'], ['Lost in Waves', 'radio/', 'radio/icone-192.png'],
     ['Lost in Frames', 'lost-in-frames/', 'images/lost-in-frames-240.webp'], ['Lost in Sauce', 'popote/', 'popote/icone-192.png'], ['Lost & Found', '#salon', 'images/lost-and-found-192.png']];
   function trait(d) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; }
   // Les cases du menu. L'espace où l'on se trouve est marqué.
