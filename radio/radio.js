@@ -757,6 +757,7 @@
   $('geste').onclick = function () { Lecteur.jouer(); };
   var attendGeste = false;
   function ouvrirLien() {
+    if (location.hash === '#mes-radios') { montrerMes(); return; }   // depuis Mon espace
     var m = /^#r=([A-Z]{2});([^;]+);(.+)$/.exec(location.hash); if (!m) return;
     var cc = m[1], cle, nom; try { cle = decodeURIComponent(m[2]); nom = decodeURIComponent(m[3]); } catch (e) { return; }
     var v = villes.filter(function (x) { return x.cc === cc && x.cle === cle; })[0]; if (!v && !(cle === '*' && partout[cc])) return;
