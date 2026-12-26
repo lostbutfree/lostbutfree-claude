@@ -82,14 +82,28 @@
   function outils(oui) { document.getElementById('outils').hidden = !oui; }
   function dire(html) { arret = true; clearInterval(minuterie); zone.hidden = true; etat.innerHTML = html; }
 
+  // Site de test : le relais ne connaît pas ses comptes. La porte est donc la connexion GitHub de Tito, vérifiée par Cloudflare.
+  function porteEssai() {
+    clearInterval(minuterie); arret = true;
+    var jetonAdmin = null;
+    try { jetonAdmin = sessionStorage.getItem('b88_admin_session'); } catch (e) {}
+    if (!jetonAdmin) return dire('Cette page est réservée à Tito. <a href="../bivouac88/resume.html?edit=bivouac88admin&amp;outil=coulisses">Se connecter avec GitHub</a>');
+    import('../assistant-bivouac88/js/admin-auth.js').then(function (m) { return m.authenticateAdmin(); }).then(function (oui) {
+      if (!oui) return dire('Cette page est réservée à Tito.');
+      outils(true); dire('Les chiffres ne s’affichent que sur le vrai site.');
+    }).catch(function (e) { console.warn(e); dire('Pas de réponse pour l’instant.'); });
+  }
+
+  // Rien ne s'affiche avant la réponse du serveur : aucune marque gardée dans le navigateur n'ouvre la page.
   function lire() {
     if (arret || document.hidden) return;
     if (DEMO) { outils(true); return montrer(DEMO); }
-    var prefixe = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lbf:', essai = prefixe === 'lbf-test:', session = null;   // site de test : le relais ne connaît pas ses comptes
-    try { session = localStorage.getItem(prefixe + 'lif_session'); outils(session && (essai || localStorage.getItem(prefixe + 'tito'))); } catch (e) {}
+    var prefixe = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lbf:', session = null;
+    if (prefixe === 'lbf-test:') return porteEssai();
+    try { session = localStorage.getItem(prefixe + 'lif_session'); } catch (e) {}
     if (!session) return dire('Cette page est réservée à Tito. <a href="../espace/">Se connecter</a>');
     jeton().then(function (t) { return fetch(RELAIS, { credentials: 'omit', cache: 'no-store', headers: { Authorization: 'Bearer ' + t } }); }).then(function (r) {
-      if (r.status === 401 || r.status === 403) { outils(essai); return dire('Cette page est réservée à Tito. <a href="../index.html">Retour à l’accueil</a>'); }
+      if (r.status === 401 || r.status === 403) { outils(false); return dire('Cette page est réservée à Tito. <a href="../index.html">Retour à l’accueil</a>'); }
       if (r.status === 404) return dire('Le relais n’a pas encore sa mise à jour : la page se remplira après.');
       if (!r.ok) throw new Error(r.status);
       outils(true);

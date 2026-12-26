@@ -812,6 +812,28 @@ function ajusterRessortsDe(vrm, facteur) {
   vrm.springBoneManager.reset?.();
 }
 
+// Studio photo : la physique avance toujours par pas de 1/60 s. Sur un
+// téléphone qui affiche 10 images par seconde, un grand pas faisait claquer
+// les cheveux et la robe. Après un changement de pose, elle repart du repos et
+// se pose avant l'image suivante : on ne voit jamais le tissu s'envoler.
+const PAS_RESSORT = 1 / 60;
+let aPoser = false;
+function avancer(v, dt) {
+  const ressorts = v.springBoneManager;
+  if (PUDEUR || !ressorts) { v.update(dt); return; }
+  let pas = Math.max(1, Math.round(dt / PAS_RESSORT));
+  if (aPoser) {
+    v.update(0);
+    v.scene.updateWorldMatrix(true, true);
+    ressorts.reset();
+    pas = 45;
+  } else {
+    v.update(Math.min(dt, PAS_RESSORT));
+    pas -= 1;
+  }
+  for (let i = 0; i < pas; i++) ressorts.update(PAS_RESSORT);
+}
+
 // --- Nouvelle Niamh : l'habiller (garde-robe) ---
 // Les vêtements sont des VRM à part, posés dans un groupe qui suit le corps.
 // À chaque image, la pose du corps est recopiée sur leur squelette.
@@ -942,7 +964,7 @@ function habiller(dt) {
       if (os && osPiece) osPiece.quaternion.copy(os.quaternion);
     }
     p.vrm.humanoid.getNormalizedBoneNode('hips').position.copy(p.reposBassin).add(decalageBassin);
-    p.vrm.update(dt);
+    avancer(p.vrm, dt);
   }
 }
 
@@ -1066,7 +1088,7 @@ function animerVisage(dt, fige = false) {
     if (fige || !v.regardPret) { cibleRegard.position.copy(voulu); v.regardPret = true; }
     else cibleRegard.position.lerp(voulu, Math.min(1, dt * 9));
   }
-  vrm.update(dt);
+  avancer(vrm, dt);
   // Expressions en plus : posées après celles de VRM (qui réécrivent les formes)
   for (const [nom, formes] of Object.entries(EXPRESSIONS_PERSO)) {
     v.poids[nom] += ((nom === v.expression ? 1 : 0) - v.poids[nom]) * Math.min(1, dt * 8);
@@ -1460,7 +1482,7 @@ function tick() {
   }
   if (runner) runner.position.set(posX + garde.x, posY + garde.y, 0);
   if (vrm) gardeEcran(dt);
-  if (vrm) animerVisage(dt, enPause);
+  if (vrm) { animerVisage(dt, enPause); aPoser = false; }
   if (vrm) animerCanne(dt);
   decor3d.animer(dt);
   updatePointerEvents();
@@ -1472,6 +1494,22 @@ tick();
 window.characterPlay = (name) => {
   enPause = false; // une nouvelle animation repart toujours
   playAnimation(name);
+};
+
+// Studio photo : changement net, sans fondu. Entre deux poses très
+// différentes, le fondu la tordait dans tous les sens.
+window.characterPoser = async (name) => {
+  if (!catalogue.has(name) && !actions[name]) return;
+  currentName = name;
+  await chargerClip(name);
+  if (currentName !== name || !actions[name]) return; // une autre a été demandée entre-temps
+  enPause = false;
+  mixer.stopAllAction();
+  currentAction = null;
+  playAnimation(name);
+  currentAction.stopFading().setEffectiveWeight(1);
+  mixer.update(0);
+  aPoser = true;
 };
 
 // Pose figée : l'animation est chargée, lancée puis arrêtée sur l'image
@@ -1554,7 +1592,7 @@ window.characterRotate = (x, y, z) => {
 // Studio photo (studio-photo.html) : taille, pause, image précise.
 window.characterSetSize = (facteur) => {
   if (runner && facteur > 0) runner.scale.setScalar(facteur);
-  if (MODE_VRM) ajusterRessorts();
+  if (MODE_VRM) { ajusterRessorts(); aPoser = true; }
 };
 window.characterPause = (oui) => { enPause = !!oui; };
 window.characterGetSize = () => (runner ? runner.scale.x : 1);
@@ -1578,6 +1616,7 @@ window.characterSetTime = (secondes) => {
   currentAction.setEffectiveWeight(1);
   currentAction.time = Math.max(0, secondes);
   mixer.update(0);
+  aPoser = true;
 };
 
 window.characterGetPosition = () => ({

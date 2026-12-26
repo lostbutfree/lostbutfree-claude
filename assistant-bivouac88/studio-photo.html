@@ -633,7 +633,7 @@ let enPause = false, nomEnCours = '';
 function jouer(nom) {
   nomEnCours = nom; etat.animation = nom; garder();
   enPause = false; window.characterPause(false); $('btn-pause').textContent = 'Figer';
-  window.characterPlay(nom);
+  window.characterPoser(nom);
   if (etat.expression && etat.expression !== 'auto') window.characterExpression(etat.expression);
   resume('r-pose', nom);
   $('animation').value = nom;
@@ -642,7 +642,7 @@ function jouer(nom) {
   $('temps').max = Math.max(.01, duree).toFixed(2); $('temps').value = 0; $('v-temps').textContent = '0,00 s';
 }
 $('animation').onchange = (e) => jouer(e.target.value);
-$('btn-rejouer').onclick = () => { const n = nomEnCours; window.characterPlay('Standing'); setTimeout(() => jouer(n), 50); };
+$('btn-rejouer').onclick = () => { jouer(nomEnCours); };
 $('btn-pause').onclick = () => {
   enPause = !enPause; window.characterPause(enPause);
   $('btn-pause').textContent = enPause ? 'Reprendre' : 'Figer';
@@ -654,7 +654,7 @@ $('temps').oninput = (e) => {
 };
 
 // Charger Niamh (adresse versionnée pour ne pas reprendre une vieille copie en cache).
-await import('./js/character.js?studio=2');
+await import('./js/character.js?studio=3');
 
 async function pret(noms) {
   $('chargement').remove();
