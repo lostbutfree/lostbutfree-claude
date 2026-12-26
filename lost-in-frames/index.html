@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-164tj34d8NYgWlf9AQGkJNPMiOUSPLyASZsGgOaRDJ8=' 'sha256-8BxwGDJjqdn12zEkQvLt/SUzypWgwpiGEHaWg1EGkIk=' 'sha256-NbffLh9inZ+Cndk1AlnpfJIVgi0NCtdJJXDGctiBZKo=' 'sha256-Oi1+K/Ntwua7pDBKvwUe2PUhAszfxrFvcsT6jtXNPD0=' 'sha256-WdqaVc+bJUDp6OKtTLQwVFpciYfYp28ABlJ7kEG/Nqk=' 'sha256-X+M8553JQjIqvx/0bsp3vcUlQgss39E6+rZ+76BOi/Q=' 'sha256-ZgJjuHh0TSYhiLKltEMXFL3hfmCj0O4/pD4hEVqyv0o=' 'sha256-bwYFBtpwFlP5GYtWkCS9AV3VrCcKLq79tsDVBiAWrvY=' 'sha256-s7KwXXSRYmLBKLxOZgckp6VZsqSfCy5+0oQIGQO2pVc=' 'sha256-xwNW7uz634q1alju16oN/3CT/GRK5QQ3xdVNgFX3LhQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://image.tmdb.org; font-src 'self'; connect-src 'self' https://api.themoviedb.org https://image.tmdb.org https://www.wikidata.org https://fr.wikipedia.org https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-164tj34d8NYgWlf9AQGkJNPMiOUSPLyASZsGgOaRDJ8=' 'sha256-5e90uzf4sv+2DVIr01XKVpxNb/KDqd8xp50rrnBoMbg=' 'sha256-NbffLh9inZ+Cndk1AlnpfJIVgi0NCtdJJXDGctiBZKo=' 'sha256-Oi1+K/Ntwua7pDBKvwUe2PUhAszfxrFvcsT6jtXNPD0=' 'sha256-WdqaVc+bJUDp6OKtTLQwVFpciYfYp28ABlJ7kEG/Nqk=' 'sha256-X+M8553JQjIqvx/0bsp3vcUlQgss39E6+rZ+76BOi/Q=' 'sha256-ZgJjuHh0TSYhiLKltEMXFL3hfmCj0O4/pD4hEVqyv0o=' 'sha256-bwYFBtpwFlP5GYtWkCS9AV3VrCcKLq79tsDVBiAWrvY=' 'sha256-s7KwXXSRYmLBKLxOZgckp6VZsqSfCy5+0oQIGQO2pVc=' 'sha256-xwNW7uz634q1alju16oN/3CT/GRK5QQ3xdVNgFX3LhQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://image.tmdb.org; font-src 'self'; connect-src 'self' https://api.themoviedb.org https://image.tmdb.org https://www.wikidata.org https://fr.wikipedia.org https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Lost in Frames · tes films, séries et animes</title>
 <meta name="description" content="Appli gratuite pour suivre tes films, séries et animes : ce que tu as vu, l'épisode où tu en es, les prochaines sorties. Tout reste sur ton appareil, sans pub.">
@@ -8471,7 +8471,7 @@ document.getElementById('importFile').addEventListener('change', e => {
       invalidateViews();
       render();
       toast('Import terminé : tes coches et ajouts ont été fusionnés.');
-      showRecap({source: 'fichier « ' + file.name + ' »', sansDisque: cochesSansTitre()});
+      showRecap({source: 'fichier « ' + file.name + ' »', sansDisque: !catalog.reconstruite && cochesSansTitre()});
       if (tmdbKey() && navigator.onLine !== false) refreshTmdb();   // affiches et listes d'épisodes qui manquent
     }catch(err){ alert("Impossible de lire ce fichier (" + err.message + ")."); }
   };

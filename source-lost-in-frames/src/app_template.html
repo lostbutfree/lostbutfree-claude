@@ -6999,7 +6999,7 @@ document.getElementById('importFile').addEventListener('change', e => {
       invalidateViews();
       render();
       toast('Import terminé : tes coches et ajouts ont été fusionnés.');
-      showRecap({source: 'fichier « ' + file.name + ' »', sansDisque: cochesSansTitre()});
+      showRecap({source: 'fichier « ' + file.name + ' »', sansDisque: !catalog.reconstruite && cochesSansTitre()});
       if (tmdbKey() && navigator.onLine !== false) refreshTmdb();   // affiches et listes d'épisodes qui manquent
     }catch(err){ alert("Impossible de lire ce fichier (" + err.message + ")."); }
   };
