@@ -31,6 +31,11 @@ const OUTILS = ['studio-photo.html', 'essai-garde-robe.html'];
         return;
       }
 
+      if (outil === 'coulisses') {
+        window.location.replace(new URL((window.B88?.racine || '') + 'chiffres/', window.location.href).href);
+        return;
+      }
+
       // Le nouvel Atelier remplace le panneau flottant.
       if (params.get('ancien') !== '1') {
         if (!document.body) {
