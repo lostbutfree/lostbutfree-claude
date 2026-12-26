@@ -3299,7 +3299,7 @@ function openSettings(){
       <div class="rg-b"><button class="btn small travel-go">…</button>${travelOn() ? '<button class="btn ghost small travel-off">Désactiver</button>' : ''}</div>`)}
     ${ligne('partage', 'Partager ma liste', 'Une page à envoyer à un ami.', `<p>Tes titres avec l'année, l'affiche et le résumé. Ni tes coches, ni tes notes. Ton ami peut cocher ce qui l'intéresse et te renvoyer sa liste.</p>
       <div class="rg-b"><input type="text" class="share-name" placeholder="Ton prénom (titre de la page)" value="${esc(KV.getItem('mediatheque_share_name') || '')}" style="width:230px;"><button class="btn small mk-share">📤 Créer la page à partager</button></div>`)}
-    ${ligne('sauvegarde', 'Sauvegarde', 'Tes coches, notes et ajouts dans un fichier.', `<div class="rg-b"><button class="btn small do-export">Exporter</button><button class="btn ghost small do-import">Importer</button></div>`)}
+    ${ligne('sauvegarde', 'Sauvegarde', 'Tes coches, notes, ajouts et la liste de ton disque dans un fichier.', `<div class="rg-b"><button class="btn small do-export">Exporter</button><button class="btn ghost small do-import">Importer</button></div>`)}
     ${ligne('tmdb', 'Affiches et résumés', KV.getItem(KEYS.tmdbKey) ? 'Ta propre clé TMDB est enregistrée.' : TMDB_COMMON ? 'Clé TMDB de l\u2019app : rien à faire.' : 'Aucune clé TMDB.', `<div class="rg-b"><button class="btn ghost small chg-key">${TMDB_COMMON ? 'Utiliser ma propre clé' : 'Changer la clé'}</button></div>`)}
     ${CAN_PLAY ? `<h3 class="rg-t">Sur cet ordinateur</h3>
     ${ligne('vlc', 'Lecture dans VLC', esc(rootPath() || 'À installer une seule fois.'), `<ol class="set-steps">
@@ -3897,6 +3897,7 @@ function showRecap(info){
     <h2>📊 Récapitulatif${info && info.source ? ' de l\u2019import' : ''}</h2>
     ${info && info.source ? `<div class="count" style="margin-bottom:8px;">Importé depuis le ${esc(info.source)}, lu sans rien y modifier.</div>` : ''}
     <table style="width:100%;border-collapse:collapse;font-size:14px;">${rows.map(([k, v]) => `<tr><td style="padding:5px 0;border-bottom:1px solid var(--border);">${esc(k)}</td><td style="padding:5px 0;border-bottom:1px solid var(--border);text-align:right;font-weight:700;">${Number(v).toLocaleString('fr-FR')}</td></tr>`).join('')}</table>
+    ${info && info.sansDisque ? `<div class="hint" style="margin-top:12px;"><b>Les titres de ton disque ne sont pas encore affichés.</b> Tes coches sont bien là, mais ce fichier ne contient pas la liste de tes vidéos. Sur l\u2019ordinateur, clique sur « Mettre à jour » et choisis le dossier de tes films : tout se remet en place.</div>` : ''}
     <div class="hint" style="margin-top:12px;">Pour vérifier : ouvre la page <b>Stats</b> ici et dans l\u2019ancienne Ma Médiathèque, elles doivent afficher les mêmes chiffres. Garde aussi ce récapitulatif sous la main pour la suite. ${KV.getItem('lif_sync_uid') ? 'Ton compte est connecté : ces données sont envoyées, chiffrées, vers tes autres appareils.' : 'Rien n\u2019est envoyé en ligne : tu n\u2019es connecté à aucun compte.'}</div>
   </div>`;
   document.body.appendChild(ov);
@@ -6858,9 +6859,12 @@ function maybeRemindBackup(){
   toastAction(last ? `Ta dernière sauvegarde date de ${days} jours.` : 'Aucune sauvegarde récente de tes coches.',
     '⬇ Sauvegarder maintenant', () => document.getElementById('exportBtn').click());
 }
+function catalogueVide(){ return !(catalog && ((catalog.films || []).length || (catalog.animeMovies || []).length || (catalog.shows || []).length)); }
 document.getElementById('exportBtn').onclick = () => {
   KV.setItem('mediatheque_lastexport', String(Date.now()));
-  const payload = {app: 'mediatheque', version: 4, exportedAt: new Date().toISOString(), state, custom, overrides, tmdb};
+  // la liste des fichiers du disque part avec : sans elle, un autre appareil ne sait pas à quels titres vont les coches
+  const payload = {app: 'mediatheque', version: 5, exportedAt: new Date().toISOString(), state, custom, overrides, tmdb, addedAt,
+    catalog: catalogueVide() ? null : catalog};
   const blob = new Blob([JSON.stringify(payload)], {type: 'application/json'});
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -6880,12 +6884,17 @@ document.getElementById('importFile').addEventListener('change', e => {
       custom = custom.concat((p.custom || []).filter(c => !ids.has(c.id)));
       overrides = Object.assign({}, overrides, p.overrides || {});
       tmdb = Object.assign({}, p.tmdb || {}, tmdb);
+      // liste du disque : seulement si cet appareil n'en a pas déjà une
+      const c = p.catalog;
+      if (c && c.version === 3 && Array.isArray(c.films) && Array.isArray(c.shows) && catalogueVide()){ catalog = c; lsSet(KEYS.catalog, catalog); reindex(); }
+      if (p.addedAt){ addedAt = Object.assign({}, p.addedAt, addedAt); lsSet(ADDED_KEY, addedAt); }
       lsSet(KEYS.custom, custom); saveAll();
       migrateLegacySeasonStates();
       invalidateViews();
       render();
       toast('Import terminé : tes coches et ajouts ont été fusionnés.');
-      showRecap({source: 'fichier « ' + file.name + ' »'});
+      showRecap({source: 'fichier « ' + file.name + ' »', sansDisque: catalogueVide()});
+      if (tmdbKey() && navigator.onLine !== false) refreshTmdb();   // affiches et listes d'épisodes qui manquent
     }catch(err){ alert("Impossible de lire ce fichier (" + err.message + ")."); }
   };
   reader.readAsText(file);
