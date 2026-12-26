@@ -7175,6 +7175,12 @@ setTimeout(maybeRemindBackup, 4000);
 </script>
 <script>
 window.KV_READY.then(() => window.__LIF_MAIN());
+// Mesure d'audience Cloudflare, sans cookie, sur le vrai site seulement (la même que theme.js pour les autres pages)
+if (location.href.startsWith('https://lostbutfree.github.io/lost-in-frames/')) window.addEventListener('load', () => {
+  const s = document.createElement('script'); s.defer = true; s.src = 'https://static.cloudflareinsights.com/beacon.min.js';
+  s.setAttribute('data-cf-beacon', '{"token": "863e1bf5ad1f4e9eab691fbde3163bc9"}');
+  document.body.appendChild(s);
+});
 /* ---------- App installable : service worker + bandeau de nouvelle version ---------- */
 (function(){
   if (!('serviceWorker' in navigator) || !window.isSecureContext || location.protocol === 'file:') return;
@@ -7213,12 +7219,12 @@ window.KV_READY.then(() => window.__LIF_MAIN());
   });
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js', {scope: './'}).then(reg => {
-      if (reg.waiting && navigator.serviceWorker.controller) showUpdate(reg);
+      if (reg.waiting && reg.active) showUpdate(reg);
       reg.addEventListener('updatefound', () => {
         const nw = reg.installing;
         if (!nw) return;
         nw.addEventListener('statechange', () => {
-          if (nw.state === 'installed' && navigator.serviceWorker.controller) showUpdate(reg);
+          if (nw.state === 'installed' && reg.active) showUpdate(reg);   // reg.active : jamais à la toute première visite
         });
       });
       // vérifie une nouvelle version à chaque retour sur l'app

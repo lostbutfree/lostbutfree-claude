@@ -263,7 +263,7 @@
     var kmTotal = Number(t.km_total) || somme(lesEtapes, km), denTotal = Number(t.denivele_total) || somme(lesEtapes, den);
     var minTotal = Number(t.temps_total_min) || somme(lesEtapes, min), minFait = somme(faites, min);
     var kmFaits = Number(t.km_faits) || 0, denFait = Number(t.denivele_fait) || 0;
-    var depart = d.depart ? new Date(d.depart).getTime() : NaN, reste = Math.ceil((depart - Date.now()) / 864e5);
+    var depart = d.depart ? new Date(d.depart).getTime() : NaN, reste = depart > Date.now() ? Math.max(1, Math.round((new Date(depart).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 864e5)) : Math.ceil((depart - Date.now()) / 864e5);
     var avant = nFaites === 0, fini = total > 0 && nFaites >= total;
 
     $('etat').innerHTML = '<i></i>' + (fini ? 'Tour bouclé' : avant && !(reste <= 0) ? 'Préparatifs' : 'En route');

@@ -186,8 +186,13 @@
   });
 
   function lire(url) { return fetch(RELAIS + url, { credentials: 'omit' }).then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); }); }
+  var etatLu = 0, calme = 0, vu = '', tour = 0;
   function charger(garderBas) {
-    return Promise.all([lire('/etat'), lire('/messages')]).then(function (r) {
+    // L'état du salon change rarement : relu toutes les 2 minutes, pas à chaque passage (le relais gratuit a une limite par jour)
+    var relire = garderBas || etat.pret === null || Date.now() - etatLu > 120000;
+    return Promise.all([relire ? lire('/etat') : etat, lire('/messages')]).then(function (r) {
+      if (relire) etatLu = Date.now();
+      var neuf = JSON.stringify(r[1].messages || []); calme = neuf === vu ? calme + 1 : 0; vu = neuf;
       etat = r[0]; liste = r[1].messages || [];
       if (!r[1].pret) etat.pret = false;
     }).catch(function () { if (etat.pret === null) etat.pret = false; })
@@ -235,7 +240,7 @@
 
   function tourner() {
     clearInterval(minuterie);
-    if (visible && !document.hidden) minuterie = setInterval(function () { charger(false); }, RAFRAICHIR);
+    if (visible && !document.hidden) minuterie = setInterval(function () { if (calme < 6 || ++tour % 3 === 0) charger(false); }, RAFRAICHIR);   // rien de neuf depuis 2 minutes : une lecture par minute suffit
   }
   dessiner();
   if ('IntersectionObserver' in window) {

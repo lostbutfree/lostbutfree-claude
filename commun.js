@@ -342,7 +342,7 @@ accepter.focus();
 // Être prévenu, lettre de la semaine, Vie privée, radio, 404) l'ont en clair dans leur
 // HTML : pour la changer partout, chercher « pied-version ».
 // Règle (Tito, 25/12) : petit ajustement 2.2.6.1, vrai changement 2.2.7, grosse mise à jour 2.3 ; Lost in Frames le reprend tout seul (source-lost-in-frames/build.py).
-var VERSION = 'v2.4.0.4';
+var VERSION = 'v2.4.1';
 
 // Badge d'état du voyage (résumé, étapes, stats) : « Préparatifs » tant que
 // la date de départ n'est pas passée, « En route » ensuite.
@@ -723,7 +723,14 @@ f.appendChild(version);
 (function () {
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     window.addEventListener('load', function () {
-      navigator.serviceWorker.register((window.B88 && B88.racine || '') + 'sw.js').catch(function () {});
+      var racine = window.B88 && B88.racine || '';
+      navigator.serviceWorker.register(racine + 'sw.js').catch(function () {});
+      // Sur l'accueil, Lost in Sauce et Lost in Frames se rangent aussi sur l'appareil (0,5 Mo) : prêtes
+      // hors ligne même jamais ouvertes. Pas en réseau lent ni en économie de données.
+      var reseau = navigator.connection || {};
+      if (document.getElementById('hub-bande') && !reseau.saveData && !/2g|3g/.test(reseau.effectiveType || '')) setTimeout(function () {
+        ['popote/', 'lost-in-frames/'].forEach(function (d) { navigator.serviceWorker.register(racine + d + 'sw.js').catch(function () {}); });
+      }, 8000);
     });
   }
   var pastille = null;
