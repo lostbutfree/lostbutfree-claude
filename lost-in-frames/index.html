@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-164tj34d8NYgWlf9AQGkJNPMiOUSPLyASZsGgOaRDJ8=' 'sha256-5e90uzf4sv+2DVIr01XKVpxNb/KDqd8xp50rrnBoMbg=' 'sha256-NbffLh9inZ+Cndk1AlnpfJIVgi0NCtdJJXDGctiBZKo=' 'sha256-Oi1+K/Ntwua7pDBKvwUe2PUhAszfxrFvcsT6jtXNPD0=' 'sha256-WdqaVc+bJUDp6OKtTLQwVFpciYfYp28ABlJ7kEG/Nqk=' 'sha256-X+M8553JQjIqvx/0bsp3vcUlQgss39E6+rZ+76BOi/Q=' 'sha256-ZgJjuHh0TSYhiLKltEMXFL3hfmCj0O4/pD4hEVqyv0o=' 'sha256-bwYFBtpwFlP5GYtWkCS9AV3VrCcKLq79tsDVBiAWrvY=' 'sha256-s7KwXXSRYmLBKLxOZgckp6VZsqSfCy5+0oQIGQO2pVc=' 'sha256-xwNW7uz634q1alju16oN/3CT/GRK5QQ3xdVNgFX3LhQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://image.tmdb.org; font-src 'self'; connect-src 'self' https://api.themoviedb.org https://image.tmdb.org https://www.wikidata.org https://fr.wikipedia.org https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-164tj34d8NYgWlf9AQGkJNPMiOUSPLyASZsGgOaRDJ8=' 'sha256-NbffLh9inZ+Cndk1AlnpfJIVgi0NCtdJJXDGctiBZKo=' 'sha256-WdqaVc+bJUDp6OKtTLQwVFpciYfYp28ABlJ7kEG/Nqk=' 'sha256-X+M8553JQjIqvx/0bsp3vcUlQgss39E6+rZ+76BOi/Q=' 'sha256-ZgJjuHh0TSYhiLKltEMXFL3hfmCj0O4/pD4hEVqyv0o=' 'sha256-bwYFBtpwFlP5GYtWkCS9AV3VrCcKLq79tsDVBiAWrvY=' 'sha256-fCp12uUKRDoDRFYUyNWCeXem+ii1l+KmeMcnSOIi+84=' 'sha256-pViOgfdfr/gZbge340b59+X3ZuqXQxMnVagY3XLFPHQ=' 'sha256-s7KwXXSRYmLBKLxOZgckp6VZsqSfCy5+0oQIGQO2pVc=' 'sha256-xwNW7uz634q1alju16oN/3CT/GRK5QQ3xdVNgFX3LhQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://image.tmdb.org; font-src 'self'; connect-src 'self' https://api.themoviedb.org https://image.tmdb.org https://www.wikidata.org https://fr.wikipedia.org https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Lost in Frames · tes films, séries et animes</title>
 <meta name="description" content="Appli gratuite pour suivre tes films, séries et animes : ce que tu as vu, l'épisode où tu en es, les prochaines sorties. Tout reste sur ton appareil, sans pub.">
@@ -40,6 +40,10 @@
   h1{font-size:19px; margin:0;}
   .stats{display:flex; gap:16px; font-size:12px; color:var(--muted); flex-wrap:wrap;}
   .stats b{color:var(--text); font-size:13px;}
+  .debranche, .btn.play-off{display:none;}
+  body.sans-disque1 .debranche[data-d="1"], body.sans-disque2 .debranche[data-d="2"]{display:inline;}
+  body.sans-disque1 .btn.play-off[data-d="1"], body.sans-disque2 .btn.play-off[data-d="2"]{display:inline-flex;}
+  body.sans-disque1 :is(.play, .play-mini, .play-big)[data-d="1"], body.sans-disque2 :is(.play, .play-mini, .play-big)[data-d="2"]{display:none !important;}
   #statsBar{flex-direction:column; gap:3px; align-items:flex-end;}
   .actions-row{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:10px; font-size:12.5px;}
   .actions-row .spacer{flex:1;}
@@ -1106,7 +1110,7 @@
 <footer>
   <nav class="liens" aria-label="Pied de page"><a href="https://www.leetchi.com/fr/c/bivouac88-4670104" target="_blank" rel="noopener">Soutenir</a><a href="../suivre/">Être prévenu</a><a href="../vie-privee/">Vie privée</a></nav>
   <nav class="espaces" aria-label="Accueil du site"><a href="../"><img src="icons/pied-lost-but-free.webp" alt="" width="18" height="18">Lost but Free</a></nav>
-  Made with ♥ by Tito <span title="Version de l'app">(v2.3.0.4)</span>
+  Made with ♥ by Tito <span title="Version de l'app">(v2.3.0.5)</span>
   <p class="origine"><a class="logo-tmdb" href="https://www.themoviedb.org/" target="_blank" rel="noopener" aria-label="TMDB, The Movie Database"><svg viewBox="0 3 24 18" width="35" height="26" aria-hidden="true"><path fill="currentColor" d="M6.62 12a2.291 2.291 0 0 1 2.292-2.295h-.013A2.291 2.291 0 0 1 11.189 12a2.291 2.291 0 0 1-2.29 2.291h.013A2.291 2.291 0 0 1 6.62 12zm10.72-4.062h4.266a2.291 2.291 0 0 0 2.29-2.291 2.291 2.291 0 0 0-2.29-2.296H17.34a2.291 2.291 0 0 0-2.291 2.296 2.291 2.291 0 0 0 2.29 2.29zM2.688 20.645h8.285a2.291 2.291 0 0 0 2.291-2.292 2.291 2.291 0 0 0-2.29-2.295H2.687a2.291 2.291 0 0 0-2.291 2.295 2.291 2.291 0 0 0 2.29 2.292zm10.881-6.354h.81l1.894-4.586H15.19l-1.154 3.008h-.013l-1.135-3.008h-1.154zm4.208 0h1.011V9.705h-1.011zm2.878 0h3.235v-.93h-2.223v-.933h1.99v-.934h-1.99v-.855h2.107v-.934h-3.112zM1.31 7.941h1.01V4.247h1.31v-.895H0v.895h1.31zm3.747 0h1.011V5.959h1.958v1.984h1.011v-4.59h-1.01v1.711H6.061V3.351H5.057zm5.348 0h3.242v-.933H11.41v-.934h1.99v-.933h-1.99v-.856h2.107v-.934h-3.112zM.162 14.296h1.005v-3.52h.013l1.167 3.52h.765l1.206-3.52h.013v3.52h1.011v-4.59H3.82L2.755 12.7h-.013L1.686 9.705H.156zm14.534 6.353h1.641a3.188 3.188 0 0 0 .98-.149 2.531 2.531 0 0 0 .824-.437 2.123 2.123 0 0 0 .567-.713 2.193 2.193 0 0 0 .223-.983 2.399 2.399 0 0 0-.218-1.07 1.958 1.958 0 0 0-.586-.716 2.405 2.405 0 0 0-.873-.392 4.349 4.349 0 0 0-1.046-.13h-1.519zm1.013-3.656h.596a2.26 2.26 0 0 1 .606.08 1.514 1.514 0 0 1 .503.244 1.167 1.167 0 0 1 .34.412 1.28 1.28 0 0 1 .13.587 1.546 1.546 0 0 1-.13.658 1.127 1.127 0 0 1-.347.433 1.41 1.41 0 0 1-.518.238 2.797 2.797 0 0 1-.649.07h-.538zm4.686 3.656h1.88a2.997 2.997 0 0 0 .613-.064 1.735 1.735 0 0 0 .554-.214 1.221 1.221 0 0 0 .402-.39 1.105 1.105 0 0 0 .155-.606 1.188 1.188 0 0 0-.071-.415 1.01 1.01 0 0 0-.204-.34 1.087 1.087 0 0 0-.317-.24 1.297 1.297 0 0 0-.413-.13v-.012a1.203 1.203 0 0 0 .575-.366.962.962 0 0 0 .216-.648 1.081 1.081 0 0 0-.149-.603 1.022 1.022 0 0 0-.389-.354 1.673 1.673 0 0 0-.54-.169 4.463 4.463 0 0 0-.6-.041h-1.712zm1.011-3.734h.687a1.4 1.4 0 0 1 .24.022.748.748 0 0 1 .22.075.432.432 0 0 1 .16.147.418.418 0 0 1 .061.236.47.47 0 0 1-.055.233.433.433 0 0 1-.146.156.62.62 0 0 1-.204.084 1.058 1.058 0 0 1-.23.026h-.745zm0 1.835h.765a1.96 1.96 0 0 1 .266.02 1.015 1.015 0 0 1 .26.07.519.519 0 0 1 .204.152.406.406 0 0 1 .08.26.481.481 0 0 1-.06.253.519.519 0 0 1-.16.168.62.62 0 0 1-.217.09 1.155 1.155 0 0 1-.237.027H21.4z"/></svg></a>Affiches et informations : <a href="https://www.themoviedb.org/" target="_blank" rel="noopener">TMDB</a>. Ce produit utilise l'API TMDB mais n'est ni approuvé ni certifié par TMDB.</p>
 </footer>
 </div>
@@ -1712,7 +1716,7 @@ root.ScanLogic = EXPORTS;
    Le test a sa propre base Firebase et ses propres noms dans le navigateur : rien ne s'y mélange avec le vrai. */
 const LIF_ENV = /^\/lostbutfree-claude\//.test(location.pathname) ? 'test' : 'prod';
 if (LIF_ENV === 'test') document.title = 'Lost in Frames (test)';
-const LIF_VERSION = 'v2.3.0.4';   // numéro affiché en pied de page, à changer dans build.py
+const LIF_VERSION = 'v2.3.0.5';   // numéro affiché en pied de page, à changer dans build.py
 const lifNom = n => LIF_ENV === 'test' ? n + '-test' : n;
 // affiche introuvable : on la retire (remplace un « onerror » en ligne, interdit par la protection CSP)
 document.addEventListener('error', e => { const t = e.target; if (t && t.hasAttribute && t.hasAttribute('data-retirer-si-erreur')) t.remove(); }, true);
@@ -3626,7 +3630,9 @@ function renderTabs(){
 
 // Les vidéos sont-elles sur CET appareil ? (disque lu ici, ou emplacement réglé ici ; ni l'un ni l'autre ne se synchronise)
 function disqueIci(){ return !!(KV.getItem(KEYS.lastScan) || rootPath()); }
-function ailleurs(){ return disqueIci() ? '' : '<span class="nodisk">pas sur cet appareil</span>'; }
+function ailleurs(rel){ return disqueIci() ? `<span class="nodisk debranche" data-d="${disqueDe(rel)}">disque débranché</span>` : '<span class="nodisk">pas sur cet appareil</span>'; }
+// un titre du disque, même quand la liste a été retrouvée depuis les coches (le chemin du fichier est alors inconnu)
+function duDisque(it){ return !!(it.path || (catalog.reconstruite && !it.custom && !it.ghost && !it.wish)); }
 function movieCard(it, icon){
   const f = flags(it);
   const title = dispTitle(it), year = dispYear(it);
@@ -3650,7 +3656,7 @@ function movieCard(it, icon){
     </div>
     <div class="card-body">
       <div class="card-title" title="${esc(title)}">${esc(stripYear(title))}</div>
-      <div class="card-sub">${it.wish ? '♥ dans ma liste' : notOwned ? (isVirtualShow(it.id) && tvDataFor(it) ? (() => { const p = showProgress(getShow(it.id)); return `${p.seen}/${p.total} ép. vus · <span class="nodisk">pas sur le disque</span>`; })() : '<span class="nodisk">pas sur le disque</span>') : [esc(year || ''), it.path ? ailleurs() : ''].filter(Boolean).join(' · ')}</div>
+      <div class="card-sub">${it.wish ? '♥ dans ma liste' : notOwned ? (isVirtualShow(it.id) && tvDataFor(it) ? (() => { const p = showProgress(getShow(it.id)); return `${p.seen}/${p.total} ép. vus · <span class="nodisk">pas sur le disque</span>`; })() : '<span class="nodisk">pas sur le disque</span>') : [esc(year || ''), duDisque(it) ? ailleurs(it.path) : ''].filter(Boolean).join(' ')}</div>
     </div>
   </div>`;
 }
@@ -3672,7 +3678,7 @@ function showCard(sh){
     <div class="mini-actions"><span data-act="poster" title="Choisir l'affiche">🖼</span><span data-act="universe" title="Ranger dans un univers">🌌</span></div>
     <div class="card-body">
       <div class="card-title" title="${esc(sh.name)}">${esc(sh.name)}</div>
-      <div class="card-sub">${nSeasons} saison${nSeasons > 1 ? 's' : ''} · ${p.seen ? `${p.seen}/${p.total} vus` : `${p.total} ép.`}${ailleurs() && ' · ' + ailleurs()}</div>
+      <div class="card-sub">${nSeasons} saison${nSeasons > 1 ? 's' : ''} · ${p.seen ? `${p.seen}/${p.total} vus` : `${p.total} ép.`}${sh.virtual ? '' : ' ' + ailleurs()}</div>
       ${p.seen && p.seen < p.total ? `<div class="progress"><div style="width:${pct}%"></div></div>` : ''}
     </div>
   </div>`;
@@ -4456,9 +4462,10 @@ function renderShowsTab(){
 }
 
 function renderStats(){
-  const films = catalog.films.concat(catalog.animeMovies);
-  const fSeen = films.filter(f => flags(f).vu).length
-    + custom.filter(c => !c.wish && (c.cat === 'films' || c.cat === 'animeMovies') && flags(c).vu).length
+  const films = catalog.films.concat(catalog.animeMovies, custom.filter(c => !c.wish && (c.cat === 'films' || c.cat === 'animeMovies')));
+  // un film anime est rangé dans Animes : compté à part, sinon on aurait « plus de films vus que de films »
+  const vus = films.filter(f => flags(f).vu), aSeen = vus.filter(isAnimeItem).length, aFilms = films.filter(isAnimeItem).length;
+  const fSeen = vus.length - aSeen
     + Object.keys(state).filter(id => id.startsWith('tm-') && state[id].vu).length;
   // ce que tu as (sur le disque) et ce que tu as vu (partout) : deux lignes séparées
   const virtualShows = custom.filter(c => !c.wish && (c.cat === 'series' || c.cat === 'animeShows')).map(c => getShow(c.id)).filter(Boolean);
@@ -4468,9 +4475,10 @@ function renderStats(){
   const fmt = n => n.toLocaleString('fr-FR');
   // première ligne : mêmes rubriques et mêmes nombres que la colonne de gauche (un film anime compte dans Animes)
   const n = navCounts(), d = n.disque, line = x => `<b>${fmt(x.films)}</b> films · <b>${fmt(x.series)}</b> séries · <b>${fmt(x.animes)}</b> animes`;
+  const dont = aFilms ? ` (dont ${fmt(aFilms)} film${aFilms > 1 ? 's' : ''})` : '', etAnimes = aSeen ? `, <b>${fmt(aSeen)}</b> film${aSeen > 1 ? 's' : ''} anime${aSeen > 1 ? 's' : ''}` : '';
   document.getElementById('statsBar').innerHTML =
-    `<span class="sb-line">En tout : ${line(n)} · 👁 vus : <b>${fmt(fSeen)}</b> films, <b>${fmt(eSeen)}</b> épisodes</span>` +
-    `<span class="sb-line">📀 Dont sur le disque : ${line(d)} · <b>${fmt(eOwned)}</b> épisodes</span>`;
+    `<span class="sb-line">En tout : ${line(n)}${dont} · 👁 vus : <b>${fmt(fSeen)}</b> films${etAnimes}, <b>${fmt(eSeen)}</b> épisodes</span>` +
+    `<span class="sb-line">📀 Dont sur le disque${disqueIci() ? '<span class="debranche" data-d="1"> (débranché)</span>' : ' (pas sur cet appareil)'} : ${line(d)} · <b>${fmt(eOwned)}</b> épisodes</span>`;
 }
 
 // garde le dernier accueil affiché, pour le remontrer aussitôt à la prochaine ouverture
@@ -4742,16 +4750,55 @@ function playHref(relPath){
 }
 // lecture VLC : seulement sur un ordinateur (pas sur un écran tactile sans souris, où vlcplay: n'existe pas)
 const CAN_PLAY = !(window.matchMedia && matchMedia('(hover: none) and (pointer: coarse)').matches);
+// ---------- Disque branché ou non ----------
+// 1 et 2 = premier et deuxième disque. « absent » cache les boutons ▶ et affiche « disque débranché » (par le CSS, sans rien redessiner).
+// Le navigateur ne dit l'état du disque que si le dossier est autorisé ; sinon c'est VLC qui l'apprend : s'il ne s'ouvre pas, le disque est noté débranché.
+const ABSENT_KEY = 'lif_disque_absent';
+const disques = {1: 'inconnu', 2: 'inconnu'};
+function disqueDe(rel){ const m = rel && diskMap.get(rel); return m && m.n === 2 ? 2 : 1; }
+function noterDisque(n, etat){
+  if (!etat) return;
+  disques[n] = etat;
+  document.body.classList.toggle('sans-disque' + n, etat === 'absent');
+  const v = [1, 2].filter(k => disques[k] === 'absent').join('');
+  if (v !== (KV.getItem(ABSENT_KEY) || '')) v ? KV.setItem(ABSENT_KEY, v) : KV.removeItem(ABSENT_KEY);
+}
+// 'ok', 'absent', ou null quand le navigateur ne peut pas le dire
+async function sonderDisque(n, demander){
+  try{
+    const h = await idbGet('handles', DISK_HANDLES[n]);
+    if (!h) return null;
+    let perm = await h.queryPermission({mode: 'read'});
+    if (perm !== 'granted' && demander) perm = await h.requestPermission({mode: 'read'});
+    if (perm !== 'granted') return null;
+    await h.entries().next();
+    return 'ok';
+  }catch(e){ return e && (e.name === 'NotFoundError' || e.name === 'NotReadableError') ? 'absent' : null; }
+}
+async function verifierDisques(){ for (const n of hasDisk2() ? [1, 2] : [1]) noterDisque(n, await sonderDisque(n)); }
+// « J'ai rebranché le disque » touché : on revérifie ; si le navigateur ne peut pas le dire, on rend les boutons ▶
+async function rebrancher(n){
+  const etat = await sonderDisque(n, true);
+  noterDisque(n, etat || 'inconnu');
+  toast(etat === 'absent' ? 'Le disque est toujours débranché.' : etat === 'ok' ? 'Disque retrouvé.' : 'Les boutons de lecture sont de retour.');
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('.play-off'); if (!b) return;
+  e.preventDefault(); e.stopPropagation(); rebrancher(+b.dataset.d);
+}, true);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') verifierDisques(); });
+window.addEventListener('focus', () => verifierDisques());
 function bigPlay(relPath, label){
-  if (!relPath || !CAN_PLAY) return '';
+  if (!relPath || !CAN_PLAY || !disqueIci()) return '';
   const h = playHref(relPath);
-  return `<a class="btn play-big" href="${esc(h || '#')}"${h ? '' : ' data-act="play-setup"'} title="Lire dans VLC">▶ ${esc(label || 'Lancer')}</a>`;
+  const d = disqueDe(relPath);
+  return `<a class="btn play-big" data-d="${d}" href="${esc(h || '#')}"${h ? '' : ' data-act="play-setup"'} title="Lire dans VLC">▶ ${esc(label || 'Lancer')}</a><button class="btn ghost play-off" data-d="${d}" title="À toucher une fois le disque rebranché">J'ai rebranché le disque</button>`;
 }
 function playLink(relPath, cls){
-  if (!relPath || !CAN_PLAY) return '';
-  const h = playHref(relPath);
-  if (h) return `<a class="${cls || 'play'}" href="${esc(h)}" title="Lire dans VLC">▶</a>`;
-  return `<a class="${cls || 'play'}" href="#" data-act="play-setup" title="Lire dans VLC">▶</a>`;
+  if (!relPath || !CAN_PLAY || !disqueIci()) return '';
+  const h = playHref(relPath), d = disqueDe(relPath);
+  if (h) return `<a class="${cls || 'play'}" data-d="${d}" href="${esc(h)}" title="Lire dans VLC">▶</a>`;
+  return `<a class="${cls || 'play'}" data-d="${d}" href="#" data-act="play-setup" title="Lire dans VLC">▶</a>`;
 }
 function regInstaller(){
   const raw = String.raw`powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -Command "$u=[uri]::UnescapeDataString(('%1' -replace '^vlcplay:(//)?','')); $v=@(\"$env:ProgramFiles\VideoLAN\VLC\vlc.exe\",\"${'$'}{env:ProgramFiles(x86)}\VideoLAN\VLC\vlc.exe\") | Where-Object {Test-Path -LiteralPath $_} | Select-Object -First 1; if((Test-Path -LiteralPath $u) -and ($u -match '\.(mkv|avi|mp4|mov|m4v|wmv|mpg|mpeg|webm|ts)$')){ if($v){ Start-Process -FilePath $v -ArgumentList ('\"' + $u + '\"') } else { Invoke-Item -LiteralPath $u } }"`;
@@ -6249,7 +6296,7 @@ function renderFilmDetail(){
       <div class="meta">
         <h2>${titreFiche(stripYear(title))}</h2>
         <div class="fi-accroche"></div>
-        <div class="fi-infos">${[year ? motCle(year) : '', md && md.rt ? duree(md.rt) : '', md && md.genres ? md.genres.map(g => motCle(g)).join(', ') : '', it.path ? ailleurs() : ''].filter(Boolean).map(x => `<span>${x}</span>`).join('')}</div>
+        <div class="fi-infos">${[year ? motCle(year) : '', md && md.rt ? duree(md.rt) : '', md && md.genres ? md.genres.map(g => motCle(g)).join(', ') : '', duDisque(it) ? ailleurs(it.path) : ''].filter(Boolean).map(x => x.startsWith('<span class="nodisk') ? x : `<span>${x}</span>`).join('')}</div>
         ${resumeHTML((md && md.overview) || t.overview, md && md.overview && md.ovEn, 'synopsis')}
         ${md && md.director && md.director.length ? `<div><span class="count">Réalisé par</span> ${md.director.map(motCle).join(', ')}</div>` : ''}
         ${md && md.cast && md.cast.length ? `<div class="avec-texte"><span class="count">Avec</span> ${esc(md.cast.join(', '))}</div>` : ''}
@@ -6698,6 +6745,7 @@ function renderStatsTab(){
   const pushFilm = (title, year, md) => seenFilms.push({title, year: parseInt(year, 10) || (md && md.year ? parseInt(md.year, 10) : 0), md, rt: md && md.rt ? md.rt : 0});
   for (const it of filmList) if (flags(it).vu) pushFilm(stripYear(dispTitle(it)), dispYear(it), movieMeta(it));
   for (const c of custom) if (!c.wish && (c.cat === 'films' || c.cat === 'animeMovies') && flags(c).vu) pushFilm(c.title, c.year, movieMeta(c));
+  const nAnimes = filmList.concat(custom.filter(c => !c.wish && (c.cat === 'films' || c.cat === 'animeMovies'))).filter(x => isAnimeItem(x) && flags(x).vu).length;
   const parts = new Map(); for (const c of Object.values(tmdbColl)) for (const pt of c.parts || []) parts.set(String(pt.id), pt);
   for (const id of Object.keys(state)) if (id.startsWith('tm-') && state[id].vu){ const pt = parts.get(id.slice(3)); pushFilm(pt ? pt.title : 'Film de saga', pt && pt.date ? pt.date.slice(0, 4) : 0, tmdbMovie[id.slice(3)]); }
 
@@ -6795,7 +6843,7 @@ function renderStatsTab(){
   const noRt = fNoRt + eNoRt;
   return anneeHTML(months, dateVue) + `<div class="stats-grid">
     <div class="stat-box"><div class="stat-label">Temps total devant l'écran</div><div class="stat-big">${fmtDuration(fMin + eMin)}</div></div>
-    <div class="stat-box"><div class="stat-label">Films</div><div class="stat-big">${fmtDuration(fMin)}</div><div class="count">${fSeen} film${fSeen > 1 ? 's' : ''} vu${fSeen > 1 ? 's' : ''}</div></div>
+    <div class="stat-box"><div class="stat-label">Films</div><div class="stat-big">${fmtDuration(fMin)}</div><div class="count">${fSeen} film${fSeen > 1 ? 's' : ''} vu${fSeen > 1 ? 's' : ''}${nAnimes ? `, dont ${nAnimes} film${nAnimes > 1 ? 's' : ''} anime${nAnimes > 1 ? 's' : ''}` : ''}</div></div>
     <div class="stat-box"><div class="stat-label">Séries et animes</div><div class="stat-big">${fmtDuration(eMin)}</div><div class="count">${eSeen} épisode${eSeen > 1 ? 's' : ''} vu${eSeen > 1 ? 's' : ''}</div></div>
     <div class="stat-box"><div class="stat-label">Encore à voir sur ton disque</div><div class="stat-big">${fmtDuration(leftMin)}</div><div class="count">${leftFilms} films · ${leftEps} épisodes</div></div>
   </div>
@@ -7321,6 +7369,7 @@ async function startScan(forcePick){
       d1 = await diskHandle(1);
       if (d1.state === 'ok') handle = d1.handle;
       else if (d1.state === 'absent'){
+        noterDisque(1, 'absent');
         // premier disque débranché : on relit quand même le deuxième s'il y en a un, sinon on prévient
         if (!(hasDisk2() && await storedBuckets(1))){
           toast('Je ne trouve pas ton dossier : le disque est-il branché ? Si tu as changé de disque, clique sur « changer de dossier ».', 9000);
@@ -7366,7 +7415,10 @@ async function startScan(forcePick){
     else b2 = await storedBuckets(2);
   }
   scanning = false;
-  if (b1 === undefined || b2 === undefined) return;
+  if (b1 === undefined){ noterDisque(1, await sonderDisque(1)); return; }
+  if (b2 === undefined) return;
+  noterDisque(1, handle ? 'ok' : 'absent');
+  if (hasDisk2()) noterDisque(2, n2 === 'ok' || n2 === 'absent' ? n2 : null);
   if (handle && !b1){
     render();
     toast('Je ne trouve pas de dossiers « Films », « Séries » ou « Animes » ici. Choisis le dossier qui les contient (par exemple D:\\Videos) via « changer de dossier ».', 9000);
@@ -8334,6 +8386,7 @@ document.getElementById('dirInput').addEventListener('change', async e => {
   const buckets = bucketsFromFileList(e.target.files);
   e.target.value = '';
   if (!buckets){ toast('Je ne trouve pas de dossiers « Films », « Séries » ou « Animes » dans ce dossier.', 7000); return; }
+  noterDisque(1, 'ok');
   await finishScan(1, buckets);
 });
 document.getElementById('tmdbBtn').addEventListener('click', e => {
@@ -8379,18 +8432,25 @@ document.addEventListener('click', e => {
   if (!a || a.dataset.act || vlcWaiting) return;
   vlcWaiting = true;
   let left = false;
-  const onBlur = () => { left = true; };
+  const n = +a.dataset.d || 1;
+  const onBlur = () => { left = true; if (disques[n] === 'absent') noterDisque(n, 'inconnu'); };   // VLC s'ouvre enfin : disque lent, mais bien là
   window.addEventListener('blur', onBlur);
-  setTimeout(() => {
-    window.removeEventListener('blur', onBlur);
+  setTimeout(() => window.removeEventListener('blur', onBlur), 20000);
+  sonderDisque(n).then(etat => noterDisque(n, etat));
+  setTimeout(async () => {
     vlcWaiting = false;
     if (left){ KV.setItem('mediatheque_vlc_ok', '1'); return; }
-    if (KV.getItem('mediatheque_vlc_ok'))
-      toast(`VLC ne s'est pas ouvert : ton disque est-il bien branché (${rootPath() || 'D:\\Videos'}) ? Si le disque a changé de lettre, corrige l'emplacement dans ⚙.`, 9000);
-    else
+    if (KV.getItem('mediatheque_vlc_ok')){
+      const etat = await sonderDisque(n);
+      if (etat === 'ok'){ toast(`VLC ne s'est pas ouvert, mais le disque est bien branché. S'il a changé de lettre, corrige l'emplacement (${rootPath() || 'D:\\Videos'}) dans ⚙.`, 9000); return; }
+      noterDisque(n, 'absent');
+      toast('VLC ne s\'est pas ouvert : le disque semble débranché. Quand il est rebranché, touche « J\'ai rebranché le disque » sur une fiche.', 9000);
+    } else
       toast("VLC ne s'est pas ouvert. Vérifie que le disque est branché. Si c'est le cas, il manque sans doute l'installation de la lecture VLC : clique sur ⚙ pour voir comment faire.", 11000);
   }, 6000);
 }, true);
+(KV.getItem(ABSENT_KEY) || '').split('').forEach(n => noterDisque(+n, 'absent'));
+verifierDisques();
 function maybeRemindBackup(){
   if (dataDir) return;
   const DAYMS = 86400000;

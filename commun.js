@@ -342,7 +342,7 @@ accepter.focus();
 // Être prévenu, lettre de la semaine, Vie privée, radio, 404) l'ont en clair dans leur
 // HTML : pour la changer partout, chercher « pied-version ».
 // Règle (Tito, 25/12) : petit ajustement 2.2.6.1, vrai changement 2.2.7, grosse mise à jour 2.3 ; Lost in Frames le reprend tout seul (source-lost-in-frames/build.py).
-var VERSION = 'v2.3.0.4';
+var VERSION = 'v2.3.0.5';
 
 // Badge d'état du voyage (résumé, étapes, stats) : « Préparatifs » tant que
 // la date de départ n'est pas passée, « En route » ensuite.
