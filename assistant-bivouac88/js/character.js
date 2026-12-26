@@ -5,6 +5,8 @@ import { accrocher, EMPLACEMENTS, poserJupe, retirerJupe, JUPES } from './access
 import { tenueDemandee } from './saison.js';
 import { ajusterCouches } from './garde-robe-couches.js';
 import { installerDecor } from './decor3d.js';
+import { avancer as avancerRessorts } from './ressorts.js';
+import { redresser } from './redresser.js';
 
 const CONFIG = {
   // Niamh seule (maillage, squelette, textures), sans aucune animation.
@@ -359,8 +361,25 @@ let hipsBase = null;
 let hipsRepos = null; // position du bassin au repos, lue avant toute animation
 const reposNiamh = new Map(); // rotation de chaque os au repos, idem
 
+// Studio photo : une course ou une roulade avance, puis revient d'un coup au
+// début de chaque tour. On retire cette avancée, elle reste dans le cadre.
+function retirerAvancee(clip) {
+  const bassin = vrm.humanoid.getNormalizedBoneNode('hips').name;
+  const piste = clip.tracks.find(t => t.name === bassin + '.position');
+  if (!piste) return;
+  const v = piste.values, n = piste.times.length, t0 = piste.times[0], duree = piste.times[n - 1] - t0;
+  const dx = v[3 * n - 3] - v[0], dz = v[3 * n - 1] - v[2];
+  if (!duree || Math.hypot(dx, dz) < 0.25) return;
+  for (let i = 0; i < n; i++) {
+    const part = (piste.times[i] - t0) / duree;
+    v[3 * i] -= dx * part;
+    v[3 * i + 2] -= dz * part;
+  }
+}
+
 function ajouterClip(clip, { nom, vitesse, boucle } = {}) {
   if (nom) clip.name = nom;
+  if (!PUDEUR && vrm) retirerAvancee(clip);
   const action = mixer.clipAction(clip);
   if (boucle === false) {
     action.setLoop(THREE.LoopOnce, 1);
@@ -722,6 +741,7 @@ for (const cote of ['Left', 'Right']) {
 
 function cuireClipVrm(clip, racine) {
   const humanoide = vrm.humanoid;
+  redresser(racine);
   racine.updateMatrixWorld(true);
   const os = [];
   racine.traverse(noeud => { // parents avant enfants
@@ -812,27 +832,9 @@ function ajusterRessortsDe(vrm, facteur) {
   vrm.springBoneManager.reset?.();
 }
 
-// Studio photo : la physique avance toujours par pas de 1/60 s. Sur un
-// téléphone qui affiche 10 images par seconde, un grand pas faisait claquer
-// les cheveux et la robe. Après un changement de pose, elle repart du repos et
-// se pose avant l'image suivante : on ne voit jamais le tissu s'envoler.
-const PAS_RESSORT = 1 / 60;
+// Studio photo : pas réguliers et tissu déjà posé après un changement de pose (ressorts.js)
 let aPoser = false;
-function avancer(v, dt) {
-  const ressorts = v.springBoneManager;
-  if (PUDEUR || !ressorts) { v.update(dt); return; }
-  let pas = Math.max(1, Math.round(dt / PAS_RESSORT));
-  if (aPoser) {
-    v.update(0);
-    v.scene.updateWorldMatrix(true, true);
-    ressorts.reset();
-    pas = 45;
-  } else {
-    v.update(Math.min(dt, PAS_RESSORT));
-    pas -= 1;
-  }
-  for (let i = 0; i < pas; i++) ressorts.update(PAS_RESSORT);
-}
+const avancer = (v, dt) => (PUDEUR ? v.update(dt) : avancerRessorts(v, dt, aPoser));
 
 // --- Nouvelle Niamh : l'habiller (garde-robe) ---
 // Les vêtements sont des VRM à part, posés dans un groupe qui suit le corps.

@@ -71,7 +71,7 @@
 <div id="scene"></div>
 <aside id="panneau">
   <a href="../chiffres/" style="color:var(--accent);font-size:12px">← Mes coulisses</a>
-  <h1>La garde-robe de Niamh</h1>
+  <h1>La garde-robe de Niamh <small class="pied-version" style="color:var(--discret);font-weight:400;font-size:11px">v2.4.3.2</small></h1>
   <h2>Tenues de Niamh</h2>
   <div class="grille" id="composees"></div>
   <h2>Tenues d'origine</h2>
@@ -119,6 +119,8 @@ import { installerDecor } from './js/decor3d.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
 import { ajusterCouches } from './js/garde-robe-couches.js';
+import { avancer } from './js/ressorts.js';
+import { redresser } from './js/redresser.js';
 import { CLE_COULEURS, CLE_TENUES, enHex, zonesDe, lirePixels, teindre, revenirOrigine } from './js/garde-robe-couleurs.js';
 
 const etat = document.getElementById('etat');
@@ -177,6 +179,8 @@ const cible = new THREE.Object3D(); // ce qu'elle regarde
 scene.add(cible);
 let vrm = null, humanoide = null, hauteurBassinVrm = 0, reposBassinVrm = new THREE.Vector3();
 let source = null; // animation en cours (voir plus bas)
+let aPoser = true; // pose ou vêtement changé : cheveux et tissus se posent avant l'image (ressorts.js)
+let animationVoulue = '';
 const portees = new Map(); // fichier -> { vrm, talon, reposBassin }
 
 etat.textContent = 'Chargement du corps…';
@@ -211,6 +215,7 @@ async function mettre(piece) {
     reposBassin: new THREE.Vector3().fromArray(p.humanoid.normalizedRestPose.hips.position),
     couche: piece.couche ?? 1,
   });
+  aPoser = true;
   reajuster();
   preparerCouleurs(piece, p.scene);
   etat.textContent = '';
@@ -299,7 +304,7 @@ function habiller(dt) {
     p.vrm.humanoid.getNormalizedBoneNode('hips').position.copy(p.reposBassin).add(decalageBassin);
     // pièce exportée avec un corps remonté par d'autres talons : on la recale
     p.vrm.scene.position.y = talon - p.talonExport;
-    p.vrm.update(dt);
+    avancer(p.vrm, dt, aPoser);
   }
 }
 
@@ -550,9 +555,12 @@ const q = new THREE.Quaternion(), qParent = new THREE.Quaternion();
 const mondeVrm = new Map(); // nom VRM -> rotation monde « relative au repos »
 
 async function choisirAnimation(entree) {
+  animationVoulue = entree.fichier;
   etat.textContent = `Animation : ${entree.nom}…`;
   const anim = await loader.loadAsync(`Assets/animations/${entree.fichier}`);
+  if (animationVoulue !== entree.fichier) return; // une autre a été choisie entre-temps
   const racine = anim.scene;
+  redresser(racine);
   racine.updateMatrixWorld(true);
   const os = [];
   racine.traverse(n => {
@@ -576,10 +584,18 @@ async function choisirAnimation(entree) {
   const mixer = new THREE.AnimationMixer(racine);
   const action = mixer.clipAction(anim.animations[0]);
   action.play();
+  // Course ou marche : l'animation avance puis revient d'un coup à chaque tour.
+  // On retire cette avancée, elle court sur place.
+  const duree = anim.animations[0].duration;
+  const place = (t) => { mixer.setTime(t); racine.updateMatrixWorld(true); return bassin.getWorldPosition(new THREE.Vector3()); };
+  const avancee = place(duree * 0.999).sub(place(0)).setY(0);
+  if (avancee.length() < 0.3 * reposBassin.y) avancee.set(0, 0, 0);
   source = {
+    avancee, action, duree,
     nom: entree.nom, racine, mixer, os, bassin, reposBassin,
     echelle: hauteurBassinVrm / reposBassin.y,
   };
+  aPoser = true;
   etat.textContent = `Animation : ${entree.nom}`;
 }
 
@@ -594,7 +610,7 @@ function reporterAnimation() {
     const local = o.parent ? qParent.copy(mondeVrm.get(o.parent)).invert().multiply(delta) : delta;
     humanoide.getNormalizedBoneNode(o.nomVrm)?.quaternion.copy(local);
   }
-  const p = source.bassin.getWorldPosition(new THREE.Vector3()).sub(source.reposBassin).multiplyScalar(source.echelle);
+  const p = source.bassin.getWorldPosition(new THREE.Vector3()).sub(source.reposBassin).addScaledVector(source.avancee, -source.action.time / source.duree).multiplyScalar(source.echelle);
   humanoide.getNormalizedBoneNode('hips').position.copy(reposBassinVrm).add(p);
 }
 
@@ -661,8 +677,9 @@ renderer.setAnimationLoop(() => {
     camera.getWorldPosition(cible.position);
   }
 
-  vrm.update(dt);
+  avancer(vrm, dt, aPoser);
   habiller(dt);
+  aPoser = false;
   renderer.render(scene, camera);
 });
 </script>

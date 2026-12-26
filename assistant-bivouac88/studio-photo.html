@@ -116,7 +116,7 @@
 
 <aside id="panneau">
   <a class="lien" href="../chiffres/">← Mes coulisses</a>
-  <h1>Studio photo de Niamh</h1>
+  <h1>Studio photo de Niamh <small class="pied-version" style="color:var(--discret);font-weight:400;font-size:11px">v2.4.3.2</small></h1>
   <p class="aide">Glisse Niamh pour la placer, molette ou deux doigts pour la taille. Habille-la, choisis son visage, une pose et un fond, puis télécharge.</p>
 
   <div id="reglages">
@@ -654,7 +654,7 @@ $('temps').oninput = (e) => {
 };
 
 // Charger Niamh (adresse versionnée pour ne pas reprendre une vieille copie en cache).
-await import('./js/character.js?studio=3');
+await import('./js/character.js?studio=4');
 
 async function pret(noms) {
   $('chargement').remove();
