@@ -301,7 +301,7 @@ function chargerApercu() {
 function ajusterEcran() {
   const { l, h: haut } = APPAREILS[etat.appareil];
   const zone = $('cadre').getBoundingClientRect();
-  const marge = etat.appareil === 'mobile' ? 60 : 30;
+  const marge = matchMedia('(max-width: 760px)').matches ? 24 : etat.appareil === 'mobile' ? 60 : 30;
   k = Math.min((zone.width - marge) / l, (zone.height - marge) / haut, 1);
   if (!(k > 0)) k = 0.5;
   iframe.style.width = l + 'px';
@@ -460,6 +460,7 @@ function placerObjetIci(o, x, yBas) {
 
 calque.addEventListener('pointerdown', (ev) => {
   const w = win(); if (!w) return;
+  if (glisse) return; // un deuxième doigt ne compte pas
   const p = versApercu(ev);
   if (etat.vue === 'scenes' && etapeCourante()) {
     const o = objetSous(p);
@@ -478,7 +479,14 @@ calque.addEventListener('pointerdown', (ev) => {
   }
   const b = cadreNiamh(w);
   const pos = w.characterGetPosition?.() || { x: p.x, y: w.innerHeight - p.y };
-  const surNiamh = b && p.x >= b.left - 12 && p.x <= b.right + 12 && p.y >= b.top - 12 && p.y <= b.bottom + 12;
+  const bord = ev.pointerType === 'touch' ? 12 / k : 12; // un doigt est moins précis qu'une souris
+  const surNiamh = b && p.x >= b.left - bord && p.x <= b.right + bord && p.y >= b.top - bord && p.y <= b.bottom + bord;
+  // Au doigt, à côté de Niamh : glisser fait défiler la page, toucher la pose là.
+  if (ev.pointerType === 'touch' && !surNiamh) {
+    glisse = { defile: true, y: ev.clientY, depart: ev.clientY, p };
+    calque.setPointerCapture(ev.pointerId);
+    return;
+  }
   if (etat.vue === 'poses') {
     if (!surNiamh) return;
     glisse = { dx: pos.x - p.x, dy: pos.y - (w.innerHeight - p.y), seul: true };
@@ -493,6 +501,13 @@ calque.addEventListener('pointerdown', (ev) => {
 });
 calque.addEventListener('pointermove', (ev) => {
   if (!glisse) return;
+  if (glisse.defile) {
+    if (!glisse.bouge && Math.abs(ev.clientY - glisse.depart) < 8) return;
+    glisse.bouge = true;
+    win()?.scrollBy({ top: (glisse.y - ev.clientY) / k, behavior: 'instant' });
+    glisse.y = ev.clientY;
+    return;
+  }
   const w = win(); const p = versApercu(ev);
   if (glisse.objet) { placerObjetIci(glisse.objet, p.x + glisse.dx, w.innerHeight - p.y + glisse.dy); return; }
   w.characterMoveTo(p.x + glisse.dx, w.innerHeight - p.y + glisse.dy);
@@ -502,6 +517,12 @@ calque.addEventListener('pointerup', () => {
   const g = glisse; glisse = null;
   calque.classList.remove('glisse');
   if (g.seul) return;
+  if (g.defile) {
+    if (g.bouge || etat.vue !== 'scenes') return;
+    if (!etapeCourante()) { toast('Choisis ou ajoute une étape pour placer Niamh'); return; }
+    arreter();
+    win()?.characterMoveTo(g.p.x, win().innerHeight - g.p.y);
+  }
   if (g.objet) { changer(); rendreFrise(); rendreInspecteur(); return; }
   const w = win(); const pos = w.characterGetPosition();
   const s = sceneCourante();
@@ -522,6 +543,7 @@ calque.addEventListener('pointerup', () => {
   changer();
   rendreFrise(); rendreListe(); rendreInspecteur();
 });
+calque.addEventListener('pointercancel', () => { glisse = null; calque.classList.remove('glisse'); });
 calque.addEventListener('wheel', (ev) => {
   const w = win(); if (!w) return;
   ev.preventDefault();
@@ -1426,6 +1448,19 @@ document.querySelectorAll('.filtres button').forEach((b) => {
 });
 $('recherche-scenes').oninput = (e) => { etat.recherche = e.target.value; rendreListe(); };
 $('recherche-poses').oninput = () => rendreListePoses();
+// Téléphone : un seul tiroir à la fois sous l'aperçu
+function tiroir(nom) {
+  document.body.dataset.tiroir = nom;
+  document.querySelectorAll('.tiroirs button').forEach((b) => b.setAttribute('aria-expanded', b.dataset.tiroir === nom));
+}
+document.querySelectorAll('.tiroirs button').forEach((b) => { b.onclick = () => tiroir(document.body.dataset.tiroir === b.dataset.tiroir ? '' : b.dataset.tiroir); });
+document.querySelectorAll('.onglets button').forEach((b) => b.addEventListener('click', () => tiroir(b.dataset.vue === 'repliques' ? 'reglages' : 'liste')));
+['liste-scenes', 'liste-poses', 'frise'].forEach((id) => $(id).addEventListener('click', (e) => {
+  if (!e.target.matches('input') && e.target.closest('li:not(.groupe):not(.vide):not(.suite)')) tiroir('reglages');
+}));
+['btn-nouvelle-scene', 'btn-nouvelle-pose'].forEach((id) => $(id).addEventListener('click', () => tiroir('reglages')));
+tiroir('liste');
+
 $('btn-nouvelle-scene').onclick = nouvelleScene;
 $('btn-nouvelle-pose').onclick = nouvellePose;
 $('nom-scene').oninput = (e) => { const s = sceneCourante(); if (s) { s.name = e.target.value; changer(); rendreListe(); } };

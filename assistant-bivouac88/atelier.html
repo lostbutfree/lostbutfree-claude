@@ -12,6 +12,7 @@
 <div id="verrou" class="verrou">Connexion…</div>
 
 <header class="barre">
+  <a class="retour" href="../chiffres/" title="Mes coulisses" aria-label="Revenir à Mes coulisses">←</a>
   <div class="marque">🌿 <b>Atelier de Niamh</b></div>
   <nav class="onglets" role="tablist">
     <button role="tab" data-vue="scenes" class="actif">Scènes</button>
@@ -39,6 +40,8 @@
 </header>
 
 <main id="atelier">
+  <!-- Téléphone : la liste ou les réglages sous l'aperçu ; retoucher le bouton actif referme -->
+  <nav class="tiroirs" aria-label="Sous l'aperçu"><button data-tiroir="liste">Liste</button><button data-tiroir="reglages">Réglages</button></nav>
   <!-- Colonne de gauche : scènes ou poses -->
   <aside class="colonne gauche">
     <section data-pour="scenes">
@@ -92,7 +95,7 @@
         <div id="calque" class="calque" tabindex="-1"></div>
       </div>
       <div id="chargement-apercu" class="chargement">Niamh arrive…</div>
-      <p class="astuce" id="astuce">Clique sur la page pour y poser Niamh, glisse-la pour ajuster, molette pour défiler.</p>
+      <p class="astuce" id="astuce">Touche la page pour y poser Niamh, glisse-la pour ajuster, molette ou doigt pour défiler.</p>
     </div>
     <div class="frise-zone" data-pour="scenes">
       <ol id="frise" class="frise"></ol>
