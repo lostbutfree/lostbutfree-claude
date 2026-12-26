@@ -93,6 +93,7 @@
   .app { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 20px 14px; text-align: center; color: inherit; text-decoration: none; transition: border-color .2s ease, transform .2s ease; }
   .app:hover { border-color: var(--or); transform: translateY(-2px); }
   .app img { width: 76px; height: 76px; margin-bottom: 6px; border-radius: 50%; object-fit: cover; }
+  .app i { color: var(--or); font-style: normal; font-size: 13px; line-height: 1.3; letter-spacing: .08em; }
   .app b { color: var(--papier); font-size: 18px; line-height: 1.25; font-weight: 600; } .app small { color: var(--discret); font-size: 14px; line-height: 1.45; }
 
   /* Réglages : une seule liste */
@@ -119,7 +120,7 @@
   <h1 class="titre-page">Mon espace</h1>
   <p class="intro" id="intro">Lost but Free, c’est d’abord mon carnet de route à vélo. Le compte est un petit plus : un coin à toi pour garder tes films, tes radios, tes recettes, tes spots et tes prises, chiffrés, que personne d’autre ne peut lire. Il n’est jamais obligatoire : tout le site reste ouvert sans compte.</p>
   <div id="vue"></div>
-  <footer class="pied"><nav class="pied-liens" aria-label="Pied de page"><a href="https://www.leetchi.com/fr/c/bivouac88-4670104" target="_blank" rel="noopener">Soutenir</a><a href="../suivre/">Être prévenu</a><a href="../vie-privee/">Vie privée</a></nav>Made with ♥ by Tito <span class="pied-version" title="Version du site">(v2.3.0.2)</span></footer>
+  <footer class="pied"><nav class="pied-liens" aria-label="Pied de page"><a href="https://www.leetchi.com/fr/c/bivouac88-4670104" target="_blank" rel="noopener">Soutenir</a><a href="../suivre/">Être prévenu</a><a href="../vie-privee/">Vie privée</a></nav>Made with ♥ by Tito <span class="pied-version" title="Version du site">(v2.3.0.3)</span></footer>
 </main>
 
 <!-- La page s’affiche avec ce que l’appareil sait déjà (voir « tout de suite », plus bas) ;
@@ -153,12 +154,12 @@ var LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lb
 
   // ---------- les vues ----------
   // Seulement ce qui est à toi : six raccourcis, un par espace (Bivouac88 en a deux).
-  var AFFAIRES = [['lost-in-frames/', 'images/lost-in-frames-240.webp', 'Mes films', 'Vus, à voir, et l\u2019épisode suivant.'],
-    ['radio/#mes-radios', 'radio/icone-192.png', 'Mes radios', 'Celles que tu as gardées.'],
-    ['popote/#aime', 'popote/icone-192.png', 'Mes recettes', 'Celles que tu aimes et les tiennes.'],
-    ['bivouac88/carte-poi.html', 'images/mes-spots.svg', 'Mes spots', 'Tes coins, sur la carte.'],
-    ['bivouac88/peche/meteo.html#prises', 'images/mes-prises.svg', 'Mes prises', 'Ton carnet de pêche.'],
-    ['#salon', 'images/lost-and-found-192.png', 'Mes échanges', 'Le salon Lost & Found.']];
+  var AFFAIRES = [['lost-in-frames/', 'images/lost-in-frames-240.webp', 'Mes films', 'Vus, à voir, et l\u2019épisode suivant.', 'Lost in Frames'],
+    ['radio/#mes-radios', 'radio/icone-192.png', 'Mes radios', 'Celles que tu as gardées.', 'Lost in Waves'],
+    ['popote/#aime', 'popote/icone-192.png', 'Mes recettes', 'Celles que tu aimes et les tiennes.', 'Lost in Sauce'],
+    ['bivouac88/carte-poi.html', 'images/mes-spots.svg', 'Mes spots', 'Tes coins, sur la carte.', 'Bivouac88'],
+    ['bivouac88/peche/meteo.html#prises', 'images/mes-prises.svg', 'Mes prises', 'Ton carnet de pêche.', 'Bivouac88'],
+    ['#salon', 'images/lost-and-found-192.png', 'Mes échanges', 'Tes discussions au salon.', 'Lost &amp; Found']];
   function vueInvite() {
     var c = ctx.onglet === 'creation';
     vue.innerHTML = '<div class="carte panneau"><div class="onglets"><button data-o="connexion" class="' + (c ? '' : 'on') + '">Se connecter</button><button data-o="creation" class="' + (c ? 'on' : '') + '">Créer un compte</button></div>' +
@@ -233,7 +234,7 @@ var LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lb
       '<p class="msg" id="msg-avatar" role="status"></p><button class="lien" id="sans-avatar" hidden>Enlever mon avatar</button></div>' +
       '</div></section>' +
       '<h2 class="orne">Mes affaires</h2><div class="apps">' +
-      AFFAIRES.map(function (x) { return '<a class="app panneau" href="../' + x[0] + '"><img src="../' + x[1] + '" alt=""><b>' + x[2] + '</b><small>' + x[3] + '</small></a>'; }).join('') + '</div>' +
+      AFFAIRES.map(function (x) { return '<a class="app panneau" href="../' + x[0] + '"><img src="../' + x[1] + '" alt=""><i>' + x[4] + '</i><b>' + x[2] + '</b><small>' + x[3] + '</small></a>'; }).join('') + '</div>' +
       '<h2 class="orne">Mon compte</h2><section class="carte panneau reglages">' +
       '<details><summary>Changer ma phrase secrète</summary><div>' +
       '<label for="p0">Phrase actuelle</label><input id="p0" type="password" autocomplete="current-password">' +
