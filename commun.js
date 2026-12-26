@@ -565,6 +565,9 @@ if (/Instagram/.test(navigator.userAgent)) document.documentElement.classList.ad
         ul.appendChild(li);
       });
 
+      // Sur téléphone, ce menu mène aussi à tous les espaces (ailleurs : le ☰ du coin)
+      var tous = el('li', 'menu-espaces'); tous.appendChild(LBFTheme.cases()); ul.appendChild(tous);
+
       var menuNav = el('nav', 'menu-site');
       menuNav.setAttribute('aria-label', 'Navigation principale');
       var barre = el('div', 'menu-site__barre');

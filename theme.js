@@ -43,7 +43,7 @@
     return s && s.email && s.emailVerified ? s : null;
   }
 
-  /* « Mon espace » puis « Réglages » : le même coin en haut à droite partout.
+  /* « Mon espace », « Réglages » puis le menu : le même coin en haut à droite partout.
      Lu sur l'appareil seulement : l'initiale du compte s'il est ouvert ici. */
   function coin(base) {
     var c = el('div', 'coin'), a = el('a', 'coin-b coin-compte'), b = el('button', 'coin-b');
@@ -56,8 +56,66 @@
       if (ouvert) a.textContent = s.email.charAt(0).toUpperCase(); else a.innerHTML = PERSONNE;
     }
     compte(); window.addEventListener('pageshow', compte); window.addEventListener('storage', compte);   // page rouverte par « retour », ou connexion faite dans un autre onglet
-    c.appendChild(a); c.appendChild(b);
+    var m = el('button', 'coin-b coin-menu'); m.type = 'button'; m.title = 'Menu'; m.setAttribute('aria-label', 'Menu : tous les espaces'); m.innerHTML = trait('<path d="M4 7h16M4 12h16M4 17h16"/>'); m.onclick = ouvrirMenu;
+    c.appendChild(a); c.appendChild(b); c.appendChild(m);
     return c;
+  }
+
+  /* ---------- Le menu ☰, le même sur toutes les pages : aller partout en deux appuis ---------- */
+  var ESPACES = [['Lost but Free', '', 'images/lost_but_free-360.webp'], ['Bivouac88', 'bivouac88/resume.html', 'images/icon-192.png'], ['Lost in Waves', 'radio/', 'radio/icone-192.png'],
+    ['Lost in Frames', 'lost-in-frames/', 'images/lost-in-frames-240.webp'], ['Lost in Sauce', 'popote/', 'popote/icone-192.png'], ['Lost & Found', '#salon', 'images/lost-and-found-192.png']];
+  function trait(d) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; }
+  // Les cases du menu. L'espace où l'on se trouve est marqué.
+  function cases() {
+    var n = el('nav', 'menu-cases'), ici = location.pathname.slice(new URL(BASE).pathname.length);
+    n.setAttribute('aria-label', 'Tous les espaces');
+    function case_(nom, dedans, href) {
+      var e = el(href === undefined ? 'button' : 'a'); if (href === undefined) e.type = 'button'; else e.href = href;
+      e.innerHTML = dedans; e.appendChild(el('span', '', nom)); n.appendChild(e); return e;
+    }
+    ESPACES.forEach(function (x) {
+      var a = case_(x[0], '<img src="' + BASE + x[2] + '" alt="" width="34" height="34" loading="lazy">', BASE + x[1]), d = x[1].split('/')[0];
+      if (d && d[0] !== '#' && ici.indexOf(d + '/') === 0) a.setAttribute('aria-current', 'true');
+    });
+    var m = case_('Mon espace', PERSONNE, BASE + 'espace/'); if (ici.indexOf('espace/') === 0) m.setAttribute('aria-current', 'true');
+    var don = case_('Soutenir', trait('<path d="M12 19.500C7 16 4 13 4 9.300A4.200 4.200 0 0 1 12 7.500a4.200 4.200 0 0 1 8 1.800C20 13 17 16 12 19.500z"/>'), 'https://www.leetchi.com/fr/c/bivouac88-4670104');
+    don.target = '_blank'; don.rel = 'noopener';
+    var p = case_('Partager', trait('<path d="M13.500 5.500 20.500 12l-7 6.500v-4C8.500 14.500 5.500 16 3.500 19c.5-5.500 4-9 10-9.500z"/>')), t = p.lastChild;
+    t.setAttribute('role', 'status');
+    p.onclick = function () {
+      function dire(x) { t.textContent = x; setTimeout(function () { t.textContent = 'Partager'; }, 2000); }
+      if (navigator.share) navigator.share({ title: document.title, url: location.href }).catch(function () { /* fermé sans envoyer */ });
+      else if (navigator.clipboard) navigator.clipboard.writeText(location.href).then(function () { dire('Lien copié'); }, function () { dire('Copie impossible'); });
+      else dire('Copie impossible');
+    };
+    return n;
+  }
+  var menu = null;
+  function ouvrirMenu() {
+    if (!menu) {
+      menu = el('dialog', 'menu-lbf'); menu.setAttribute('aria-label', 'Menu');
+      var x = el('button', 'reglages-fermer', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Fermer le menu'); x.onclick = function () { menu.close(); };
+      menu.appendChild(cases()); menu.appendChild(x);
+      menu.addEventListener('click', function (e) { if (e.target === menu || e.target.closest('a')) menu.close(); });
+      document.body.appendChild(menu);
+    }
+    menu.showModal();
+  }
+
+  /* ---------- « Revenir » : un lien [data-avant] ramène à la page du site d'où l'on vient ---------- */
+  var RETOURS = [['bivouac88/journal.html', 'au carnet'], ['bivouac88/carte-poi.html', 'aux spots'], ['bivouac88/', 'à Bivouac88'], ['radio/', 'à Lost in Waves'], ['lost-in-frames/', 'à Lost in Frames'],
+    ['popote/', 'à Lost in Sauce'], ['livre-dor/', 'au livre d’or'], ['espace/', 'à Mon espace'], ['suivre/', 'à Être prévenu'], ['vie-privee/', 'à Vie privée']];
+  function revenir(a) {
+    var u, racineSite = new URL(BASE), n = history.length;
+    try { u = new URL(document.referrer); } catch (e) { return; }
+    if (u.origin !== racineSite.origin || u.pathname.indexOf(racineSite.pathname) !== 0 || u.pathname === location.pathname) return;
+    var chemin = u.pathname.slice(racineSite.pathname.length), r = RETOURS.filter(function (x) { return chemin.indexOf(x[0]) === 0; })[0];
+    if (!r) return;                                      // venu du hub : le logo suffit
+    a.href = u.href; a.textContent = '← Revenir ' + r[1]; a.hidden = false;
+    a.addEventListener('click', function (e) {           // même effet que le bouton retour : la page revient là où on l'avait laissée
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey || n < 2 || history.length !== n) return;
+      e.preventDefault(); history.back();
+    });
   }
 
   /* ---------- Le retour à la maison, dans le bas de chaque page : un seul lien, le hub ---------- */
@@ -143,12 +201,13 @@
   window.addEventListener('lbf:theme', marquer);
   document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('[data-coin]').forEach(function (x) { x.replaceWith(coin(x.getAttribute('data-coin'))); });
+    document.querySelectorAll('[data-avant]').forEach(revenir);
     document.querySelectorAll('.pied-liens, #credit .liens').forEach(function (x) { x.after(espaces()); });   // les autres pages : commun.js
   });
 
   window.LBFTheme = {
     basculer: function () { choisirMode(mode() === 'light' ? 'dark' : 'light'); },
-    coin: coin, ouvrir: ouvrir, roue: ROUE, espaces: espaces,
+    coin: coin, ouvrir: ouvrir, espaces: espaces, cases: cases,
     ligne: ligne, section: function (titre, f) { sections.push([titre, f]); }        // réglages propres à une page (la radio)
   };
   appliquer();

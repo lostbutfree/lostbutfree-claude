@@ -33,7 +33,7 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 main::before { content: ''; position: fixed; z-index: 1; inset: 0 0 auto; height: 170px; pointer-events: none; background: linear-gradient(var(--fond) 30%, transparent); }
 
 /* ---------- En-tête, recherche, filtres ---------- */
-#titre { position: fixed; z-index: 4; top: calc(10px + var(--haut)); left: 16px; right: 116px; display: flex; align-items: center; gap: 11px; pointer-events: none; }
+#titre { position: fixed; z-index: 4; top: calc(10px + var(--haut)); left: 16px; right: 164px; display: flex; align-items: center; gap: 11px; pointer-events: none; }
 #retour { pointer-events: auto; display: flex; align-items: center; gap: 9px; min-height: 44px; color: var(--texte); text-decoration: none; font: 600 14px/1 var(--titre); white-space: nowrap; }
 #retour img { width: 36px; height: 36px; border-radius: 50%; }
 #retour:hover { color: var(--accent-clair); }
@@ -210,3 +210,5 @@ h2 { flex: 1; min-width: 0; margin: 0; font: 600 18px/1.2 var(--titre); outline:
   #panneau { max-height: 62%; }
 }
 @media (prefers-reduced-motion: reduce) { .inter i::after { transition: none; } }
+
+@media (max-width: 379px) { #coin .coin { gap: 5px; } #titre { gap: 7px; right: 150px; } h1 { font-size: 12.5px; gap: 5px; } h1 img { width: 24px; height: 24px; } }

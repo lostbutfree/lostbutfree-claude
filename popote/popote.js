@@ -636,54 +636,6 @@
     if (h && h[1] === 'r' && PAR_ID[h[2]]) majFiche(PAR_ID[h[2]]); else if (h && h[1] === 'b' && PAR_BASE[h[2]]) majBase(PAR_BASE[h[2]]);
   }
 
-  /* ---------- Le menu ----------
-     Le même que sur le hub : tous les espaces et tous les boutons, au même endroit. */
-  (function () {
-    var menu = $('menu'), burger = $('burger'), voile = $('voile');
-    function trait(d) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; }
-    var SOLEIL = trait('<circle cx="12" cy="12" r="4"/><path d="M12 2.500v2M12 19.500v2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M2.500 12h2M19.500 12h2M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400"/>');
-    var LUNE = trait('<path d="M19.500 14.500A8 8 0 0 1 9.500 4.500a8 8 0 1 0 10 10z"/>');
-    function case_(nom, dedans, o) {
-      var e = document.createElement(o.href ? 'a' : 'button');
-      if (o.href) e.href = o.href; else e.type = 'button';
-      if (o.dehors) { e.target = '_blank'; e.rel = 'noopener'; }
-      e.innerHTML = dedans + '<span>' + nom + '</span>';
-      if (o.clic) e.onclick = function () { o.clic(e); };
-      menu.appendChild(e);
-      return e;
-    }
-    function image(u) { return '<img src="' + u + '" alt="" width="30" height="30">'; }
-    case_('Lost but Free', image('../images/lost_but_free-360.webp'), { href: '../' });
-    case_('Bivouac88', image('../images/logo-entete.webp'), { href: '../bivouac88/resume.html' });
-    case_('Lost in Waves', image('../radio/icone-192.png'), { href: '../radio/' });
-    case_('Lost in Frames', image('../images/lost-in-frames-240.webp'), { href: '../lost-in-frames/' });
-    case_('Mon espace', trait('<circle cx="12" cy="8.500" r="3.600"/><path d="M4.800 20c1.200-3.600 4-5.400 7.200-5.400s6 1.800 7.200 5.400"/>'), { href: '../espace/' });
-    case_('Réglages', LBFTheme.roue, { clic: function () { ouvrir(false); LBFTheme.ouvrir(); } });
-    case_('Soutenir', trait('<path d="M12 19.500C7 16 4 13 4 9.300A4.200 4.200 0 0 1 12 7.500a4.200 4.200 0 0 1 8 1.800C20 13 17 16 12 19.500z"/>'), { href: document.querySelector('.pied-liens a').href, dehors: true });
-    case_('Partager', trait('<path d="M13.500 5.500 20.500 12l-7 6.500v-4C8.500 14.500 5.500 16 3.500 19c.5-5.500 4-9 10-9.500z"/>'), { clic: function (e) {
-      var t = e.querySelector('span'), dire = function (m) { t.textContent = m; $('annonce').textContent = m; setTimeout(function () { t.textContent = 'Partager'; }, 2000); };
-      if (navigator.share) navigator.share({ title: document.title, url: location.href }).catch(function () { /* fermé sans envoyer */ });
-      else if (navigator.clipboard) navigator.clipboard.writeText(location.href).then(function () { dire('Lien copié'); }, function () { dire('Copie impossible'); });
-      else dire('Copie impossible');
-    } });
-    var ton = case_('', '', { clic: LBFTheme.basculer });
-    function majTon() { var nuit = document.documentElement.dataset.theme !== 'light'; ton.innerHTML = (nuit ? SOLEIL : LUNE) + '<span>' + (nuit ? 'Mode jour' : 'Mode nuit') + '</span>'; }
-    majTon(); window.addEventListener('lbf:theme', majTon);
-
-    function ouvrir(oui) {
-      menu.hidden = voile.hidden = !oui;
-      if (oui) voile.style.top = Math.max(0, $('tete').getBoundingClientRect().bottom) + 'px';
-      document.body.classList.toggle('menu-ouvert', oui);
-      burger.setAttribute('aria-expanded', oui); burger.setAttribute('aria-label', oui ? 'Fermer le menu' : 'Ouvrir le menu');
-    }
-    burger.onclick = function () { ouvrir(menu.hidden); };
-    voile.onclick = function () { ouvrir(false); };
-    menu.addEventListener('click', function (e) { if (e.target.closest('a')) ouvrir(false); });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !menu.hidden) { ouvrir(false); burger.focus(); } });
-    document.addEventListener('focusin', function (e) { if (!menu.hidden && !$('tete').contains(e.target)) ouvrir(false); });
-    window.addEventListener('hashchange', function () { ouvrir(false); });
-  })();
-
   /* ---------- Les gestes ---------- */
   document.addEventListener('click', function (ev) {
     var b = ev.target.closest('button, a'); if (!b) return;
