@@ -335,4 +335,35 @@ globalThis.RSS = ''; allerA('2027-03-16T17:07:00Z'); await H(); assert.equal(dit
 const vraies = JSON.parse(await (await import('node:fs/promises')).readFile(new URL('../../infos.json', import.meta.url), 'utf8'));
 assert.ok(vraies.dates.every(e => Date.parse(e.quand) && ['velo', 'bivouac', 'peche', 'festival', 'nomade'].includes(e.espace) && e.texte.length < 1900)); assert.equal(new Set(vraies.dates.map(e => e.espace + e.quand)).size, vraies.dates.length);
 Date.now = vrai;
+// ---------- /chiffres : Tito seulement, chaque source indépendante ----------
+env.ADRESSE_TITO = 'tito@exemple.be';
+const Ch = t => R('/chiffres', t ? { headers: { Authorization: 'Bearer ' + t } } : {});
+assert.equal((await Ch()).status, 401); assert.equal((await Ch(t2)).status, 403);
+assert.equal((await Ch(await jeton('uT', { email: 'tito@exemple.be', email_verified: false }))).status, 403);
+const avantCh = globalThis.fetch, demandes = [];
+const gk = await C.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1,0,1]), hash: 'SHA-256' }, true, ['sign','verify']);
+const pem = '-----BEGIN PRIVATE KEY-----\n' + Buffer.from(await C.subtle.exportKey('pkcs8', gk.privateKey)).toString('base64').replace(/(.{64})/g, '$1\n') + '\n-----END PRIVATE KEY-----\n';
+let etatCf = 200, rechercheOk = true;
+globalThis.fetch = async (u, o) => { u = String(u); const r = (d, st = 200) => new Response(JSON.stringify(d), { status: st });
+  if (u.includes('api.cloudflare.com')) { demandes.push(JSON.parse(o.body)); if (etatCf !== 200) return r({ data: null, errors: [{ message: 'not authorized' }] }, etatCf);
+    const l = (dimensions, visits, count) => ({ dimensions, count, sum: { visits } });
+    return r({ data: { viewer: { accounts: [{ jours: [l({ date: '2026-12-26' }, 12, 40)], direct: [{ count: 3, sum: { visits: 2 } }], pages: [l({ requestPath: '/radio/' }, 5, 9)], sources: [l({ refererHost: 'lostbutfree.github.io' }, 9, 9), l({ refererHost: 'l.instagram.com' }, 4, 4)], pays: [l({ countryName: 'BE' }, 12, 40)], appareils: [l({ deviceType: 'mobile' }, 12, 40)] }] } } }); }
+  if (u.includes('oauth2.googleapis.com')) { const [h, p, sg] = new URLSearchParams(o.body).get('assertion').split('.'); assert.ok(await C.subtle.verify('RSASSA-PKCS1-v1_5', gk.publicKey, Buffer.from(sg, 'base64url'), Buffer.from(h + '.' + p))); return r({ access_token: 'G' }); }
+  if (u.includes('accounts:query')) { assert.deepEqual(JSON.parse(o.body), { returnUserInfo: false }); assert.equal(o.headers.Authorization, 'Bearer G'); return r({ recordsCount: '7' }); }
+  if (u.includes('searchAnalytics')) return rechercheOk ? r({ rows: [{ keys: ['lost but free'], clicks: 3, impressions: 20, position: 2.5 }] }) : r({ error: { message: 'no access' } }, 403);
+  return avantCh(u, o); };
+const vraieCh = Date.now; let saut = 0; Date.now = () => vraieCh() + saut;
+[s, d] = await J(await Ch(tT)); assert.equal(s, 200); assert.equal(d.visites.absent, true); assert.equal(d.comptes.absent, true); assert.equal(d.communaute.livre, 1); assert.equal(d.communaute.enLigne, 4);
+Object.assign(env, { CF_JETON: 'cf-secret', CF_COMPTE: 'cpt', GOOGLE_CLE: JSON.stringify({ client_email: 'x@y', private_key: pem }) }); saut = 3000e3;
+const tT2 = await jeton('uT', { email: 'tito@exemple.be', exp: Math.floor(vraieCh() / 1000) + 9e4 });
+etatCf = 403; rechercheOk = false;
+[s, d] = await J(await Ch(tT2)); assert.equal(s, 200); assert.match(d.visites.panne, /not authorized/); assert.equal(d.comptes.total, 7);   // une source en panne n'éteint pas les autres
+etatCf = 200; rechercheOk = true; saut = 2 * 3600e3;
+const brut = await (await Ch(tT2)).text(); d = JSON.parse(brut);
+assert.equal(d.visites.jours[0].visites, 12); assert.equal(d.visites.direct.visites, 2); assert.deepEqual(d.visites.sources.map(x => x.nom), ['l.instagram.com']); assert.equal(d.recherches.mots[0].nom, 'lost but free');
+assert.ok(!/cf-secret|PRIVATE/.test(brut));
+const nDem = demandes.length; await Ch(tT2); assert.equal(demandes.length, nDem);   // copie d'une minute
+kv.delete('releves'); const v7 = new Date(vraieCh()); v7.setUTCMinutes(7); await W.scheduled({ cron: '* * * * *', scheduledTime: v7.getTime() }, env, ctx);
+const rel = Object.values(JSON.parse(kv.get('releves'))); assert.equal(rel.length, 1); assert.equal(rel[0].comptes, 7);
+Date.now = vraieCh; globalThis.fetch = avantCh;
 console.log('TOUT EST BON');

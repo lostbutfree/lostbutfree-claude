@@ -80,3 +80,11 @@ Il ne peut pas supprimer le serveur, bannir, expulser ni purger des membres. Pou
 
 ## Essai sans Discord
 `node salon/relais/test/relais.test.mjs` (faux Discord, faux Firebase).
+
+## Mes chiffres (page chiffres/, facultatif)
+La page réunit les visites, les comptes, les recherches Google et la communauté. Elle ne répond qu'au compte dont l'adresse est dans `ADRESSE_TITO`. Sans les réglages ci-dessous, la partie concernée affiche « Pas encore branché ».
+
+1. **Visites.** Cloudflare → Mon profil → Jetons d'API → Créer un jeton personnalisé, avec une seule autorisation : Compte, Account Analytics, Lecture. Dans le Worker, coller le jeton dans le secret `CF_JETON` et l'identifiant du compte dans la variable `CF_COMPTE`.
+2. **Comptes et recherches Google.** Console Google Cloud, projet `lost-in-frames` : activer « Google Search Console API », créer un compte de service avec le seul rôle « Lecteur Firebase Authentication », puis une clé JSON. Coller tout le fichier dans le secret `GOOGLE_CLE`, puis effacer le fichier. Dans Search Console → Paramètres → Utilisateurs, ajouter l'adresse du compte de service en accès limité.
+
+Le relais ne demande à Google que le nombre de comptes, jamais les adresses. Un relevé par jour est noté dans le KV (`releves`).

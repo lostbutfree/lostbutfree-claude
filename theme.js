@@ -225,9 +225,9 @@
   });
 
   /* ---------- Mesure d'audience ----------
-     Cloudflare Web Analytics, sans cookie, sur le vrai site seulement. Jamais dans Mon espace :
-     aucun script venu d'ailleurs sur la page où l'on tape sa phrase secrète. */
-  if (BASE === 'https://lostbutfree.github.io/' && location.pathname.indexOf('/espace/') !== 0) window.addEventListener('load', function () {
+     Cloudflare Web Analytics, sans cookie, sur le vrai site seulement. Jamais dans Mon espace ni
+     dans les chiffres de Tito : aucun script venu d'ailleurs sur ces deux pages. */
+  if (BASE === 'https://lostbutfree.github.io/' && !/^\/(espace|chiffres)\//.test(location.pathname)) window.addEventListener('load', function () {
     var s = el('script'); s.defer = true; s.src = 'https://static.cloudflareinsights.com/beacon.min.js';
     s.setAttribute('data-cf-beacon', '{"token": "863e1bf5ad1f4e9eab691fbde3163bc9"}');
     document.body.appendChild(s);
