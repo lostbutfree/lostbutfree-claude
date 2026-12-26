@@ -282,7 +282,8 @@ const jourDe = t => new Date(t).toISOString().slice(0, 10);
 async function visites(env) {
   if (!env.CF_JETON || !env.CF_COMPTE) return { absent: true };
   const hote = new URL(env.SITE).hostname, t = Date.now();
-  const bloc = (nom, filtre, limite, ordre, dim) => nom + ': rumPageloadEventsAdaptiveGroups(limit: ' + limite + ', filter: { requestHost: $hote, ' + filtre + ' }' + (ordre ? ', orderBy: [' + ordre + ']' : '') + ') { count sum { visits } ' + (dim ? 'dimensions { ' + dim + ' } ' : '') + '}';
+  // le site de test partage la même adresse : ses visites (celles de Tito et de Claude) ne comptent pas
+  const bloc = (nom, filtre, limite, ordre, dim) => nom + ': rumPageloadEventsAdaptiveGroups(limit: ' + limite + ', filter: { requestHost: $hote, requestPath_notlike: "/lostbutfree-claude/%", ' + filtre + ' }' + (ordre ? ', orderBy: [' + ordre + ']' : '') + ') { count sum { visits } ' + (dim ? 'dimensions { ' + dim + ' } ' : '') + '}';
   const mois = 'date_geq: $debut, date_leq: $fin';
   const query = 'query($compte: string!, $hote: string!, $debut: Date!, $fin: Date!, $recent: Time!) { viewer { accounts(filter: { accountTag: $compte }) { ' + [
     bloc('jours', mois, 40, 'date_ASC', 'date'), bloc('direct', 'datetime_geq: $recent', 1), bloc('pages', mois, 200, 'count_DESC', 'requestPath'),
