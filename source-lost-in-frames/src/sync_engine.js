@@ -38,6 +38,7 @@ function create(o){
   let packs = load(PACKS, {});    // paquet → {ver, at (updateTime), h (hachage du contenu envoyé ou reçu)}
   let manifestAt = load(PACKS + '_manifest', null);
   let pendingCount = 0;
+  const reprises = new Set();     // collections gardées déjà reprises dans le compte
   const save = () => { kv.setItem(META, JSON.stringify(meta)); kv.setItem(PACKS, JSON.stringify(packs)); kv.setItem(PACKS + '_manifest', JSON.stringify(manifestAt)); };
   // nom de paquet = « collection » ou « collection-morceau » (les noms de collection n'ont pas de tiret)
   const packOf = (c, id) => c.pack ? c.name + '-' + c.pack(id) : c.name + (c.parts > 1 ? '-' + String(bucket(id, c.parts)).padStart(2, '0') : '');
@@ -49,6 +50,13 @@ function create(o){
     cur = cur || {};
     for (const c of cols.values()){
       const data = cur[c.name] || (cur[c.name] = c.read() || {});
+      // collection « gardée » (la liste du disque) : si elle manque ici, c'est que cet appareil l'a perdue.
+      // On ne l'efface pas en ligne : on oublie ce qu'on en savait, pour la reprendre dans le compte.
+      if (c.garde && !reprises.has(c.name) && !Object.keys(data).length && Object.values(meta[c.name] || {}).some(e => !e[3])){
+        reprises.add(c.name);   // une fois par ouverture suffit
+        delete meta[c.name];
+        for (const n of Object.keys(packs)) if (colOfPack(n) === c) delete packs[n];
+      }
       // première fois sur cet appareil : ce qui existe déjà est daté « très ancien » (1), pour que ce qui est
       // déjà en ligne l'emporte en cas de désaccord ; ce qui n'existe qu'ici est quand même envoyé.
       const firstTime = !meta[c.name];
@@ -57,7 +65,7 @@ function create(o){
         const h = hash(JSON.stringify(data[id])), e = m[id];
         if (!e || e[3] || e[2] !== h){ m[id] = [firstTime ? 1 : Math.max(t, e ? e[0] + 1 : 0), o.deviceId, h, 0]; }
       }
-      const gone = Object.keys(m).filter(id => !m[id][3] && !(id in data));
+      const gone = c.garde ? [] : Object.keys(m).filter(id => !m[id][3] && !(id in data));
       // garde-fou : une collection qui se viderait d'un coup est sûrement mal lue, on n'envoie surtout pas ça
       if (gone.length > 20 && gone.length > (gone.length + Object.keys(data).length) / 2)
         throw Object.assign(new Error('Synchro arrêtée par sécurité : « ' + c.name + ' » perdrait ' + gone.length + ' entrées d\u2019un coup. Rien n\u2019a été envoyé.'), {code: 'MASS_DELETE'});
@@ -108,6 +116,10 @@ function create(o){
         const c = colOfPack(name), m = meta[c.name] || (meta[c.name] = {}), data = cur[c.name];
         for (const [id, r] of Object.entries(p.entries)){
           if (!wins(r, m[id])) continue;
+          if (r[3] && c.garde){   // effacée en ligne par un appareil qui l'avait perdue : la nôtre reprend sa place
+            m[id] = id in data ? [r[0] + 1, o.deviceId, hash(JSON.stringify(data[id])), 0] : [r[0], r[1], '', 1];
+            continue;
+          }
           if (r[3]){ if (id in data){ delete data[id]; dirty.add(c.name); } m[id] = [r[0], r[1], '', 1]; }
           else { data[id] = r[2]; m[id] = [r[0], r[1], hash(JSON.stringify(r[2])), 0]; dirty.add(c.name); }
           stats.applied++;

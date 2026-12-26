@@ -1337,6 +1337,12 @@ if (!catalog || catalog.version !== 3) catalog = SEED;
 let showById = new Map(), epIndex = new Map();
 let animeMovieIds = new Set();
 function reindex(){
+  // liste du disque absente de cet appareil et du compte : on la retrouve depuis les coches (jamais enregistrée ni envoyée)
+  if (catalogueVide()){
+    const ajoutes = custom.filter(c => c.kind === 'tv' || c.cat === 'series' || c.cat === 'animeShows').map(c => +c.tmdbId || +((tmdb[c.id] || {}).tmdbId)).filter(Boolean);
+    const c = SL.reconstruire(state, tmdb, ajoutes);
+    catalog = c.films.length || c.animeMovies.length || c.shows.length ? c : SEED;
+  }
   showById = new Map(); epIndex = new Map();
   animeMovieIds = new Set((catalog.animeMovies || []).map(m => m.id));
   for (const sh of catalog.shows){
@@ -2020,9 +2026,11 @@ function mergedView(sh, data){
       const k = se.n + '-' + te.e;
       const local = mapped.get(k) || null;
       const vid = `v-${tvId}-${se.n}-${te.e}`;
-      if (local && moveState(vid, local.id)) moved = true;
+      // liste retrouvée depuis les coches : le rapprochement n'est pas certain, aucune coche ne change de place
+      const garde = catalog.reconstruite && local && (isSeen(vid) || (state[vid] && !isSeen(local.id)));
+      if (local && !catalog.reconstruite && moveState(vid, local.id)) moved = true;
       return {
-        id: local ? local.id : vid, owned: !!local, local, num: String(te.e), season: se.n,
+        id: local && !garde ? local.id : vid, owned: !!local, local, num: String(te.e), season: se.n,
         title: te.name || (local && local.title) || ('Épisode ' + te.e),
         alt: local && local.title && te.name && SL.norm(local.title) !== SL.norm(te.name) ? local.title : null,
         air: te.air || null, rt: te.rt || tv.rt || null, ov: te.ov || '', ovEn: !!te.en, still: te.still || null,
@@ -3794,7 +3802,7 @@ async function saveDataNow(){
   try{
     await writeFile(dataDir, 'coches.json', JSON.stringify({app: 'mediatheque', version: 5, savedAt: new Date().toISOString(),
       state, custom, overrides, addedAt, settings: {rootPath: rootPath(), sortMode: KV.getItem('mediatheque_sortmode') || ''}}));
-    await writeFile(dataDir, 'catalogue.json', JSON.stringify(catalog));
+    await writeFile(dataDir, 'catalogue.json', JSON.stringify(catalogueVide() ? SEED : catalog));
     await writeFile(dataDir, 'tmdb.json', JSON.stringify({tmdb, tmdbTv, tmdbMovie, tmdbColl, discover}));
     await writeFile(dataDir, 'LISEZMOI.txt', README);
     await weeklySnapshot();
@@ -3844,7 +3852,7 @@ async function loadFromFolder(dir){
   }
   if (cat && cat.version === 3) catalog = cat;
   if (t){ tmdb = t.tmdb || {}; tmdbTv = t.tmdbTv || {}; tmdbMovie = t.tmdbMovie || {}; tmdbColl = t.tmdbColl || {}; discover = t.discover || {}; lsSet(KEYS.discover, discover); }
-  lsSet(KEYS.state, state); lsSet(KEYS.custom, custom); lsSet(KEYS.overrides, overrides); lsSet(KEYS.catalog, catalog);
+  lsSet(KEYS.state, state); lsSet(KEYS.custom, custom); lsSet(KEYS.overrides, overrides); if (!catalogueVide()) lsSet(KEYS.catalog, catalog);
   lsSet(KEYS.tmdb, tmdb); lsSet(KEYS.tmdbTv, tmdbTv); lsSet(KEYS.tmdbMovie, tmdbMovie); lsSet(KEYS.tmdbColl, tmdbColl);
   reindex(); invalidateViews(); render();
   return true;
@@ -3984,9 +3992,9 @@ function syncCollections(){
         if (m.mediatheque_cardsize) setSize(m.mediatheque_cardsize);
       })},
     // catalogue : un seul auteur (le scan de l'ordinateur) ; rien tant qu'aucun scan ni import n'a eu lieu ici
-    {name: 'catalog', pack: id => id === 'meta' ? 'films' : id === 'animeMovies' ? 'anime' : id,
+    {name: 'catalog', garde: true, pack: id => id === 'meta' ? 'films' : id === 'animeMovies' ? 'anime' : id,
       read: () => {
-        if (!KV.getItem(KEYS.catalog) || !catalog || catalog.version !== 3) return {};
+        if (!KV.getItem(KEYS.catalog) || !catalog || catalog.version !== 3 || catalogueVide()) return {};
         const {films, animeMovies, shows, ...rest} = catalog, n = Math.ceil((shows || []).length / SHOW_PARTS) || 1;
         // tel que rangé par les dossiers du disque : le rangement « anime » est recalculé sur chaque appareil, sinon
         // deux appareils se renverraient le catalogue en boucle
@@ -3998,6 +4006,7 @@ function syncCollections(){
       write: m => fromRemote(() => {
         if (!m.films && !m.shows0) return;
         const shows = []; for (let i = 0; i < SHOW_PARTS; i++) shows.push(...(m['shows' + i] || []));
+        if (!catalogueVide() && !shows.length && !(m.films || []).length && !(m.animeMovies || []).length) return;   // une liste vide ne remplace jamais une vraie
         catalog = Object.assign({}, m.meta || {version: 3}, {films: m.films || [], animeMovies: m.animeMovies || [], shows});
         lsSet(KEYS.catalog, catalog);
       })}
@@ -5318,7 +5327,7 @@ function renderStatsTab(){
     <div class="stat-box"><div class="stat-label">Séries et animes</div><div class="stat-big">${fmtDuration(eMin)}</div><div class="count">${eSeen} épisode${eSeen > 1 ? 's' : ''} vu${eSeen > 1 ? 's' : ''}</div></div>
     <div class="stat-box"><div class="stat-label">Encore à voir sur ton disque</div><div class="stat-big">${fmtDuration(leftMin)}</div><div class="count">${leftFilms} films · ${leftEps} épisodes</div></div>
   </div>
-  ${diskBox()}
+  ${catalog.reconstruite ? '' : diskBox()}
   ${noRt ? `<div class="hint">${noRt} élément(s) vu(s) sans durée connue ne sont pas comptés dans le temps${tmdbKey() ? ' (clique sur « Affiches & infos » pour compléter les durées).' : ' : ajoute ta clé TMDB pour récupérer les durées.'}</div>` : ''}
   ${recHTML}
   ${genresHTML}
@@ -5417,7 +5426,7 @@ async function fetchMissingPosters(only){
   for (const it of catalog.films.concat(catalog.animeMovies, custom.filter(c => c.cat === 'films' || c.cat === 'animeMovies'))){
     if (!tmdb[it.id]) jobs.push({id: it.id, kind: 'movie', title: dispTitle(it), year: dispYear(it), tmdbId: it.custom ? +it.tmdbId || null : null});
   }
-  for (const sh of catalog.shows) if (!tmdb[sh.id]) jobs.push({id: sh.id, kind: 'tv', title: sh.name, anime: sh.cat === 'animes'});
+  for (const sh of catalog.shows) if (!tmdb[sh.id]) jobs.push({id: sh.id, kind: 'tv', title: sh.name, anime: sh.cat === 'animes', tmdbId: sh.tmdbId || null});
   for (const c of custom.filter(c => c.cat === 'series' || c.cat === 'animeShows')) if (!tmdb[c.id]) jobs.push({id: c.id, kind: 'tv', title: c.title, anime: c.cat === 'animeShows', tmdbId: +c.tmdbId || null});
   if (only) jobs.splice(0, jobs.length, ...jobs.filter(j => j.kind === only));
   if (!jobs.length) return;
@@ -5599,6 +5608,7 @@ function refreshTmdb(){
 }
 // un film de saga coché « déjà vu » puis ajouté au disque garde sa coche
 function migrateGhosts(){
+  if (catalog.reconstruite) return;   // liste retrouvée depuis les coches : trop incertaine pour retirer des envies
   let changed = false;
   const owned = ownedMovieTmdbIds();
   for (const [tid, it] of owned) if (moveState('tm-' + tid, it.id)) changed = true;
@@ -5934,6 +5944,37 @@ function markAdded(oldCat, newCat, rec, accepted){
   for (const id of Object.keys(addedAt)) if (!keep.has(id) || now - addedAt[id] > NEW_DAYS * 86400000) delete addedAt[id];
   lsSet(ADDED_KEY, addedAt);
 }
+// Premier scan après une liste retrouvée depuis les coches : un titre vu dont le fichier a changé de nom suit son fichier ;
+// s'il n'est plus sur le disque, il devient une carte « vu, pas sur le disque ». Si TMDB reconnaît plus tard le même titre
+// sur le disque, migrateGhosts réunit les deux : jamais de doublon.
+function garderVus(avant, newCat){
+  const cle = x => SL.norm(stripYear(x.title)) + '|' + (x.year || '');
+  const ici = newCat.films.concat(newCat.animeMovies), ids = new Set(ici.map(x => x.id)), parTitre = new Map(ici.map(x => [cle(x), x.id]));
+  const parTmdb = new Map(); for (const x of ici){ const t = tmdb[x.id]; if (t && t.tmdbId) parTmdb.set(t.tmdbId, x.id); }
+  const deja = new Set(custom.filter(c => c.tmdbId && !c.wish).map(c => (c.kind === 'tv' ? 'tv' : 'movie') + c.tmdbId));
+  const carte = (kind, cat, t, x) => {
+    if (deja.has(kind + t.tmdbId)) return null;
+    deja.add(kind + t.tmdbId);
+    const c = {id: 'seen-' + kind + '-' + t.tmdbId, cat, kind, title: t.title || x.name || x.title, year: t.year || x.year || null, tmdbId: t.tmdbId, custom: true, vu: true, possede: false, addedAt: Date.now()};
+    custom.push(c); if (!tmdb[c.id]) tmdb[c.id] = t;
+    return c;
+  };
+  const fiche = id => { const t = tmdb[id]; return t && t.tmdbId ? t : null; };
+  for (const [liste, cat] of [[avant.films, 'films'], [avant.animeMovies, 'animeMovies']]) for (const x of liste){
+    if (ids.has(x.id) || !isSeen(x.id)) continue;
+    const t = fiche(x.id), autre = parTitre.get(cle(x)) || (t && parTmdb.get(t.tmdbId));
+    if (autre) moveState(x.id, autre);
+    else if (t){ const c = carte('movie', cat, t, x); if (c) moveState(x.id, c.id); }
+  }
+  const series = new Set(newCat.shows.map(x => x.id));
+  const surDisque = new Set(newCat.shows.map(x => fiche(x.id)).filter(Boolean).map(t => t.tmdbId));
+  for (const sh of avant.shows){
+    const t = sh.tmdbId ? Object.assign({type: 'tv'}, tmdb[sh.id], {tmdbId: sh.tmdbId}) : fiche(sh.id);
+    if (series.has(sh.id) || !t || surDisque.has(t.tmdbId)) continue;
+    if (Object.keys(state).some(k => k.startsWith('v-' + t.tmdbId + '-') && isSeen(k))) carte('tv', sh.cat === 'animes' ? 'animeShows' : 'series', t, sh);
+  }
+  lsSet(KEYS.custom, custom); lsSet(KEYS.tmdb, tmdb);
+}
 async function processScan(buckets){
   setStatus('Analyse…');
   const newCat = SL.assembleCatalog(buckets);
@@ -5945,9 +5986,12 @@ async function processScan(buckets){
     if (!data) continue;
     for (const g of showView(sh).groups){
       if (!g.counts) continue;
-      for (const it of g.items) if (it.local) anchored.set(it.id, `v-${data.id}-${it.season}-${it.num}`);
+      for (const it of g.items) if (it.local) anchored.set(it.local.id, `v-${data.id}-${it.season}-${it.num}`);
     }
   }
+  // la vraie liste remplace celle retrouvée depuis les coches ; ce qui a été vu et n'a plus de fichier reste affiché
+  const retrouvee = catalog.reconstruite ? catalog : null;
+  if (retrouvee) catalog = SEED;
   const rec = SL.reconcile(catalog, newCat, id => !anchored.has(id) && isPrecious(id));
   for (const m of rec.autoMoves) moveData(m.oldId, m.newId);
   for (const m of rec.showMoves) moveData(m.oldId, m.newId);
@@ -5958,6 +6002,7 @@ async function processScan(buckets){
     // le nouveau fichier qui prendra sa place la récupère tout seul
     const stillThere = new Set(SL.flattenItems(newCat).map(x => x.id));
     for (const [oldId, vid] of anchored) if (!stillThere.has(oldId)) moveState(oldId, vid);
+    if (retrouvee) garderVus(retrouvee, newCat);
     lsSet(KEYS.state, state);
     markAdded(catalog, newCat, rec, confirmedMoves);
     catalog = newCat;
@@ -6893,7 +6938,8 @@ function cochesSansTitre(){
   const connus = new Set(catalog.films.concat(catalog.animeMovies || []).map(x => x.id));
   return Object.keys(state).some(k => (k.startsWith('i-') && !connus.has(k)) || (k.startsWith('e-') && !epIndex.has(k)));
 }
-function catalogueVide(){ return !(catalog && ((catalog.films || []).length || (catalog.animeMovies || []).length || (catalog.shows || []).length)); }
+// vraie liste venue d'un scan ; celle retrouvée depuis les coches compte comme absente
+function catalogueVide(){ return !(catalog && !catalog.reconstruite && ((catalog.films || []).length || (catalog.animeMovies || []).length || (catalog.shows || []).length)); }
 document.getElementById('exportBtn').onclick = () => {
   KV.setItem('mediatheque_lastexport', String(Date.now()));
   // tout ce que contient la médiathèque, pour la retrouver entière sur un autre appareil en un seul import
@@ -6947,12 +6993,13 @@ document.getElementById('importFile').addEventListener('change', e => {
       if (KV.getItem('mediatheque_cardsize')) setSize(KV.getItem('mediatheque_cardsize'));
       if (p.addedAt){ addedAt = Object.assign({}, p.addedAt, addedAt); lsSet(ADDED_KEY, addedAt); }
       lsSet(KEYS.custom, custom); saveAll();
+      reindex();
       migrateLegacySeasonStates();
       applyAnimeCats();
       invalidateViews();
       render();
       toast('Import terminé : tes coches et ajouts ont été fusionnés.');
-      showRecap({source: 'fichier « ' + file.name + ' »', sansDisque: cochesSansTitre()});
+      showRecap({source: 'fichier « ' + file.name + ' »', sansDisque: !catalog.reconstruite && cochesSansTitre()});
       if (tmdbKey() && navigator.onLine !== false) refreshTmdb();   // affiches et listes d'épisodes qui manquent
     }catch(err){ alert("Impossible de lire ce fichier (" + err.message + ")."); }
   };
