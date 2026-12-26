@@ -22,7 +22,7 @@
    À CHANGER quand la liste PRECACHE change : VERSION (n'importe quelle
    nouvelle valeur). Pour le reste, les mises à jour arrivent seules.
    ===================================================================== */
-var VERSION = 'v2.4.0.3';
+var VERSION = 'v2.4.0.4';
 
 var PORTEE = self.registration.scope;              // .../ (prod) ou .../<dépôt de dev>/ (dev)
 var PREFIXE = 'b88|' + new URL(PORTEE).pathname + '|';
@@ -103,9 +103,9 @@ function duSite(url) {
 
 function ranger(nomCache, req, rep) {
   if (!rep || !(rep.ok || rep.type === 'opaque')) return;
-  var copie = rep.clone();
+  var double = rep.clone();
   caches.open(nomCache).then(function (c) {
-    return c.put(req, copie).then(function () { return elaguer(c, nomCache); });
+    return c.put(req, double).then(function () { return elaguer(c, nomCache); });
   }).catch(function () {});
 }
 
@@ -118,6 +118,13 @@ function elaguer(c, nomCache) {
   });
 }
 
+// Chaque copie se cherche dans SON cache. caches.match() seul fouille aussi ceux
+// de Lost in Sauce et de Lost in Frames, sur la même adresse : une ancienne image
+// gardée là-bas passait alors devant la nouvelle, à chaque visite (26/12/2026).
+function copie(req, nomCache, options) {
+  return caches.open(nomCache).then(function (c) { return c.match(req, options); });
+}
+
 // Réseau d'abord, cache si hors ligne. `cle` permet de ranger plusieurs
 // adresses sous une seule entrée (météo : la position change sans cesse).
 function reseauDabord(req, nomCache, cle, revalider) {
@@ -128,9 +135,9 @@ function reseauDabord(req, nomCache, cle, revalider) {
     ranger(nomCache, cleCache, rep);
     return rep;
   }).catch(function () {
-    return caches.match(cleCache, { ignoreSearch: !cle && req.mode === 'navigate' }).then(function (r) {
+    return copie(cleCache, nomCache, { ignoreSearch: !cle && req.mode === 'navigate' }).then(function (r) {
       if (r) return r;
-      if (req.mode === 'navigate') return caches.match(PORTEE, { ignoreSearch: true }).then(function (i) { return i || Response.error(); });
+      if (req.mode === 'navigate') return copie(PORTEE, STATIQUE, { ignoreSearch: true }).then(function (i) { return i || Response.error(); });
       return Response.error();
     });
   });
@@ -146,7 +153,7 @@ function chercher(req, cors) {
 
 // Cache tout de suite, mise à jour en arrière-plan.
 function cacheDabord(req, nomCache, revalider, cors) {
-  return caches.match(req).then(function (r) {
+  return copie(req, nomCache).then(function (r) {
     var reseau = chercher(req, cors).then(function (rep) { ranger(nomCache, req, rep); return rep; });
     if (r) { if (revalider) reseau.catch(function () {}); return r; }
     return reseau;
