@@ -45,26 +45,7 @@ h2:focus { outline: none; }
 #tete .coin { margin-left: auto; }
 main, .pied { position: relative; z-index: 1; } /* au-dessus des flocons et des feuilles de ambiance.js */
 
-/* ---------- Le menu, le même volet que sur le hub ---------- */
 #tete { position: relative; z-index: 8; }
-#burger { flex: none; display: flex; flex-direction: column; justify-content: center; gap: 5px; width: 40px; height: 40px; margin-left: -3px; padding: 0 9px; border: 1px solid color-mix(in srgb, var(--lbf-or) 48%, transparent); border-radius: 6px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--papier) 12%, var(--carte)), color-mix(in srgb, var(--papier) 3%, var(--carte))); }
-#burger:hover { border-color: var(--lbf-or); }
-#burger span { display: block; height: 2px; border-radius: 2px; background: var(--papier); transition: transform .2s ease, opacity .2s ease; }
-[aria-expanded=true] > span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
-[aria-expanded=true] > span:nth-child(2) { opacity: 0; }
-[aria-expanded=true] > span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
-#voile { position: fixed; z-index: 7; inset: 0; background: rgba(8, 6, 4, .62); -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px); }
-[data-theme="light"] #voile { background: rgba(60, 40, 18, .42); }
-#menu { position: absolute; top: 100%; left: 0; right: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 16px 14px; border-radius: 0 0 20px 20px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--papier) 12%, var(--carte)), color-mix(in srgb, var(--papier) 6%, var(--carte))); box-shadow: 0 30px 70px -10px rgba(0, 0, 0, .75); animation: menu .3s cubic-bezier(.2, .7, .2, 1); }
-#menu::before { content: ''; position: absolute; top: 0; left: 8%; right: 8%; height: 2px; background: linear-gradient(90deg, transparent, var(--accent), transparent); }
-#menu > * { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-width: 0; height: 80px; padding: 0 4px; border: 0; border-radius: 14px; background: color-mix(in srgb, var(--papier) 8%, transparent);
-  font: 500 15px/1.1 var(--serif); text-align: center; text-decoration: none; }
-#menu img { border-radius: 50%; }
-#menu svg { width: 23px; height: 23px; color: var(--accent); }
-.menu-ouvert { overflow: hidden; }
-@keyframes menu { from { opacity: 0; translate: 0 -10px; } }
 @media (max-width: 389px) { #marque { display: none; } } /* pas la place pour deux logos : le retour au hub est la première case du menu */
 
 #onglets {
@@ -320,7 +301,7 @@ body[data-vue=sac] #minuteur { bottom: calc(var(--onglets) + var(--pot) + var(--
   #sac, #droite { padding: 22px 24px 30px; }
   #sac .champ, #outils .champ { max-width: 520px; }
   #menu { left: auto; right: 24px; width: 400px; border-radius: 0 0 20px 20px; }
-  #burger { margin-left: -10px; }
+
   .rayonnage { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 24px; align-items: start; margin-top: 18px; }
   #rayons:empty { min-height: 456px; }
   #tuiles:empty { min-height: 0; }

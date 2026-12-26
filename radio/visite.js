@@ -74,7 +74,7 @@
 
   // Bouton retour du téléphone : d'abord les pages visitées, puis le globe
   document.addEventListener('click', function (e) {             // Bas de page, Mon espace : même règle que « Retour au site »
-    var a = e.target.closest && e.target.closest('#credit a, .sources a, #coin a, .reglages-boite a'); if (!a || a.target) return;
+    var a = e.target.closest && e.target.closest('#credit a, .sources a, #coin a, .reglages-boite a, .menu-lbf a'); if (!a || a.target) return;
     if (estRadio(new URL(a.href))) { e.preventDefault(); aller(false); return; }   // déjà ici : ne pas recharger, la radio se tairait
     if (!lancee) return;
     var b = a.closest('dialog'); if (b) b.close();

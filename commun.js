@@ -342,7 +342,7 @@ accepter.focus();
 // Être prévenu, lettre de la semaine, Vie privée, radio, 404) l'ont en clair dans leur
 // HTML : pour la changer partout, chercher « pied-version ».
 // Règle (Tito, 25/12) : petit ajustement 2.2.6.1, vrai changement 2.2.7, grosse mise à jour 2.3 ; Lost in Frames le reprend tout seul (source-lost-in-frames/build.py).
-var VERSION = 'v2.3';
+var VERSION = 'v2.3.0.1';
 
 // Badge d'état du voyage (résumé, étapes, stats) : « Préparatifs » tant que
 // la date de départ n'est pas passée, « En route » ensuite.
@@ -565,6 +565,9 @@ if (/Instagram/.test(navigator.userAgent)) document.documentElement.classList.ad
         ul.appendChild(li);
       });
 
+      // Sur téléphone, ce menu mène aussi à tous les espaces (ailleurs : le ☰ du coin)
+      var tous = el('li', 'menu-espaces'); ul.appendChild(tous);   // remplie à la première ouverture : pas d'image chargée pour rien
+
       var menuNav = el('nav', 'menu-site');
       menuNav.setAttribute('aria-label', 'Navigation principale');
       var barre = el('div', 'menu-site__barre');
@@ -595,6 +598,7 @@ if (/Instagram/.test(navigator.userAgent)) document.documentElement.classList.ad
       document.body.appendChild(menuVoile);
 
       function menuOuvrir(oui) {
+        if (oui && !tous.firstChild) tous.appendChild(LBFTheme.cases());
         menuNav.classList.toggle('ouvert', oui);
         menuVoile.classList.toggle('visible', oui);
         burger.setAttribute('aria-expanded', oui ? 'true' : 'false');
