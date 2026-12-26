@@ -81,7 +81,7 @@ Il ne peut pas supprimer le serveur, bannir, expulser ni purger des membres. Pou
 ## Essai sans Discord
 `node salon/relais/test/relais.test.mjs` (faux Discord, faux Firebase).
 
-## Mes chiffres (page chiffres/, facultatif)
+## Mes chiffres (page « Mes coulisses », chiffres/, facultatif)
 La page réunit les visites, les comptes, les recherches Google et la communauté. Elle ne répond qu'au compte dont l'adresse est dans `ADRESSE_TITO`. Sans les réglages ci-dessous, la partie concernée affiche « Pas encore branché ».
 
 1. **Visites.** Cloudflare → Mon profil → Jetons d'API → Créer un jeton personnalisé, avec une seule autorisation : Compte, Account Analytics, Lecture. Dans le Worker, coller le jeton dans le secret `CF_JETON` et l'identifiant du compte dans la variable `CF_COMPTE`.

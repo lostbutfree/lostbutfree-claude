@@ -1,4 +1,4 @@
-/* Mes chiffres : visites, comptes, recherches Google et communauté sur une page.
+/* Mes coulisses : les outils de Niamh, puis visites, comptes, recherches Google et communauté.
    Tout vient du relais (salon/relais/worker.js, /chiffres), qui ne répond qu'au compte de Tito.
    La page se relit toute seule chaque minute tant qu'elle est à l'écran. */
 (function () {
@@ -79,18 +79,20 @@
     zone.hidden = false;
     etat.textContent = 'À jour à ' + new Date(d.t).toLocaleTimeString('fr-BE', { hour: '2-digit', minute: '2-digit' }) + '. La page se met à jour toute seule, chaque minute.';
   }
+  function outils(oui) { document.getElementById('outils').hidden = !oui; }
   function dire(html) { arret = true; clearInterval(minuterie); zone.hidden = true; etat.innerHTML = html; }
 
   function lire() {
     if (arret || document.hidden) return;
-    if (DEMO) return montrer(DEMO);
-    var prefixe = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lbf:', session = null;
-    try { session = localStorage.getItem(prefixe + 'lif_session'); } catch (e) {}
+    if (DEMO) { outils(true); return montrer(DEMO); }
+    var prefixe = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lbf:', essai = prefixe === 'lbf-test:', session = null;   // site de test : le relais ne connaît pas ses comptes
+    try { session = localStorage.getItem(prefixe + 'lif_session'); outils(session && (essai || localStorage.getItem(prefixe + 'tito'))); } catch (e) {}
     if (!session) return dire('Cette page est réservée à Tito. <a href="../espace/">Se connecter</a>');
     jeton().then(function (t) { return fetch(RELAIS, { credentials: 'omit', cache: 'no-store', headers: { Authorization: 'Bearer ' + t } }); }).then(function (r) {
-      if (r.status === 401 || r.status === 403) return dire('Cette page est réservée à Tito. <a href="../index.html">Retour à l’accueil</a>');
+      if (r.status === 401 || r.status === 403) { outils(essai); return dire('Cette page est réservée à Tito. <a href="../index.html">Retour à l’accueil</a>'); }
       if (r.status === 404) return dire('Le relais n’a pas encore sa mise à jour : la page se remplira après.');
       if (!r.ok) throw new Error(r.status);
+      outils(true);
       return r.json().then(montrer);
     }).catch(function (e) { console.warn(e); etat.textContent = zone.hidden ? 'Pas de réponse pour l’instant. Nouvel essai dans une minute.' : 'Pas de réponse : ce sont les derniers chiffres reçus.'; });
   }

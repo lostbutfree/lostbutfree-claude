@@ -1,4 +1,4 @@
-/* Mes chiffres : la page réservée à Tito. Une seule couleur pour les barres, celle du thème. */
+/* Mes coulisses : la page réservée à Tito. Une seule couleur pour les barres, celle du thème. */
 .tuiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 18px 24px; }
 .tuile b { display: block; color: var(--papier); font: 600 34px/1.1 var(--serif); }
 .tuile span { color: var(--doux); font-size: 15px; }
@@ -20,3 +20,12 @@
 .rang tr:last-child td { border-bottom: 0; }
 .ailleurs { margin-top: 18px !important; font-size: 15px; }
 .ailleurs a { text-decoration: none; }
+.outils { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; }
+main a.outil { display: flex; align-items: flex-start; gap: 14px; padding: 20px 18px; color: inherit; text-decoration: none; transition: border-color .2s ease; }
+main a.outil:hover { border-color: var(--lbf-or); }
+.outil svg { flex: none; width: 34px; height: 34px; fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.outil b { display: block; color: var(--papier); font-size: 18px; font-weight: 600; line-height: 1.25; }
+.outil small { display: block; margin-top: 4px; color: var(--discret); font-size: 14px; line-height: 1.45; }
+#outils > .aide { margin: 12px 0 0; }
+#outils h2.orne { margin: 34px 0 16px; }
+#outils h2.orne:first-child { margin-top: 10px; }
