@@ -16,7 +16,7 @@ function $(id) { return document.getElementById(id); }
   // ── Utilitaires ──
   function n(v, d) {
     if (v === null || v === undefined) return '–';
-    return Number(v).toLocaleString('fr-FR', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 });
+    return Number(v).toLocaleString('fr-FR', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }).replace(/^[-−](0(,0+)?)$/, '$1');   // jamais « -0° »
   }
   function heures(s) { return (s === null || s === undefined) ? null : s / 3600; }
   /* Règle du dépôt : on passe par B88 plutôt que de recopier un utilitaire.
@@ -1032,6 +1032,47 @@ function $(id) { return document.getElementById(id); }
     }
     return s;
   }
+  // Grand écran : les 24 heures tiennent en un seul tableau, sans rien à faire défiler
+  function tableau24(hh, i) {
+    var fin = Math.min(i + 24, hh.time.length), nb = fin - i, a, tete = '', temp = '', ciels = '', pluie = '', vent = '', nuages = '', fonds = '', pts = [], tmin = Infinity, tmax = -Infinity, t, y, r, mm, raf, jour;
+    for (a = i; a < fin; a++) { t = hh.temperature_2m[a]; if (t !== null) { tmin = Math.min(tmin, t); tmax = Math.max(tmax, t); } }
+    for (a = i; a < fin; a++) {
+      t = hh.temperature_2m[a]; r = hh.precipitation_probability[a]; mm = hh.precipitation[a]; raf = hh.wind_gusts_10m[a];
+      jour = hh.time[a].slice(11, 13) === '00';
+      fonds += '<i class="' + (a === i ? 'now ' : '') + (hh.is_day[a] === 0 ? 'nuit ' : '') + (jour ? 'minuit' : '') + '"></i>';
+      tete += '<span class="' + (a === i ? 'now' : '') + '">' + (jour ? '<em>' + new Date(hh.time[a].slice(0, 10) + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'short' }) + '</em>' : '') + Number(hh.time[a].slice(11, 13)) + ' h</span>';
+      ciels += '<span title="' + ciel(hh.weather_code[a], hh.is_day[a]).replace(/^\S+ /, '') + '">' + ciel(hh.weather_code[a], hh.is_day[a]).split(' ')[0] + '</span>';
+      y = t === null ? 50 : 88 - (tmax - tmin < 1 ? 0.5 : (t - tmin) / (tmax - tmin)) * 50;
+      if (t !== null) pts.push(((a - i + 0.5) / nb * 100).toFixed(2) + ',' + y.toFixed(1));
+      temp += '<span><b style="top:' + y.toFixed(1) + '%">' + n(t) + '°</b></span>';
+      pluie += '<span class="' + (!mm && (r || 0) < 20 ? 'zero' : '') + '"><u><s style="height:' + (mm ? Math.max(8, Math.min(100, mm / 4 * 100)) : 0).toFixed(0) + '%"></s></u><b>' + (mm ? n(mm, 1) : '0') + '</b><small' + (r >= 50 ? ' class="alerte"' : '') + '>' + n(r) + ' %</small></span>';
+      vent += '<span><b>' + n(hh.wind_speed_10m[a]) + '</b><small>' + boussole(hh.wind_direction_10m[a]) + '</small><small' + (raf >= 50 ? ' class="alerte"' : '') + '>' + n(raf) + '</small></span>';
+      nuages += '<span class="' + (hh.cloud_cover[a] <= 5 ? 'zero' : '') + '">' + n(hh.cloud_cover[a]) + '</span>';
+    }
+    function rang(cls, nom, unite, dedans) { return '<div class="r ' + cls + '"><div class="nom">' + nom + (unite ? '<small>' + unite + '</small>' : '') + '</div><div class="vals">' + dedans + '</div></div>'; }
+    return '<div class="fonds">' + fonds + '</div>' + rang('r-h', '', '', tete) + rang('r-c', 'Ciel', '', ciels)
+      + rang('r-t', 'Température', '', '<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="' + pts.join(' ') + '"/></svg>' + temp)
+      + rang('r-p', 'Pluie', 'mm<br>risque', pluie) + rang('r-v', 'Vent', 'km/h, direction<br>rafales', vent) + rang('r-n', 'Nuages', '%', nuages);
+  }
+  // Grand écran : une carte par jour, côte à côte, tout visible
+  function cartesJours(j) {
+    var s = '', m, rj, gj, bas = Infinity, haut = -Infinity, e;
+    for (m = 1; m < j.time.length; m++) { bas = Math.min(bas, j.temperature_2m_min[m]); haut = Math.max(haut, j.temperature_2m_max[m]); }
+    e = Math.max(1, haut - bas);
+    for (m = 1; m < j.time.length; m++) {
+      rj = j.precipitation_probability_max[m]; gj = j.wind_gusts_10m_max[m];
+      var c = (CODES[j.weather_code[m]] || '–').split(' ');
+      s += '<article class="jc' + (m === 1 ? ' auj' : '') + '"><h3>' + (m === 1 ? 'Aujourd’hui' : new Date(j.time[m] + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric' })) + '</h3>'
+        + '<div class="jc-ico">' + c[0] + '</div><div class="jc-ciel">' + c.slice(1).join(' ') + '</div>'
+        + '<div class="jc-t"><small>' + n(j.temperature_2m_min[m]) + '°</small><i><s style="left:' + ((j.temperature_2m_min[m] - bas) / e * 100).toFixed(0) + '%;right:' + ((haut - j.temperature_2m_max[m]) / e * 100).toFixed(0) + '%"></s></i><b>' + n(j.temperature_2m_max[m]) + '°</b></div>'
+        + l('Pluie', n(j.precipitation_sum[m], 1) + ' mm') + l('Risque', n(rj) + ' %', rj >= 50 ? 'alerte' : '')
+        + l('Vent', n(j.wind_speed_10m_max[m]) + ' km/h') + l('Rafales', n(gj), gj >= 50 ? 'alerte' : '')
+        + l('Soleil', n(heures(j.sunshine_duration[m]), 1) + ' h') + l('UV max', n(j.uv_index_max[m], 1))
+        + '<div class="jc-s">' + h(j.sunrise[m]) + ' → ' + h(j.sunset[m]) + '</div>'
+        + '<div class="jc-p"><span>Pêche</span><span class="pj" data-m="' + m + '"></span></div></article>';
+    }
+    return s;
+  }
   function majFrise() {
     var z = $('heures'), f = $('frise');
     if (!z || !f) return;
@@ -1090,6 +1131,8 @@ function $(id) { return document.getElementById(id); }
     }
     var z = $('heures');
     if (z) { var x = z.scrollLeft; z.innerHTML = frise24(hh, i); z.scrollLeft = x; majFrise(); }
+    if ($('h24')) $('h24').innerHTML = tableau24(hh, i);
+    if ($('jours-c')) $('jours-c').innerHTML = cartesJours(j);
     dessinerDetails();
     dessinerPeche();
   }
@@ -1136,9 +1179,9 @@ function $(id) { return document.getElementById(id); }
           + '<button type="button" class="frise-fl g" aria-label="Heures précédentes">‹</button>'
           + '<div class="heures" id="heures">' + frise24(hh, i) + '</div>'
           + '<button type="button" class="frise-fl d" aria-label="Heures suivantes">›</button>'
-          + '</div></section>';
-        // 3. 7 jours : une ligne par jour, le détail s'ouvre au toucher
-        html += '<section><h2 class="bloc">7 jours</h2><div class="jours-l">';
+          + '</div><div class="h24" id="h24">' + tableau24(hh, i) + '</div></section>';
+        // 3. 7 jours : téléphone, une ligne par jour et le détail au toucher ; grand écran, sept cartes
+        html += '<section><h2 class="bloc">7 jours</h2><div class="jours-c" id="jours-c">' + cartesJours(j) + '</div><div class="jours-l">';
         for (var m = 1; m < j.time.length; m++) {
           var rj = j.precipitation_probability_max[m], gj = j.wind_gusts_10m_max[m];
           var court = m === 1 ? 'Auj.' : new Date(j.time[m] + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' });

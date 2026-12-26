@@ -1,0 +1,14 @@
+/* La fenêtre « Installer les applis » (installer.js), sur tout le site et dans Lost in Frames */
+.installer{--t:var(--papier,var(--text,#f3ead9));--a:var(--accent,var(--gold,#e58e26));--f:var(--carte,var(--bg,#1b1612));position:fixed;inset:0;z-index:10000;width:min(420px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);margin:auto;padding:20px 16px 16px;overflow:auto;border:0;border-radius:20px;background:var(--f);color:var(--t);font:400 16px/1.4 Fraunces,Georgia,serif;box-shadow:0 30px 70px -20px #000}
+.installer::backdrop{background:rgba(8,6,4,.66)}
+.installer h2{margin:0 0 12px;font:600 22px/1.2 Fraunces,Georgia,serif;letter-spacing:0;text-transform:none;text-align:center;color:var(--t)}
+.installer .ap{display:flex;align-items:center;gap:12px;min-height:60px;margin:0 0 6px;padding:8px 10px;border-radius:14px;background:color-mix(in srgb,var(--t) 7%,transparent)}
+.installer .ap.ici{box-shadow:inset 0 0 0 1.5px var(--a)}
+.installer .ap img{flex:none;width:38px;height:38px;border-radius:10px;object-fit:cover}
+.installer .ap b{flex:1;min-width:0;font-weight:600;font-size:15.5px}
+.installer .ap small{display:block;font-weight:400;font-size:14px;opacity:.8}
+.installer .va{flex:none;display:grid;place-items:center;min-height:44px;padding:0 13px;border:1px solid color-mix(in srgb,var(--t) 35%,transparent);border-radius:12px;background:none;color:var(--t);font:600 15px/1 Fraunces,Georgia,serif;letter-spacing:0;text-transform:none;text-decoration:none;cursor:pointer}
+.installer .va.or{border-color:var(--a);background:var(--a);color:var(--f)}
+.installer .va:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+.installer p{margin:12px 4px 0;font-size:15px;color:var(--t);opacity:.88}
+.installer .fin{display:block;margin:12px auto 0;border-color:transparent}

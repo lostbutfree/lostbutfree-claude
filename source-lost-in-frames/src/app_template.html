@@ -948,6 +948,8 @@ __CSP__<meta name="viewport" content="width=device-width, initial-scale=1.0">
   #menuLbf::backdrop{background:rgba(8,6,4,.62); -webkit-backdrop-filter:blur(7px); backdrop-filter:blur(7px);} html[data-moment=light] #menuLbf::backdrop{background:rgba(60,40,18,.42);}
   #menuLbf nav{display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px;}
   #menuLbf nav > *{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:9px; min-width:0; min-height:84px; padding:0 4px; border:0; border-radius:14px; background:color-mix(in srgb, var(--text) 8%, transparent); color:var(--text); font:500 15px/1.1 'Fraunces', Georgia, serif; text-align:center; text-decoration:none; cursor:pointer;}
+  #menuLbf nav > #menuInstaller{grid-column:span 2; flex-direction:row;}
+  html.appli-installee #menuLbf nav > #menuInstaller{display:none;} html.appli-installee #menuLbf nav > #menuPartage{grid-column:1 / -1; flex-direction:row; min-height:52px;}
   #menuLbf nav > :hover{background:color-mix(in srgb, var(--gold) 20%, transparent);} #menuLbf nav > [aria-current]{box-shadow:inset 0 0 0 1.5px var(--gold);}
   #menuLbf img{width:34px; height:34px; border-radius:50%; object-fit:cover;} #menuLbf svg{width:25px; height:25px; color:var(--gold);}
   #menuLbf .menu-x{display:block; width:44px; height:44px; margin:8px auto 0; border:0; background:none; color:var(--muted); font-size:26px; line-height:1; cursor:pointer;}
@@ -1018,8 +1020,10 @@ __CSP__<meta name="viewport" content="width=device-width, initial-scale=1.0">
     <a href="../popote/"><img src="../popote/icone-192.png" alt="" width="34" height="34" loading="lazy"><span>Lost in Sauce</span></a>
     <a href="../#salon"><img src="../images/lost-and-found-192.png" alt="" width="34" height="34" loading="lazy"><span>Lost &amp; Found</span></a>
     <a href="../espace/"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.8 20c1.2-3.6 4-5.4 7.2-5.4s6 1.8 7.2 5.4"/></svg><span>Mon espace</span></a>
+    <a href="https://www.instagram.com/lostbutfree88" target="_blank" rel="noopener noreferrer"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r=".6" fill="currentColor"/></svg><span>Instagram</span></a>
     <a href="https://www.leetchi.com/fr/c/bivouac88-4670104" target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19.5C7 16 4 13 4 9.3A4.2 4.2 0 0 1 12 7.5a4.2 4.2 0 0 1 8 1.800C20 13 17 16 12 19.5z"/></svg><span>Soutenir</span></a>
     <button type="button" id="menuPartage"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 5.500 20.500 12l-7 6.500v-4C8.500 14.500 5.500 16 3.500 19c.5-5.500 4-9 10-9.500z"/></svg><span role="status">Partager</span></button>
+    <button type="button" id="menuInstaller"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10.5M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg><span>Installer</span></button>
   </nav>
   <button type="button" class="menu-x" aria-label="Fermer le menu">×</button>
 </dialog>
@@ -3353,9 +3357,25 @@ function download(name, text){
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
-let inviteInstall = null;   // donné par le navigateur quand l'app peut s'installer (donc pas si elle l'est déjà)
-window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); inviteInstall = e; });
-window.addEventListener('appinstalled', () => { inviteInstall = null; });
+// Installer : la même fenêtre que sur tout le site (installer.js, à la racine), chargée au premier appui
+// Le bouton du menu disparaît quand l'appli est installée (même règle et même mémoire que theme.js)
+const SEULE = matchMedia('(display-mode: standalone)').matches;
+function appliInstallee(oui){
+  const cle = 'lbf-installees:' + new URL('../', location.href).pathname, moi = 'lost-in-frames/'; let l = [];
+  try{ l = JSON.parse(localStorage.getItem(cle)) || []; }catch(e){}
+  if (oui !== undefined && oui !== l.includes(moi)){ l = oui ? l.concat(moi) : l.filter(x => x !== moi); try{ localStorage.setItem(cle, JSON.stringify(l)); }catch(e){} }
+  document.documentElement.classList.toggle('appli-installee', SEULE || l.includes(moi));
+}
+appliInstallee(SEULE && window.top === window && !document.referrer && history.length === 1 ? true : undefined);
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.lbfInvite = e; appliInstallee(false); });
+window.addEventListener('appinstalled', () => appliInstallee(true));
+function installerApplis(){
+  if (window.LBFInstaller) return LBFInstaller.ouvrir();
+  const s = document.createElement('script'); s.src = '../installer.js';
+  s.onload = () => LBFInstaller.ouvrir(); s.onerror = () => { s.remove(); toast('Il faut du réseau pour installer.'); };
+  document.head.appendChild(s);
+}
+if (location.hash === '#installer'){ history.replaceState(history.state, '', location.pathname + location.search); installerApplis(); }
 let reglageOuvert = '';   // la ligne dépliée, gardée quand le panneau se redessine
 function openSettings(){
   const ov = document.createElement('div');
@@ -3374,7 +3394,7 @@ function openSettings(){
     ${LIFAccount.session() ? `<button class="rg-l a-syncnow"><span>Synchroniser maintenant<small class="acc-sync">${syncTexte()}</small></span></button>
     <div class="a-souci">${syncSouci()}</div><p class="count a-keep"></p>` : ''}` : ''}
     <h3 class="rg-t">Lost in Frames</h3>
-    ${inviteInstall ? '<button class="rg-l rg-va installer"><span>Installer Lost in Frames<small>Son icône sur ton écran d\'accueil.</small></span></button>' : ''}
+    <button class="rg-l rg-va a-installer"><span>Installer les applis<small>Leur icône sur ton écran d'accueil.</small></span></button>
     <button class="rg-l ${notifOn() ? 'notif-off' : 'notif-on'}" role="switch" aria-checked="${notifOn()}"><span>Notification du matin<small>Seulement les jours où sort un épisode que tu suis.</small></span><i></i></button>
     ${window.LIFAccount ? `<label class="rg-l"><span>Notes de la communauté<small>Tes étoiles comptent dans la moyenne, sans ton nom.</small></span><input type="checkbox" class="share-notes" role="switch" ${shareNotesOn() ? 'checked' : ''}><i></i></label>` : ''}
     ${ligne('voyage', 'Mode voyage', '…', `<p>Garde toutes les affiches sur cet appareil, pour tout consulter sans réseau.</p>
@@ -3485,7 +3505,7 @@ function openSettings(){
     if (e.target.closest('.rm-disk2')){ if (confirm('Retirer le deuxième disque de l\'app ? Ses titres disparaîtront du catalogue au prochain passage (les coches sont gardées). Rien n\'est touché sur le disque.')){ ov.remove(); removeDisk2(); } return; }
     if (e.target.closest('.dl-reg')){ download('installer-lecture-vlc.reg', regInstaller()); return; }
     if (e.target.closest('.dl-unreg')){ download('desinstaller-lecture-vlc.reg', regUninstaller()); return; }
-    if (e.target.closest('.installer')){ const i = inviteInstall; inviteInstall = null; e.target.closest('.installer').remove(); if (i) i.prompt(); return; }
+    if (e.target.closest('.a-installer')){ ov.remove(); installerApplis(); return; }
     if (e.target.closest('.do-export')){ document.getElementById('exportBtn').click(); return; }
     if (e.target.closest('.do-import')){ ov.remove(); document.getElementById('importBtn').click(); return; }
     if (e.target.closest('.mm-folder')){ ov.remove(); importFromMaMediatheque(); return; }
@@ -7017,6 +7037,7 @@ document.getElementById('exportBtn').onclick = () => {
 (function(){
   const m = document.getElementById('menuLbf'), p = document.getElementById('menuPartage'), t = p.querySelector('span');
   document.getElementById('menuBtn').onclick = () => m.showModal();
+  document.getElementById('menuInstaller').onclick = () => { m.close(); installerApplis(); };
   m.addEventListener('click', e => { if (e.target === m || e.target.closest('a, .menu-x')) m.close(); });
   const dire = x => { t.textContent = x; setTimeout(() => { t.textContent = 'Partager'; }, 2000); };
   p.onclick = () => {
