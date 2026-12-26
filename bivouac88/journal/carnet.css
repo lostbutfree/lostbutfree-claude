@@ -904,6 +904,9 @@ html.carnet-js .carnet:not(.livre-actif) > .carnet-attente::before {
   .barre { width: min(560px, 100% - 16px); grid-template-columns: auto 44px minmax(0, 1fr) 44px auto; }
   .onglets-chap { min-height: 31px; }
   .barre button { padding: 0 10px; font-size: 10.5px; }
+  /* téléphone : « Sommaire » en icône, la place va à la route du vélo */
+  .barre .sommaire { width: 44px; padding: 0; overflow: hidden; font-size: 0; }
+  .barre .sommaire::before { content: ''; display: block; width: 20px; height: 16px; margin: 0 auto; background: linear-gradient(currentColor 0 0) 7px 1px / 13px 2px, linear-gradient(currentColor 0 0) 7px 7px / 13px 2px, linear-gradient(currentColor 0 0) 7px 13px / 13px 2px, linear-gradient(currentColor 0 0) 0 1px / 3px 2px, linear-gradient(currentColor 0 0) 0 7px / 3px 2px, linear-gradient(currentColor 0 0) 0 13px / 3px 2px; background-repeat: no-repeat; }
   .ligne-haut { margin-bottom: 4px; }
 
   .carnet { --l: 25px; }

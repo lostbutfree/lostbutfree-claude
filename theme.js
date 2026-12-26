@@ -78,9 +78,12 @@
       if (d && d[0] !== '#' && ici.indexOf(d + '/') === 0) a.setAttribute('aria-current', 'true');
     });
     var m = case_('Mon espace', PERSONNE, BASE + 'espace/'); if (ici.indexOf('espace/') === 0) m.setAttribute('aria-current', 'true');
+    var insta = case_('Instagram', trait('<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r=".6" fill="currentColor"/>'), 'https://www.instagram.com/lostbutfree88');
+    insta.target = '_blank'; insta.rel = 'noopener noreferrer';
     var don = case_('Soutenir', trait('<path d="M12 19.500C7 16 4 13 4 9.300A4.200 4.200 0 0 1 12 7.500a4.200 4.200 0 0 1 8 1.800C20 13 17 16 12 19.500z"/>'), 'https://www.leetchi.com/fr/c/bivouac88-4670104');
     don.target = '_blank'; don.rel = 'noopener';
     var p = case_('Partager', trait('<path d="M13.500 5.500 20.500 12l-7 6.500v-4C8.500 14.500 5.500 16 3.500 19c.5-5.500 4-9 10-9.500z"/>')), t = p.lastChild;
+    p.className = 'case-partager';
     t.setAttribute('role', 'status');
     p.onclick = function () {
       function dire(x) { t.textContent = x; setTimeout(function () { t.textContent = 'Partager'; }, 2000); }
@@ -88,6 +91,8 @@
       else if (navigator.clipboard) navigator.clipboard.writeText(location.href).then(function () { dire('Lien copié'); }, function () { dire('Copie impossible'); });
       else dire('Copie impossible');
     };
+    var i = case_('Installer', trait('<path d="M12 4v10.500M7.500 10.500 12 15l4.500-4.500M5 19.500h14"/>')); i.className = 'case-installer';
+    i.onclick = function () { if (menu && menu.open) menu.close(); installer(); };
     return n;
   }
   var menu = null;
@@ -152,19 +157,27 @@
     else { l.type = 'button'; l.setAttribute('role', 'switch'); l.setAttribute('aria-checked', String(!!o.actif)); l.appendChild(el('i')); l.onclick = function () { o.clic(l); }; }
     return l;
   }
-  /* Trois applis à installer ensemble ou séparément : Lost but Free, Lost in Frames, Lost in Waves.
-     La ligne n'apparaît que si le navigateur propose d'installer celle-ci (donc pas si elle l'est déjà). */
-  var invite = null;
-  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); invite = e; if (boite) ligneInstaller(); });
-  window.addEventListener('appinstalled', function () { invite = null; if (boite) ligneInstaller(); });
-  function ligneInstaller() {
-    var l = boite.querySelector('.rg-installer'); if (l) l.remove();
-    if (!invite) return;
-    var ici = location.pathname.slice(new URL(BASE).pathname.length);
-    l = ligne('Installer ' + (ici.indexOf('radio/') === 0 ? 'Lost in Waves' : ici.indexOf('popote/') === 0 ? 'Lost in Sauce' : ici.indexOf('bivouac88/') === 0 ? 'Bivouac88' : 'Lost but Free'), 'Son icône sur ton écran d\'accueil.', { bouton: function () {
-      var i = invite; invite = null; i.prompt(); i.userChoice.then(ligneInstaller, ligneInstaller);
-    } });
-    l.classList.add('rg-installer'); boite.querySelector('.rg-compte').after(l);
+  /* Les cinq applis s'installent ensemble ou séparément : la fenêtre est dans installer.js, chargée au premier appui. */
+  // Le bouton « Installer » des menus disparaît (classe appli-installee, themes.css) quand l'appli de la page est installée :
+  // Chrome vient de l'installer, ou elle s'est déjà ouverte toute seule. Si Chrome la propose à nouveau, c'est qu'elle a été retirée.
+  var FAITES = 'lbf-installees:' + new URL(BASE).pathname, SEULE = matchMedia('(display-mode: standalone)').matches;
+  var APPLI = (location.pathname.slice(new URL(BASE).pathname.length).match(/^(bivouac88|radio|popote)\//) || [''])[0];
+  function installee(oui) {
+    var l = [];
+    try { l = JSON.parse(localStorage.getItem(FAITES)) || []; } catch (e) { /* rien de noté */ }
+    if (oui !== undefined && oui !== (l.indexOf(APPLI) >= 0)) {
+      l = oui ? l.concat(APPLI) : l.filter(function (x) { return x !== APPLI; });
+      try { localStorage.setItem(FAITES, JSON.stringify(l)); } catch (e) { /* tant pis : le bouton reste */ }
+    }
+    document.documentElement.classList.toggle('appli-installee', SEULE || l.indexOf(APPLI) >= 0);
+  }
+  // une fenêtre d'appli qui s'ouvre sur cette page : c'est bien elle qui est installée, pas une page visitée depuis une autre appli
+  installee(SEULE && window.top === window && !document.referrer && history.length === 1 ? true : undefined);
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.lbfInvite = e; installee(false); });
+  window.addEventListener('appinstalled', function () { installee(true); });
+  function installer() {
+    if (window.LBFInstaller) return LBFInstaller.ouvrir();
+    var s = el('script'); s.src = BASE + 'installer.js'; s.onload = function () { LBFInstaller.ouvrir(); }; document.head.appendChild(s);
   }
   function marquer() {
     if (!boite) return;
@@ -187,21 +200,27 @@
       boite.appendChild(palette('Couleurs de la nuit', 'dark', SOMBRES));
       boite.appendChild(el('h3', 'rg-t', 'Mon compte'));
       var s = session(), compte = ligne('Mon espace', s ? s.email : 'Facultatif : tes films, radios, recettes, spots et prises.', { href: BASE + 'espace/' });
-      compte.classList.add('rg-compte'); boite.appendChild(compte);
+      boite.appendChild(compte);
+      boite.appendChild(ligne('Installer les applis', 'Leur icône sur ton écran d\'accueil.', { bouton: function () { boite.close(); installer(); } }));
       sections.forEach(function (x) { boite.appendChild(el('h3', 'rg-t', x[0])); x[1]().forEach(function (l) { boite.appendChild(l); }); });
       boite.addEventListener('click', function (e) { if (e.target === boite) boite.close(); });   // appui à côté
       document.body.appendChild(boite);
     }
-    ligneInstaller(); marquer(); boite.showModal();
+    marquer(); boite.showModal();
   }
 
-  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-reglages]')) ouvrir(); });
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest) return;
+    if (e.target.closest('[data-reglages]')) ouvrir();
+    if (e.target.closest('[data-installer]')) installer();
+  });
   // Un autre onglet, ou la radio pendant la visite du site, a changé le thème
   window.addEventListener('storage', function (e) { if (/^theme/.test(e.key || '')) appliquer(); });
   window.addEventListener('lbf:theme', marquer);
   document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('[data-coin]').forEach(function (x) { x.replaceWith(coin(x.getAttribute('data-coin'))); });
     document.querySelectorAll('[data-avant]').forEach(revenir);
+    if (location.hash === '#installer') { history.replaceState(history.state, '', location.pathname + location.search); installer(); }
     document.querySelectorAll('.pied-liens, #credit .liens').forEach(function (x) { x.after(espaces()); });   // les autres pages : commun.js
   });
 

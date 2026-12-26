@@ -882,6 +882,7 @@
       .hub-nav-links::before { content: ""; position: absolute; top: 0; left: 8%; right: 8%; height: 2px; background: linear-gradient(90deg, transparent, var(--accent), transparent); }
       .ambiance .hub-nav .hub-nav-links > * { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; width: auto; height: 78px; padding: 0 6px; border: 0; border-radius: 14px; background: var(--menu-clair); box-shadow: none; color: var(--papier, #f2ebd9);
         font: 500 15px/1 var(--serif, Georgia, serif); letter-spacing: .005em; text-transform: none; text-decoration: none; cursor: pointer; }
+      .ambiance .hub-nav .hub-nav-links > .hub-installer { grid-column: 1 / -1; flex-direction: row; height: 52px; }
       .hub-nav-links svg { width: 21px; height: 21px; color: var(--accent); }
       /* le logo dépasse de la barre : il se réduit pour ne pas être coupé par le menu ouvert */
       .hub-logo { transform-origin: 0 100%; transition: transform .25s ease; }
@@ -908,6 +909,7 @@
           <button class="hub-nav-partage" type="button" id="btn-partage-menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 5.5 20.5 12l-7 6.5v-4C8.5 14.5 5.5 16 3.5 19c.5-5.5 4-9 10-9.5z"/></svg><span>Partager</span></button>
           <a class="hub-nav-insta" href="https://www.instagram.com/lostbutfree88" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none"/></svg><span>Instagram</span></a>
           <button class="hub-nav-partage hub-lien-theme" type="button" id="btn-theme-menu"><svg class="vers-jour" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v2M12 19.500v2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M2.500 12h2M19.500 12h2M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400"/></svg><svg class="vers-nuit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.800A9 9 0 1 1 11.200 3a7 7 0 0 0 9.800 9.800z"/></svg><span class="vers-jour">Mode jour</span><span class="vers-nuit">Mode nuit</span></button>
+          <button class="hub-nav-partage hub-installer" type="button" data-installer><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v10.500M7.500 10.500 12 15l4.500-4.500M5 19.500h14"/></svg><span>Installer les applis</span></button>
         </div>
         <a class="hub-nav-don" data-don href="#">Soutenir</a>
         <button class="hub-nav-partage" type="button" id="btn-partage-hub" aria-label="Partager" title="Partager"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 5.5 20.5 12l-7 6.5v-4C8.5 14.5 5.5 16 3.5 19c.5-5.5 4-9 10-9.5z"/></svg></button>
@@ -1160,7 +1162,7 @@
     }
     burger.addEventListener('click', () => setMenu(!menu.classList.contains('open')));
     // Réglages ouvre son panneau, Soutenir et Instagram un autre onglet : le menu se referme derrière
-    menu.addEventListener('click', e => { if (e.target.closest('a, [data-reglages]')) setMenu(false); });
+    menu.addEventListener('click', e => { if (e.target.closest('a, [data-reglages], [data-installer]')) setMenu(false); });
     // toucher la page assombrie, ou Échap, referme le menu
     document.querySelector('.hub-nav').addEventListener('click', e => { if (e.target === e.currentTarget) setMenu(false); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape') setMenu(false); });

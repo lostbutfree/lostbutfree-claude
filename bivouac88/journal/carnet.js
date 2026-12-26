@@ -563,7 +563,7 @@
     var DUR = reduit ? 350 : 1100;           /* durée d'un tour de page (ms) */
     var ang = [], tilt = [], jeton = [], cache = [], aOnglet = [];
     for (var i = 0; i < L; i++) { ang.push(0); tilt.push(null); jeton.push(0); cache.push(''); aOnglet.push(false); }
-    var actifs = 0, verrou = false, drag = null, mort = false;
+    var actifs = 0, verrou = false, drag = null, mort = false, attente = null;   /* attente : page demandée pendant une animation */
     /* Mode une page : quelle moitié du livre on regarde, et où en est
        la caméra (0 % = moitié droite, 50 % = moitié gauche). */
     var cote = 'd', cam = 0, panT = null;
@@ -776,14 +776,13 @@
     var barre = el('nav', 'barre repos');
     barre.setAttribute('aria-label', 'Lecture du carnet');
     barre.setAttribute('data-niamh', 'ruban');
-    var bSom = el('button', '', 'Sommaire'), bPrec = el('button', 'fleche', '‹'), bSuiv = el('button', 'fleche', '›');
+    var bSom = el('button', 'sommaire', 'Sommaire'), bPrec = el('button', 'fleche', '‹'), bSuiv = el('button', 'fleche', '›');
     [bSom, bPrec, bSuiv].forEach(function (b) { b.type = 'button'; });
     bPrec.setAttribute('aria-label', 'Page précédente');
     bSuiv.setAttribute('aria-label', 'Page suivante');
     var route = div('barre-route'), nomPage = div('barre-nom'), curseur = el('input');
     curseur.type = 'range';
     curseur.min = 1;
-    curseur.max = n;
     curseur.setAttribute('aria-label', 'Position dans le carnet');
     route.appendChild(nomPage);
     route.appendChild(curseur);
@@ -814,14 +813,20 @@
       if (i < 0) return '';
       var p = pages[i], nom = p.chap || (p.sommaire ? 'Sommaire' : p.epilogue ? 'La suite' : 'Bienvenue');
       // Une seule page à l'écran : la place manque, et l'onglet dit déjà le chapitre.
-      return (deuxPages() ? nom + ' · ' : 'Page ') + (i + 1) + '/' + n;
+      if (!deuxPages()) return 'Page ' + (i + 1) + '/' + n;
+      var droite = i > 0 && i + 1 < n;
+      return nom + ' · ' + (i + 1) + (droite ? '-' + (i + 2) : '') + '/' + n;
     }
+    // Le vélo s'arrête à ce qu'on voit d'un coup : une double page (1, 2-3, 4-5…),
+    // ou une page sur les écrans étroits.
+    function crans() { return deuxPages() ? maxQ : n; }
+    function cranPage() { return deuxPages() ? Math.max(0, 2 * curseur.value - 3) : curseur.value - 1; }
     // Pendant qu'on fait glisser le vélo, seul le libellé change ; le
     // livre bouge quand on le lâche.
-    curseur.addEventListener('input', function () { nomPage.textContent = libelle(curseur.value - 1); });
-    curseur.addEventListener('change', function () {
-      if (!allerPage(curseur.value - 1)) etat();
-    });
+    var enMain = false;
+    curseur.addEventListener('input', function () { enMain = true; nomPage.textContent = libelle(cranPage()); });
+    curseur.addEventListener('change', function () { enMain = false; allerPage(cranPage()); });
+    curseur.addEventListener('blur', function () { if (enMain) { enMain = false; etat(); } });
 
     /* État de l'interface : coins, onglets, barre, adresse */
     function etat() {
@@ -846,9 +851,17 @@
       barre.classList.toggle('repos', q < 1);
       document.body.classList.toggle('carnet-ouvert', q > 0);
       if (q < 1) { adresse(null); return; }
-      curseur.value = i + 1;
-      curseur.setAttribute('aria-valuetext', libelle(i));
-      nomPage.textContent = !deuxPages() && !lire(CLE_GLISSE) && !aTourne ? 'Glisse ›' : libelle(i);
+      if (attente !== null && !actifs && !verrou && !drag) {   // page demandée pendant que le livre bougeait
+        var suite = attente;
+        attente = null;
+        setTimeout(function () { if (!mort) allerPage(suite); }, 0);
+      }
+      if (!enMain && attente === null) {
+        curseur.max = crans();
+        curseur.value = deuxPages() ? q : i + 1;
+        curseur.setAttribute('aria-valuetext', libelle(i));
+        nomPage.textContent = !deuxPages() && !lire(CLE_GLISSE) && !aTourne ? 'Glisse ›' : libelle(i);
+      }
       bPrec.disabled = false;
       bSuiv.disabled = fin;
       adresse(entreeVisible());
@@ -953,7 +966,7 @@
     /* Aller à une page précise. Les feuillets défilent en éventail ; sur
        une longue distance, ceux du milieu passent d'un coup. */
     function allerPage(i) {
-      if (actifs || verrou || drag) return false;
+      if (actifs || verrou || drag) { attente = i; return true; }
       var c = etatPour(clamp(i, 0, n - 1)), q = cur();
       if (plat) { premier(); sauter(c); return true; }
       var cc = deuxPages() ? null : c.cote;
