@@ -623,8 +623,6 @@
       border-radius: 22%; overflow: hidden; box-shadow: 0 6px 22px rgba(0,0,0,.45); background: #000; }
     .hub-eco-ico img { width: 100%; height: 100%; display: block; object-fit: cover; }
     .hub-eco-ico.rond { border-radius: 50%; }
-    .hub-eco-ico.moi { border-radius: 50%; border: 1px solid var(--accent-trait, rgba(229,142,38,.35)); background: radial-gradient(circle at 30% 25%, color-mix(in srgb, var(--lbf-or, #d9a65a) 24%, var(--carte, #1b1612)), var(--carte, #1a120a)); color: var(--lbf-or, #d9a65a); }
-    .hub-eco-ico.moi svg { width: 46%; }
     .hub-eco-titre { font-family: var(--serif, Georgia, serif); font-size: var(--titre-3, 21px); font-weight: 600; color: var(--papier, #f2ebd9); }
     .hub-eco-titre i { color: var(--lbf-or, #d9a65a); font-size: .75em; }
     .hub-eco-titre .hub-88 { color: var(--accent, #e58e26); }
@@ -641,7 +639,7 @@
     .hub-moncoin { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: clamp(14px, 2vw, 26px); margin-top: clamp(11px, 1vw + 8px, 18px); padding: 18px clamp(16px, 2.4vw, 30px);
       border: 1px solid var(--accent-trait, rgba(229,142,38,.35)); border-radius: 6px; background: var(--carte, #1b1612); color: inherit; text-decoration: none; transition: border-color .2s, transform .2s; }
     .hub-moncoin:hover { border-color: var(--accent, #e58e26); transform: translateY(-2px); }
-    .hub-moncoin .hub-eco-ico { width: clamp(52px, 3vw + 40px, 68px); margin: 0; }
+    .hub-moncoin .hub-eco-ico { margin: 0; }
     .hub-moncoin-texte { display: grid; gap: 4px; }
     .hub-moncoin .hub-card-suite { color: var(--accent, #e58e26); font-weight: 600; white-space: nowrap; }
     @media (max-width: 680px) { .hub-moncoin { grid-template-columns: auto minmax(0, 1fr); } .hub-moncoin .hub-card-suite { grid-column: 2; } }
@@ -945,7 +943,7 @@
             <span class="hub-eco-ico"><img src="images/icon-192.png" alt="" width="192" height="192" loading="lazy"></span>
             <span class="hub-eco-corps"><span class="hub-card-number">LE JOUR · LE VOYAGE</span>
             <span class="hub-eco-titre">Bivouac<span class="hub-88">88</span></span>
-            <span class="hub-eco-desc">Le tour d'Europe à vélo : les étapes, le carnet, les spots et la météo-pêche.</span>
+            <span class="hub-eco-desc">Le tour d'Europe à vélo&nbsp;: les étapes, le carnet, les spots et la météo-pêche.</span>
             </span>
             <span class="hub-card-suite">Suivre le voyage <span>→</span></span>
           </a>
@@ -953,14 +951,14 @@
             <span class="hub-eco-ico"><img src="radio/icone-192.png" alt="" width="192" height="192" loading="lazy"></span>
             <span class="hub-card-number">EN ROUTE · LA RADIO</span>
             <span class="hub-eco-titre">Lost <i>in</i> Waves</span>
-            <span class="hub-eco-desc">Les radios du monde sur un globe à faire tourner : touche une ville, et ça joue.</span>
+            <span class="hub-eco-desc">Les radios du monde sur un globe à faire tourner&nbsp;: touche une ville, et ça joue.</span>
             <span class="hub-card-suite">Allumer la radio <span>→</span></span>
           </a>
           <a class="hub-eco-case panneau apparait" style="--retard:.16s" href="lost-in-frames/">
             <span class="hub-eco-ico"><img src="images/lost-in-frames-240.webp" alt="" width="120" height="120" loading="lazy"></span>
             <span class="hub-card-number">LE SOIR · L'APPLI</span>
             <span class="hub-eco-titre">Lost <i>in</i> Frames</span>
-            <span class="hub-eco-desc">Le carnet de films et séries pour les soirées sous la tente : les titres vus, l'épisode suivant, même hors ligne.</span>
+            <span class="hub-eco-desc">Le carnet de films et séries pour les soirées sous la tente&nbsp;: les titres vus, l'épisode suivant, même hors ligne.</span>
             <span class="hub-card-suite">Ouvrir l'appli <span>→</span></span>
           </a>
           <a class="hub-eco-case panneau apparait" style="--retard:.24s" href="popote/">
@@ -974,16 +972,16 @@
             <span class="hub-eco-ico"><img src="images/lost-and-found-192.png" alt="" width="192" height="192" loading="lazy"></span>
             <span class="hub-card-number">ENSEMBLE · LE SALON</span>
             <span class="hub-eco-titre">Lost <i>&amp;</i> Found</span>
-            <span class="hub-eco-desc">Le coin du feu : vélo, bivouac, pêche, festivals. La même discussion, ici et sur Discord.</span>
+            <span class="hub-eco-desc">Le coin du feu&nbsp;: vélo, bivouac, pêche, festivals. La même discussion, ici et sur Discord.</span>
             <span class="hub-card-suite">Aller au salon <span>→</span></span>
           </a>
         </div>
         <!-- Mon espace : ce n'est pas une porte de plus, c'est le compte qui relie tout -->
         <a class="hub-moncoin panneau apparait" id="mon-espace" href="espace/">
-          <span class="hub-eco-ico moi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.8 20c1.2-3.6 4-5.4 7.2-5.4s6 1.8 7.2 5.4"/></svg></span>
+          <span class="hub-eco-ico"><img src="images/mon-espace-192.webp" alt="" width="192" height="192" loading="lazy"></span>
           <span class="hub-moncoin-texte">
             <span class="hub-eco-titre">Mon espace</span>
-            <span class="hub-eco-desc">Un seul compte pour tout retrouver : tes films, tes radios, tes recettes, tes spots et tes prises, sur tous tes appareils. Gratuit, jamais obligatoire.</span>
+            <span class="hub-eco-desc">Un seul compte pour tout retrouver&nbsp;: tes films, tes radios, tes recettes, tes spots et tes prises, sur tous tes appareils. Gratuit, jamais obligatoire.</span>
           </span>
           <span class="hub-card-suite">Ouvrir mon coin <span>→</span></span>
         </a>
@@ -1100,7 +1098,7 @@
           <p class="hub-kicker orne">La communauté</p>
           <h2>Lost &amp; Found</h2>
           <p>Le salon où ceux qui se perdent finissent par se retrouver. La même conversation que sur Discord : écris d’où tu veux.</p>
-          <a class="hub-salon-discord" href="https://discord.gg/qasFqp6GdQ" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg><span>Rejoins-nous sur Discord</span></a>
+          <a class="hub-salon-discord" href="https://discord.gg/qasFqp6GdQ" target="_blank" rel="noopener" aria-label="Rejoins-nous sur Discord" title="Le serveur Discord"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg><span>Rejoins-nous</span></a>
         </div>
         <div class="salon" id="salon-boite"></div>
       </section>

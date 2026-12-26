@@ -22,7 +22,7 @@
    À CHANGER quand la liste PRECACHE change : VERSION (n'importe quelle
    nouvelle valeur). Pour le reste, les mises à jour arrivent seules.
    ===================================================================== */
-var VERSION = 'v2.4.0.2';
+var VERSION = 'v2.4.0.3';
 
 var PORTEE = self.registration.scope;              // .../ (prod) ou .../<dépôt de dev>/ (dev)
 var PREFIXE = 'b88|' + new URL(PORTEE).pathname + '|';
@@ -53,7 +53,7 @@ var PRECACHE = [
   'bivouac88/js/resume.js', 'bivouac88/js/stats.js', 'bivouac88/js/carte-points.js', 'bivouac88/js/carte-poi.js', 'bivouac88/js/carte-poi-2.js',
   'bivouac88/peche/meteo.js', 'bivouac88/peche/meteo-2.js',
   'images/pied/lost-but-free.webp', 'images/lost-in-frames-240.webp', 'images/mes-spots.svg', 'images/mes-prises.svg', 'popote/icone-192.png', 'radio/icone-192.png',
-  'images/logo-entete.webp', 'images/lost_but_free-40.webp',
+  'images/logo-entete.webp', 'images/lost_but_free-40.webp', 'images/mon-espace-192.webp',
   'polices/fraunces-latin-0e9bf5.woff2', 'polices/cinzel-latin-63551c.woff2',
   'assistant-bivouac88/js/widget.js', 'assistant-bivouac88/js/admin-loader.js', 'assistant-bivouac88/js/bulle.js', 'images/niamh-bulle.webp',
   'assistant-bivouac88/js/tour.js', 'assistant-bivouac88/css/character.css',
