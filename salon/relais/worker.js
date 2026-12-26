@@ -9,6 +9,7 @@
    - POST /reagir            réagir à un message depuis le site (compte Lost but Free vérifié)
    - POST /ecrire            écrire depuis le site (compte Lost but Free vérifié)
    - GET  /moi               ce compte est-il celui de Tito ? (avatar réservé de Mon espace)
+   - GET  /chiffres          visites, comptes, recherches Google et communauté réunis (page chiffres/), pour le compte de Tito seulement
    - POST /effacer-moi       effacer ses messages (appelé quand on supprime son compte)
    - GET  /flux.xml          flux RSS : nouvelles pages du carnet et étapes terminées, sans titre ni lieu
    - GET  /suivre            clé publique des notifications et dernier résumé de la semaine (lus par sw.js)
@@ -26,7 +27,9 @@
    Réglages (Cloudflare → le Worker → Settings) :
    - secrets  DISCORD_TOKEN (jeton du bot), INSTALL_SECRET (une phrase au choix, pour /installer), ADMIN_SECRET (facultatif, pour /admin),
               ADRESSE_TITO (facultatif : adresse e-mail du compte de Tito, le seul qui peut signer « Tito » depuis le site)
-   - textes   FIREBASE_PROJECT (base lue pour les prises partagées : lost-in-frames-test ou lost-in-frames),
+              CF_JETON (facultatif, pour /chiffres : jeton Cloudflare « Account Analytics, lecture » et rien d'autre),
+              GOOGLE_CLE (facultatif, pour /chiffres : clé JSON d'un compte de service Google, voir LISEZ-MOI.md)
+   - textes   CF_COMPTE (avec CF_JETON : identifiant du compte Cloudflare), FIREBASE_PROJECT (base lue pour les prises partagées : lost-in-frames-test ou lost-in-frames),
               FIREBASE_PROJECTS (facultatif : bases dont les comptes peuvent écrire, séparées par des virgules,
               ex. lost-in-frames,lost-in-frames-test ; sinon FIREBASE_PROJECT seule), SITE (adresse du site, avec / final),
               API (adresse de l'Apps Script), NOM (nom du salon, facultatif),
@@ -265,6 +268,96 @@ async function moi(env, req) {
   if (!qui) return json({ erreur: 'Jeton refusé.' }, 401);
   return json({ tito: qui.verifie && estTito(env, qui) }, 200, { 'Cache-Control': 'no-store' });
 }
+
+// ---------- les chiffres de Tito (page chiffres/) ----------
+// Chaque source est indépendante : pas de réglage → { absent }, panne → { panne }, et le reste s'affiche quand même.
+const memoire = new Map();
+async function garder(cle, duree, lire) {
+  const m = memoire.get(cle);
+  if (m && Date.now() - m.t < duree) return m.v;
+  const v = await lire(); memoire.set(cle, { t: Date.now(), v });
+  return v;
+}
+const jourDe = t => new Date(t).toISOString().slice(0, 10);
+async function visites(env) {
+  if (!env.CF_JETON || !env.CF_COMPTE) return { absent: true };
+  const hote = new URL(env.SITE).hostname, t = Date.now();
+  const bloc = (nom, filtre, limite, ordre, dim) => nom + ': rumPageloadEventsAdaptiveGroups(limit: ' + limite + ', filter: { requestHost: $hote, ' + filtre + ' }' + (ordre ? ', orderBy: [' + ordre + ']' : '') + ') { count sum { visits } ' + (dim ? 'dimensions { ' + dim + ' } ' : '') + '}';
+  const mois = 'date_geq: $debut, date_leq: $fin';
+  const query = 'query($compte: string!, $hote: string!, $debut: Date!, $fin: Date!, $recent: Time!) { viewer { accounts(filter: { accountTag: $compte }) { ' + [
+    bloc('jours', mois, 40, 'date_ASC', 'date'), bloc('direct', 'datetime_geq: $recent', 1), bloc('pages', mois, 200, 'count_DESC', 'requestPath'),
+    bloc('sources', mois, 12, 'sum_visits_DESC', 'refererHost'), bloc('pays', mois, 8, 'sum_visits_DESC', 'countryName'), bloc('appareils', mois, 5, 'sum_visits_DESC', 'deviceType')].join(' ') + ' } } }';
+  const r = await fetch('https://api.cloudflare.com/client/v4/graphql', { method: 'POST', headers: { Authorization: 'Bearer ' + env.CF_JETON, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ query, variables: { compte: env.CF_COMPTE, hote, debut: jourDe(t - 29 * 864e5), fin: jourDe(t), recent: new Date(t - 18e5).toISOString() } }) });
+  const d = await r.json();
+  const c = d.data && d.data.viewer.accounts[0];
+  if (!c) throw new Error('Cloudflare : ' + JSON.stringify(d.errors || r.status).slice(0, 300));
+  const liste = (x, dim) => (x || []).map(l => ({ nom: String(l.dimensions[dim] || ''), visites: l.sum.visits, pages: l.count }));
+  const d0 = (c.direct || [])[0];
+  return { jours: liste(c.jours, 'date'), direct: d0 ? { visites: d0.sum.visits, pages: d0.count } : { visites: 0, pages: 0 },
+    pages: liste(c.pages, 'requestPath'), sources: liste(c.sources, 'refererHost').filter(x => x.nom !== hote), pays: liste(c.pays, 'countryName'), appareils: liste(c.appareils, 'deviceType') };
+}
+// Jeton Google d'une heure, signé avec la clé du compte de service
+async function jetonGoogle(env) {
+  return garder('google', 50 * 60e3, async () => {
+    const k = JSON.parse(env.GOOGLE_CLE), t = Math.floor(Date.now() / 1000), aud = 'https://oauth2.googleapis.com/token';
+    const der = Uint8Array.from(atob(k.private_key.replace(/-----[^-]+-----|\s/g, '')), c => c.charCodeAt(0));
+    const cle = await crypto.subtle.importKey('pkcs8', der, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']);
+    const corps = enB64url('{"alg":"RS256","typ":"JWT"}') + '.' + enB64url(JSON.stringify({ iss: k.client_email, aud, iat: t, exp: t + 3600, scope: 'https://www.googleapis.com/auth/identitytoolkit https://www.googleapis.com/auth/webmasters.readonly' }));
+    const sceau = enB64url(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', cle, new TextEncoder().encode(corps)));
+    const r = await fetch(aud, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion=' + corps + '.' + sceau });
+    const d = await r.json();
+    if (!d.access_token) throw new Error('Google : ' + (d.error_description || d.error || r.status));
+    return d.access_token;
+  });
+}
+async function google(env, url, corps) {
+  const r = await fetch(url, { method: 'POST', headers: { Authorization: 'Bearer ' + await jetonGoogle(env), 'Content-Type': 'application/json' }, body: JSON.stringify(corps) });
+  const d = await r.json();
+  if (!r.ok) throw new Error('Google ' + r.status + ' : ' + String(d.error && d.error.message || '').slice(0, 200));
+  return d;
+}
+// Seulement le nombre de comptes : aucune adresse n'est demandée
+async function nombreComptes(env) {
+  if (!env.GOOGLE_CLE) return { absent: true };
+  const d = await google(env, 'https://identitytoolkit.googleapis.com/v1/projects/' + env.FIREBASE_PROJECT + '/accounts:query', { returnUserInfo: false });
+  return { total: Number(d.recordsCount || 0) };
+}
+async function recherches(env) {
+  if (!env.GOOGLE_CLE) return { absent: true };
+  const url = 'https://www.googleapis.com/webmasters/v3/sites/' + encodeURIComponent(env.SITE) + '/searchAnalytics/query', t = Date.now();
+  const quand = { startDate: jourDe(t - 28 * 864e5), endDate: jourDe(t), dataState: 'all' };
+  const [total, mots] = await Promise.all([google(env, url, quand), google(env, url, Object.assign({ dimensions: ['query'], rowLimit: 10 }, quand))]);
+  const x = (total.rows || [])[0] || {};
+  return { clics: x.clicks || 0, vues: x.impressions || 0, position: x.position || null, mots: (mots.rows || []).map(l => ({ nom: l.keys[0], clics: l.clicks, vues: l.impressions })) };
+}
+async function nombreAbonnes(env) {
+  let n = 0, cursor;
+  do { const l = await env.SALON.list(Object.assign({ prefix: 'n:' }, cursor ? { cursor } : {})); n += l.keys.length; cursor = l.list_complete ? null : l.cursor; } while (cursor);
+  return n;
+}
+async function communaute(env) {
+  const cfg = await config(env), lire = q => fetch(env.API + q).then(r => r.json()).catch(() => null);
+  const [g, l, j, abonnes] = await Promise.all([cfg ? discord(env, '/guilds/' + cfg.serveur + '?with_counts=true').catch(() => null) : null, env.API ? lire('?livre=1') : null, env.API ? lire('?journal=1') : null, nombreAbonnes(env)]);
+  return { membres: g ? g.approximate_member_count ?? null : null, enLigne: g ? g.approximate_presence_count ?? null : null, abonnes, livre: l && l.messages ? l.messages.length : null, carnet: j && j.pages ? j.pages.length : null };
+}
+const source = (cle, duree, lire) => garder(cle, duree, lire).catch(e => { console.error(e); return { panne: String(e.message || e).slice(0, 300) }; });
+async function chiffres(env, req) {
+  const qui = await compte(env, req);
+  if (!qui) return json({ erreur: 'Jeton refusé.' }, 401);
+  if (!qui.verifie || !estTito(env, qui)) return json({ erreur: 'Cette page est réservée à Tito.' }, 403);
+  const [v, c, r, m, releves] = await Promise.all([source('visites', 55e3, () => visites(env)), source('comptes', 5 * 60e3, () => nombreComptes(env)), source('recherches', 3600e3, () => recherches(env)), source('communaute', 5 * 60e3, () => communaute(env)), table(env, 'releves')]);
+  return json({ t: Date.now(), visites: v, comptes: c, recherches: r, communaute: m, releves }, 200, { 'Cache-Control': 'no-store' });
+}
+// Une fois par jour : le nombre de comptes, de membres et d'abonnés est noté, pour voir ce qui monte
+async function releve(env) {
+  const jour = jourDe(Date.now()), tous = await table(env, 'releves');
+  if (tous[jour]) return;
+  const [c, m] = await Promise.all([nombreComptes(env).catch(() => ({})), communaute(env)]);
+  tous[jour] = { comptes: c.total ?? null, membres: m.membres, abonnes: m.abonnes };
+  await env.SALON.put('releves', JSON.stringify(Object.fromEntries(Object.entries(tous).sort().slice(-400))));
+}
+
 async function ecrire(env, req) {
   const qui = await compte(env, req);
   if (!qui) return json({ erreur: 'Reconnecte-toi pour écrire.' }, 401);
@@ -995,6 +1088,7 @@ export default {
       else if (u.pathname === '/suivre' && (req.method === 'GET' || req.method === 'POST')) rep = await suivre(env, req);
       else if (u.pathname === '/reagir' && req.method === 'POST') rep = await reagir(env, req, ctx);
       else if (u.pathname === '/moi' && req.method === 'GET') rep = await moi(env, req);
+      else if (u.pathname === '/chiffres' && req.method === 'GET') rep = await chiffres(env, req);
       else if (u.pathname === '/ecrire' && req.method === 'POST') rep = await ecrire(env, req);
       else if (u.pathname === '/effacer-moi' && req.method === 'POST') rep = await effacerMoi(env, req);
       else rep = json({ erreur: 'Rien ici.' }, 404);
@@ -1010,6 +1104,6 @@ export default {
     if (evt.cron !== '* * * * *' || minute % 15 === 0) { await veille(env).catch(e => console.error(e)); await question(env).catch(e => console.error(e)); }
     else await pousser(env).catch(e => console.error(e));   // jamais dans le même passage que les annonces
     await garde(env).catch(e => console.error(e));
-    if (minute === 7) await infos(env).catch(e => console.error(e));
+    if (minute === 7) { await infos(env).catch(e => console.error(e)); await releve(env).catch(e => console.error(e)); }
   }
 };
