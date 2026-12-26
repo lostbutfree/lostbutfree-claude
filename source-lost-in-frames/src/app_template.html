@@ -39,6 +39,10 @@ __CSP__<meta name="viewport" content="width=device-width, initial-scale=1.0">
   h1{font-size:19px; margin:0;}
   .stats{display:flex; gap:16px; font-size:12px; color:var(--muted); flex-wrap:wrap;}
   .stats b{color:var(--text); font-size:13px;}
+  .debranche, .btn.play-off{display:none;}
+  body.sans-disque1 .debranche[data-d="1"], body.sans-disque2 .debranche[data-d="2"]{display:inline;}
+  body.sans-disque1 .btn.play-off[data-d="1"], body.sans-disque2 .btn.play-off[data-d="2"]{display:inline-flex;}
+  body.sans-disque1 :is(.play, .play-mini, .play-big)[data-d="1"], body.sans-disque2 :is(.play, .play-mini, .play-big)[data-d="2"]{display:none !important;}
   #statsBar{flex-direction:column; gap:3px; align-items:flex-end;}
   .actions-row{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:10px; font-size:12.5px;}
   .actions-row .spacer{flex:1;}
@@ -2154,7 +2158,9 @@ function renderTabs(){
 
 // Les vidéos sont-elles sur CET appareil ? (disque lu ici, ou emplacement réglé ici ; ni l'un ni l'autre ne se synchronise)
 function disqueIci(){ return !!(KV.getItem(KEYS.lastScan) || rootPath()); }
-function ailleurs(){ return disqueIci() ? '' : '<span class="nodisk">pas sur cet appareil</span>'; }
+function ailleurs(rel){ return disqueIci() ? `<span class="nodisk debranche" data-d="${disqueDe(rel)}">disque débranché</span>` : '<span class="nodisk">pas sur cet appareil</span>'; }
+// un titre du disque, même quand la liste a été retrouvée depuis les coches (le chemin du fichier est alors inconnu)
+function duDisque(it){ return !!(it.path || (catalog.reconstruite && !it.custom && !it.ghost && !it.wish)); }
 function movieCard(it, icon){
   const f = flags(it);
   const title = dispTitle(it), year = dispYear(it);
@@ -2178,7 +2184,7 @@ function movieCard(it, icon){
     </div>
     <div class="card-body">
       <div class="card-title" title="${esc(title)}">${esc(stripYear(title))}</div>
-      <div class="card-sub">${it.wish ? '♥ dans ma liste' : notOwned ? (isVirtualShow(it.id) && tvDataFor(it) ? (() => { const p = showProgress(getShow(it.id)); return `${p.seen}/${p.total} ép. vus · <span class="nodisk">pas sur le disque</span>`; })() : '<span class="nodisk">pas sur le disque</span>') : [esc(year || ''), it.path ? ailleurs() : ''].filter(Boolean).join(' · ')}</div>
+      <div class="card-sub">${it.wish ? '♥ dans ma liste' : notOwned ? (isVirtualShow(it.id) && tvDataFor(it) ? (() => { const p = showProgress(getShow(it.id)); return `${p.seen}/${p.total} ép. vus · <span class="nodisk">pas sur le disque</span>`; })() : '<span class="nodisk">pas sur le disque</span>') : [esc(year || ''), duDisque(it) ? ailleurs(it.path) : ''].filter(Boolean).join(' ')}</div>
     </div>
   </div>`;
 }
@@ -2200,7 +2206,7 @@ function showCard(sh){
     <div class="mini-actions"><span data-act="poster" title="Choisir l'affiche">🖼</span><span data-act="universe" title="Ranger dans un univers">🌌</span></div>
     <div class="card-body">
       <div class="card-title" title="${esc(sh.name)}">${esc(sh.name)}</div>
-      <div class="card-sub">${nSeasons} saison${nSeasons > 1 ? 's' : ''} · ${p.seen ? `${p.seen}/${p.total} vus` : `${p.total} ép.`}${ailleurs() && ' · ' + ailleurs()}</div>
+      <div class="card-sub">${nSeasons} saison${nSeasons > 1 ? 's' : ''} · ${p.seen ? `${p.seen}/${p.total} vus` : `${p.total} ép.`}${sh.virtual ? '' : ' ' + ailleurs()}</div>
       ${p.seen && p.seen < p.total ? `<div class="progress"><div style="width:${pct}%"></div></div>` : ''}
     </div>
   </div>`;
@@ -2984,9 +2990,10 @@ function renderShowsTab(){
 }
 
 function renderStats(){
-  const films = catalog.films.concat(catalog.animeMovies);
-  const fSeen = films.filter(f => flags(f).vu).length
-    + custom.filter(c => !c.wish && (c.cat === 'films' || c.cat === 'animeMovies') && flags(c).vu).length
+  const films = catalog.films.concat(catalog.animeMovies, custom.filter(c => !c.wish && (c.cat === 'films' || c.cat === 'animeMovies')));
+  // un film anime est rangé dans Animes : compté à part, sinon on aurait « plus de films vus que de films »
+  const vus = films.filter(f => flags(f).vu), aSeen = vus.filter(isAnimeItem).length, aFilms = films.filter(isAnimeItem).length;
+  const fSeen = vus.length - aSeen
     + Object.keys(state).filter(id => id.startsWith('tm-') && state[id].vu).length;
   // ce que tu as (sur le disque) et ce que tu as vu (partout) : deux lignes séparées
   const virtualShows = custom.filter(c => !c.wish && (c.cat === 'series' || c.cat === 'animeShows')).map(c => getShow(c.id)).filter(Boolean);
@@ -2996,9 +3003,10 @@ function renderStats(){
   const fmt = n => n.toLocaleString('fr-FR');
   // première ligne : mêmes rubriques et mêmes nombres que la colonne de gauche (un film anime compte dans Animes)
   const n = navCounts(), d = n.disque, line = x => `<b>${fmt(x.films)}</b> films · <b>${fmt(x.series)}</b> séries · <b>${fmt(x.animes)}</b> animes`;
+  const dont = aFilms ? ` (dont ${fmt(aFilms)} film${aFilms > 1 ? 's' : ''})` : '', etAnimes = aSeen ? `, <b>${fmt(aSeen)}</b> film${aSeen > 1 ? 's' : ''} anime${aSeen > 1 ? 's' : ''}` : '';
   document.getElementById('statsBar').innerHTML =
-    `<span class="sb-line">En tout : ${line(n)} · 👁 vus : <b>${fmt(fSeen)}</b> films, <b>${fmt(eSeen)}</b> épisodes</span>` +
-    `<span class="sb-line">📀 Dont sur le disque : ${line(d)} · <b>${fmt(eOwned)}</b> épisodes</span>`;
+    `<span class="sb-line">En tout : ${line(n)}${dont} · 👁 vus : <b>${fmt(fSeen)}</b> films${etAnimes}, <b>${fmt(eSeen)}</b> épisodes</span>` +
+    `<span class="sb-line">📀 Dont sur le disque${disqueIci() ? '<span class="debranche" data-d="1"> (débranché)</span>' : ' (pas sur cet appareil)'} : ${line(d)} · <b>${fmt(eOwned)}</b> épisodes</span>`;
 }
 
 // garde le dernier accueil affiché, pour le remontrer aussitôt à la prochaine ouverture
@@ -3270,16 +3278,55 @@ function playHref(relPath){
 }
 // lecture VLC : seulement sur un ordinateur (pas sur un écran tactile sans souris, où vlcplay: n'existe pas)
 const CAN_PLAY = !(window.matchMedia && matchMedia('(hover: none) and (pointer: coarse)').matches);
+// ---------- Disque branché ou non ----------
+// 1 et 2 = premier et deuxième disque. « absent » cache les boutons ▶ et affiche « disque débranché » (par le CSS, sans rien redessiner).
+// Le navigateur ne dit l'état du disque que si le dossier est autorisé ; sinon c'est VLC qui l'apprend : s'il ne s'ouvre pas, le disque est noté débranché.
+const ABSENT_KEY = 'lif_disque_absent';
+const disques = {1: 'inconnu', 2: 'inconnu'};
+function disqueDe(rel){ const m = rel && diskMap.get(rel); return m && m.n === 2 ? 2 : 1; }
+function noterDisque(n, etat){
+  if (!etat) return;
+  disques[n] = etat;
+  document.body.classList.toggle('sans-disque' + n, etat === 'absent');
+  const v = [1, 2].filter(k => disques[k] === 'absent').join('');
+  if (v !== (KV.getItem(ABSENT_KEY) || '')) v ? KV.setItem(ABSENT_KEY, v) : KV.removeItem(ABSENT_KEY);
+}
+// 'ok', 'absent', ou null quand le navigateur ne peut pas le dire
+async function sonderDisque(n, demander){
+  try{
+    const h = await idbGet('handles', DISK_HANDLES[n]);
+    if (!h) return null;
+    let perm = await h.queryPermission({mode: 'read'});
+    if (perm !== 'granted' && demander) perm = await h.requestPermission({mode: 'read'});
+    if (perm !== 'granted') return null;
+    await h.entries().next();
+    return 'ok';
+  }catch(e){ return e && (e.name === 'NotFoundError' || e.name === 'NotReadableError') ? 'absent' : null; }
+}
+async function verifierDisques(){ for (const n of hasDisk2() ? [1, 2] : [1]) noterDisque(n, await sonderDisque(n)); }
+// « J'ai rebranché le disque » touché : on revérifie ; si le navigateur ne peut pas le dire, on rend les boutons ▶
+async function rebrancher(n){
+  const etat = await sonderDisque(n, true);
+  noterDisque(n, etat || 'inconnu');
+  toast(etat === 'absent' ? 'Le disque est toujours débranché.' : etat === 'ok' ? 'Disque retrouvé.' : 'Les boutons de lecture sont de retour.');
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('.play-off'); if (!b) return;
+  e.preventDefault(); e.stopPropagation(); rebrancher(+b.dataset.d);
+}, true);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') verifierDisques(); });
+window.addEventListener('focus', () => verifierDisques());
 function bigPlay(relPath, label){
-  if (!relPath || !CAN_PLAY) return '';
+  if (!relPath || !CAN_PLAY || !disqueIci()) return '';
   const h = playHref(relPath);
-  return `<a class="btn play-big" href="${esc(h || '#')}"${h ? '' : ' data-act="play-setup"'} title="Lire dans VLC">▶ ${esc(label || 'Lancer')}</a>`;
+  const d = disqueDe(relPath);
+  return `<a class="btn play-big" data-d="${d}" href="${esc(h || '#')}"${h ? '' : ' data-act="play-setup"'} title="Lire dans VLC">▶ ${esc(label || 'Lancer')}</a><button class="btn ghost play-off" data-d="${d}" title="À toucher une fois le disque rebranché">J'ai rebranché le disque</button>`;
 }
 function playLink(relPath, cls){
-  if (!relPath || !CAN_PLAY) return '';
-  const h = playHref(relPath);
-  if (h) return `<a class="${cls || 'play'}" href="${esc(h)}" title="Lire dans VLC">▶</a>`;
-  return `<a class="${cls || 'play'}" href="#" data-act="play-setup" title="Lire dans VLC">▶</a>`;
+  if (!relPath || !CAN_PLAY || !disqueIci()) return '';
+  const h = playHref(relPath), d = disqueDe(relPath);
+  if (h) return `<a class="${cls || 'play'}" data-d="${d}" href="${esc(h)}" title="Lire dans VLC">▶</a>`;
+  return `<a class="${cls || 'play'}" data-d="${d}" href="#" data-act="play-setup" title="Lire dans VLC">▶</a>`;
 }
 function regInstaller(){
   const raw = String.raw`powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -Command "$u=[uri]::UnescapeDataString(('%1' -replace '^vlcplay:(//)?','')); $v=@(\"$env:ProgramFiles\VideoLAN\VLC\vlc.exe\",\"${'$'}{env:ProgramFiles(x86)}\VideoLAN\VLC\vlc.exe\") | Where-Object {Test-Path -LiteralPath $_} | Select-Object -First 1; if((Test-Path -LiteralPath $u) -and ($u -match '\.(mkv|avi|mp4|mov|m4v|wmv|mpg|mpeg|webm|ts)$')){ if($v){ Start-Process -FilePath $v -ArgumentList ('\"' + $u + '\"') } else { Invoke-Item -LiteralPath $u } }"`;
@@ -4777,7 +4824,7 @@ function renderFilmDetail(){
       <div class="meta">
         <h2>${titreFiche(stripYear(title))}</h2>
         <div class="fi-accroche"></div>
-        <div class="fi-infos">${[year ? motCle(year) : '', md && md.rt ? duree(md.rt) : '', md && md.genres ? md.genres.map(g => motCle(g)).join(', ') : '', it.path ? ailleurs() : ''].filter(Boolean).map(x => `<span>${x}</span>`).join('')}</div>
+        <div class="fi-infos">${[year ? motCle(year) : '', md && md.rt ? duree(md.rt) : '', md && md.genres ? md.genres.map(g => motCle(g)).join(', ') : '', duDisque(it) ? ailleurs(it.path) : ''].filter(Boolean).map(x => x.startsWith('<span class="nodisk') ? x : `<span>${x}</span>`).join('')}</div>
         ${resumeHTML((md && md.overview) || t.overview, md && md.overview && md.ovEn, 'synopsis')}
         ${md && md.director && md.director.length ? `<div><span class="count">Réalisé par</span> ${md.director.map(motCle).join(', ')}</div>` : ''}
         ${md && md.cast && md.cast.length ? `<div class="avec-texte"><span class="count">Avec</span> ${esc(md.cast.join(', '))}</div>` : ''}
@@ -5226,6 +5273,7 @@ function renderStatsTab(){
   const pushFilm = (title, year, md) => seenFilms.push({title, year: parseInt(year, 10) || (md && md.year ? parseInt(md.year, 10) : 0), md, rt: md && md.rt ? md.rt : 0});
   for (const it of filmList) if (flags(it).vu) pushFilm(stripYear(dispTitle(it)), dispYear(it), movieMeta(it));
   for (const c of custom) if (!c.wish && (c.cat === 'films' || c.cat === 'animeMovies') && flags(c).vu) pushFilm(c.title, c.year, movieMeta(c));
+  const nAnimes = filmList.concat(custom.filter(c => !c.wish && (c.cat === 'films' || c.cat === 'animeMovies'))).filter(x => isAnimeItem(x) && flags(x).vu).length;
   const parts = new Map(); for (const c of Object.values(tmdbColl)) for (const pt of c.parts || []) parts.set(String(pt.id), pt);
   for (const id of Object.keys(state)) if (id.startsWith('tm-') && state[id].vu){ const pt = parts.get(id.slice(3)); pushFilm(pt ? pt.title : 'Film de saga', pt && pt.date ? pt.date.slice(0, 4) : 0, tmdbMovie[id.slice(3)]); }
 
@@ -5323,7 +5371,7 @@ function renderStatsTab(){
   const noRt = fNoRt + eNoRt;
   return anneeHTML(months, dateVue) + `<div class="stats-grid">
     <div class="stat-box"><div class="stat-label">Temps total devant l'écran</div><div class="stat-big">${fmtDuration(fMin + eMin)}</div></div>
-    <div class="stat-box"><div class="stat-label">Films</div><div class="stat-big">${fmtDuration(fMin)}</div><div class="count">${fSeen} film${fSeen > 1 ? 's' : ''} vu${fSeen > 1 ? 's' : ''}</div></div>
+    <div class="stat-box"><div class="stat-label">Films</div><div class="stat-big">${fmtDuration(fMin)}</div><div class="count">${fSeen} film${fSeen > 1 ? 's' : ''} vu${fSeen > 1 ? 's' : ''}${nAnimes ? `, dont ${nAnimes} film${nAnimes > 1 ? 's' : ''} anime${nAnimes > 1 ? 's' : ''}` : ''}</div></div>
     <div class="stat-box"><div class="stat-label">Séries et animes</div><div class="stat-big">${fmtDuration(eMin)}</div><div class="count">${eSeen} épisode${eSeen > 1 ? 's' : ''} vu${eSeen > 1 ? 's' : ''}</div></div>
     <div class="stat-box"><div class="stat-label">Encore à voir sur ton disque</div><div class="stat-big">${fmtDuration(leftMin)}</div><div class="count">${leftFilms} films · ${leftEps} épisodes</div></div>
   </div>
@@ -5849,6 +5897,7 @@ async function startScan(forcePick){
       d1 = await diskHandle(1);
       if (d1.state === 'ok') handle = d1.handle;
       else if (d1.state === 'absent'){
+        noterDisque(1, 'absent');
         // premier disque débranché : on relit quand même le deuxième s'il y en a un, sinon on prévient
         if (!(hasDisk2() && await storedBuckets(1))){
           toast('Je ne trouve pas ton dossier : le disque est-il branché ? Si tu as changé de disque, clique sur « changer de dossier ».', 9000);
@@ -5894,7 +5943,10 @@ async function startScan(forcePick){
     else b2 = await storedBuckets(2);
   }
   scanning = false;
-  if (b1 === undefined || b2 === undefined) return;
+  if (b1 === undefined){ noterDisque(1, await sonderDisque(1)); return; }
+  if (b2 === undefined) return;
+  noterDisque(1, handle ? 'ok' : 'absent');
+  if (hasDisk2()) noterDisque(2, n2 === 'ok' || n2 === 'absent' ? n2 : null);
   if (handle && !b1){
     render();
     toast('Je ne trouve pas de dossiers « Films », « Séries » ou « Animes » ici. Choisis le dossier qui les contient (par exemple D:\\Videos) via « changer de dossier ».', 9000);
@@ -6862,6 +6914,7 @@ document.getElementById('dirInput').addEventListener('change', async e => {
   const buckets = bucketsFromFileList(e.target.files);
   e.target.value = '';
   if (!buckets){ toast('Je ne trouve pas de dossiers « Films », « Séries » ou « Animes » dans ce dossier.', 7000); return; }
+  noterDisque(1, 'ok');
   await finishScan(1, buckets);
 });
 document.getElementById('tmdbBtn').addEventListener('click', e => {
@@ -6907,18 +6960,25 @@ document.addEventListener('click', e => {
   if (!a || a.dataset.act || vlcWaiting) return;
   vlcWaiting = true;
   let left = false;
-  const onBlur = () => { left = true; };
+  const n = +a.dataset.d || 1;
+  const onBlur = () => { left = true; if (disques[n] === 'absent') noterDisque(n, 'inconnu'); };   // VLC s'ouvre enfin : disque lent, mais bien là
   window.addEventListener('blur', onBlur);
-  setTimeout(() => {
-    window.removeEventListener('blur', onBlur);
+  setTimeout(() => window.removeEventListener('blur', onBlur), 20000);
+  sonderDisque(n).then(etat => noterDisque(n, etat));
+  setTimeout(async () => {
     vlcWaiting = false;
     if (left){ KV.setItem('mediatheque_vlc_ok', '1'); return; }
-    if (KV.getItem('mediatheque_vlc_ok'))
-      toast(`VLC ne s'est pas ouvert : ton disque est-il bien branché (${rootPath() || 'D:\\Videos'}) ? Si le disque a changé de lettre, corrige l'emplacement dans ⚙.`, 9000);
-    else
+    if (KV.getItem('mediatheque_vlc_ok')){
+      const etat = await sonderDisque(n);
+      if (etat === 'ok'){ toast(`VLC ne s'est pas ouvert, mais le disque est bien branché. S'il a changé de lettre, corrige l'emplacement (${rootPath() || 'D:\\Videos'}) dans ⚙.`, 9000); return; }
+      noterDisque(n, 'absent');
+      toast('VLC ne s\'est pas ouvert : le disque semble débranché. Quand il est rebranché, touche « J\'ai rebranché le disque » sur une fiche.', 9000);
+    } else
       toast("VLC ne s'est pas ouvert. Vérifie que le disque est branché. Si c'est le cas, il manque sans doute l'installation de la lecture VLC : clique sur ⚙ pour voir comment faire.", 11000);
   }, 6000);
 }, true);
+(KV.getItem(ABSENT_KEY) || '').split('').forEach(n => noterDisque(+n, 'absent'));
+verifierDisques();
 function maybeRemindBackup(){
   if (dataDir) return;
   const DAYMS = 86400000;
