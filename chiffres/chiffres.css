@@ -29,3 +29,9 @@ main a.outil:hover { border-color: var(--lbf-or); }
 #outils > .aide { margin: 12px 0 0; }
 #outils h2.orne { margin: 34px 0 16px; }
 #outils h2.orne:first-child { margin-top: 10px; }
+.gerer { padding: clamp(20px, 5vw, 32px); grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); }
+.gerer ul { margin: 0; padding: 0; list-style: none; }
+main .gerer a { display: block; padding: 9px 0; border-bottom: 1px solid var(--trait); text-decoration: none; }
+.gerer li:last-child a { border-bottom: 0; }
+.gerer b { display: block; color: var(--accent); font-weight: 600; }
+.gerer small { display: block; color: var(--discret); font-size: 14px; line-height: 1.4; }

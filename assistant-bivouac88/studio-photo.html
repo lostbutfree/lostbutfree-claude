@@ -84,6 +84,22 @@
   body.capture #panneau, body.capture #grille, body.capture #legende-cadre { display: none; }
   #sortie { display: none; position: fixed; top: 8px; right: 8px; z-index: 10002; font-size: 11px; color: var(--discret); }
   body.capture #sortie { display: block; }
+  /* Téléphone : le cadre en haut, les réglages en dessous */
+  #btn-partager[hidden] { display: none; }
+  @media (max-width: 760px) {
+    #scene { top: 10px; left: 50%; transform: translateX(-50%); height: min(calc(46vh - 20px), calc((100vw - 20px) * var(--rh) / var(--rw))); }
+    #panneau { top: 46vh; left: 0; width: auto; border-left: 0; border-top: 1px solid var(--trait); padding-top: 10px; }
+    #panneau > p.aide, #legende-cadre { display: none; }
+    #panneau h1 { font-size: 16px; }
+    details.rayon > summary { padding: 12px 10px; }
+    .grille button, .grille.trois button, .formats button, .poses button { min-height: 42px; }
+    select, button { min-height: 42px; font-size: 14px; }
+    input[type=range] { height: 32px; }
+    #actions { padding-top: 8px; }
+    #aide-export { display: none; }
+    body.capture #scene { top: 50%; transform: translate(-50%, -50%); height: min(94vh, calc((100vw - 16px) * var(--rh) / var(--rw))); }
+    #sortie { padding: 12px; font-size: 13px; background: rgba(0,0,0,.6); border-radius: 8px; }
+  }
   #chargement { position: fixed; left: 24px; top: 12px; z-index: 10002; color: var(--discret); font-size: 12px; }
 </style>
 </head>
@@ -96,12 +112,12 @@
 </div>
 <div id="legende-cadre"></div>
 <div id="chargement">Niamh arrive…</div>
-<div id="sortie">Échap pour revenir aux réglages</div>
+<div id="sortie" role="button">Revenir aux réglages (Échap)</div>
 
 <aside id="panneau">
   <a class="lien" href="../chiffres/">← Mes coulisses</a>
   <h1>Studio photo de Niamh</h1>
-  <p class="aide">Glisse Niamh avec la souris, molette pour la taille. Habille-la, choisis son visage, une pose et un fond, puis télécharge.</p>
+  <p class="aide">Glisse Niamh pour la placer, molette ou deux doigts pour la taille. Habille-la, choisis son visage, une pose et un fond, puis télécharge.</p>
 
   <div id="reglages">
   <details class="rayon" open data-rayon="tenue">
@@ -179,13 +195,14 @@
         <button id="btn-centrer">Centrer</button>
         <button id="btn-grille">Grille</button>
       </div>
-      <button id="btn-capture" style="margin-top:8px">Mode capture (Échap pour revenir)</button>
+      <button id="btn-capture" style="margin-top:8px">Voir l’image seule</button>
     </div>
   </details>
   </div>
 
   <div id="actions">
     <button id="btn-export" class="principal">Télécharger</button>
+    <button id="btn-partager" style="margin-top:6px" hidden>Partager (Instagram, message…)</button>
     <div class="ligne">
       <button id="btn-copier" title="Copie l'image, à coller directement dans Metricool, Canva, un message…">Copier l'image</button>
       <button id="btn-planche" title="Une image avec Niamh dans chaque tenue toute prête et chaque tenue à toi, même pose, même fond">Planche des tenues</button>
@@ -431,6 +448,18 @@ $('btn-export').onclick = async () => {
   try { telecharger(await rendreImage(), nomFichier(format().id)); }
   catch (e) { alert('Export impossible : ' + e.message); }
 };
+// Sur téléphone : l'image part directement dans Instagram, un message…
+const essaiPartage = [new File([''], 'niamh.png', { type: 'image/png' })];
+$('btn-partager').hidden = !(matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: essaiPartage }));
+$('btn-partager').onclick = async (ev) => {
+  const fin = signaler(ev.target, 'Image…');
+  try {
+    const toile = await rendreImage();
+    const blob = await new Promise((ok) => toile.toBlob(ok, 'image/png'));
+    await navigator.share({ files: [new File([blob], nomFichier(format().id), { type: 'image/png' })] });
+  } catch (e) { if (e.name !== 'AbortError') alert('Partage impossible : ' + e.message); }
+  fin();
+};
 $('btn-copier').onclick = async (ev) => {
   const fin = signaler(ev.target, 'Copie…');
   try {
@@ -475,8 +504,10 @@ $('btn-planche').onclick = async (ev) => {
 };
 
 // Mode capture et grille
-$('btn-capture').onclick = () => document.body.classList.add('capture');
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.body.classList.remove('capture'); });
+const capture = (oui) => { document.body.classList.toggle('capture', oui); placer(); };
+$('btn-capture').onclick = () => capture(true);
+$('sortie').onclick = () => capture(false);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') capture(false); });
 $('btn-grille').onclick = () => { $('grille').hidden = !$('grille').hidden; };
 
 // ---------- Niamh ----------
@@ -518,13 +549,27 @@ $('btn-centrer').onclick = () => { etat.rel = { x: .5, y: .08 }; placer(); garde
 
 // Glisser Niamh n'importe où dans le cadre.
 let glisse = null;
-scene.addEventListener('pointerdown', (e) => { glisse = { x: e.clientX, y: e.clientY, rel: { ...etat.rel } }; scene.classList.add('glisse'); scene.setPointerCapture(e.pointerId); });
+const doigts = new Map();
+let pince = null; // deux doigts : la taille
+const ecart = () => { const [a, b] = [...doigts.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
+// Écouté tout en haut : sinon character.js prend pour un clic l'appui posé sur elle, et elle ne bouge pas.
+addEventListener('pointerdown', (e) => {
+  if (!scene.contains(e.target)) return;
+  e.stopPropagation();
+  scene.setPointerCapture(e.pointerId);
+  doigts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (doigts.size === 2) { pince = { ecart: ecart(), taille: etat.taille }; glisse = null; return; }
+  if (doigts.size > 2) return;
+  glisse = { x: e.clientX, y: e.clientY, rel: { ...etat.rel } }; scene.classList.add('glisse');
+}, true);
 scene.addEventListener('pointermove', (e) => {
+  if (doigts.has(e.pointerId)) doigts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pince && doigts.size === 2) { etat.taille = Math.min(6, Math.max(.5, pince.taille * ecart() / pince.ecart)); appliquerTaille(); return; }
   if (!glisse) return;
   etat.rel = { x: glisse.rel.x + (e.clientX - glisse.x) / cadre.width, y: glisse.rel.y - (e.clientY - glisse.y) / cadre.height };
   placer();
 });
-scene.addEventListener('pointerup', () => { glisse = null; scene.classList.remove('glisse'); garder(); });
+for (const fin of ['pointerup', 'pointercancel']) scene.addEventListener(fin, (e) => { doigts.delete(e.pointerId); pince = null; glisse = null; scene.classList.remove('glisse'); garder(); });
 
 // Tenues : celles de la garde-robe (toutes prêtes + « Mes tenues »),
 // enfilées sans recharger la page. etat.tenue = null : tenue du jour.
@@ -613,7 +658,7 @@ await import('./js/character.js?studio=2');
 
 async function pret(noms) {
   $('chargement').remove();
-  HAUTEUR_BASE = window.characterHauteurPx || 270;
+  HAUTEUR_BASE = (window.characterHauteurPx || 270) * (window.characterScale || 1); // réduite sur téléphone
   if (window.characterModeVrm) DECALAGE_PIEDS = 0; // la nouvelle Niamh a les pieds sur son ancrage
   etat.taille ??= 0.8 * cadre.height / HAUTEUR_BASE;
   let catalogue = [];

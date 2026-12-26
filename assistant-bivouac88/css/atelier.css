@@ -99,7 +99,7 @@ button.bascule.actif { border-color: var(--bleu); color: var(--bleu); }
 .ecran { position: relative; transform-origin: 0 0; box-shadow: 0 10px 40px rgba(0,0,0,.6); border-radius: 6px; overflow: hidden; background: #fff; }
 .ecran.mobile { border-radius: 26px; box-shadow: 0 0 0 10px #000, 0 10px 40px rgba(0,0,0,.6); }
 #apercu { border: 0; display: block; background: #fff; }
-.calque { position: absolute; inset: 0; cursor: crosshair; outline: none; }
+.calque { position: absolute; inset: 0; touch-action: none; cursor: crosshair; outline: none; }
 .calque.glisse { cursor: grabbing; }
 .calque .zone { position: absolute; border: 1.5px dashed rgba(111, 168, 220, .9); background: rgba(111, 168, 220, .07); border-radius: 4px; pointer-events: none; }
 .calque .zone span { position: absolute; top: 0; left: 0; transform: translateY(-100%); font-size: 11px; line-height: 1; padding: 3px 5px; background: var(--bleu); color: #0b1620; border-radius: 3px 3px 0 0; white-space: nowrap; }
@@ -185,6 +185,7 @@ body[data-vue="repliques"] .lecture, body[data-vue="repliques"] .nom-scene { dis
 @media (max-width: 1100px) {
   #atelier { grid-template-columns: 210px minmax(0, 1fr) 290px; }
   .apercu-reglages label { font-size: 0; gap: 0; }
+  .apercu-reglages select { font-size: 13px; }
   .marque b { display: none; }
 }
 
@@ -212,3 +213,39 @@ body[data-vue="repliques"] .lecture, body[data-vue="repliques"] .nom-scene { dis
 .objet-icone { width: 26px; height: 26px; display: inline-grid; }
 .objet-icone svg { width: 100%; height: 100%; }
 .objet-icone img { width: 100%; height: 100%; object-fit: contain; }
+
+/* Téléphone : l'aperçu en haut, un tiroir (liste ou réglages) en dessous */
+.tiroirs { display: none; }
+@media (max-width: 760px) {
+  body { display: flex; flex-direction: column; font-size: 14px; }
+  .barre { height: auto; flex-wrap: wrap; gap: 6px 8px; padding: 6px 8px; }
+  .marque, .etat, .onglets small, .outils-apercu #btn-zones, #btn-jouer-ici, #btn-refaire { display: none; }
+  .onglets button { padding: 8px 5px; font-size: 13px; }
+  .frise-zone:has(.frise:empty) { display: none; }
+  .enregistrement { margin-left: auto; }
+  .apercu-reglages { order: 1; width: 100%; margin: 0; gap: 8px; }
+  .apercu-reglages label { flex: 1; min-width: 0; }
+  .apercu-reglages select { width: 100%; min-width: 0; padding: 8px 6px; }
+  .segment button { padding: 7px 9px; font-size: 0; }
+  .segment button::first-letter { font-size: 16px; }
+  #atelier { flex: 1; min-height: 0; height: auto; display: flex; flex-direction: column; }
+  .centre { order: 0; flex: 1 1 55%; }
+  .tiroirs { order: 1; display: flex; border-top: 1px solid var(--trait); background: var(--carte); }
+  .tiroirs button { flex: 1; min-height: 44px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; color: var(--doux); }
+  .tiroirs button[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); }
+  .colonne { order: 2; flex: 1 1 45%; }
+  .colonne.gauche, .colonne.droite { border: 0; }
+  body:not([data-tiroir="liste"]) .colonne.gauche, body:not([data-tiroir="reglages"]) .colonne.droite { display: none; }
+  .centre-tete { padding: 6px 8px; }
+  .nom-scene { flex: 1; min-width: 0; }
+  .cadre { padding: 8px; }
+  .astuce { display: none; }
+  .frise-zone { padding: 6px 8px; }
+  .frise { min-height: 50px; }
+  .frise li { flex-basis: 128px; padding: 6px 8px; }
+  .frise .details, .frise .dit { display: none; }
+  .colonne button, .colonne select, .colonne input:not([type=checkbox]):not([type=range]) { min-height: 40px; }
+  .colonne input[type=range] { height: 32px; }
+  .liste li { padding: 11px 9px; }
+  .aide, .liste .sous { font-size: 12px; }
+}
