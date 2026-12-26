@@ -566,7 +566,7 @@ if (/Instagram/.test(navigator.userAgent)) document.documentElement.classList.ad
       });
 
       // Sur téléphone, ce menu mène aussi à tous les espaces (ailleurs : le ☰ du coin)
-      var tous = el('li', 'menu-espaces'); tous.appendChild(LBFTheme.cases()); ul.appendChild(tous);
+      var tous = el('li', 'menu-espaces'); ul.appendChild(tous);   // remplie à la première ouverture : pas d'image chargée pour rien
 
       var menuNav = el('nav', 'menu-site');
       menuNav.setAttribute('aria-label', 'Navigation principale');
@@ -598,6 +598,7 @@ if (/Instagram/.test(navigator.userAgent)) document.documentElement.classList.ad
       document.body.appendChild(menuVoile);
 
       function menuOuvrir(oui) {
+        if (oui && !tous.firstChild) tous.appendChild(LBFTheme.cases());
         menuNav.classList.toggle('ouvert', oui);
         menuVoile.classList.toggle('visible', oui);
         burger.setAttribute('aria-expanded', oui ? 'true' : 'false');
