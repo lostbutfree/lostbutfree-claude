@@ -32,7 +32,7 @@
     var a = e.target.closest && e.target.closest('a[href]');
     if (!a) return;
     var u; try { u = new URL(a.href); } catch (x) { return; }
-    if (estRadio(u)) { e.preventDefault(); aller(false); }
+    if (estRadio(u)) { e.preventDefault(); aller(false); if (u.hash === '#mes-radios') $('favoris').click(); }
     else if (/^https?:$/.test(u.protocol) && u.origin !== location.origin && !a.target) { a.target = '_blank'; a.rel = 'noopener'; }
   }
   // Chaque page ouverte dans le cadre est un nouveau document : on s'y rebranche dès qu'il existe.

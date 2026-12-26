@@ -186,7 +186,7 @@
       boite.appendChild(palette('Couleurs du jour', 'light', CLAIRS));
       boite.appendChild(palette('Couleurs de la nuit', 'dark', SOMBRES));
       boite.appendChild(el('h3', 'rg-t', 'Mon compte'));
-      var s = session(), compte = ligne('Mon espace', s ? s.email : 'Facultatif : tes films, recettes, spots et prises.', { href: BASE + 'espace/' });
+      var s = session(), compte = ligne('Mon espace', s ? s.email : 'Facultatif : tes films, radios, recettes, spots et prises.', { href: BASE + 'espace/' });
       compte.classList.add('rg-compte'); boite.appendChild(compte);
       sections.forEach(function (x) { boite.appendChild(el('h3', 'rg-t', x[0])); x[1]().forEach(function (l) { boite.appendChild(l); }); });
       boite.addEventListener('click', function (e) { if (e.target === boite) boite.close(); });   // appui à côté
