@@ -35,3 +35,19 @@ main .gerer a { display: block; padding: 9px 0; border-bottom: 1px solid var(--t
 .gerer li:last-child a { border-bottom: 0; }
 .gerer b { display: block; color: var(--accent); font-weight: 600; }
 .gerer small { display: block; color: var(--discret); font-size: 14px; line-height: 1.4; }
+
+/* Grand écran : la page prend la largeur, les cartes se rangent côte à côte */
+@media (min-width: 1000px) {
+  header, main { max-width: min(1440px, 94vw); }
+  .outils { gap: 20px; }
+  main a.outil { padding: 24px; }
+  .gerer { gap: 26px 56px; }
+  #chiffres { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 20px; }
+  #chiffres .carte { grid-column: span 2; display: flex; flex-direction: column; margin: 0; }
+  #chiffres .carte.large { grid-column: span 3; }
+  #chiffres .carte.large:first-child:not(:has(+ .large)) { grid-column: 1 / -1; }
+  #chiffres .ailleurs { margin-top: auto !important; padding-top: 18px; }
+  #chiffres .graphe { flex: 1; display: flex; flex-direction: column; }
+  #chiffres .barres { flex: 1; min-height: 170px; }
+  #chiffres .colonnes { grid-template-columns: 1fr 1fr; }
+}

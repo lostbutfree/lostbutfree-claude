@@ -18,7 +18,7 @@
   }
 
   function tuile(valeur, nom, detail, classe) { return '<div class="tuile ' + (classe || '') + '"><b>' + valeur + '</b><span>' + nom + '</span>' + (detail ? '<small>' + detail + '</small>' : '') + '</div>'; }
-  function carte(titre, corps, lien) { return '<section class="carte panneau"><h2>' + titre + '</h2>' + corps + (lien ? '<p class="ailleurs"><a href="' + lien[0] + '" target="_blank" rel="noopener">Voir en détail sur ' + lien[1] + '</a></p>' : '') + '</section>'; }
+  function carte(titre, corps, lien, classe) { return '<section class="carte panneau' + (classe ? ' ' + classe : '') + '"><h2>' + titre + '</h2>' + corps + (lien ? '<p class="ailleurs"><a href="' + lien[0] + '" target="_blank" rel="noopener">Voir en détail sur ' + lien[1] + '</a></p>' : '') + '</section>'; }
   function manque(x) { return x.absent ? '<p>Pas encore branché.</p>' : x.panne ? '<p>Cette source ne répond pas pour l’instant. Les autres chiffres restent justes.</p><p class="aide">' + esc(x.panne) + '</p>' : ''; }
   function rang(titre, lignes, vide) {
     return '<div><h3>' + titre + '</h3>' + (lignes.length ? '<table class="rang">' + lignes.map(function (l) { return '<tr><td>' + esc(l[0]) + '</td><td>' + l[1] + '</td></tr>'; }).join('') + '</table>' : '<p class="aide">' + (vide || 'Rien pour l’instant.') + '</p>') + '</div>';
@@ -43,7 +43,7 @@
 
   function visites(v) {
     var lien = ['https://dash.cloudflare.com/?to=/:account/web-analytics', 'Cloudflare'];
-    if (!v.jours) return carte('Visites', manque(v), lien);
+    if (!v.jours) return carte('Visites', manque(v), lien, 'large');
     var l = jours30(v), sept = l.slice(-7), avant = l.slice(-14, -7), max = Math.max.apply(null, l.map(function (j) { return j.visites; }).concat(1)), s7 = somme(sept, 'visites'), s14 = somme(avant, 'visites');
     return carte('Visites', '<div class="tuiles">' +
       tuile(n(v.direct.visites), 'en ce moment', 'ces 30 dernières minutes', 'vif') + tuile(n(l[29].visites), 'aujourd’hui', pl(l[29].pages, 'page') + ' vue' + (l[29].pages > 1 ? 's' : '')) +
@@ -51,12 +51,12 @@
       '<div class="graphe"><p class="bulle" id="bulle">Visites par jour. Touche une barre pour le détail.</p><div class="barres">' + l.map(function (j) {
         var texte = dateFr(j.nom) + ' : ' + pl(j.visites, 'visite') + ', ' + pl(j.pages, 'page');
         return '<button type="button" data-texte="' + esc(texte) + '" aria-label="' + esc(texte) + '"><i style="height:' + (j.visites ? Math.max(2, j.visites / max * 100) : 0) + '%"></i></button>';
-      }).join('') + '</div><div class="axe"><span>' + dateFr(l[0].nom) + '</span><span>aujourd’hui</span></div></div>', lien) +
+      }).join('') + '</div><div class="axe"><span>' + dateFr(l[0].nom) + '</span><span>aujourd’hui</span></div></div>', lien, 'large') +
       carte('D’où ils viennent, où ils vont', '<div class="colonnes">' +
         rang('Pages vues par espace', espaces(v.pages)) +
         rang('Venus de', v.sources.slice(0, 8).map(function (x) { return [x.nom || 'Adresse directe', n(x.visites)]; })) +
         rang('Pays', v.pays.map(function (x) { var nom = x.nom; try { nom = pays.of(x.nom); } catch (e) {} return [nom || 'Inconnu', n(x.visites)]; })) +
-        rang('Appareils', v.appareils.map(function (x) { return [APPAREILS[x.nom] || x.nom || 'Inconnu', n(x.visites)]; })) + '</div>');
+        rang('Appareils', v.appareils.map(function (x) { return [APPAREILS[x.nom] || x.nom || 'Inconnu', n(x.visites)]; })) + '</div>', null, 'large');
   }
   // Ce qui a changé depuis une semaine, d'après les relevés quotidiens du relais
   function depuis(releves, cle, valeur) {
