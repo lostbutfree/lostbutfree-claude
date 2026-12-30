@@ -75,9 +75,21 @@ async function refresh(s){
 const fresh = async s => (s.idToken && Date.now() < s.expiresAt) ? s : refresh(s);
 // continueUrl : la page standard de Firebase propose ensuite « Continuer » vers cette adresse (domaine autorisé)
 const withContinue = (body, url) => (url && /^https:\/\//.test(url) ? Object.assign(body, {continueUrl: url}) : body);
-const sendVerifyEmail = (s, url) => call(authUrl('sendOobCode'), withContinue({requestType: 'VERIFY_EMAIL', idToken: s.idToken}, url));
+// Mails du compte : notre relais les envoie au nom de Lost but Free. S'il ne peut pas, Firebase envoie son mail standard.
+const RELAIS = 'https://lbf-salon-test.lostbutfree.workers.dev/courriel';
+async function parRelais(corps, token){
+  if (root.LIF_FIREBASE_EMU) return false;
+  let r;
+  try{ r = await fetch(RELAIS, {method: 'POST', credentials: 'omit', signal: AbortSignal.timeout(15000),
+    headers: Object.assign({'Content-Type': 'application/json'}, token ? {Authorization: 'Bearer ' + token} : {}), body: JSON.stringify(corps)}); }
+  catch(e){ return false; }
+  if (r.status === 429) throw new SyncError('MAIL_LIMIT', (await r.json().catch(() => ({}))).erreur || 'Attends un peu avant de redemander un mail.');
+  return r.ok;
+}
+const sendVerifyEmail = async (s, url) => await parRelais({genre: 'verif'}, s.idToken) || call(authUrl('sendOobCode'), withContinue({requestType: 'VERIFY_EMAIL', idToken: s.idToken}, url));
 const applyVerifyCode = oobCode => call(authUrl('update'), {oobCode});
-const sendPasswordReset = (email, url) => call(authUrl('sendOobCode'), withContinue({requestType: 'PASSWORD_RESET', email}, url));
+// true : notre mail, son lien ouvre directement Mon espace. Sinon : mail standard, dont le lien ne doit pas être ouvert.
+const sendPasswordReset = async (email, url) => await parRelais({genre: 'phrase', adresse: email, base: CONFIG.projectId}) || call(authUrl('sendOobCode'), withContinue({requestType: 'PASSWORD_RESET', email}, url));
 const confirmPasswordReset = (oobCode, newPassword) => call(authUrl('resetPassword'), {oobCode, newPassword});
 async function changePassword(s, newPassword){ return sessionFrom(await call(authUrl('update'), {idToken: s.idToken, password: newPassword, returnSecureToken: true}), s); }
 
