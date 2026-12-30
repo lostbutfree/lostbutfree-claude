@@ -366,4 +366,29 @@ const nDem = demandes.length; await Ch(tT2); assert.equal(demandes.length, nDem)
 kv.delete('releves'); const v7 = new Date(vraieCh()); v7.setUTCMinutes(7); await W.scheduled({ cron: '* * * * *', scheduledTime: v7.getTime() }, env, ctx);
 const rel = Object.values(JSON.parse(kv.get('releves'))); assert.equal(rel.length, 1); assert.equal(rel[0].comptes, 7);
 Date.now = vraieCh; globalThis.fetch = avantCh;
+// ---------- /courriel : mails du compte à notre nom ----------
+{ const avant = globalThis.fetch, partis = [], liens = []; let inconnu = false, panne = false;
+  const P = (corps, t, ip = '1.1.1.1') => R('/courriel', { method: 'POST', headers: Object.assign({ 'CF-Connecting-IP': ip }, t ? { Authorization: 'Bearer ' + t } : {}), body: JSON.stringify(corps) });
+  const tN = await jeton('uN', { email: 'nouveau@exemple.be', email_verified: false });
+  assert.equal((await P({ genre: 'verif' }, tN)).status, 503);   // pas branché : le site se rabat sur Firebase
+  Object.assign(env, { COURRIEL_CLE: 'cle', COURRIEL_SCRIPT: 'https://script.google.com/macros/s/X/exec' });
+  globalThis.fetch = async (u, o) => { u = String(u); const r = (d, st = 200) => new Response(JSON.stringify(d), { status: st });
+    if (u.includes('oauth2.googleapis.com')) return r({ access_token: 'G' });
+    if (u.includes('accounts:sendOobCode')) { const c = JSON.parse(o.body); liens.push([u, c]); return inconnu ? r({ error: { message: 'EMAIL_NOT_FOUND' } }, 400) : r({ oobLink: 'https://x.firebaseapp.com/__/auth/action?mode=verifyEmail&oobCode=A-b_9&apiKey=k' }); }
+    if (u.includes('/macros/s/X/exec')) { if (panne) return r({ erreur: 'quota' }); const c = JSON.parse(o.body); assert.equal(c.cle, 'cle'); partis.push(c); return r({ ok: true }); }
+    return avant(u, o); };
+  assert.equal((await P({ genre: 'verif' })).status, 401); assert.equal((await P({ genre: 'autre' })).status, 400);
+  assert.equal((await P({ genre: 'verif', adresse: 'victime@exemple.be' }, tN)).status, 200);
+  assert.deepEqual(partis[0].a, 'nouveau@exemple.be'); assert.equal(liens[0][1].returnOobLink, true); assert.match(liens[0][0], /projects\/proj-test\//);
+  assert.match(partis[0].texte, /\/lostbutfree-claude\/espace\/\?mode=verifyEmail&oobCode=A-b_9/); assert.ok(!/firebaseapp|frames/i.test(partis[0].html + partis[0].texte));
+  assert.equal((await P({ genre: 'verif' }, tN)).status, 429); assert.equal(partis.length, 1);
+  assert.equal((await P({ genre: 'verif' }, await jeton('uV', { email: 'v@exemple.be', email_verified: true }))).status, 200); assert.equal(partis.length, 1);   // déjà vérifié
+  assert.equal((await P({ genre: 'phrase', adresse: 'a@b.be', base: 'autre' })).status, 400); assert.equal((await P({ genre: 'phrase', adresse: 'rien', base: 'proj-test' })).status, 400);
+  assert.equal((await P({ genre: 'phrase', adresse: 'a@b.be', base: 'proj-test' })).status, 200); assert.match(partis[1].texte, /mode=resetPassword/);
+  inconnu = true; assert.equal((await P({ genre: 'phrase', adresse: 'c@b.be', base: 'proj-test' })).status, 200); assert.equal(partis.length, 2); inconnu = false;   // même réponse, aucun mail
+  panne = true; assert.equal((await P({ genre: 'phrase', adresse: 'd@b.be', base: 'proj-test' })).status, 502); panne = false;
+  assert.equal((await P({ genre: 'phrase', adresse: 'd@b.be', base: 'proj-test' })).status, 200);   // une panne ne bloque pas l'essai suivant
+  for (let i = 0; i < 20; i++) await P({ genre: 'phrase', adresse: 'z' + i + '@b.be', base: 'proj-test' }, null, '2.2.2.2'); assert.equal((await P({ genre: 'phrase', adresse: 'zz@b.be', base: 'proj-test' }, null, '2.2.2.2')).status, 429);
+  kv.set('mail:t:' + new Date().toISOString().slice(0, 10), '90'); assert.equal((await P({ genre: 'phrase', adresse: 'e@b.be', base: 'proj-test' }, null, '3.3.3.3')).status, 503);
+  globalThis.fetch = avant; }
 console.log('TOUT EST BON');

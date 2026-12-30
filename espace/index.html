@@ -120,7 +120,7 @@
   <h1 class="titre-page">Mon espace</h1>
   <p class="intro" id="intro">Lost but Free, c’est d’abord mon carnet de route à vélo. Le compte est un petit plus : un coin à toi pour garder tes films, tes radios, tes recettes, tes spots et tes prises, chiffrés, que personne d’autre ne peut lire. Il n’est jamais obligatoire : tout le site reste ouvert sans compte.</p>
   <div id="vue"></div>
-  <footer class="pied"><nav class="pied-liens" aria-label="Pied de page"><a href="https://www.leetchi.com/fr/c/bivouac88-4670104" target="_blank" rel="noopener">Soutenir</a><a href="../suivre/">Être prévenu</a><a href="../vie-privee/">Vie privée</a></nav>Made with ♥ by Tito <span class="pied-version" title="Version du site">(v2.4.3.2)</span></footer>
+  <footer class="pied"><nav class="pied-liens" aria-label="Pied de page"><a href="https://www.leetchi.com/fr/c/bivouac88-4670104" target="_blank" rel="noopener">Soutenir</a><a href="../suivre/">Être prévenu</a><a href="../vie-privee/">Vie privée</a></nav>Made with ♥ by Tito <span class="pied-version" title="Version du site">(v2.4.3.3)</span></footer>
 </main>
 
 <!-- La page s’affiche avec ce que l’appareil sait déjà (voir « tout de suite », plus bas) ;
@@ -182,7 +182,7 @@ var LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lb
     var o = $('#oubli'); if (o) o.onclick = function () {
       var email = $('#mail').value; ctx.email = email;
       agir(o, async function () {
-        await A.forgotPhrase(email);
+        if (await A.forgotPhrase(email) === true) return msg('Si cette adresse a un compte, un e-mail est parti. Prends ta clé de secours, puis clique sur le lien qu\u2019il contient. Rien reçu ? Regarde dans les indésirables (spam).', true);
         // Le lien de l'e-mail peut ouvrir une page Firebase qui demande un « nouveau mot de passe » :
         // il ne faut pas l'utiliser (il casserait la phrase). On colle donc le lien ici, sans l'ouvrir.
         o.insertAdjacentHTML('afterend', '<label for="lien">Colle ici le lien reçu par e-mail (sans l\u2019ouvrir)</label><input id="lien" type="url" autocomplete="off" spellcheck="false">');
@@ -211,7 +211,7 @@ var LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lb
     };
   }
   function vueVerif(st) {
-    vue.innerHTML = '<div class="carte panneau"><h2>Vérifie ton adresse</h2><p>Un e-mail est parti vers <b>' + esc(st.email) + '</b>. Clique sur le lien qu\u2019il contient, puis reviens ici.</p>' +
+    vue.innerHTML = '<div class="carte panneau"><h2>Vérifie ton adresse</h2><p>Un e-mail est parti vers <b>' + esc(st.email) + '</b>. Clique sur le lien qu\u2019il contient, puis reviens ici.</p><p class="aide">Rien reçu après quelques minutes ? Regarde dans les indésirables (spam).</p>' +
       '<button class="btn" id="go">J\u2019ai cliqué sur le lien</button> <button class="btn fantome" id="re">Renvoyer l\u2019e-mail</button>' +
       '<br><button class="lien" id="annule">Annuler et utiliser une autre adresse</button><p class="msg"></p></div>';
     $('#go').onclick = function () { agir(this, async function () { await A.finishSetup(); afficher(); }); };

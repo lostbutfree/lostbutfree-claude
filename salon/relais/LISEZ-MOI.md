@@ -88,3 +88,12 @@ La page réunit les visites, les comptes, les recherches Google et la communaut�
 2. **Comptes et recherches Google.** Console Google Cloud, projet `lost-in-frames` : activer « Google Search Console API », créer un compte de service avec le seul rôle « Lecteur Firebase Authentication », puis une clé JSON. Coller tout le fichier dans le secret `GOOGLE_CLE`, puis effacer le fichier. Dans Search Console → Paramètres → Utilisateurs, ajouter l'adresse du compte de service en accès limité.
 
 Le relais ne demande à Google que le nombre de comptes, jamais les adresses. Un relevé par jour est noté dans le KV (`releves`).
+
+## Mails du compte (confirmation, phrase oubliée)
+`POST /courriel` envoie ces mails au nom de Lost but Free. Sans les réglages ci-dessous, ou en cas de panne, le site laisse Firebase envoyer son mail standard.
+
+1. **Le script d'envoi.** Connecté à l'adresse Gmail dédiée, sur <https://script.google.com> : nouveau projet, coller `courrier/Code.gs`, puis `courrier/appsscript.json` (Paramètres → afficher le fichier manifeste). Lancer `installer` et accepter l'envoi de mails : la clé s'affiche dans le journal.
+2. **Le déploiement.** Déployer → Application Web, exécutée en tant que « Moi », accès « Tout le monde ». Mettre l'adresse `/exec` dans la variable `COURRIEL_SCRIPT` du relais, et la clé dans le secret `COURRIEL_CLE`.
+3. **Le droit Google.** Le compte de service de `GOOGLE_CLE` doit pouvoir créer les liens : un rôle personnalisé avec la seule autorisation `firebaseauth.users.sendEmail`, dans `lost-in-frames` et dans `lost-in-frames-test`.
+
+Limites : un mail par minute et 5 par jour par adresse, 90 par jour en tout. Les textes sont dans `TEXTES` (worker.js).

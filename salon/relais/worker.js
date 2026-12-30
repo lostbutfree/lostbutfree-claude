@@ -10,6 +10,7 @@
    - POST /ecrire            écrire depuis le site (compte Lost but Free vérifié)
    - GET  /moi               ce compte est-il celui de Tito ? (avatar réservé de Mon espace)
    - GET  /chiffres          visites, comptes, recherches Google et communauté réunis (page chiffres/), pour le compte de Tito seulement
+   - POST /courriel          envoie le mail de confirmation du compte ou de phrase oubliée, à notre nom ({ genre: 'verif' } avec le jeton du compte, ou { genre: 'phrase', adresse, base })
    - POST /effacer-moi       effacer ses messages (appelé quand on supprime son compte)
    - GET  /flux.xml          flux RSS : nouvelles pages du carnet et étapes terminées, sans titre ni lieu
    - GET  /suivre            clé publique des notifications et dernier résumé de la semaine (lus par sw.js)
@@ -29,7 +30,8 @@
               ADRESSE_TITO (facultatif : adresse e-mail du compte de Tito, le seul qui peut signer « Tito » depuis le site)
               CF_JETON (facultatif, pour /chiffres : jeton Cloudflare « Account Analytics, lecture » et rien d'autre),
               GOOGLE_CLE (facultatif, pour /chiffres : clé JSON d'un compte de service Google, voir LISEZ-MOI.md)
-   - textes   CF_COMPTE (avec CF_JETON : identifiant du compte Cloudflare), FIREBASE_PROJECT (base lue pour les prises partagées : lost-in-frames-test ou lost-in-frames),
+              COURRIEL_CLE (facultatif, pour /courriel, avec GOOGLE_CLE : clé donnée par courrier/Code.gs ; sans elle, le site laisse Firebase envoyer son mail standard)
+   - textes   COURRIEL_SCRIPT (avec COURRIEL_CLE : adresse /exec du script d'envoi), CF_COMPTE (avec CF_JETON : identifiant du compte Cloudflare), FIREBASE_PROJECT (base lue pour les prises partagées : lost-in-frames-test ou lost-in-frames),
               FIREBASE_PROJECTS (facultatif : bases dont les comptes peuvent écrire, séparées par des virgules,
               ex. lost-in-frames,lost-in-frames-test ; sinon FIREBASE_PROJECT seule), SITE (adresse du site, avec / final),
               API (adresse de l'Apps Script), NOM (nom du salon, facultatif),
@@ -117,7 +119,7 @@ async function compte(env, req, tolerance = 0) {
   if (!(corps.exp + tolerance > maintenant) || !(corps.iat <= maintenant + 60) || !corps.sub) return null;
   // personne : l'adresse vérifiée (la même sur la base de test et la vraie), sinon le compte
   const personne = corps.email_verified === true && corps.email ? 'e:' + String(corps.email).toLowerCase() : corps.sub;
-  return { uid: corps.sub, verifie: corps.email_verified === true, personne };
+  return { uid: corps.sub, verifie: corps.email_verified === true, personne, email: String(corps.email || ''), projet: corps.aud };
 }
 
 // ---------- lecture du salon ----------
@@ -1070,6 +1072,94 @@ async function accueil(env, gid, salons) {
   return journal.concat('Boutons de #bienvenue en place.');
 }
 
+// ---------- mails du compte : confirmation de l'adresse, phrase oubliée ----------
+// Le lien vient de Firebase, le mail part à notre nom. Tout refus autre que 429 fait envoyer le mail standard de Firebase par le site.
+const MAX_COURRIELS_JOUR = 90;      // Gmail s'arrête à 100 par jour pour un script
+const MAX_PAR_PERSONNE = 5;         // par jour et par adresse
+const MAX_PAR_IP = 15;              // par jour, demandes « phrase oubliée » (sans compte)
+const siteDe = (env, projet) => new URL(env.SITE).origin + (/-test$/.test(projet) ? '/lostbutfree-claude/' : '/');
+const TEXTES = {
+  verif: {
+    sujet: 'Confirme ton adresse pour Lost but Free',
+    titre: 'Bienvenue à bord',
+    avant: ['Tu viens de créer ton compte Lost but Free. Il reste une étape : confirmer que cette adresse est bien la tienne.'],
+    bouton: 'Confirmer mon adresse',
+    apres: ['Le même compte te suit partout sur le site : le voyage Bivouac88, tes films et séries, tes recettes et les radios.', 'Ouvre ce lien sur l’appareil où tu as créé le compte. Si tu l’ouvres ailleurs, reviens ensuite sur le premier pour terminer.'],
+    fin: 'Tu n’as pas créé de compte ? Ignore ce mail, il ne se passera rien.'
+  },
+  phrase: {
+    sujet: 'Choisis une nouvelle phrase secrète',
+    titre: 'Phrase secrète oubliée ?',
+    avant: ['Tu as demandé à changer la phrase secrète de ton compte Lost but Free.', 'Prends d’abord ta clé de secours, celle que tu as notée en créant ton compte : elle te sera demandée.'],
+    bouton: 'Choisir une nouvelle phrase',
+    apres: ['Ce lien ne sert qu’une fois. S’il ne marche plus, redemande un mail depuis Mon espace.'],
+    fin: 'Tu n’as rien demandé ? Ignore ce mail, ta phrase secrète ne change pas.'
+  }
+};
+export function ecrireCourriel(genre, lien, site) {
+  const t = TEXTES[genre], h = x => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  const p = x => '<p style="margin:0 0 16px;font-size:16px;line-height:1.6;color:#2b2a24">' + h(x) + '</p>';
+  const html = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + h(t.sujet) + '</title></head>' +
+    '<body style="margin:0;padding:0;background:#efe9da"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#efe9da"><tr><td align="center" style="padding:24px 12px">' +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;font-family:Georgia,\'Times New Roman\',serif">' +
+    '<tr><td bgcolor="#16261d" align="center" style="padding:24px;border-radius:12px 12px 0 0"><img src="' + h(site) + 'images/lbf-icon-192.png" width="64" height="64" alt="" style="display:block;margin:0 auto 10px;border:0;border-radius:14px"><span style="font-size:20px;letter-spacing:3px;color:#e8d9a8">LOST BUT FREE</span></td></tr>' +
+    '<tr><td bgcolor="#fffdf6" style="padding:28px 28px 12px;border-radius:0 0 12px 12px"><h1 style="margin:0 0 16px;font-size:24px;line-height:1.3;font-weight:normal;color:#16261d">' + h(t.titre) + '</h1>' + t.avant.map(p).join('') +
+    '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 24px"><tr><td bgcolor="#2f6b4a" style="border-radius:8px"><a href="' + h(lien) + '" style="display:inline-block;padding:14px 24px;font-size:17px;color:#ffffff;text-decoration:none">' + h(t.bouton) + '</a></td></tr></table>' +
+    t.apres.map(p).join('') + p('À bientôt sur la route,').replace('margin:0 0 16px', 'margin:0') + p('Tito') +
+    '<p style="margin:0 0 16px;padding-top:14px;border-top:1px solid #ddd5c0;font-size:13px;line-height:1.5;color:#6b6654">' + h(t.fin) + '<br>Le bouton ne marche pas ? Copie cette adresse dans ton navigateur :<br><a href="' + h(lien) + '" style="color:#2f6b4a;word-break:break-all">' + h(lien) + '</a></p>' +
+    '</td></tr></table></td></tr></table></body></html>';
+  const texte = [t.titre, ...t.avant, t.bouton + ' :\n' + lien, ...t.apres, 'À bientôt sur la route,\nTito', t.fin].join('\n\n');
+  return { sujet: t.sujet, html, texte };
+}
+async function empreinte(x) { return enB64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(x))).slice(0, 22); }
+// Le script de l'adresse Gmail dédiée (courrier/Code.gs) envoie le mail
+async function envoyer(env, a, m) {
+  const r = await fetch(env.COURRIEL_SCRIPT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cle: env.COURRIEL_CLE, a, sujet: m.sujet, html: m.html, texte: m.texte }) });
+  const d = await r.json().catch(() => ({}));
+  if (!d.ok) throw new Error('Envoi du mail : ' + r.status + ' ' + String(d.erreur || '').slice(0, 200));
+}
+async function courriel(env, req) {
+  if (!env.COURRIEL_CLE || !env.COURRIEL_SCRIPT || !env.GOOGLE_CLE) return json({ erreur: 'Pas encore branché.' }, 503);
+  const c = await req.json().catch(() => ({})), genre = c.genre;
+  let adresse, projet;
+  if (genre === 'verif') {
+    const qui = await compte(env, req);   // l'adresse vient du jeton, jamais de la demande
+    if (!qui || !qui.email) return json({ erreur: 'Connexion expirée.' }, 401);
+    if (qui.verifie) return json({ ok: true });
+    adresse = qui.email; projet = qui.projet;
+  } else if (genre === 'phrase') {
+    adresse = String(c.adresse || '').trim(); projet = String(c.base || '');
+    if (adresse.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(adresse)) return json({ erreur: 'Adresse à vérifier.' }, 400);
+    if (!String(env.FIREBASE_PROJECTS || env.FIREBASE_PROJECT || '').split(',').map(x => x.trim()).includes(projet)) return json({ erreur: 'Base inconnue.' }, 400);
+  } else return json({ erreur: 'Demande inconnue.' }, 400);
+
+  // freins : un mail par minute et 5 par jour par adresse, un plafond par connexion internet, un plafond général
+  const jour = jourDe(Date.now()), compteur = async cle => Number(await env.SALON.get(cle) || 0);
+  const plusUn = (cle, n) => env.SALON.put(cle, String(n + 1), { expirationTtl: 2 * 86400 });
+  const e = await empreinte(projet + ':' + adresse.toLowerCase()), kA = 'mail:a:' + jour + ':' + e, kPause = 'mail:p:' + e, kT = 'mail:t:' + jour;
+  const [nA, pause, nT] = await Promise.all([compteur(kA), env.SALON.get(kPause), compteur(kT)]);
+  if (pause) return json({ erreur: 'Un mail vient de partir. Attends une minute avant d’en redemander un.' }, 429);
+  if (nA >= MAX_PAR_PERSONNE) return json({ erreur: 'Déjà plusieurs mails envoyés aujourd’hui à cette adresse. Regarde dans les indésirables, ou réessaie demain.' }, 429);
+  if (genre === 'phrase') {
+    const kI = 'mail:i:' + jour + ':' + await empreinte(req.headers.get('CF-Connecting-IP') || '?'), nI = await compteur(kI);
+    if (nI >= MAX_PAR_IP) return json({ erreur: 'Trop de demandes aujourd’hui. Réessaie demain.' }, 429);
+    await plusUn(kI, nI);
+  }
+  if (nT >= MAX_COURRIELS_JOUR) return json({ erreur: 'Plafond du jour atteint.' }, 503);
+  await env.SALON.put(kPause, '1', { expirationTtl: 60 });
+  try {
+    let d;
+    try { d = await google(env, 'https://identitytoolkit.googleapis.com/v1/projects/' + projet + '/accounts:sendOobCode', { requestType: genre === 'verif' ? 'VERIFY_EMAIL' : 'PASSWORD_RESET', email: adresse, returnOobLink: true }); }
+    catch (x) { if (genre === 'phrase' && /EMAIL_NOT_FOUND/.test(x.message)) return json({ ok: true }); throw x; }   // ne dit pas si l'adresse a un compte
+    const code = d.oobCode || (d.oobLink && new URL(d.oobLink).searchParams.get('oobCode'));
+    if (!code) { if (genre === 'phrase') return json({ ok: true }); throw new Error('Google n’a pas donné de lien.'); }
+    const site = siteDe(env, projet);
+    await envoyer(env, adresse, ecrireCourriel(genre, site + 'espace/?mode=' + (genre === 'verif' ? 'verifyEmail' : 'resetPassword') + '&oobCode=' + encodeURIComponent(code), site));
+  } catch (x) { await env.SALON.delete(kPause); throw x; }
+  await Promise.all([plusUn(kA, nA), plusUn(kT, nT)]);
+  return json({ ok: true });
+}
+
 // ---------- aiguillage ----------
 export default {
   async fetch(req, env, ctx) {
@@ -1091,6 +1181,7 @@ export default {
       else if (u.pathname === '/moi' && req.method === 'GET') rep = await moi(env, req);
       else if (u.pathname === '/chiffres' && req.method === 'GET') rep = await chiffres(env, req);
       else if (u.pathname === '/ecrire' && req.method === 'POST') rep = await ecrire(env, req);
+      else if (u.pathname === '/courriel' && req.method === 'POST') rep = await courriel(env, req);
       else if (u.pathname === '/effacer-moi' && req.method === 'POST') rep = await effacerMoi(env, req);
       else rep = json({ erreur: 'Rien ici.' }, 404);
       return cors(env, req, rep);
