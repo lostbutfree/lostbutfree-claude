@@ -380,7 +380,7 @@ Date.now = vraieCh; globalThis.fetch = avantCh;
   assert.equal((await P({ genre: 'verif' })).status, 401); assert.equal((await P({ genre: 'autre' })).status, 400);
   assert.equal((await P({ genre: 'verif', adresse: 'victime@exemple.be' }, tN)).status, 200);
   assert.deepEqual(partis[0].a, 'nouveau@exemple.be'); assert.equal(liens[0][1].returnOobLink, true); assert.match(liens[0][0], /projects\/proj-test\//);
-  assert.match(partis[0].texte, /\/lostbutfree-claude\/espace\/\?mode=verifyEmail&oobCode=A-b_9/); assert.ok(!/firebaseapp|frames/i.test(partis[0].html + partis[0].texte));
+  assert.match(partis[0].texte, /\/lostbutfree-claude\/espace\/\?mode=verifyEmail&oobCode=A-b_9/); assert.ok(!/firebaseapp|proj-test|lost-in-frames(?!\/")/i.test(partis[0].html + partis[0].texte));   // seul notre lien vers l'appli porte ce nom
   assert.equal((await P({ genre: 'verif' }, tN)).status, 429); assert.equal(partis.length, 1);
   assert.equal((await P({ genre: 'verif' }, await jeton('uV', { email: 'v@exemple.be', email_verified: true }))).status, 200); assert.equal(partis.length, 1);   // déjà vérifié
   assert.equal((await P({ genre: 'phrase', adresse: 'a@b.be', base: 'autre' })).status, 400); assert.equal((await P({ genre: 'phrase', adresse: 'rien', base: 'proj-test' })).status, 400);

@@ -1080,35 +1080,60 @@ const MAX_PAR_IP = 15;              // par jour, demandes « phrase oubliée » 
 const siteDe = (env, projet) => new URL(env.SITE).origin + (/-test$/.test(projet) ? '/lostbutfree-claude/' : '/');
 const TEXTES = {
   verif: {
-    sujet: 'Confirme ton adresse pour Lost but Free',
-    titre: 'Bienvenue à bord',
-    avant: ['Tu viens de créer ton compte Lost but Free. Il reste une étape : confirmer que cette adresse est bien la tienne.'],
+    sujet: 'Bienvenue ! Confirme ton adresse',
+    apercu: 'Un clic, et ton compte Lost but Free est prêt.',
+    surtitre: 'Dernière étape',
+    titre: 'Bienvenue dans l’aventure',
+    avant: ['Ton compte Lost but Free est presque prêt. Il ne reste qu’à confirmer que cette adresse est bien la tienne.'],
     bouton: 'Confirmer mon adresse',
-    apres: ['Le même compte te suit partout sur le site : le voyage Bivouac88, tes films et séries, tes recettes et les radios.', 'Ouvre ce lien sur l’appareil où tu as créé le compte. Si tu l’ouvres ailleurs, reviens ensuite sur le premier pour terminer.'],
+    note: 'Ouvre ce lien sur l’appareil où tu as créé ton compte. Si tu l’ouvres ailleurs, reviens ensuite sur le premier pour terminer.',
+    espaces: true,
     fin: 'Tu n’as pas créé de compte ? Ignore ce mail, il ne se passera rien.'
   },
   phrase: {
     sujet: 'Choisis une nouvelle phrase secrète',
+    apercu: 'Prépare ta clé de secours avant d’ouvrir le lien.',
+    surtitre: 'Mon espace',
     titre: 'Phrase secrète oubliée ?',
-    avant: ['Tu as demandé à changer la phrase secrète de ton compte Lost but Free.', 'Prends d’abord ta clé de secours, celle que tu as notée en créant ton compte : elle te sera demandée.'],
+    avant: ['Ça arrive. Tu peux en choisir une nouvelle et retrouver ton compte.', 'Prends d’abord ta clé de secours, celle que tu as notée en créant ton compte : elle te sera demandée.'],
     bouton: 'Choisir une nouvelle phrase',
-    apres: ['Ce lien ne sert qu’une fois. S’il ne marche plus, redemande un mail depuis Mon espace.'],
+    note: 'Ce lien ne sert qu’une fois. S’il ne marche plus, redemande un mail depuis Mon espace.',
     fin: 'Tu n’as rien demandé ? Ignore ce mail, ta phrase secrète ne change pas.'
   }
 };
+// [image, nom, texte, page] : les images sont dans images/mail/ du site. Les mails déjà reçus les affichent encore : ne pas les supprimer ni les renommer.
+const ESPACES_MAIL = [
+  ['bivouac88', 'Bivouac88', 'Le voyage à vélo, le carnet et tes spots.', 'bivouac88/resume.html'],
+  ['waves', 'Lost in Waves', 'Les radios du monde, et tes préférées.', 'radio/'],
+  ['frames', 'Lost in Frames', 'Tes films, tes séries et l’épisode suivant.', 'lost-in-frames/'],
+  ['sauce', 'Lost in Sauce', 'Quoi cuisiner avec un réchaud et une casserole.', 'popote/'],
+  ['found', 'Lost & Found', 'Le coin du feu, pour discuter ensemble.', '#salon']
+];
+// Mise en page en tableaux et styles dans les balises : Gmail et Outlook ignorent le reste. Sans les images, tout reste lisible.
 export function ecrireCourriel(genre, lien, site) {
-  const t = TEXTES[genre], h = x => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
-  const p = x => '<p style="margin:0 0 16px;font-size:16px;line-height:1.6;color:#2b2a24">' + h(x) + '</p>';
-  const html = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + h(t.sujet) + '</title></head>' +
-    '<body style="margin:0;padding:0;background:#efe9da"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#efe9da"><tr><td align="center" style="padding:24px 12px">' +
-    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;font-family:Georgia,\'Times New Roman\',serif">' +
-    '<tr><td bgcolor="#16261d" align="center" style="padding:24px;border-radius:12px 12px 0 0"><img src="' + h(site) + 'images/lbf-icon-192.png" width="64" height="64" alt="" style="display:block;margin:0 auto 10px;border:0;border-radius:14px"><span style="font-size:20px;letter-spacing:3px;color:#e8d9a8">LOST BUT FREE</span></td></tr>' +
-    '<tr><td bgcolor="#fffdf6" style="padding:28px 28px 12px;border-radius:0 0 12px 12px"><h1 style="margin:0 0 16px;font-size:24px;line-height:1.3;font-weight:normal;color:#16261d">' + h(t.titre) + '</h1>' + t.avant.map(p).join('') +
-    '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 24px"><tr><td bgcolor="#2f6b4a" style="border-radius:8px"><a href="' + h(lien) + '" style="display:inline-block;padding:14px 24px;font-size:17px;color:#ffffff;text-decoration:none">' + h(t.bouton) + '</a></td></tr></table>' +
-    t.apres.map(p).join('') + p('À bientôt sur la route,').replace('margin:0 0 16px', 'margin:0') + p('Tito') +
-    '<p style="margin:0 0 16px;padding-top:14px;border-top:1px solid #ddd5c0;font-size:13px;line-height:1.5;color:#6b6654">' + h(t.fin) + '<br>Le bouton ne marche pas ? Copie cette adresse dans ton navigateur :<br><a href="' + h(lien) + '" style="color:#2f6b4a;word-break:break-all">' + h(lien) + '</a></p>' +
-    '</td></tr></table></td></tr></table></body></html>';
-  const texte = [t.titre, ...t.avant, t.bouton + ' :\n' + lien, ...t.apres, 'À bientôt sur la route,\nTito', t.fin].join('\n\n');
+  const t = TEXTES[genre], h = x => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;').replace(/ ([?!:;])/g, '&nbsp;$1');
+  const serif = "font-family:Georgia,'Times New Roman',serif;", mono = "font-family:'Courier New',Courier,monospace;";
+  const table = (style, dedans, plus) => '<table role="presentation" cellpadding="0" cellspacing="0" border="0" ' + (plus || 'width="100%"') + ' style="' + style + '">' + dedans + '</table>';
+  const p = x => '<p style="margin:0 0 14px;' + serif + 'font-size:17px;line-height:1.6;color:#ded2bd">' + h(x) + '</p>';
+  const surtitre = x => '<p style="margin:0 0 10px;' + mono + 'font-size:13px;letter-spacing:2px;text-transform:uppercase;color:#e58e26">' + h(x) + '</p>';
+  const espaces = !t.espaces ? '' : '<tr><td style="padding:30px 28px 14px;border-top:1px solid #342a22">' + '<div style="text-align:center">' + surtitre('Un seul compte') +
+    '<h2 style="margin:0 0 20px;' + serif + 'font-size:22px;line-height:1.3;font-weight:bold;color:#f2ebd9">Il te suit partout</h2></div>' +
+    ESPACES_MAIL.map(([image, nom, texte, page]) => table('margin:0 0 16px', '<tr><td width="56" valign="middle"><a href="' + h(site + page) + '"><img src="' + h(site) + 'images/mail/' + image + '.png" width="56" height="56" alt="" style="display:block;border:0;border-radius:12px"></a></td>' +
+      '<td valign="middle" style="padding-left:16px;' + serif + 'font-size:15px;line-height:1.45;color:#b8ab95"><a href="' + h(site + page) + '" style="font-size:18px;font-weight:bold;color:#f2ebd9;text-decoration:none">' + h(nom) + '</a><br>' + h(texte) + '</td></tr>')).join('') + '</td></tr>';
+  const html = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><meta name="supported-color-schemes" content="dark"><title>' + h(t.sujet) + '</title></head>' +
+    '<body style="margin:0;padding:0;background:#12100e"><div style="display:none;max-height:0;overflow:hidden;color:#12100e">' + h(t.apercu) + '</div>' +
+    table('background:#12100e', '<tr><td align="center" style="padding:24px 10px">' +
+      table('max-width:600px;background:#1b1612;border:1px solid #5c4a3b;border-radius:14px;overflow:hidden',
+        '<tr><td align="center" style="' + serif + 'font-size:26px;font-weight:bold;color:#f2ebd9"><a href="' + h(site) + '" style="color:#f2ebd9;text-decoration:none"><img src="' + h(site) + 'images/mail/banniere.jpg" width="600" alt="LOST BUT FREE" style="display:block;width:100%;height:auto;border:0;border-radius:13px 13px 0 0"></a></td></tr>' +
+        '<tr><td align="center" style="padding:26px 28px 30px">' + surtitre(t.surtitre) +
+          '<h1 style="margin:0 0 16px;' + serif + 'font-size:30px;line-height:1.25;font-weight:bold;color:#ffffff">' + h(t.titre) + '</h1>' + t.avant.map(p).join('') +
+          table('margin:14px auto 22px', '<tr><td align="center" bgcolor="#e58e26" style="border-radius:10px;border-bottom:3px solid #a8620f"><a href="' + h(lien) + '" style="display:inline-block;padding:16px 30px;' + serif + 'font-size:18px;font-weight:bold;color:#1b1206;text-decoration:none">' + h(t.bouton) + '</a></td></tr>', 'align="center"') +
+          '<p style="margin:0;' + serif + 'font-size:14px;line-height:1.55;color:#b8ab95">' + h(t.note) + '</p></td></tr>' + espaces +
+        '<tr><td align="center" style="padding:24px 28px;border-top:1px solid #342a22;' + serif + 'font-size:17px;line-height:1.5;font-style:italic;color:#f2ebd9">À bientôt sur la route,<br><span style="font-size:22px;color:#e58e26">Tito</span></td></tr>', 'width="100%" bgcolor="#1b1612"') +
+      table('max-width:600px', '<tr><td align="center" style="padding:20px 18px 6px;' + serif + 'font-size:13px;line-height:1.6;color:#a89b86">' + h(t.fin) +
+        '<br>Le bouton ne marche pas&nbsp;? Copie cette adresse dans ton navigateur&nbsp;:<br><a href="' + h(lien) + '" style="color:#e58e26;word-break:break-all">' + h(lien) + '</a></td></tr>') +
+    '</td></tr>', 'width="100%" bgcolor="#12100e"') + '</body></html>';
+  const texte = [t.titre, ...t.avant, t.bouton + ' :\n' + lien, t.note, ...(t.espaces ? ['Un seul compte, il te suit partout :\n' + ESPACES_MAIL.map(e => '- ' + e[1] + ' : ' + e[2]).join('\n')] : []), 'À bientôt sur la route,\nTito', t.fin].join('\n\n');
   return { sujet: t.sujet, html, texte };
 }
 async function empreinte(x) { return enB64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(x))).slice(0, 22); }
