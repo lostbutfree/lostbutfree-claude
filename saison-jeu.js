@@ -41,11 +41,11 @@
 
   Scene.prototype.mesurer = function () {
     var l = this.boite.clientWidth, h = this.boite.clientHeight;
-    if (!l || !h || (l === this.l && h === this.h)) return;
+    if (!l || !h || (l === this.l && (this.toit || h === this.h))) return;
     this.l = l; this.h = h;
     // Le toit déborde un peu de chaque côté : ce qu'on pousse trop loin tombe.
     this.marge = this.toit ? Math.min(28, Math.max(8, this.boite.getBoundingClientRect().left - 2)) : 0;
-    this.haut = this.toit ? 78 : h;                    // hauteur de toile au-dessus du sol
+    this.haut = this.toit ? 112 : h;                   // hauteur de toile au-dessus du sol
     this.bas = this.toit ? 46 : 0;                     // et en dessous, pour les chutes
     if (this.toit) this.max = 15;
     else {
@@ -169,7 +169,7 @@
   /* ---------------- Feuilles ---------------- */
   Scene.prototype.feuille = function () {
     return {
-      x: hasard(this.g + 6, this.d - 6), y: this.toit ? hasard(4, 14) : hasard(this.haut * .45, this.haut * .6), vx: hasard(-.4, .4), vy: .2,
+      x: hasard(this.g + 6, this.d - 6), y: this.toit ? hasard(36, 48) : hasard(this.haut * .45, this.haut * .6), vx: hasard(-.4, .4), vy: .2,
       ang: hasard(0, 6.28), vang: hasard(-.05, .05), t: hasard(0, 999), taille: hasard(5, this.toit ? 8 : 7),
       forme: Math.floor(hasard(0, 3)), coul: COULEURS[Math.floor(hasard(0, COULEURS.length))], alpha: 0, posee: false, plat: hasard(.55, .95)
     };
@@ -211,7 +211,7 @@
         // Elle vise surtout les endroits dégagés.
         var ci = Math.floor(hasard(0, n)), cj = Math.floor(hasard(0, n));
         if (this.but[cj] - tas[cj] > this.but[ci] - tas[ci]) ci = cj;
-        this.flocons.push({ x: this.g + ci * PAS, y: this.toit ? hasard(2, 20) : hasard(this.haut * .35, this.haut * .6), r: hasard(1, 2.2), v: hasard(.4, .8), t: hasard(0, 99), a: 0 });
+        this.flocons.push({ x: this.g + ci * PAS, y: this.toit ? hasard(36, 54) : hasard(this.haut * .35, this.haut * .6), r: hasard(1, 2.2), v: hasard(.4, .8), t: hasard(0, 99), a: 0 });
       }
     }
     for (i = this.flocons.length - 1; i >= 0; i--) {
@@ -309,6 +309,7 @@
 
   /* ---------------- Dessin ---------------- */
   Scene.prototype.dessiner = function () {
+    if (!this.tas) return;                             // case encore cachée (le compteur attend ses chiffres)
     var c = this.ctx; c.clearRect(0, 0, this.L, this.H);
     if (saison === 'hiver') this.dessinerNeige(c, jour()); else for (var i = 0; i < this.feuilles.length; i++) dessinerFeuille(c, this.feuilles[i]);
   };
@@ -366,7 +367,7 @@
 
   /* ---------------- Marche et arrêt ---------------- */
   Scene.prototype.reveiller = function () {
-    if (this.tourne || !this.visible || document.hidden) return;
+    if (this.tourne || !this.tas || !this.visible || document.hidden) return;
     this.tourne = true; this.dernier = 0; this.calme = 0;
     var self = this;
     requestAnimationFrame(function image(t) {
@@ -392,7 +393,7 @@
   var taille = new ResizeObserver(function () { scenes.forEach(function (s) { s.mesurer(); s.reveiller(); }); });
   scenes.forEach(function (s) { vue.observe(s.boite); taille.observe(s.boite); });
 
-  function geste(x, y) { scenes.forEach(function (s) { if (s.visible) s.passer(x, y); }); }
+  function geste(x, y) { scenes.forEach(function (s) { if (s.visible && s.tas) s.passer(x, y); }); }
   window.addEventListener('pointermove', function (e) { if (e.pointerType !== 'touch') geste(e.clientX, e.clientY); }, { passive: true });
   window.addEventListener('touchmove', function (e) { var t = e.touches[0]; if (t) geste(t.clientX, t.clientY); }, { passive: true });
   document.addEventListener('visibilitychange', function () { scenes.forEach(function (s) { s.reveiller(); }); });

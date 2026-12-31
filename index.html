@@ -652,6 +652,8 @@
     .hub-rang .hub-salon .hub-section-heading { text-align: left; margin: 0 0 14px; max-width: none; }
     .hub-rang .hub-salon .hub-section-heading h2 { font-size: var(--titre-2, 26px); }
     .hub-rang .hub-salon .hub-kicker { justify-content: flex-start; }
+    /* Le cadre du salon coupe ce qui dépasse : la neige et les feuilles se posent sur cette enveloppe (saison-jeu.js) */
+    .hub-salon-toit { position: relative; max-width: 640px; margin: 26px auto 0; }
     .hub-rang .salon-fil { max-height: 360px; }
     .hub-cote { align-self: stretch; }
     @media (max-width: 860px) {
@@ -1001,7 +1003,7 @@
         </div>
 
         <!-- Chiffres en direct : alimentés par l'API, affichés seulement s'ils arrivent -->
-        <div class="hub-direct panneau apparait" data-niamh="direct" id="hub-direct" hidden>
+        <div class="hub-direct panneau apparait" data-saison-jeu="toit" data-niamh="direct" id="hub-direct" hidden>
           <div class="hub-compte" id="hub-compte" hidden aria-label="Compte à rebours avant le départ">
             <p class="hub-compte-titre"><span>Départ dans</span><strong id="hub-compte-date"></strong></p>
             <div class="hub-compte-cases">
@@ -1101,7 +1103,7 @@
           <p>Le salon où ceux qui se perdent finissent par se retrouver. La même conversation que sur Discord : écris d’où tu veux.</p>
           <a class="hub-salon-discord" href="https://discord.gg/qasFqp6GdQ" target="_blank" rel="noopener" aria-label="Rejoins-nous sur Discord" title="Le serveur Discord"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg><span>Rejoins-nous</span></a>
         </div>
-        <div class="salon" id="salon-boite"></div>
+        <div class="hub-salon-toit" data-saison-jeu="toit"><div class="salon" id="salon-boite"></div></div>
       </section>
       <!-- Instagram et livre d'or, à droite du salon -->
       <div class="hub-suivre-duo hub-cote">
