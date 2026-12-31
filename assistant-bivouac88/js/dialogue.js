@@ -329,6 +329,9 @@ async function initDialogue(character) {
     if (!nom || typeof window.characterPlay !== "function") return;
     if (Array.isArray(window.characterAnimations) && !window.characterAnimations.includes(nom)) return;
 
+    // Avec la robe de fêtes, un geste trop remuant est remplacé (character.js)
+    nom = window.characterGestePermis?.(nom) || nom;
+
     clearTimeout(minuteurHumeur);
     window.characterPlay(nom);
 

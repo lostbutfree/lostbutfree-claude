@@ -78,6 +78,8 @@ let campX = null;
 export async function rentrerSousLaTente() {
   const p = window.characterGetPosition?.();
   if (!p || !window.characterDecor) return false;
+  // Robe de fêtes : la course la soulève → simple fondu (discretion.js)
+  if (window.characterTenueSobre?.()) return false;
   retour = { x: p.x, y: p.y };
   campX = origineDuCamp(p);
   if (campX !== p.x) { await deplacer(campX, 500); window.characterRotate?.(0, 0, 0); }

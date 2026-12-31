@@ -1351,6 +1351,8 @@ const attachAll = () => {
   function decorDuRepos() {
     const force = new URLSearchParams(location.search).get('repos');
     if (force === 'aucun') return null;
+    // Robe de fêtes : elle reste debout, donc ni souche ni feu (Tito 31/12).
+    if (window.characterTenueSobre?.()) return null;
     // Pêche automatique sur la page Météo retirée (Tito, 08/12 : la canne
     // ne suit pas le geste et la mare bouge) ; reste testable avec ?repos=peche.
     if (force === 'peche') return 'peche';

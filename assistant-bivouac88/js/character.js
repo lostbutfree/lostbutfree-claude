@@ -320,6 +320,39 @@ const POSES_REFUSEES = {
 };
 const PUDEUR = !!document.body.dataset.page;
 
+// Robe de fêtes (réveillon, 31/12 et 1/1) : courte et ample, elle se soulève
+// dès qu'elle s'assoit, s'accroupit ou danse (Tito 31/12). Avec elle, seuls
+// les gestes debout vérifiés en images sont permis ; les autres sont
+// remplacés par le plus proche, « Standing » par défaut.
+const TENUES_SOBRES = ['nouvel_an'];
+const GESTES_SOBRES = new Set([
+  'Standing', 'Happy', 'Thankfull', 'Blow_a_Kiss', 'Reaching Out', 'Clapping',
+  'Debout mains dos', 'Debout jambes croise',
+]);
+const REMPLACANTS_SOBRES = {
+  'Shuffling': 'Happy',
+  'Excited': 'Clapping',
+  'Hip Hop Dancing': 'Clapping',
+  'Styling_Flip': 'Clapping',
+  'Angry': 'Debout jambes croise',
+  'Pose cool': 'Debout jambes croise',
+  'Pose chill main tete': 'Debout jambes croise',
+  'Classique_Pose': 'Debout mains dos',
+  'Terrified': 'Debout mains dos',
+  'Pointe_Doigt_Gauche': 'Reaching Out',
+  'Loser.': 'Reaching Out',
+};
+const tenueSobre = () => MODE_VRM && PUDEUR && TENUES_SOBRES.includes(saisonActuelle);
+
+// Le geste réellement joué pour un nom demandé, selon la tenue portée
+function gestePermis(name) {
+  if (PUDEUR && POSES_REFUSEES[name]) name = POSES_REFUSEES[name];
+  if (tenueSobre() && !GESTES_SOBRES.has(name)) name = REMPLACANTS_SOBRES[name] || 'Standing';
+  return name;
+}
+window.characterGestePermis = gestePermis; // dialogue.js
+window.characterTenueSobre = tenueSobre;   // ni souche ni feu (scene-reader.js), ni course vers la tente (bivouac.js)
+
 // Plus de place réservée sous le pied de page (Tito 08/12 : on pouvait
 // défiler dans le vide de toute sa hauteur). C'est elle qui s'efface
 // devant les cartes (ZONES_EVITEES plus bas). Devant le pied de page, elle
@@ -327,7 +360,7 @@ const PUDEUR = !!document.body.dataset.page;
 window.characterPosesRefusees = PUDEUR ? Object.keys(POSES_REFUSEES) : [];
 
 function playAnimation(name) {
-  if (PUDEUR && POSES_REFUSEES[name]) name = POSES_REFUSEES[name];
+  name = gestePermis(name);
   if (!actions[name]) {
     if (!catalogue.has(name)) {
       console.warn('[character] animation introuvable :', name);
@@ -1517,7 +1550,7 @@ window.characterPoser = async (name) => {
 // Pose figée : l'animation est chargée, lancée puis arrêtée sur l'image
 // demandée (en secondes). Sert aux poses de l'Atelier de Niamh.
 window.characterPlayAt = async (name, secondes = 0) => {
-  if (PUDEUR && POSES_REFUSEES[name]) name = POSES_REFUSEES[name];
+  name = gestePermis(name);
   if (!catalogue.has(name) && !actions[name]) {
     console.warn('[character] animation introuvable :', name);
     return;
