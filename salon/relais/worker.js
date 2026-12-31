@@ -13,6 +13,7 @@
    - POST /courriel          envoie le mail de confirmation du compte ou de phrase oubliée, à notre nom ({ genre: 'verif' } avec le jeton du compte, ou { genre: 'phrase', adresse, base })
    - POST /effacer-moi       effacer ses messages (appelé quand on supprime son compte)
    - GET  /flux.xml          flux RSS : nouvelles pages du carnet et étapes terminées, sans titre ni lieu
+   - GET  /copie/public et /copie/journal   dernière version des étapes et du carnet publics, si l'Apps Script ne répond pas (une seule copie, écrasée à chaque changement)
    - GET  /suivre            clé publique des notifications et dernier résumé de la semaine (lus par sw.js)
    - POST /suivre            s'abonner aux notifications, ou se désabonner ({ adresse, oui })
    - POST /interactions      commandes Discord : « Bloquer sur le site », /site pause…, /radio, et les boutons de #bienvenue
@@ -22,7 +23,7 @@
    - chaque heure, à 7        publie les infos des espaces (salon/infos.json : dates prêtes, et résumé hebdo d'articles)
    - toutes les 15 min       annonce les nouvelles pages du journal, les mots du livre d'or, les prises partagées
                              et les étapes faites (12 h après, sans ville)
-                             et met à jour le flux RSS (page suivre/ du site)
+                             et met à jour le flux RSS (page suivre/ du site) et la copie des étapes et du carnet
    - chaque minute           envoie les notifications en attente (un résumé par semaine au plus, par petits lots), et tient le journal de #moderation : arrivées, départs, messages supprimés ou modifiés, sanctions
 
    Réglages (Cloudflare → le Worker → Settings) :
@@ -501,6 +502,20 @@ async function annoncer(env, cfg, a) {
     if (cfg.annoncesPubliques) await discord(env, '/channels/' + cfg.annonces + '/messages/' + m.id + '/crosspost', { method: 'POST' }).catch(() => {});
   }
 }
+// Une seule copie des étapes et du carnet publics, écrasée quand ils changent : aucune ancienne version n'est gardée.
+// Ce que Tito retire du carnet disparaît donc d'ici au passage suivant (15 min).
+async function garderCopie(env, nom, d) {
+  const bon = d && !d.erreur && (nom === 'journal' ? Array.isArray(d.pages) : d.totaux && Array.isArray(d.etapes));
+  if (!bon) return;   // Apps Script muet : on garde la dernière version connue
+  // avant le départ, une étape à venir ne laisse sortir que son numéro (comme cacherAvantDepart, commun.js)
+  if (nom === 'public' && !(Date.parse(d.depart) <= Date.now())) d = { ...d, etapes: d.etapes.map(e => !e || e.fait ? e : { jour: e.jour, fait: false, secrete: true }) };
+  const texte = JSON.stringify(d);
+  if (texte !== await env.SALON.get('copie:' + nom)) await env.SALON.put('copie:' + nom, texte);
+}
+async function copieVoyage(env, nom) {
+  const texte = await env.SALON.get('copie:' + nom, { cacheTtl: 60 });
+  return texte ? new Response(texte, { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=60' } }) : json({ erreur: 'Pas encore de copie.' }, 404);
+}
 async function veille(env) {
   const cfg = await config(env);
   if (!cfg || !env.API) return;
@@ -537,6 +552,7 @@ async function veille(env) {
     const chiffres = [e.km ? Number(e.km).toLocaleString('fr-BE') + ' km' : '', e.denivele ? '+' + Number(e.denivele).toLocaleString('fr-BE') + ' m' : '', e.temps || ''].filter(Boolean).join(' · ');
     nouveaux.unshift({ id, genre: 'Étape terminée', titre: '🚲 Étape ' + e.jour + ' dans les jambes', texte: chiffres, lien: env.SITE + 'bivouac88/etape.html?n=' + encodeURIComponent(e.jour) });
   }
+  await Promise.all([garderCopie(env, 'journal', j), garderCopie(env, 'public', pub)]).catch(e => console.error(e));
   if (dateAjoutee) await env.SALON.put('etapes:dates', JSON.stringify(dates));
   await majFlux(env, j, pub, faites, dates).catch(e => console.error(e));   // avant Discord : une panne là-bas ne bloque pas le flux
   if (!j && !l && !pr && !pub) return;
@@ -1200,6 +1216,7 @@ export default {
         rep = json(cfg ? { nom: cfg.nom, invitation: cfg.invitation, pause: !!cfg.pause, pret: true, enLigne: await presence(env, cfg), reactions: true } : { nom: env.NOM || NOM_DEFAUT, pret: false }, 200, { 'Cache-Control': 'public, max-age=30' });
       } else if (u.pathname === '/messages') rep = await messages(env, req, ctx);
       else if (/^\/photo\/\d{5,25}$/.test(u.pathname)) rep = await photo(env, u.pathname.slice(7));
+      else if (/^\/copie\/(public|journal)$/.test(u.pathname) && req.method === 'GET') rep = await copieVoyage(env, u.pathname.slice(7));
       else if (u.pathname === '/flux.xml') rep = await fluxRss(env);
       else if (u.pathname === '/suivre' && (req.method === 'GET' || req.method === 'POST')) rep = await suivre(env, req);
       else if (u.pathname === '/reagir' && req.method === 'POST') rep = await reagir(env, req, ctx);

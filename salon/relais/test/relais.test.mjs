@@ -391,4 +391,16 @@ Date.now = vraieCh; globalThis.fetch = avantCh;
   for (let i = 0; i < 20; i++) await P({ genre: 'phrase', adresse: 'z' + i + '@b.be', base: 'proj-test' }, null, '2.2.2.2'); assert.equal((await P({ genre: 'phrase', adresse: 'zz@b.be', base: 'proj-test' }, null, '2.2.2.2')).status, 429);
   kv.set('mail:t:' + new Date().toISOString().slice(0, 10), '90'); assert.equal((await P({ genre: 'phrase', adresse: 'e@b.be', base: 'proj-test' }, null, '3.3.3.3')).status, 503);
   globalThis.fetch = avant; }
+// copie des étapes et du carnet : une seule version, sans rien de ce qui a été retiré ni de l'étape à venir
+{ const avant = globalThis.fetch; let pages = [{ id: 'A', titre: 'Garde' }, { id: 'B', titre: 'Retirée' }], panne = false;
+  globalThis.fetch = async (u, o) => { u = String(u); const r = d => new Response(panne ? '<html>Trop de demandes</html>' : JSON.stringify(d));
+    if (u.includes('?journal=1')) return r({ pages });
+    if (u.includes('?public=1')) return r({ depart: '2999-04-01T08:00', totaux: {}, etapes: [{ jour: 1, fait: false, arrivee: 'Ville secrète' }] });
+    return avant(u, o); };
+  const lire = async n => (await R('/copie/' + n)).text(), passage = () => W.scheduled({ cron: '*/15 * * * *', scheduledTime: Date.now() }, env, ctx);
+  assert.equal((await R('/copie/livre')).status, 404);
+  await passage(); assert.match(await lire('journal'), /Retirée/); assert.ok(!/Ville/.test(await lire('public')));
+  pages = pages.slice(0, 1); await passage(); assert.ok(!/Retirée/.test(await lire('journal'))); assert.ok(![...kv.entries()].some(e => JSON.stringify(e).includes('Retirée') && e[0].startsWith('copie')));
+  panne = true; await passage(); assert.match(await lire('journal'), /Garde/);
+  globalThis.fetch = avant; }
 console.log('TOUT EST BON');

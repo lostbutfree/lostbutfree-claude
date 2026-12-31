@@ -101,9 +101,9 @@
     hote.lastChild.style.textAlign = 'center';
   }
 
-  // L'API d'abord, la copie du site (donnees/) si elle ne répond pas
+  // L'API d'abord, la copie du relais si elle ne répond pas
   var carnet = lire(API + '?journal=1').then(function (d) { if (!Array.isArray(d.pages)) throw new Error('format'); return d; })
-    .catch(function () { return lire('../donnees/journal.json'); }).then(function (d) { return Array.isArray(d.pages) ? d.pages : []; }, function () { return []; });
+    .catch(function () { return lire(RELAIS + '/copie/journal'); }).then(function (d) { return Array.isArray(d.pages) ? d.pages : []; }, function () { return []; });
   if (EXEMPLE) {
     dessiner({ numero: 1, t: new Date(2027, 3, 11, 18).getTime(), pages: ['1', '2'],
       etapes: [{ jour: 5, km: 48.2, denivele: 410 }, { jour: 6, km: 61.5, denivele: 730 }, { jour: 7, km: 32, denivele: 180 }] }, carnet);

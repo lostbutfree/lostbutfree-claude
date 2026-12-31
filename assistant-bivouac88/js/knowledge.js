@@ -40,9 +40,9 @@ export async function loadKnowledge() {
       return donnees;
     };
 
-    // Si l'API ne répond pas, la copie gardée dans le site (donnees/)
+    // Si l'API ne répond pas, la copie gardée par le relais
     const voyageData = await lireVoyage(voyageApiUrl)
-      .catch(() => lireVoyage(new URL("../../donnees/public.json", import.meta.url)));
+      .catch(() => lireVoyage("https://lbf-salon-test.lostbutfree.workers.dev/copie/public"));
 
     // Avant le départ, la prochaine étape reste secrète, pour Niamh aussi
     // (commun.js). Sans commun.js (pages d'essai), elle ne garde aucune étape à venir.
