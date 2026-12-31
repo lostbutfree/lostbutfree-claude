@@ -1271,7 +1271,7 @@
     }
     var deCache = null;
     try { deCache = JSON.parse(lire(CLE_E)); } catch (e) {}
-    // Au-delà de 6 s, on n'attend plus l'API : la version gardée ou la copie du site suffit.
+    // Au-delà de 6 s, on n'attend plus l'API : la version gardée ou la copie du relais suffit.
     return Promise.race([fetch(API + '?public=1'), new Promise(function (ok, ko) { setTimeout(ko, 6000); })])
       .then(function (r) { if (!r.ok) throw new Error('http'); return r.json(); })
       .then(function (d) {
@@ -1282,7 +1282,7 @@
       })
       .catch(function () {
         if (deCache) return trier(B88.cacherAvantDepart(deCache));
-        return B88.copieDuSite(API + '?public=1').then(function (txt) { return trier(B88.cacherAvantDepart(JSON.parse(txt))); }).catch(function () { return trier(null); });
+        return B88.copieDuRelais(API + '?public=1').then(function (txt) { return trier(B88.cacherAvantDepart(JSON.parse(txt))); }).catch(function () { return trier(null); });
       });
   }
 
@@ -1411,8 +1411,8 @@
   if (!enCache || !Array.isArray(enCache.pages)) enCache = null;
 
   var reseau = chargerPages().catch(function () { return null; });
-  // Première visite : la copie du site d'abord, l'API si elle manque.
-  var premieres = enCache || B88.copieDuSite(API + '?journal=1').then(function (txt) {
+  // Première visite : la copie du relais d'abord, l'API si elle manque.
+  var premieres = enCache || B88.copieDuRelais(API + '?journal=1').then(function (txt) {
     var d = JSON.parse(txt);
     if (!Array.isArray(d.pages)) throw new Error('format');
     brut = txt; enCache = d;
