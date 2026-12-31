@@ -67,12 +67,11 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 container.appendChild(renderer.domElement);
 window.characterCanvas = renderer.domElement; // studio photo : rogné au cadre
 // Nouvelle Niamh : invisible tant qu'elle n'est pas habillée et animée
-// (sinon on la voit en pose T, en sous-vêtements). Filet de sécurité :
-// elle apparaît quoi qu'il arrive au bout de 20 s.
+// (sinon on la voit en pose T, en sous-vêtements). Pas de délai de secours :
+// tant que sa tenue n'est pas là, elle n'apparaît pas du tout (Tito 31/12).
 if (MODE_VRM_RENDU) {
   renderer.domElement.style.opacity = '0';
   renderer.domElement.style.transition = 'opacity 0.6s ease';
-  setTimeout(() => apparaitre(), 20000);
 }
 let apparue = !MODE_VRM_RENDU;
 function apparaitre() {
@@ -295,9 +294,13 @@ const MODELE_SAISON = SAISONS[saisonActuelle]?.modele
 const MODE_VRM = !new URLSearchParams(window.location.search).has('ancienne');
 window.characterModeVrm = MODE_VRM;
 const DOSSIER_GARDE_ROBE = new URL('../Assets/vrm/garde-robe/', import.meta.url).href;
-const catalogueGardeRobe = MODE_VRM
-  ? fetch(DOSSIER_GARDE_ROBE + 'garde-robe.json', { cache: 'no-cache' }).then(r => r.json())
-  : null;
+let catalogueGardeRobe = null;
+function lireGardeRobe() {
+  catalogueGardeRobe ||= fetch(DOSSIER_GARDE_ROBE + 'garde-robe.json', { cache: 'no-cache' }).then(r => r.json())
+    .catch(e => { catalogueGardeRobe = null; throw e; }); // réseau coupé : à redemander
+  return catalogueGardeRobe;
+}
+if (MODE_VRM) lireGardeRobe().catch(() => {}); // part tout de suite
 
 // --- Gestion des animations ---
 let currentName = null;
@@ -887,7 +890,7 @@ async function changerTenueVrm(saison) {
 let indexPieces = null;
 function indexerPieces() {
   return indexPieces ||= (async () => {
-    const cat = await catalogueGardeRobe;
+    const cat = await lireGardeRobe();
     const index = new Map();
     const tenues = await Promise.all(cat.tenues.map(async tenue => {
       const infos = await (await fetch(DOSSIER_GARDE_ROBE + tenue.fichier, { cache: 'no-cache' })).json();
@@ -897,13 +900,13 @@ function indexerPieces() {
     // tenues composées par Tito (pièces de plusieurs tenues + couleurs)
     const composees = (cat.composees || []).map(t => ({ ...t, titre: t.nom + ' (tenue composée)' }));
     return { index, tenues, composees };
-  })();
+  })().catch(e => { indexPieces = null; throw e; }); // réseau coupé : à redemander
 }
 
 // Télécharge et prépare une liste de pièces (sans toucher à Niamh) :
 // peut partir avant même que son corps soit arrivé.
 async function chargerPieces(entrees) {
-  const cat = await catalogueGardeRobe;
+  const cat = await lireGardeRobe();
   const version = '?v=' + (cat.version || 1);
   return Promise.all(entrees.map(async ({ piece, tenue, talonExport }) => {
     const gltf = await loader.loadAsync(DOSSIER_GARDE_ROBE + piece.fichier + version);
@@ -926,7 +929,7 @@ async function chargerPieces(entrees) {
 
 // La tenue de la saison (garde-robe.json « par_saison »)
 async function chargerTenue(saison) {
-  const cat = await catalogueGardeRobe;
+  const cat = await lireGardeRobe();
   const choix = (cat.par_saison && (cat.par_saison[saison] || cat.par_saison.defaut)) || cat.tenues[0].fichier;
   // par_saison peut nommer une tenue composée (garde-robe.json « composees »)
   const composee = (cat.composees || []).find(t => t.nom === choix);
@@ -940,17 +943,20 @@ async function chargerTenue(saison) {
 // N'importe quelle liste de pièces, de n'importe quelles tenues
 async function chargerListe(fichiers, nom) {
   const { index } = await indexerPieces();
-  const cat = await catalogueGardeRobe;
+  const cat = await lireGardeRobe();
   // pièces qui vont ensemble (sandale + ses brides) : l'une entraîne l'autre
   const paires = Object.entries(cat.paires || {});
   const liste = [...new Set(fichiers.flatMap(f => [f, ...paires.filter(p => p.includes(f)).flat()]))];
   const entrees = liste.map(f => index.get(f)).filter(Boolean);
+  // Une pièce manque : pas de tenue à moitié mise sur le site
+  if (PUDEUR && entrees.length < liste.length) throw new Error('pièce absente du catalogue : ' + liste.filter(f => !index.has(f)).join(', '));
   return { tenue: { nom }, pieces: await chargerPieces(entrees) };
 }
 
 async function habillerPour(saison, dejaCharge = null) {
   const demande = ++habits.demande;
   const { tenue, pieces, couleurs } = await (dejaCharge || chargerTenue(saison));
+  if (PUDEUR && !pieces.length) throw new Error('tenue vide');
   if (demande !== habits.demande) { // une autre tenue a été demandée entre-temps
     for (const p of pieces) window.__VRMUtils.deepDispose(p.vrm.scene);
     return false;
@@ -979,11 +985,32 @@ async function habillerPour(saison, dejaCharge = null) {
   habits.racineCorps.position.y = habits.talon * personnage.scale.y;
   ajusterRessorts();
   if (couleurs) {
-    const { teindrePiece } = await import('./garde-robe-couleurs.js');
-    for (const p of pieces) teindrePiece(p.vrm.scene, couleurs[p.fichier]);
+    try {
+      const { teindrePiece } = await import('./garde-robe-couleurs.js');
+      for (const p of pieces) teindrePiece(p.vrm.scene, couleurs[p.fichier]);
+    } catch (e) { console.warn('[character] couleurs non appliquées :', e); }
   }
+  // Habillée : son corps peut se montrer (caché depuis le chargement)
+  habits.racineCorps.visible = true;
   console.info('[character] tenue :', tenue.nom, `(${saison})`);
   return true;
+}
+
+// Première tenue. Sans elle (hors connexion, réseau coupé en route), Niamh
+// reste absente ; on réessaie deux fois, puis à chaque retour du réseau.
+async function habillerDAbord() {
+  for (let essai = 0, charge = premiereTenue; ; essai++, charge = null) {
+    try {
+      await habillerPour(saisonActuelle, charge);
+      if (habits.racineCorps.visible) return;
+    } catch (e) {
+      console.warn('[character] tenue pas encore là, Niamh reste cachée :', e);
+    }
+    await new Promise(suite => {
+      window.addEventListener('online', suite, { once: true });
+      if (essai < 2) setTimeout(suite, 15000);
+    });
+  }
 }
 
 function habiller(dt) {
@@ -1239,6 +1266,8 @@ chargeurPret.then(() => loader.load(
       // Le corps est placé : ses vêtements suivent dans un groupe voisin.
       reposBassinCorps.fromArray(vrm.humanoid.normalizedRestPose.hips.position);
       const racineCorps = habits.racineCorps = new THREE.Group(); // le talon s'applique ici
+      // Jamais de corps sans vêtements, quoi qu'il arrive : habillerPour() le montre
+      racineCorps.visible = false;
       model.parent.add(racineCorps);
       racineCorps.add(model);
       habits.groupe = new THREE.Group();
@@ -1262,7 +1291,7 @@ chargeurPret.then(() => loader.load(
     const ANIM_ARRIVEE = catalogue.has('Standing') ? 'Standing' : 'Angry';
     playAnimation(ANIM_ARRIVEE);
     if (MODE_VRM) {
-      await habillerPour(saisonActuelle, premiereTenue).catch(e => console.error('[character] tenue impossible :', e));
+      await habillerDAbord();
       await chargerClip(ANIM_ARRIVEE);
       // l'animation démarre en fondu depuis la pose T : on laisse passer ce fondu
       await new Promise(r => setTimeout(r, 400));
