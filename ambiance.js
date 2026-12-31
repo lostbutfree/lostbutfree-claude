@@ -1,11 +1,13 @@
 /* =====================================================================
    ambiance.js — un peu de vie sur les pages qui ont <body class="ambiance">
-   (voir ambiance.css). Trois choses, toutes discrètes :
+   (voir ambiance.css). Quatre choses, toutes discrètes :
    1. les coins ornés des panneaux (.panneau) ;
    2. l'apparition douce des blocs (.apparait) quand on les fait défiler ;
    3. quelques particules de saison derrière le contenu, comme sur la
       carte du livre d'or : feuilles en automne, flocons en hiver,
       pétales au printemps, lucioles en été.
+   4. sur les cases marquées data-saison-jeu, la neige et les feuilles
+      mortes qu'on pousse à la souris (saison-jeu.js, chargé à la demande).
    Mêmes dates de saisons que Niamh (assistant-bivouac88/js/saison.js).
    Pour tester : ?saison=printemps|ete|automne|hiver   ·   ?vie=0 pour couper.
    Rien ne bouge si le visiteur a demandé « réduire les animations ».
@@ -14,6 +16,7 @@
   'use strict';
   var corps = document.body;
   if (!corps || !corps.classList.contains('ambiance')) return;
+  var ICI = document.currentScript && document.currentScript.src;
   var reduit = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var params = new URLSearchParams(location.search);
 
@@ -73,6 +76,13 @@
   // Pas de particules sur une page qui a son propre ciel (Météo-pêche :
   // la vraie météo, pas la saison) : <body data-vie="non">.
   if (reduit || params.get('vie') === '0' || corps.dataset.vie === 'non') return;
+
+  // ---- 4. Neige et feuilles à pousser (cases marquées data-saison-jeu) ----
+  if (ICI && (saison === 'hiver' || saison === 'automne') && document.querySelector('[data-saison-jeu]')) {
+    var jeu = document.createElement('script');
+    jeu.src = new URL('saison-jeu.js', ICI).href;
+    corps.appendChild(jeu);
+  }
 
   var toile = document.createElement('canvas');
   toile.id = 'ambiance-vie';
