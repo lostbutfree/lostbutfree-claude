@@ -232,6 +232,8 @@ for (const s of stations) {
   const la = Number(s.geo_lat), lo = Number(s.geo_long), codec = CODECS[s.codec];
   const place = s.geo_lat != null && s.geo_long != null && isFinite(la) && isFinite(lo) && !(la === 0 && lo === 0) && Math.abs(la) <= 85 && Math.abs(lo) <= 180;
   if (!codec || s.hls || !s.lastcheckok || s.ssl_error) continue;
+  // Zeno : l'adresse trouvée par l'annuaire porte un jeton qui expire (radio muette ensuite) ; l'adresse stable n'en a pas
+  for (const c of ['url_resolved', 'url']) s[c] = String(s[c] || '').replace(/^https?:\/\/stream-\d+\.zeno\.fm\/([a-z0-9]+)\?.*$/i, 'https://stream.zeno.fm/$1');
   const adresses = [...new Set([s.url_resolved, s.url].map(propre))].filter(u => lisible(u) && !estListe(u)).sort((a, b) => https(b) - https(a));
   if (https(adresses[0] || '') && adresses[1] && !https(adresses[1])) adresses.pop();
   const nom = propre(s.name).replace(/^[-_.*#\s]+/, '').slice(0, 70);
