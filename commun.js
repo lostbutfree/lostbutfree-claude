@@ -78,6 +78,14 @@
     }
     return d;
   }
+  // Copie des étapes et du carnet gardée dans le site (donnees/, refaite toutes les 30 min
+  // par .github/workflows/copie-donnees.yml) : elle sert quand l'API tarde ou ne répond pas.
+  // Renvoie le texte de la copie, ou échoue si l'adresse demandée n'en a pas.
+  function copieDuSite(url) {
+    var m = /\?(public|journal)=1$/.exec(url);
+    if (!m) return Promise.reject(new Error('sans copie'));
+    return fetch(dossier + 'donnees/' + m[1] + '.json').then(function (r) { if (!r.ok) throw new Error('http'); return r.text(); });
+  }
   // Charge des données JSON avec cache local « stale-while-revalidate » : affiche
   // immédiatement la dernière version connue (si elle est valide), puis va chercher la
   // version à jour en tâche de fond et ne redessine que si le texte a changé. Partagé par
@@ -96,6 +104,7 @@
   //   opts.verifTaille(txt) : optionnel, garde-fou appelé sur le texte brut avant de le
   //                         parser ; renvoyer false fait échouer le chargement comme une
   //                         erreur réseau (ex. résume.html refuse une réponse > 2 Mo)
+  // Première visite (rien dans le navigateur) : la copie du site s'affiche en attendant l'API.
   function chargerAvecCache(opts) {
     var affiche = null;
     try {
@@ -106,12 +115,22 @@
       }
     } catch (e) { affiche = null; }
 
+    var repondu = false, deLaCopie = false;
+    var copie = affiche ? Promise.resolve() : copieDuSite(opts.url).then(function (txt) {
+      var d = cacherAvantDepart(JSON.parse(txt));
+      if (repondu || !opts.valide(d)) return;
+      if (Array.isArray(d.etapes)) txt = JSON.stringify(d);
+      opts.afficher(d, true);
+      affiche = txt; deLaCopie = true;
+    }).catch(function () {});
+
     fetch(opts.url)
       .then(function (r) { if (!r.ok) throw new Error('http'); return r.text(); })
       .then(function (txt) {
         if (opts.verifTaille && !opts.verifTaille(txt)) throw new Error('taille');
         var d = cacherAvantDepart(JSON.parse(txt));
         if (!opts.valide(d)) throw new Error('format');
+        repondu = true;
         // La copie gardée dans le navigateur est la version filtrée.
         if (Array.isArray(d.etapes)) txt = JSON.stringify(d);
         try { localStorage.setItem(opts.cle, txt); } catch (e) {}
@@ -124,8 +143,11 @@
         }
       })
       .catch(function () {
-        opts.messageErreur(!!affiche);
-        if (!affiche && opts.sansDonnees) opts.sansDonnees();
+        return copie.then(function () {
+          if (deLaCopie) return;   // données récentes à l'écran : rien à signaler
+          opts.messageErreur(!!affiche);
+          if (!affiche && opts.sansDonnees) opts.sansDonnees();
+        });
       });
   }
   // Une carte posée au milieu d'une page ne doit pas voler le défilement :
@@ -342,7 +364,7 @@ accepter.focus();
 // Être prévenu, lettre de la semaine, Vie privée, radio, 404) l'ont en clair dans leur
 // HTML : pour la changer partout, chercher « pied-version ».
 // Règle (Tito, 25/12) : petit ajustement 2.2.6.1, vrai changement 2.2.7, grosse mise à jour 2.3 ; Lost in Frames le reprend tout seul (source-lost-in-frames/build.py).
-var VERSION = 'v2.4.3.5';
+var VERSION = 'v2.4.4';
 
 // Badge d'état du voyage (résumé, étapes, stats) : « Préparatifs » tant que
 // la date de départ n'est pas passée, « En route » ensuite.
@@ -370,6 +392,7 @@ window.B88 = Object.freeze({
   parseMinutes: parseMinutes,
   creerRevelateur: creerRevelateur,
   chargerAvecCache: chargerAvecCache,
+  copieDuSite: copieDuSite,
   cacherAvantDepart: cacherAvantDepart,
   carteCalme: carteCalme,
   badgeVoyage: badgeVoyage,

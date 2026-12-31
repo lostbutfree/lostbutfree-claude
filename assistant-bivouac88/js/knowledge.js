@@ -24,19 +24,25 @@ export async function loadKnowledge() {
 
   // Chargement des totaux et des étapes depuis la source publique du site
   try {
-    const voyageResponse = await fetch(voyageApiUrl, {
-      cache: "no-store"
-    });
+    const lireVoyage = async (url) => {
+      const voyageResponse = await fetch(url, { cache: "no-store" });
 
-    if (!voyageResponse.ok) {
-      throw new Error(`Erreur HTTP ${voyageResponse.status}`);
-    }
+      if (!voyageResponse.ok) {
+        throw new Error(`Erreur HTTP ${voyageResponse.status}`);
+      }
 
-    const voyageData = await voyageResponse.json();
+      const donnees = await voyageResponse.json();
 
-    if (!voyageData.totaux || !Array.isArray(voyageData.etapes)) {
-      throw new Error("Format des données du voyage invalide");
-    }
+      if (!donnees.totaux || !Array.isArray(donnees.etapes)) {
+        throw new Error("Format des données du voyage invalide");
+      }
+
+      return donnees;
+    };
+
+    // Si l'API ne répond pas, la copie gardée dans le site (donnees/)
+    const voyageData = await lireVoyage(voyageApiUrl)
+      .catch(() => lireVoyage(new URL("../../donnees/public.json", import.meta.url)));
 
     // Avant le départ, la prochaine étape reste secrète, pour Niamh aussi
     // (commun.js). Sans commun.js (pages d'essai), elle ne garde aucune étape à venir.
