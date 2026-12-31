@@ -855,9 +855,14 @@
   window.addEventListener('resize', mesurer);
   if (window.ResizeObserver) new ResizeObserver(mesurer).observe($('credit'));   // polices et liens arrivés après coup
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { dernierTour = 0; redessiner(); } });
-  Promise.all([json('terre.json'), json('villes.json')]).then(function (d) {
-    terre = topojson.feature(d[0], d[0].objects.countries);
-    frontieres = topojson.mesh(d[0], d[0].objects.countries, function (a, b) { return a !== b; });
+  // Chaque morceau s'affiche dès qu'il arrive : l'idée du moment, le globe, puis les villes
+  proposer();
+  var fond = json('terre.json').then(function (d) {
+    terre = topojson.feature(d, d.objects.countries);
+    frontieres = topojson.mesh(d, d.objects.countries, function (a, b) { return a !== b; });
+    $('attente').hidden = true; redessiner();
+  });
+  Promise.all([fond, json('villes.json')]).then(function (d) {
     zones = d[1].zones; regions = d[1].regions;
     Object.keys(d[1].partout).forEach(function (cc) { var p = d[1].partout[cc]; partout[cc] = { n: p[0], s: decoder(p[1]) }; });
     villes = d[1].villes.map(function (v) {
@@ -866,9 +871,9 @@
         r: 1.6 + Math.min(2.6, Math.sqrt(v[4]) * .4),
         x: Math.cos(la) * Math.cos(lo), y: Math.cos(la) * Math.sin(lo), z: Math.sin(la) };
     });
-    $('attente').hidden = true; proposer(); ouvrirLien();
+    ouvrirLien();
     redessiner();
-  }).catch(function () { $('attente').textContent = 'Le globe n\'a pas pu se charger. Vérifie le réseau, puis recharge la page.'; });
+  }).catch(function () { $('attente').hidden = false; $('attente').textContent = 'Le globe n\'a pas pu se charger. Vérifie le réseau, puis recharge la page.'; });
 
   // La dernière radio écoutée attend dans la barre, prête à repartir.
   var derniere = lire('radio-derniere', null);

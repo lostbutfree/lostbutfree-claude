@@ -38,9 +38,10 @@
   var ATTENTES = [1, 3, 6, 12, 20, 30, 45, 60]; // secondes entre deux reprises : environ 3 min
 
   var silence = new Audio('silence.mp3'), tenir = false;
-  silence.preload = 'auto'; silence.loop = true;
+  silence.preload = 'none'; silence.loop = true;   // chargé à la première écoute, pas à l'ouverture
   function tenirNotif(oui) {
     tenir = oui;
+    if (oui) silence.preload = 'auto';
     if (!oui) silence.pause();
     else if (silence.paused) { var p = silence.play(); if (p) p.catch(function () {}); }
   }

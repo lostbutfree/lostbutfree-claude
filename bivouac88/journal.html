@@ -39,7 +39,8 @@
 <link rel="preload" as="image" href="../images/carnet/papier-fibre.webp">
   <link rel="stylesheet" href="../style.css">
 <link rel="preload" as="image" href="../images/logo-entete.webp" fetchpriority="high">
-  <link rel="preload" as="image" href="../images/logo-velo-boussole-400.webp">
+  <!-- Le carnet ne s'affiche qu'une fois monté : son script passe avant les images -->
+  <link rel="preload" as="script" href="journal/carnet.js" fetchpriority="high">
   <link rel="preconnect" href="https://script.google.com">
   <link rel="preconnect" href="https://lh3.googleusercontent.com">
   <link rel="stylesheet" href="journal/carnet.css">
