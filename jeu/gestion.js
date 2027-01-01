@@ -61,7 +61,7 @@ export const pousse = (c, g) => PLANTS[g].mois.includes(saison(c.jour)) || a(c, 
 export const mure = p => !!p && p.age >= PLANTS[p.g].jours;
 /* La même culture deux fois de suite sur la même terre rend beaucoup moins */
 export const rendement = (q, g) => Math.max(1, Math.round(PLANTS[g].rend * RENDEMENT[q.sol] * (q.avant === g ? .6 : 1)));
-const dur = c => NIVEAUX[c.niveau].k * (1 + .12 * (c.an - 1)), guet = c => c.bande.some(b => b.m === 'guet');
+const dur = c => NIVEAUX[c.niveau].k * (1 + .07 * Math.min(6, c.an - 1)), guet = c => c.bande.some(b => b.m === 'guet');
 
 /* Ce que le soir va coûter : toujours affiché, personne ne doit être surpris */
 export const faim = c => Math.ceil((1 + c.bande.length) * (saison(c.jour) === 3 ? 1.5 : 1.2));      // au froid, on mange plus
@@ -100,7 +100,7 @@ export const forger = (c, o) => peutForger(c, o) && geste(c, HEURE.outil, true, 
 export const affecter = (c, n, m) => { const b = c.bande.find(b => b.n === n); if (!b || !METIERS[m]) return false; if (b.m !== m) { b.m = m; b.xp = 0; } return true; };
 /* Aidan passe tous les cinq jours avec trois échanges. Son prix change à chaque fois. */
 function offres(r) { const K = Object.keys(VALEUR), l = []; while (l.length < 3) { const x = tirer(K, r), y = tirer(K, r); if (x === y || l.some(o => o.y === y)) continue; const n = 3 + (r() * 4 | 0); l.push({ x, y, n, m: Math.max(1, Math.round(n * VALEUR[y] / VALEUR[x] * (.8 + r() * .6))), fait: false }); } return l; }      // donne m de x contre n de y
-export const echanger = (c, i) => { const o = c.troc && c.troc[i]; if (!o || o.fait || c.fini || c[o.x] < o.m) return false; c[o.x] -= o.m; c[o.y] += o.n; o.fait = true; return true; };
+export const echanger = (c, i) => { const o = c.troc && c.troc[i]; if (!o || o.fait || c.fini || c[o.x] < o.m) return false; c[o.x] -= o.m; c[o.y] += o.n; o.fait = true; c.trocs = (c.trocs || 0) + 1; return true; };
 
 /* ---------- Les sorties à vélo : il faut partir tôt ---------- */
 export const peutPartir = c => !c.fini && c.heures >= Math.min(SORTIE, HEURES[saison(c.jour)] - 1);
@@ -108,7 +108,7 @@ export const absents = (c, n = 9) => TOUS.filter(t => !c.bande.some(b => b.n ===
 /* k : la course { route, copains: [noms], lucioles, total, nuit } */
 export function revenir(c, { route, copains, lucioles, total, nuit }) {
   const s = SORTIES[route], q = (.5 + .5 * Math.min(1, lucioles / Math.max(1, total) * 1.25)) * (nuit ? .75 : 1) * (a(c, 'remorque') ? 1.5 : 1), butin = {}; for (const k of Object.keys(STOCKS)) if (s[k]) c[k] += butin[k] = Math.max(1, Math.round(s[k] * q));
-  for (const n of copains) if (c.bande.length < places(c) && !c.bande.some(b => b.n === n)) c.bande.push({ n, m: DONS[n], moral: 3, xp: 0 }); c.heures = 0; c.sorties++; return butin;
+  for (const n of copains) if (c.bande.length < places(c) && !c.bande.some(b => b.n === n)) c.bande.push({ n, m: DONS[n], moral: 3, xp: 0 }); c.heures = 0; c.sorties++; if (!nuit) { c.routes = c.routes || {}; c.routes[route] = (c.routes[route] || 0) + 1; } return butin;
 }
 
 /* ---------- Le registre : ce que la bande rapporte et ce que le soir coûte, pour prévoir ---------- */
@@ -148,7 +148,7 @@ function matin(c, r) {
   c.temps = c.demain; if (!sorte(c, c.jour).includes(c.temps)) c.temps = tirer(sorte(c, c.jour), r); c.demain = r() < .7 && sorte(c, c.jour + 1).includes(c.apres) ? c.apres : tirer(sorte(c, c.jour + 1), r); c.apres = tirer(sorte(c, c.jour + 2), r);
   c.heures = Math.max(3, HEURES[saison(c.jour)] - (c.fatigue ? 2 : 0) - (['orage', 'tempete'].includes(c.temps) ? 2 : 0)); c.menace = c.jour > 4 && r() < .17 * dur(c); c.troc = c.jour % 5 === 0 ? offres(r) : null;
 }
-/* Une année de plus : on garde tout, l'hiver suivant sera plus dur */
-export function continuer(c, r = Math.random) { if (!c.fini) return; c.fini = false; c.an++; c.jour = 1; for (const q of c.parcelles) if (q.p && !mure(q.p) && !pousse(c, q.p.g)) q.p = null; matin(c, r); }
+/* Une année de plus : on garde tout, l'hiver suivant sera plus dur. La fonte laisse des arbres couchés et de l'ail des ours : de quoi souffler quelques jours. */
+export function continuer(c, r = Math.random) { if (!c.fini) return; c.fini = false; c.an++; c.jour = 1; c.vert += 6; c.sec += 5; c.frais += faim(c) * 2; for (const q of c.parcelles) if (q.p && !mure(q.p) && !pousse(c, q.p.g)) q.p = null; matin(c, r); }
 /* Le bilan de l'année : la bande d'abord, puis ce qu'on a construit et mis de côté */
 export const note = c => Math.round((c.bande.length * 100 + c.bat.length * 40 + c.outils.length * 20 + Math.min(150, c.conserves * 3 + c.frais) + Math.min(80, chaleur(c)) + c.bande.reduce((n, b) => n + b.moral, 0) * 5 + c.parcelles.reduce((n, q) => n + q.sol, 0) * 3) * NIVEAUX[c.niveau].points * (1 + .25 * (c.an - 1)));

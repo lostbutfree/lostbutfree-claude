@@ -10,13 +10,14 @@ import { Cycliste } from './cycliste.js';
 import { Decor, DECALE } from './decor.js';
 import * as sons from './sons.js';
 import { PERSOS, NOMS, image, copainDe } from './persos.js';
-import { temps, ouvrir as classement, publier, inscrit, connecte } from './classement.js';
+import { temps, ouvrir as classement, publier, inscrit, connecte, visible, maFiche, montrerMaFiche } from './classement.js';
 import { surveiller } from './maj.js';
 import * as V from './voyage.js';
 import { Camp } from './camp.js';
 import { Meteo } from './meteo.js';
 import * as G from './gestion.js';
 import { Clairiere, METEO } from './clairiere.js';
+import { valide as histoireValide, chapitre } from './histoire.js';
 import { Figures, valeur } from './figures.js';
 import { niamh, animer } from './elfes.js';
 
@@ -25,7 +26,7 @@ const MOTS = { renard: 'Il me restait justement une place dans le terrier. Mais 
 const CLE = (/^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lbf:') + 'jeu';
 let memo = { perso: 'tito', records: {}, muet: false }; try { Object.assign(memo, JSON.parse(localStorage.getItem(CLE) || '{}')); } catch (e) { /* stockage refusé : on joue quand même */ }
 const garder = () => { try { localStorage.setItem(CLE, JSON.stringify(memo)); } catch (e) { /* idem */ } };
-if (!PERSOS[memo.perso]) memo.perso = 'tito'; if (!V.valide(memo.voyage)) memo.voyage = null; memo.clairiere = G.migrer(memo.clairiere); if (!G.valide(memo.clairiere)) memo.clairiere = null;
+if (!PERSOS[memo.perso]) memo.perso = 'tito'; if (!V.valide(memo.voyage)) memo.voyage = null; memo.clairiere = G.migrer(memo.clairiere); if (!G.valide(memo.clairiere) || !histoireValide(memo.clairiere.h)) memo.clairiere = null;
 
 /* ---------- Image ---------- */
 let rendu;
@@ -218,7 +219,7 @@ function boucle(t) { requestAnimationFrame(boucle); const ms = t - avant; avant 
 function dessinerMenu() {
   $('#persos').replaceChildren(...Object.keys(PERSOS).map(n => { const b = document.createElement('button'), i = new Image(); b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', n === memo.perso); b.setAttribute('aria-label', NOMS[n]); b.title = NOMS[n]; i.src = image(n); i.alt = ''; b.append(i); b.onclick = () => { memo.perso = n; garder(); perso.choisir(n); sons.reveiller(); sons.jouer('luciole'); document.querySelectorAll('#persos button').forEach(x => x.setAttribute('aria-checked', x === b)); }; return b; }));
   const v = memo.voyage, q = memo.voyages, bv = $('#b-voyage'); bv.querySelector('b').textContent = v ? 'Continuer le voyage' : 'Partir en voyage'; bv.querySelector('span').textContent = v ? `Jour ${v.j + 1}, ${v.etape === 'soir' ? 'au camp' : 'au petit matin'} · ${v.bande.length} copain${v.bande.length > 1 ? 's' : ''} sur 9` : 'Trois jours de route : choisis ton matériel, ramène la bande, pêche et cuisine au camp'; bv.querySelector('small').textContent = v ? '' : q && q.bande ? `Ton meilleur voyage : ${q.bande} copains, ${temps(q.t * 1000)}` : ''; montre($('#b-nouveau'), !!v);
-  const ca = memo.clairiere, bc = $('#b-clairiere'); bc.querySelector('span').textContent = ca ? ca.fini ? 'L’hiver est passé, viens voir le bilan' : `${ca.an > 1 ? `Année ${ca.an}, ` : ''}${G.SAISONS[G.saison(ca.jour)]}, jour ${ca.jour} sur ${G.FIN} · ${ca.bande.length} copain${ca.bande.length > 1 ? 's' : ''} avec toi` : 'Gère tes heures, tes vivres et ton bois, et passe l’hiver avec toute la bande'; bc.querySelector('small').textContent = memo.annee ? `Ta meilleure année : ${memo.annee} points` : '';
+  const ca = memo.clairiere, bc = $('#b-clairiere'); bc.querySelector('span').textContent = ca ? ca.fini ? 'L’hiver est passé, viens voir le bilan' : `${ca.an > 1 ? `Année ${ca.an}, ` : ''}${G.SAISONS[G.saison(ca.jour)].replace(/^./, x => ca.an > 1 ? x : x.toUpperCase())}, jour ${ca.jour} sur ${G.FIN} · ${ca.bande.length} copain${ca.bande.length > 1 ? 's' : ''} · ${chapitre(ca).titre}` : 'Gère tes heures, tes vivres et ton bois, et passe l’hiver avec toute la bande'; bc.querySelector('small').textContent = memo.annee ? `Ta meilleure année : ${memo.annee} points` : '';
   const jour = routeDuJour(aujourdhui()); for (const k of Object.keys(memo.records)) if (k.startsWith('jour-') && k !== jour.id) delete memo.records[k];
   $('#parcours').replaceChildren(...[...LISTE, jour].map(p => { const b = document.createElement('button'), r = memo.records[p.id]; b.type = 'button'; for (const [t, x] of [['b', p.nom], ['span', p.sous], ['small', r ? `${p.niveau} · ${'★'.repeat(r.e)}${'☆'.repeat(3 - r.e)} · ${temps(r.t * 1000)}` : p.niveau]]) { const e = document.createElement(t); e.textContent = x; b.append(e); } b.className = p.id.startsWith('jour-') ? 'jour' : ''; b.onclick = () => demarrer(p.id); return b; }));
 }
@@ -229,14 +230,14 @@ $('#b-suite').onclick = () => { const s = LISTE[LISTE.findIndex(p => p.id === pa
 
 const bf = $('#b-fantome'), texteF = () => { bf.textContent = memo.fantome === false ? 'Montrer mon fantôme' : 'Cacher mon fantôme'; }; texteF(); bf.onclick = () => { memo.fantome = memo.fantome === false; garder(); texteF(); fantome.preparer(memo.fantome ? lireFantome(cleDe(parcours)) : null); if (!memo.fantome) $('#ecart').textContent = ''; };
 $('#b-exploits').onclick = () => exploits(memo, garder, () => perso.repeindre(teinte(memo)));
-$('#b-classement').onclick = () => ouvrirClassement(parcours.id); $('#b-classements').onclick = () => ouvrirClassement('foret');
+$('#b-classement').onclick = () => ouvrirClassement(parcours.id); $('#b-classements').onclick = () => ouvrirClassement('foret'); $('#b-clairieres').onclick = () => { maFiche(memo); garder(); ouvrirClassement('clairiere'); };
 $('#b-voyage').onclick = partirEnVoyage; $('#b-clairiere').onclick = allerClairiere; $('#b-pecher').onclick = pecherLibre;
 // Recommencer le voyage efface celui en cours : on demande deux fois, par le même bouton
 { const b = $('#b-nouveau'); let sur; b.onclick = () => { if (!sur) { b.textContent = 'Effacer ce voyage ? Appuie encore'; sur = setTimeout(() => { sur = 0; b.textContent = 'Recommencer à zéro'; }, 4000); return; } clearTimeout(sur); sur = 0; b.textContent = 'Recommencer à zéro'; memo.voyage = null; garder(); partirEnVoyage(); }; }
 surveiller(() => etat !== 'joue' && !(camp && camp.joue));
 
 Promise.all([copains(), nature()]).then(([m]) => {
-  modeles = m; perso = new Cycliste(m, memo.perso); scene.add(perso.g); fantome = new Fantome(scene, m); meteo = new Meteo(scene); elfe = niamh(); elfe.g.scale.setScalar(1.25); scene.add(elfe.g); const nomRoute = id => LISTE.find(p => p.id === id).nom; camp = new Camp({ scene, modeles: m, decor: () => decor, velo: () => velo, perso, memo, garder, sons, nomRoute, menu, matin, nuit, partir: v => demarrer(V.JOURS[v.j], null, v), peche: () => { gagnes(verifier(memo, { poissons: memo.poissons })); garder(); } }); clairiere = new Clairiere({ scene, modeles: m, decor: () => decor, perso, memo, garder, sons, nomRoute, menu, sortir, loin: () => loin, preparer: preparerClairiere, nuit, camp, dire }); preparer('foret'); taille(); son(); dessinerMenu(); montre($('#menu'), true); cx = velo.x;
+  modeles = m; perso = new Cycliste(m, memo.perso); scene.add(perso.g); fantome = new Fantome(scene, m); meteo = new Meteo(scene); elfe = niamh(); elfe.g.scale.setScalar(1.25); scene.add(elfe.g); const nomRoute = id => LISTE.find(p => p.id === id).nom; camp = new Camp({ scene, modeles: m, decor: () => decor, velo: () => velo, perso, memo, garder, sons, nomRoute, menu, matin, nuit, partir: v => demarrer(V.JOURS[v.j], null, v), peche: () => { gagnes(verifier(memo, { poissons: memo.poissons })); garder(); } }); clairiere = new Clairiere({ scene, modeles: m, decor: () => decor, perso, memo, garder, sons, nomRoute, menu, sortir, loin: () => loin, fiche: () => { maFiche(memo); garder(); if (visible(memo) && connecte()) montrerMaFiche(memo).catch(() => {}); }, preparer: preparerClairiere, nuit, camp, dire }); preparer('foret'); taille(); son(); dessinerMenu(); montre($('#menu'), true); cx = velo.x;
   if (new URLSearchParams(location.search).has('essai')) window.essai = { image1, demarrer, rendu, scene, get velo() { return velo; }, get parcours() { return parcours; }, get etat() { return etat; }, camp, clairiere, memo, get decor() { return decor; }, meteo, set robot(f) { robot = f; }, aller(x) { velo.poser(x); cx = x; cy = velo.y; } }; else requestAnimationFrame(boucle);
   const q = new URLSearchParams(location.search), ici = parseFloat(q.get('ici')); if (LISTE.some(p => p.id === q.get('route')) && ici >= 0) { demarrer(q.get('route'), Math.min(ici, construire(q.get('route')).fin - 12)); }
   image1(.016); $('#attente').classList.add('parti');
