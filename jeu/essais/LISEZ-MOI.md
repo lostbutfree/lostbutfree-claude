@@ -19,3 +19,5 @@
 - `chantiers.mjs` : ce que les robots font pour mener un projet, en suivant la même « prochaine étape » que le joueur. `clairiere.mjs` vérifie ainsi que chaque chantier est faisable en partant de rien.
 - `histoire.js` : le fil rouge de la clairière (le carnet, six chapitres de trois objectifs, puis des pages blanches sans fin). `clairiere.mjs` vérifie aussi que l'histoire avance et se finit en quelques années.
 - Les fiches des clairières : Firestore `jeu/clairiere-1/scores/<uid>`, règles dans `source-lost-in-frames/firestore.rules`, essai `source-lost-in-frames/tests/jeu.emulator.test.js`. Consentement à part (`memo.montrerClairiere`).
+- `lieux.js` (depuis la v1.0) : les fiches qui s'ouvrent quand on clique dans la clairière ; `clairiere.js` dessine, pose les repères et dit quel endroit est sous la souris (`viser`). `icones.js` : un dessin par matière.
+- L'entrain (`c.entrain`, 6 au plus) : des heures en plus, gagnées au vélo, à la pêche, en cuisine et avec l'envie du jour. `geste()` prend d'abord le jour, puis l'entrain. Le robot `repas()` cuisine avec une adresse moyenne.

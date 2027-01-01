@@ -3,11 +3,11 @@
    Quatre choses demandent de prévoir : le bois vert chauffe deux fois moins que le sec, les vivres frais s'abîment,
    la terre s'épuise si on ne change pas de culture, la forêt et l'étang ne se remplissent pas aussi vite qu'on les vide. */
 import { PERSOS } from './persos.js';
-import { MATIERES, RECETTES, BATIMENTS, OUTILS, AMELIORATIONS, PALIERS, compte } from './matieres.js';
-export { MATIERES, RECETTES, BATIMENTS, OUTILS, AMELIORATIONS, PALIERS };
+import { MATIERES, RECETTES, BATIMENTS, OUTILS, AMELIORATIONS, PALIERS, PLATS, ENVIES, compte } from './matieres.js';
+export { MATIERES, RECETTES, BATIMENTS, OUTILS, AMELIORATIONS, PALIERS, PLATS, ENVIES };
 export const SAISONS = ['printemps', 'été', 'automne', 'hiver'], LONGUEUR = 7, FIN = SAISONS.length * LONGUEUR, HEURES = [9, 10, 8, 6], SORTIE = 6;
 export const saison = j => Math.min(3, (j - 1) / LONGUEUR | 0);
-export const NIVEAUX = [{ nom: 'Tranquille', k: .6, faim: .8, points: .7, texte: 'Un hiver doux, des provisions de départ' }, { nom: 'Normal', k: 1, faim: 1, points: 1, texte: 'Il faut prévoir l’hiver dès l’été' }, { nom: 'Rude', k: 1.35, faim: 1.1, points: 1.5, texte: 'Long froid, sangliers voraces, aucune marge' }];
+export const NIVEAUX = [{ nom: 'Tranquille', k: .6, faim: .8, points: .7, texte: 'Un hiver doux, des provisions de départ' }, { nom: 'Normal', k: 1, faim: 1, points: 1, texte: 'Il faut prévoir l’hiver dès l’été' }, { nom: 'Rude', k: 1.45, faim: 1.1, points: 1.5, texte: 'Long froid, sangliers voraces, aucune marge' }];
 /* jours : pousse si c'est arrosé. rend : repas sur une bonne terre. sol : ce que la plante prend (ou rend) à la terre. garde : part qui se conserve toute seule. */
 export const PLANTS = {
   radis: { nom: 'Radis', jours: 2, rend: 2, sol: 0, garde: 0, mois: [0, 1, 2], teinte: '#d8405e' },
@@ -31,22 +31,24 @@ export const SORTIES = { foret: { vert: 8, graines: 3, frais: 3, herbes: 2, text
 export const TOUS = Object.keys(DONS), PARCELLES = 8, FORET = 80, ETANG = 14, AGUERRI = 5;
 const clesDe = f => Object.fromEntries(Object.entries(MATIERES).map(([k, M]) => [k, M[f]]));
 export const STOCKS = clesDe('nom'), VALEUR = clesDe('vaut'), BASE = ['frais', 'conserves', 'sec', 'vert', 'pierre', 'graines'], NEUVES = Object.keys(MATIERES).filter(k => !BASE.includes(k));
+/* entrain : des heures en plus, qu'on garde. repas et belle : fait aujourd'hui. envie : { n: qui, t: quoi, fait } */
+const NEUFS = { entrain: 0, repas: false, servi: 0, belle: false, envie: null }; export const ENTRAIN = 6;
 const aucune = () => Object.fromEntries(NEUVES.map(k => [k, 0]));
 const TEMPS = [['soleil', 'pluie', 'soleil'], ['soleil', 'soleil', 'orage', 'soleil'], ['pluie', 'vent', 'brouillard', 'soleil'], ['neige', 'neige', 'tempete', 'froid']];
 const tirer = (l, r) => l[r() * l.length | 0], sorte = (c, j) => TEMPS[saison((j - 1) % FIN + 1)], MOUILLE = ['pluie', 'orage'];
 
 export function nouvelle(niveau = 1, r = Math.random) {
   const d = [1.5, 1, .8][niveau], n = x => Math.round(x * d);
-  return { v: 3, ...aucune(), niv: {}, palier: 0, projet: null, commande: [], fete: 0, niveau, an: 1, jour: 1, heures: HEURES[0], frais: n(8), conserves: n(4), sec: n(8), vert: 2, pierre: niveau ? 0 : 3, graines: 6, compost: 2, foret: FORET, etang: ETANG, parcelles: Array.from({ length: PARCELLES }, () => ({ sol: 2, avant: null, p: null })), bat: [], outils: [], bande: [], temps: 'soleil', demain: tirer(TEMPS[0], r), apres: tirer(TEMPS[0], r), menace: false, troc: null, partis: 0, sorties: 0, points: 0, fini: false };
+  return { v: 3, ...aucune(), ...NEUFS, niv: {}, palier: 0, projet: null, commande: [], fete: 0, niveau, an: 1, jour: 1, heures: HEURES[0], frais: n(8), conserves: n(4), sec: n(8), vert: 2, pierre: niveau ? 0 : 3, graines: 6, compost: 2, foret: FORET, etang: ETANG, parcelles: Array.from({ length: PARCELLES }, () => ({ sol: 2, avant: null, p: null })), bat: [], outils: [], bande: [], temps: 'soleil', demain: tirer(TEMPS[0], r), apres: tirer(TEMPS[0], r), menace: false, troc: null, partis: 0, sorties: 0, points: 0, fini: false };
 }
 /* Une partie commencée avec les premières règles continue avec celles-ci */
 export function migrer(c) {
-  if (!c || c.v === 3 || !Array.isArray(c.parcelles)) return c; if (c.v === 2) return { ...aucune(), niv: {}, palier: 0, projet: null, commande: [], fete: 0, ...c, v: 3 }; const N = nouvelle(1);
+  if (!c || !Array.isArray(c.parcelles)) return c; if (c.v === 3) return { ...NEUFS, ...c }; if (c.v === 2) return { ...aucune(), ...NEUFS, niv: {}, palier: 0, projet: null, commande: [], fete: 0, ...c, v: 3 }; const N = nouvelle(1);
   return { ...N, jour: c.jour, heures: HEURES[saison(c.jour)], frais: c.repas, sec: c.bois, pierre: c.pierre, graines: c.graines, bat: c.bat, bande: c.bande.map(b => ({ ...b, xp: 0 })), parcelles: c.parcelles.map(p => ({ sol: 2, avant: null, p })), temps: c.temps, demain: c.demain, partis: c.partis, sorties: c.sorties, fini: c.fini };
 }
 const CIELS = new Set(TEMPS.flat());
-export const valide = c => !!c && c.v === 3 && !!NIVEAUX[c.niveau] && c.an >= 1 && c.jour >= 1 && c.jour <= FIN + 1 && ['heures', 'frais', 'conserves', 'sec', 'vert', 'pierre', 'graines', 'compost', 'foret', 'etang', ...NEUVES].every(k => Number.isFinite(c[k]) && c[k] >= 0) && [c.temps, c.demain, c.apres].every(t => CIELS.has(t))
-  && Array.isArray(c.parcelles) && c.parcelles.length === PARCELLES && c.parcelles.every(q => q && RENDEMENT[q.sol] && (!q.p || PLANTS[q.p.g])) && Array.isArray(c.bat) && c.bat.every(b => BATIMENTS[b]) && Array.isArray(c.outils) && c.outils.every(o => OUTILS[o]) && !!PALIERS[c.palier] && !!c.niv && Object.entries(c.niv).every(([k, n]) => AMELIORATIONS[k] && n >= 1 && n <= AMELIORATIONS[k].length) && (!c.projet || !!fiche(c.projet)) && Array.isArray(c.commande) && c.commande.every(k => RECETTES[k]) && Array.isArray(c.bande) && c.bande.every(b => PERSOS[b.n] && METIERS[b.m] && b.moral > 0);
+export const valide = c => !!c && c.v === 3 && !!NIVEAUX[c.niveau] && c.an >= 1 && c.jour >= 1 && c.jour <= FIN + 1 && ['heures', 'entrain', 'frais', 'conserves', 'sec', 'vert', 'pierre', 'graines', 'compost', 'foret', 'etang', ...NEUVES].every(k => Number.isFinite(c[k]) && c[k] >= 0) && [c.temps, c.demain, c.apres].every(t => CIELS.has(t))
+  && Array.isArray(c.parcelles) && c.parcelles.length === PARCELLES && c.parcelles.every(q => q && RENDEMENT[q.sol] && (!q.p || PLANTS[q.p.g])) && Array.isArray(c.bat) && c.bat.every(b => BATIMENTS[b]) && Array.isArray(c.outils) && c.outils.every(o => OUTILS[o]) && !!PALIERS[c.palier] && !!c.niv && Object.entries(c.niv).every(([k, n]) => AMELIORATIONS[k] && n >= 1 && n <= AMELIORATIONS[k].length) && (!c.projet || !!fiche(c.projet)) && Array.isArray(c.commande) && c.commande.every(k => RECETTES[k]) && (!c.envie || !!ENVIES[c.envie.t] && !!PERSOS[c.envie.n]) && Array.isArray(c.bande) && c.bande.every(b => PERSOS[b.n] && METIERS[b.m] && b.moral > 0);
 export const a = (c, b) => c.bat.includes(b) || c.outils.includes(b);
 const fiche = b => BATIMENTS[b] || OUTILS[b];
 /* 0 : pas là, 1 : construit, 2 et 3 : amélioré */
@@ -62,7 +64,9 @@ export const rendement = (q, g, c) => Math.max(1, Math.round(PLANTS[g].rend * RE
 const dur = c => NIVEAUX[c.niveau].k * (1 + .2 * Math.min(6, c.an - 1)), guet = c => c.bande.some(b => b.m === 'guet');
 
 /* Ce que le soir va coûter : toujours affiché, personne ne doit être surpris */
-export const faim = c => Math.ceil((1 + c.bande.length) * (saison(c.jour) === 3 ? 1.8 : 1.4) * NIVEAUX[c.niveau].faim);      // au froid, on mange plus
+/* Ce qu'on a cuisiné est déjà servi : il n'y a plus à le sortir de la réserve */
+const appetit = c => Math.ceil((1 + c.bande.length) * (saison(c.jour) === 3 ? 1.8 : 1.4) * NIVEAUX[c.niveau].faim);      // au froid, on mange plus
+export const faim = c => Math.max(0, appetit(c) - c.servi);
 export const chauffe = c => { const t = saison(c.jour), n = c.bande.length; return Math.ceil(([2, 1, 3.5, 10][t] + (n - Math.min(n, c.manteaux) * .5) * [.2, .1, .6, 1.5][t]) * dur(c) * (c.temps === 'tempete' || c.temps === 'froid' ? 1.4 : 1) * [1, .5, .4, .32][niv(c, 'cabane')] * (guet(c) ? .85 : 1)); };
 export const chaleur = c => c.sec + c.charbon * 2 + c.vert / 2;
 const perte = c => [.15, .3, .15, .04][saison(c.jour)] * [1, .33, .1][niv(c, 'reserve')];
@@ -73,14 +77,18 @@ const seche = c => { const m = MOUILLE.includes(c.temps) || c.temps === 'neige';
 export const force = b => 1 + (DONS[b.n] === b.m ? 1 : 0) + (b.xp >= AGUERRI ? 1 : 0);
 
 /* ---------- Les travaux de la journée : chacun prend des heures, et rend vrai s'il a eu lieu ---------- */
-const geste = (c, h, ok, f) => { if (!ok || c.heures < h || c.fini) return false; c.heures -= h; f(); return true; };
+/* L'entrain compte comme des heures en plus : il sert quand le jour est fini, et il se garde */
+export const dispo = c => c.heures + c.entrain;
+const geste = (c, h, ok, f) => { if (!ok || dispo(c) < h || c.fini) return false; const d = Math.min(c.heures, h); c.heures -= d; c.entrain -= h - d; f(); return true; };
+const gagner = (c, n) => { const a = c.entrain; c.entrain = Math.min(ENTRAIN, a + n); return c.entrain - a; };
+const combler = (c, t) => { const e = c.envie; if (!e || e.fait || e.t !== t) return 0; e.fait = true; for (const b of c.bande) b.moral = Math.min(5, b.moral + (b.n === e.n ? .8 : .1)); return gagner(c, 1); };
 /* Ce qu'on a d'une matière ; « bois » compte le vert et le sec, et le vert part en premier */
 export const avoir = (c, k) => k === 'bois' ? c.sec + c.vert : c[k] || 0, deQuoi = (c, prix, n = 1) => Object.entries(prix).every(([k, v]) => avoir(c, k) >= v * n);
 const payer = (c, prix, n = 1) => { for (const [k, q] of Object.entries(prix)) { if (k === 'bois') { const v = Math.min(c.vert, q * n); c.vert -= v; c.sec -= q * n - v; } else c[k] -= q * n; } };
-export const HEURE = { planter: 1, recolter: 1, couper: 2, lancer: 1, fumer: 2, outil: 2, creuser: 2, fabriquer: 1 }, eauH = c => a(c, 'arrosoir') ? 0 : 1;
+export const HEURE = { planter: 1, recolter: 1, couper: 1, lancer: 1, fumer: 1, outil: 1, creuser: 1, fabriquer: 1 }, eauH = c => a(c, 'arrosoir') ? 0 : 1;
 /* Avec la houe, la deuxième parcelle plantée ne coûte rien */
 export const planterH = c => a(c, 'houe') && c.elan ? 0 : HEURE.planter;
-export const planter = (c, i, g) => geste(c, planterH(c), PLANTS[g] && c.parcelles[i] && !c.parcelles[i].p && c.graines > 0 && pousse(c, g), () => { c.graines--; c.elan = !c.elan; c.parcelles[i].p = { g, age: niv(c, 'serre') > 1 ? 1 : 0, eau: a(c, 'puits') || MOUILLE.includes(c.temps) }; });
+export const planter = (c, i, g) => geste(c, planterH(c), PLANTS[g] && c.parcelles[i] && !c.parcelles[i].p && c.graines > 0 && pousse(c, g), () => { c.graines--; c.elan = !c.elan; c.parcelles[i].p = { g, age: niv(c, 'serre') > 1 ? 1 : 0, eau: a(c, 'puits') || MOUILLE.includes(c.temps) }; combler(c, 'planter'); });
 export const aSoif = c => c.parcelles.some(q => q.p && !q.p.eau && !mure(q.p));
 export const arroser = c => geste(c, eauH(c), aSoif(c), () => { for (const q of c.parcelles) if (q.p) q.p.eau = true; });
 function cueillir(c, q) { const P = PLANTS[q.p.g], n = rendement(q, q.p.g, c), k = Math.round(n * P.garde); if (P.donne) c[P.donne] += n; else { c.conserves += k; c.frais += n - k; } c.graines++; c.compost++; q.sol = Math.max(0, Math.min(4, q.sol + P.sol)); q.avant = q.p.g; q.p = null; }
@@ -88,18 +96,21 @@ export const recolter = c => geste(c, HEURE.recolter, c.parcelles.some(q => mure
 const pauvres = c => c.parcelles.filter(q => q.sol < 4).sort((x, y) => x.sol - y.sol);
 export const peutNourrir = c => c.compost >= 2 && pauvres(c).length > 0;
 export const nourrir = c => geste(c, eauH(c), peutNourrir(c), () => { for (const q of pauvres(c)) { if (c.compost < 2) break; c.compost -= 2; q.sol++; } });
-export const coupe = c => Math.min(c.foret, (c.foret > 50 ? 6 : c.foret > 25 ? 4 : 2) + niv(c, 'hache') * 2);
+export const coupe = c => Math.min(c.foret, (c.foret > 50 ? 3 : c.foret > 25 ? 2 : 1) + niv(c, 'hache'));
 export const couper = c => geste(c, HEURE.couper, c.foret > 0, () => { const n = coupe(c); c.vert += n; c.foret -= n; });
 /* Une graine et une heure : trois bois de plus debout, pour plus tard */
 export const peutReplanter = c => c.graines > 0 && c.foret <= FORET - 3 && saison(c.jour) < 3;
 export const replanter = c => geste(c, 1, peutReplanter(c), () => { c.graines--; c.foret += 3; });
 /* La pêche est un vrai petit jeu : l'heure est dépensée au lancer, le poisson arrive avec la prise */
 export const lancer = c => geste(c, HEURE.lancer, c.etang >= 1, () => {});
-export const prise = (c, p) => { const n = Math.min(c.etang | 0, p ? p + 1 : 0); c.etang -= n; c.frais += n; return n; };
+export const prise = (c, p) => { const n = Math.min(c.etang | 0, p ? p + 1 : 0); c.etang -= n; c.frais += n; if (n && !c.belle) { c.belle = true; gagner(c, n > 1 ? 2 : 1); } if (n) combler(c, 'peche'); return n; };
+/* La cuisine aussi est un petit jeu : juste vaut de 0 à 3. Un seul repas par jour, sans prendre d'heure. */
+export const plats = c => Object.keys(PLATS).filter(k => (PLATS[k].palier || 0) <= c.palier), peutCuisiner = (c, k) => !c.fini && !c.repas && !!PLATS[k] && (PLATS[k].palier || 0) <= c.palier && deQuoi(c, PLATS[k].prend);
+export const cuisiner = (c, k, juste) => { if (!peutCuisiner(c, k)) return false; const P = PLATS[k].prend; payer(c, P); c.repas = true; c.servi = Math.min(appetit(c), (P.frais || 0) + (P.conserves || 0) + (P.pain || 0) + (P.farine || 0) * 2); gagner(c, Math.round(PLATS[k].vaut * juste / 3)); for (const b of c.bande) b.moral = Math.min(5, b.moral + .08 * juste); if (juste) combler(c, 'cuisine'); return true; };
 export const aFumer = c => Math.min([4, 12, 20][niv(c, 'fumoir')], c.frais), enConserve = (c, n) => Math.floor(n * [.5, .75, .9][niv(c, 'fumoir')]);
 export const fumer = c => geste(c, HEURE.fumer, aFumer(c) >= 2 && c.sec >= 1, () => { const n = aFumer(c); c.frais -= n; c.conserves += enConserve(c, n); c.sec--; });
 /* L'argile, au bord de l'étang. L'hiver, le sol est gelé : il faut la pioche. */
-export const creuse = c => 3 + niv(c, 'pioche') * 2, peutCreuser = c => c.palier >= 1 && (saison(c.jour) < 3 || a(c, 'pioche'));
+export const creuse = c => 2 + niv(c, 'pioche'), peutCreuser = c => c.palier >= 1 && (saison(c.jour) < 3 || a(c, 'pioche'));
 export const creuser = c => geste(c, HEURE.creuser, peutCreuser(c), () => { c.argile += creuse(c); });
 /* Un chantier : ce qui vient ensuite pour ce bâtiment ou cet outil, du neuf jusqu'au dernier niveau. Rien quand tout est fait. */
 export function chantier(c, b) { const n = niv(c, b), F = n ? (AMELIORATIONS[b] || [])[n - 1] : fiche(b); return F ? { h: HEURE.outil, palier: 0, ...F, id: b, n: n + 1, outil: !!OUTILS[b] } : null; }
@@ -134,7 +145,7 @@ export const absents = (c, n = 9) => TOUS.filter(t => !c.bande.some(b => b.n ===
 /* k : la course { route, copains: [noms], lucioles, total, nuit } */
 export function revenir(c, { route, copains, lucioles, total, nuit }) {
   const s = SORTIES[route], q = (.5 + .5 * Math.min(1, lucioles / Math.max(1, total) * 1.25)) * (nuit && !a(c, 'phare') ? .75 : 1) * [1, 1.5, 2][niv(c, 'remorque')], butin = {}; for (const k of Object.keys(STOCKS)) if (s[k]) c[k] += butin[k] = Math.max(1, Math.round(s[k] * q));
-  for (const n of copains) if (c.bande.length < places(c) && !c.bande.some(b => b.n === n)) c.bande.push({ n, m: DONS[n] === 'artisan' && !a(c, 'atelier') ? 'peche' : DONS[n], moral: c.palier >= 3 ? 4 : 3, xp: 0 }); c.heures = 0; c.sorties++; if (!nuit) { c.routes = c.routes || {}; c.routes[route] = (c.routes[route] || 0) + 1; } return butin;
+  for (const n of copains) if (c.bande.length < places(c) && !c.bande.some(b => b.n === n)) c.bande.push({ n, m: DONS[n] === 'artisan' && !a(c, 'atelier') ? 'peche' : DONS[n], moral: c.palier >= 3 ? 4 : 3, xp: 0 }); c.heures = 0; c.sorties++; gagner(c, +!nuit + +(lucioles >= total * .6) + +(copains.length > 0)); combler(c, 'velo'); if (!nuit) { c.routes = c.routes || {}; c.routes[route] = (c.routes[route] || 0) + 1; } return butin;
 }
 
 /* ---------- Le registre : ce que la bande rapporte et ce que le soir coûte, pour prévoir ---------- */
@@ -143,10 +154,10 @@ export function registre(c) {
   const poisson = Math.min(c.etang | 0, Math.round((m('peche') + [0, 1, 3][niv(c, 'nasse')]) * (s === 3 ? .5 : 1))), baies = s < 3 ? c.bande.filter(b => b.m === 'cueillette').reduce((n, b) => n + force(b) - 1, 0) : 0, coupeB = Math.min(c.foret, m('bois')), secs = Math.min(c.vert, Math.ceil(c.vert * seche(c)));
   const H = niv(c, 'poulailler'), grain = Math.min(H, c.ble), oeufs = grain * 3 + (H - grain), M = niv(c, 'bergerie'), foin = s === 3 ? Math.min(M, c.ble - grain) : M;
   const gate = Math.ceil(Math.max(0, c.frais + poisson + baies + oeufs - F) * perte(c));
-  return { frais: poisson + baies + oeufs, poisson, oeufs, grain: grain + (s === 3 ? foin : 0), laine: foin, miel: s < 3 && c.jour % 2 === 0 && c.parcelles.filter(q => q.p).length > 2 ? niv(c, 'ruche') : 0, fibres: s < 3 && c.palier && c.fibres < 20 ? c.bande.filter(b => b.m === 'cueillette').length : 0, graines: c.bande.filter(b => b.m === 'cueillette').length, vert: coupeB, seche: secs, gate, faim: F, feu: B, vivres: vivres(c) / F, bois: chaleur(c) / Math.max(1, B), hiver: besoinHiver(c) };
+  return { frais: poisson + baies + oeufs, poisson, oeufs, grain: grain + (s === 3 ? foin : 0), laine: foin, miel: s < 3 && c.jour % 2 === 0 && c.parcelles.filter(q => q.p).length > 2 ? niv(c, 'ruche') : 0, fibres: s < 3 && c.palier && c.fibres < 20 ? c.bande.filter(b => b.m === 'cueillette').length : 0, graines: c.bande.filter(b => b.m === 'cueillette').length, vert: coupeB, seche: secs, gate, faim: F, feu: B, vivres: F ? vivres(c) / appetit(c) + +(c.servi > 0) : 1 + vivres(c) / appetit(c), bois: chaleur(c) / Math.max(1, B), hiver: besoinHiver(c) };
 }
 /* Estimation honnête du prochain hiver, avec la bande d'aujourd'hui */
-export function besoinHiver(c) { const d = { ...c, jour: FIN, temps: 'neige' }, j = saison(c.jour) === 3 ? FIN - c.jour + 1 : LONGUEUR; return { bois: Math.ceil(chauffe(d) * 1.15) * j, vivres: faim(d) * j, jours: FIN - LONGUEUR + 1 - c.jour }; }
+export function besoinHiver(c) { const d = { ...c, jour: FIN, temps: 'neige' }, j = saison(c.jour) === 3 ? FIN - c.jour + 1 : LONGUEUR; return { bois: Math.ceil(chauffe(d) * 1.15) * j, vivres: appetit(d) * j, jours: FIN - LONGUEUR + 1 - c.jour }; }
 
 /* ---------- Le soir ---------- */
 export function soir(c, r = Math.random) {
@@ -160,10 +171,10 @@ export function soir(c, r = Math.random) {
   // Les sangliers, annoncés la veille
   if (c.menace && !garde) { const pris = a(c, 'palissade') ? 0 : Math.round(1.6 * dur(c)), P = c.parcelles.filter(q => q.p).slice(0, pris), v = niv(c, 'palissade') > 1 ? 0 : Math.ceil(c.frais * .25); for (const q of P) q.p = null; c.frais -= v; if (P.length || v) l.push(`Les sangliers sont passés :${P.length ? ` ${P.length} parcelle${P.length > 1 ? 's' : ''} retournée${P.length > 1 ? 's' : ''}` : ''}${P.length && v ? ' et' : ''}${v ? ` ${v} vivres en moins` : ''}.`); } else if (c.menace) l.push('Les sangliers ont fait demi-tour devant le guet.');
   // On mange le frais d'abord, et on brûle le bois sec d'abord
-  const F = R.faim, T = vivres(c), assez = T >= F, chaud = chaleur(c) >= R.feu, manqueV = Math.max(0, 1 - T / F), manqueB = Math.max(0, 1 - chaleur(c) / R.feu), frais = Math.min(c.frais, F), table = ['frais', 'pain', 'conserves', 'miel'].filter(k => c[k] > 0).length > 2; c.frais -= frais; const pain = Math.min(c.pain, F - frais); c.pain -= pain; c.conserves = Math.max(0, c.conserves - (F - frais - pain));
+  const F = R.faim, T = vivres(c), assez = T >= F, chaud = chaleur(c) >= R.feu, manqueV = Math.max(0, 1 - T / Math.max(1, F)), manqueB = Math.max(0, 1 - chaleur(c) / R.feu), frais = Math.min(c.frais, F), table = ['frais', 'pain', 'conserves', 'miel'].filter(k => c[k] > 0).length > 2; c.frais -= frais; const pain = Math.min(c.pain, F - frais); c.pain -= pain; c.conserves = Math.max(0, c.conserves - (F - frais - pain));
   let feu = R.feu; const sec = Math.min(c.sec, feu); c.sec -= sec; feu -= sec; const ch = Math.min(c.charbon, Math.ceil(feu / 2)); c.charbon -= ch; feu = Math.max(0, feu - ch * 2); c.vert = Math.max(0, c.vert - Math.ceil(feu * 2));
   if (!assez) l.push('Il n’y avait pas assez à manger.'); if (!chaud) l.push('Le feu s’est éteint avant l’aube.');
-  for (const b of c.bande) { const d = !assez || !chaud ? -(!assez ? .5 + manqueV : 0) - (!chaud ? .5 + manqueB : 0) : (b.m === 'repos' ? 1 : b.m === DONS[b.n] ? .25 : c.palier > 3 ? 0 : -.15) - (frais || pain ? 0 : .2) + (table ? .1 : 0) + (niv(c, 'dortoir') > 1 ? .15 : 0); b.moral = Math.max(0, Math.min(5, b.moral + d)); }
+  for (const b of c.bande) { const d = !assez || !chaud ? -(!assez ? .5 + manqueV : 0) - (!chaud ? .5 + manqueB : 0) : (b.m === 'repos' ? 1 : b.m === DONS[b.n] ? .25 : c.palier > 3 ? 0 : -.15) - (frais || pain || c.servi ? 0 : .2) + (table ? .1 : 0) + (niv(c, 'dortoir') > 1 ? .15 : 0); b.moral = Math.max(0, Math.min(5, b.moral + d)); }
   for (const b of [...c.bande].sort((x, y) => x.moral - y.moral)) if (c.remedes > 0 && b.moral < 1) { c.remedes--; b.moral += 1.5; l.push(`${b.n}|a pris un remède, ça va mieux.`); }
   for (const b of c.bande.filter(b => b.moral <= 0)) { l.push(`${b.n}|est reparti sur la route.`); c.partis++; } c.bande = c.bande.filter(b => b.moral > 0);
   // La nuit : le frais s'abîme, le bois sèche, tout pousse
@@ -175,9 +186,9 @@ export function soir(c, r = Math.random) {
 }
 function matin(c, r) {
   c.temps = c.demain; if (!sorte(c, c.jour).includes(c.temps)) c.temps = tirer(sorte(c, c.jour), r); c.demain = r() < .7 && sorte(c, c.jour + 1).includes(c.apres) ? c.apres : tirer(sorte(c, c.jour + 1), r); c.apres = tirer(sorte(c, c.jour + 2), r);
-  c.heures = Math.max(3, HEURES[saison(c.jour)] + (c.palier >= 2 ? 1 : 0) - (c.fatigue ? 2 : 0) - (['orage', 'tempete'].includes(c.temps) ? 2 : 0)); c.menace = c.jour > 4 && r() < .17 * dur(c); c.troc = c.jour % 5 === 0 ? offres(c, r) : null;
+  c.heures = Math.max(3, HEURES[saison(c.jour)] + (c.palier >= 2 ? 1 : 0) - (c.fatigue ? 2 : 0) - (['orage', 'tempete'].includes(c.temps) ? 2 : 0)); c.menace = c.jour > 4 && r() < .17 * dur(c); c.troc = c.jour % 5 === 0 ? offres(c, r) : null; c.repas = c.belle = false; c.servi = 0; const E = ['peche', 'velo', 'cuisine', ...(c.parcelles.some(q => !q.p) && saison(c.jour) < 3 && c.graines ? ['planter'] : [])]; c.envie = c.bande.length && r() < .7 ? { n: tirer(c.bande, r).n, t: tirer(E, r), fait: false } : null;
 }
 /* Une année de plus : on garde tout, l'hiver suivant sera plus dur. La fonte laisse des arbres couchés et de l'ail des ours : de quoi souffler quelques jours. */
-export function continuer(c, r = Math.random) { if (!c.fini) return; c.fini = false; c.an++; c.jour = 1; c.vert += 6; c.sec += 5; c.frais += faim(c) * 2; for (const b of c.bande) b.moral = Math.min(5, b.moral + 2); for (const q of c.parcelles) if (q.p && !mure(q.p) && !pousse(c, q.p.g)) q.p = null; matin(c, r); }
+export function continuer(c, r = Math.random) { if (!c.fini) return; c.fini = false; c.an++; c.jour = 1; c.vert += 6; c.sec += 5; c.frais += appetit(c) * 2; for (const b of c.bande) b.moral = Math.min(5, b.moral + 2); for (const q of c.parcelles) if (q.p && !mure(q.p) && !pousse(c, q.p.g)) q.p = null; matin(c, r); }
 /* Le bilan de l'année : la bande d'abord, puis ce qu'on a construit et mis de côté */
 export const note = c => Math.round((c.bande.length * 100 + c.bat.length * 40 + c.outils.length * 20 + ameliorees(c) * 25 + c.palier * 50 + Math.min(150, (c.conserves + c.pain) * 3 + c.frais) + Math.min(80, chaleur(c)) + c.bande.reduce((n, b) => n + b.moral, 0) * 5 + c.parcelles.reduce((n, q) => n + q.sol, 0) * 3) * NIVEAUX[c.niveau].points * (1 + .25 * (c.an - 1)));

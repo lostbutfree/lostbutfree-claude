@@ -2,7 +2,7 @@
 import * as G from '../gestion.js';
 import * as H from '../histoire.js';
 import * as E from '../raisons.js';
-import { avancer, commandes, envie } from './chantiers.mjs';
+import { avancer, commandes, envie, repas } from './chantiers.mjs';
 let s = 1; const r = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
 const ORDRE = ['courge', 'carotte', 'chou', 'pois', 'radis'];
 const betement = c => ORDRE.find(g => G.pousse(c, g)), reste = c => G.FIN - c.jour;
@@ -18,18 +18,18 @@ const J = {
   malin: (c, rase, plus) => {
     const veut = H.objectifs(c).filter(o => !o.fait).map(o => o.texte).join(), va = /col de la/.test(veut) ? 'col' : /côte aux/.test(veut) ? 'cote' : /forêt du/.test(veut) ? 'foret' : null;
     const R = G.registre(c), V = R.hiver, hiver = G.saison(c.jour) === 3, but = ['cabane', 'bucher', 'fumoir', 'dortoir', 'reserve', 'puits', 'atelier', 'palissade', 'serre'].find(b => !G.a(c, b) && G.ouvert(c, G.chantier(c, b))), B = G.BATIMENTS[but];
-    const froid = G.chaleur(c) < V.bois * (c.jour > 12 ? 1 : .3); if (B && (!froid || c.jour < 15 || but === 'cabane')) G.faire(c, but); if (!froid) for (const o of ['hache', 'arrosoir', 'remorque', 'nasse']) if (!G.a(c, o)) G.faire(c, o); let pr = null; if (plus && !(B && c.bat.length < 4)) { commandes(c); if (!froid || c.jour < 15) pr = avancer(c, { h: 3 }); if (c.jour > 7) while (c.vert >= 5 && c.heures > 2 && G.fabriquer(c, 'charbon')); }
+    const froid = G.chaleur(c) < V.bois * (c.jour > 12 ? 1 : .3); if (B && (!froid || c.jour < 15 || but === 'cabane')) G.faire(c, but); if (!froid) for (const o of ['hache', 'arrosoir', 'remorque', 'nasse']) if (!G.a(c, o)) G.faire(c, o); let pr = null; if (plus && !(B && c.bat.length < 4)) { commandes(c); if (!froid || c.jour < 15) pr = avancer(c, { h: 3 }); if (c.jour > 7) while (c.vert >= 5 && c.heures > 1 && G.fabriquer(c, 'charbon')); }
     for (const b of c.bande) G.affecter(c, b.n, b.moral < 1.5 ? 'repos' : G.DONS[b.n] === 'bois' && /respirer la forêt/.test(veut) && c.jour < 19 && c.foret < 50 && R.bois > 2 && !rase ? 'cueillette' : G.DONS[b.n]); if (c.menace && !c.bande.some(b => b.m === 'guet') && c.bande.length) G.affecter(c, c.bande.at(-1).n, 'guet');
     for (let i = 0; c.troc && i < c.troc.length; i++) { const o = c.troc[i], U = G.VALEUR; if (c[o.x] - o.m > 12 && o.n * U[o.y] > o.m * U[o.x]) G.echanger(c, i); }
     const manque = pr === 'col' || B && c.pierre < (B.cout.pierre || 0), place = G.absents(c).length; if (G.peutPartir(c) && (manque || place) && R.vivres > 1.8 && R.bois > 1.8 && !(hiver && c.bande.length > 3)) return rouler(c, manque ? 'col' : R.vivres < 3 ? 'cote' : 'foret', .7); if (G.peutPartir(c) && c.jour > 11 && froid && c.foret < 40 && R.vivres > 2 && c.jour % 2) return rouler(c, 'foret', .7);
-    if (va && G.peutPartir(c) && R.vivres > 1.5 && R.bois > 1.5) return rouler(c, va, .7); jardin(c, plus ? (c, q) => envie(c) || bien(c, q) : bien); if (R.vivres < 2.5) while (c.heures > 2 && G.lancer(c)) if (r() < .7) G.prise(c, r() < .5 ? 1 : 2); if (c.frais > R.faim * 1.5 + 3 && c.conserves < V.vivres * 1.3) G.fumer(c); G.nourrir(c); while ((rase || c.foret > (/respirer la forêt/.test(veut) ? 48 : 36) || reste(c) < 9 && G.chaleur(c) < G.chauffe(c) * 4) && G.couper(c)); while (G.lancer(c)) if (r() < .7) G.prise(c, 1);
+    if (va && G.peutPartir(c) && R.vivres > 1.5 && R.bois > 1.5) return rouler(c, va, .7); jardin(c, plus ? (c, q) => envie(c) || bien(c, q) : bien); if (R.vivres < 2.5) while (c.heures > 1 && G.lancer(c)) if (r() < .7) G.prise(c, r() < .5 ? 1 : 2); if (c.frais > R.faim * 1.5 + 3 && c.conserves < V.vivres * 1.3) G.fumer(c); G.nourrir(c); while ((rase || c.foret > (/respirer la forêt/.test(veut) ? 48 : 36) || reste(c) < 9 && G.chaleur(c) < G.chauffe(c) * 4) && G.couper(c)); while (G.lancer(c)) if (r() < .7) G.prise(c, 1);
   }
 };
 J.batisseur = c => J.malin(c, false, true);
 let rate = 0; const M = {}, dit = (ok, t) => { if (!ok) { rate++; console.log('RATÉ : ' + t); } };
 const note = c => { H.suivre(c); if (c.h.lire !== null) H.lue(c); H.suivre(c); if (!H.valide(JSON.parse(JSON.stringify(c.h)))) { rate++; console.log('histoire invalide'); } };
 function jouer(nom, f, niveau, ans = 1) {
-  const N = 300, l = []; for (let k = 0; k < N; k++) { const c = G.nouvelle(niveau, r); let max = 0; for (let a = 0; a < ans; a++) { if (a) G.continuer(c, r); while (!c.fini) { f(c, false); note(c); G.soir(c, r); note(c); if (!G.valide(JSON.parse(JSON.stringify(c)))) { rate++; console.log('état invalide', nom, JSON.stringify(c)); break; } max = Math.max(max, c.bande.length); } } l.push({ c, max }); }
+  const N = 300, l = []; for (let k = 0; k < N; k++) { const c = G.nouvelle(niveau, r); let max = 0; for (let a = 0; a < ans; a++) { if (a) G.continuer(c, r); while (!c.fini) { f(c, false); if (nom !== 'paresseux') repas(c, r, .6); note(c); G.soir(c, r); note(c); if (!G.valide(JSON.parse(JSON.stringify(c)))) { rate++; console.log('état invalide', nom, JSON.stringify(c)); break; } max = Math.max(max, c.bande.length); } } l.push({ c, max }); }
   const m = k => l.reduce((n, x) => n + k(x), 0) / N, o = { bande: m(x => x.c.bande.length), note: m(x => G.note(x.c)), ch: m(x => x.c.h.n), pal: m(x => x.c.palier), bout: m(x => +(x.c.h.n >= H.CHAPITRES.length)) };
   console.log(`${`${nom} ${G.NIVEAUX[niveau].nom}${ans > 1 ? `, an ${ans}` : ''}`.padEnd(24)} bande ${o.bande.toFixed(1)} (au plus ${m(x => x.max).toFixed(1)}, 9 dans ${(m(x => +(x.c.bande.length === 9)) * 100).toFixed(0)} %) · partis ${m(x => x.c.partis).toFixed(1)} · bât. ${m(x => x.c.bat.length).toFixed(1)} · palier ${o.pal.toFixed(1)}, améliorations ${m(x => G.ameliorees(x.c)).toFixed(1)} · outils ${m(x => x.c.outils.length).toFixed(1)} · frais ${m(x => x.c.frais).toFixed(0)} · cons. ${m(x => x.c.conserves).toFixed(0)} · bois ${m(x => G.chaleur(x.c)).toFixed(0)} · pierre ${m(x => x.c.pierre).toFixed(0)} · forêt ${m(x => x.c.foret).toFixed(0)} · note ${o.note.toFixed(0)} · chapitre ${o.ch.toFixed(1)}, histoire finie ${(o.bout * 100).toFixed(0)} %`); return o;
 }

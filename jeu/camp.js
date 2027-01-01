@@ -2,7 +2,7 @@
    Les règles sont dans voyage.js et peche.js ; ici, ce qu'on voit et ce qu'on touche. */
 import { T, Pate, ARGILE, TEMPS } from './formes.js';
 import { assis } from './elfes.js';
-import { Peche, Montage, POISSONS } from './peche.js';
+import { Peche, Montage, POISSONS, Cuisine, GESTES } from './peche.js';
 import * as V from './voyage.js';
 import { temps } from './classement.js';
 const $ = s => document.querySelector(s), el = (n, t, k) => { const x = document.createElement(n); if (t !== undefined) x.textContent = t; if (k) x.className = k; return x; };
@@ -20,9 +20,9 @@ export class Camp {
     this.poisson = new T.Group(); this.g.add(this.canne, this.bouchon, this.fil, ...this.ronds, this.poisson);
     for (const b of ['#j-action', '#j-stop']) $(b).addEventListener('contextmenu', e => e.preventDefault()); $('#j-stop').onclick = () => this.finir();
   }
-  get joue() { return this.mode === 'peche' || this.mode === 'tente'; }
+  get joue() { return this.mode === 'peche' || this.mode === 'tente' || this.mode === 'cuisine'; }
   /* Une seule touche pour les deux petits jeux : espace, clic, doigt ou manette */
-  appui(oui) { if (this.mode === 'peche') { if (oui && ['pris', 'rate'].includes(this.p.etat)) { if (this.p.t > .7) this.relancer(); } else this.p.appui(oui); } else if (this.mode === 'tente' && oui) this.taper(); }
+  appui(oui) { if (this.mode === 'peche') { if (oui && ['pris', 'rate'].includes(this.p.etat)) { if (this.p.t > .7) this.relancer(); } else this.p.appui(oui); } else if (this.mode === 'tente' && oui) this.taper(); else if (this.mode === 'cuisine' && oui) this.geste(); }
   asseoir(ou) { $('#brume').style.opacity = 0;      // celui qui pédalait descend du vélo
     const { decor, perso, memo, modeles } = this.h, d = decor(); perso.corps.visible = false; if (this.moi) this.g.remove(this.moi.g); this.moi = assis(modeles, memo.perso); d.mienne = this.moi; this.g.add(this.moi.g); this.g.visible = true;
     const e = d.etang, [x, z, a] = ou === 'eau' ? [e.x - e.rx - .75, e.z + .5, 1.15] : [d.xfeu - 1.25, -.8, .75]; this.moi.g.position.set(x, d.sol(x, z) + .02, z); this.moi.g.rotation.y = a; this.canne.visible = this.fil.visible = this.bouchon.visible = ou === 'eau'; this.poisson.visible = false; this.ronds.forEach(r => { r.visible = false; }); this.ou = this.moi.g.position;
@@ -86,6 +86,17 @@ export class Camp {
   }
   finir() { if (this.mode === 'peche' && !this.v) { const f = this.libre; this.quitter(); f(); return; } this.soir(this.v); }
 
+  /* ---------- La cuisine ---------- */
+  /* plat : { nom } ; fait(juste) reçoit de 0 à 3 gestes réussis */
+  cuisinerAuFeu(plat, fait) {
+    this.v = null; this.mode = 'cuisine'; this.m = new Cuisine(); this.plat = fait; $('#jeu-camp').hidden = false; $('#jeu-camp').className = 'cuisine'; $('#j-barres').hidden = true; $('#j-sardines').hidden = false; $('#j-stop').hidden = true; $('#j-reste').textContent = plat.nom; this.asseoir('feu'); const d = this.h.decor(); this.vue = { x: d.xfeu, y: d.sol(d.xfeu, 0) + .7, h: 1.6, d: .6 }; $('#j-dit').textContent = 'Tape quand le repère passe dans la zone claire'; this.etape();
+  }
+  etape() { const m = this.m; if (!m.fini) $('#j-action').textContent = GESTES[m.faites.length]; $('#j-zone').style.left = (m.milieu - m.zone) * 100 + '%'; $('#j-zone').style.width = m.zone * 200 + '%'; $('#j-clous').replaceChildren(...[0, 1, 2].map(i => el('i', '', m.faites[i] === undefined ? '' : m.faites[i] ? 'oui' : 'non'))); }
+  geste() {
+    const n = this.m.taper(); if (n === null) return; this.h.sons.jouer(n ? 'luciole' : 'casse', 1); $('#j-dit').textContent = [['Trop gros, mais ça ira', 'Ça accroche au fond', 'À côté de l’assiette'], ['Bien coupé', 'Ça sent bon', 'C’est servi'], ['Coupé au millimètre !', 'Parfait, ça mijote !', 'Une assiette de chef !']][n][this.m.faites.length - 1]; const l = [0, 1, 2].map(i => this.m.faites[i]); $('#j-clous').replaceChildren(...l.map(x => el('i', '', x === undefined ? '' : x ? 'oui' : 'non')));
+    if (this.m.fini) { const k = this.m.reussies, f = this.plat; this.mode = 'servi'; setTimeout(() => { if (this.mode !== 'servi') return; this.quitter(); this.h.perso.corps.visible = false; f(k); }, 1000); }
+  }
+
   /* ---------- La tente ---------- */
   monter() { this.mode = 'tente'; this.m = new Montage(V.a(this.v, 'tente')); $('#soir').hidden = true; $('#jeu-camp').hidden = false; $('#jeu-camp').className = 'tente'; $('#j-barres').hidden = true; $('#j-sardines').hidden = false; $('#j-stop').hidden = true; $('#j-reste').textContent = ''; $('#j-action').textContent = 'Taper'; $('#j-dit').textContent = 'Tape quand le repère passe dans la zone claire'; $('#j-zone').style.left = (50 - this.m.zone * 100) + '%'; $('#j-zone').style.width = this.m.zone * 200 + '%'; const d = this.h.decor(); this.vue = { x: d.xfeu + 2.2, y: d.sol(d.xfeu + 2, -1) + .5, h: 1.5, d: .62 }; this.clous(); }
   clous() { $('#j-clous').replaceChildren(...[0, 1, 2, 3].map(i => el('i', '', this.m.faites[i] === undefined ? '' : this.m.faites[i] ? 'oui' : 'non'))); }
@@ -96,6 +107,7 @@ export class Camp {
 
   avancer(dt) {
     if (!this.g.visible) return; const t = TEMPS.value;
+    if (this.mode === 'cuisine') { if (this.m.avancer(dt)) this.etape(); $('#j-curseur').style.left = this.m.curseur * 100 + '%'; return; }
     if (this.mode === 'tente' || this.mode === 'attend') { if (this.m) { this.m.avancer(dt); $('#j-curseur').style.left = this.m.curseur * 100 + '%'; } return; }
     if (this.mode !== 'peche') return; const p = this.p, s = this.h.sons;
     for (const e of p.avancer(dt).slice()) { if (e === 'vol') { s.jouer('lancer'); if (this.v) { this.v.lancers--; this.h.garder(); } else if (this.bourse) this.bourse.lancer(); } if (e === 'attente') { s.jouer('plouf'); this.onde(1); } if (e === 'touche') { s.jouer('touche'); this.onde(1.4); } if (e === 'rate') s.jouer('casse'); this.affiche(); if (e === 'pris') this.prise(); }
