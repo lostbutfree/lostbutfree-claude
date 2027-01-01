@@ -27,7 +27,7 @@
     return 'du ' + premier(du) + (du.getMonth() !== au.getMonth() ? ' ' + MOIS[du.getMonth()] : '') + ' au ' + premier(au) + ' ' + MOIS[au.getMonth()];
   }
   function extrait(blocs) {
-    var t = (blocs || []).map(function (b) { return b.texte || ''; }).join(' ').replace(/\s+/g, ' ').trim();
+    var t = (blocs || []).map(function (b) { return b.texte || ''; }).join(' ').replace(/(^|\s)>\s*/g, '$1').replace(/\*(\S(?:[^*]*\S)?)\*/g, '$1').replace(/\s+/g, ' ').trim();   // sans les signes du carnet (*souligné*, > en grand)
     if (t.length <= 190) return t;
     return t.slice(0, 190).replace(/\s+\S*$/, '').replace(/[\s,;:.!?…]+$/, '') + '…';
   }

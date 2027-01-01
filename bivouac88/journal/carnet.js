@@ -162,6 +162,51 @@
       .replace(/ ([!?:;»])/g, '\u00a0$1')
       .replace(/« /g, '«\u00a0');
   }
+  /* ---------- Les gestes de la main ----------
+     Ce que Tito peut taper dans l'application :
+       *des mots*       soulignés au feutre
+       > une phrase     écrite en grand, en travers de la page
+       (une remarque)   seule dans son paragraphe : note dans la marge
+     Sans rien taper, le carnet choisit lui-même, une fois par entrée : un
+     paragraphe très court passe en grand, la fin de phrase après « : » est
+     soulignée, un ou deux mots entre guillemets sont entourés.
+     Dans le texte, deux signes invisibles entourent les mots marqués. */
+  var TRAIT = ['\ue000', '\ue001'], ROND = ['\ue002', '\ue003'];
+  function ecrireTexte(par, t) {
+    par.textContent = '';
+    t.split(/(\ue000[^\ue001]*\ue001?|\ue002[^\ue003]*\ue003?)/).forEach(function (m) {
+      var c = m.charAt(0) === TRAIT[0] ? 'trait' : m.charAt(0) === ROND[0] ? 'rond' : '';
+      m = m.replace(/[\ue000-\ue003]/g, '');
+      if (m) par.appendChild(c ? el('span', c, m) : document.createTextNode(m));
+    });
+  }
+  function gestes(e) {
+    var suite = [], n = 0;
+    var main = e.blocs.some(function (b) { return /\*\S[^*\n]*\*|^\s*>/m.test(b.texte || ''); });
+    var fort = main, trait = main, rond = false;
+    e.blocs.forEach(function (b, i) {
+      typo(b.texte).split(/\n\s*\n/).forEach(function (t) {
+        t = t.trim();
+        if (!t) return;
+        n++;
+        if (/^>\s*\S/.test(t)) { suite.push({ fort: t.replace(/^>\s*/, '').replace(/\*/g, '') }); return; }
+        if (n > 1 && /^\([^()]{3,140}\)$/.test(t)) { suite.push({ note: t.slice(1, -1) }); return; }
+        if (!fort && n > 1 && t.length >= 12 && t.length <= 70 && /[.!?…]$/.test(t) && t.indexOf('\n') < 0) { fort = true; suite.push({ fort: t }); return; }
+        t = t.replace(/\*(\S(?:[^*\n]*\S)?)\*/g, TRAIT[0] + '$1' + TRAIT[1]);
+        if (!trait) t = t.replace(/(\u00a0: )([^.!?:;\n«»]{10,46})(?=[.!?])/, function (x, a, f) { trait = true; return a + TRAIT[0] + f + TRAIT[1]; });
+        if (!rond) t = t.replace(/«\u00a0[^\s»]{2,14}(?: [^\s»]{2,10})?\u00a0»/, function (x) { rond = true; return ROND[0] + x + ROND[1]; });
+        suite.push({ t: t });
+      });
+      if (sureUrl(b.photo)) suite.push({ photo: b.photo, legende: b.legende || '', bloc: i });
+    });
+    // Deux photos que peu de texte sépare sont collées ensemble.
+    for (var i = 0; i < suite.length; i++) {
+      if (!suite[i].photo) continue;
+      for (var j = i + 1, long = 0; j < suite.length && !suite[j].photo && long < 420; j++) long += (suite[j].t || suite[j].fort || suite[j].note).length;
+      if (j < suite.length && suite[j].photo && long < 420) { suite[i] = { duo: [suite[i], suite[j]] }; suite.splice(j, 1); }
+    }
+    return suite;
+  }
   function sureUrl(u) { return /^https:\/\//.test(u || ''); }
 
   function mettreEnPages(donnees, garde) {
@@ -287,7 +332,11 @@
       nouvelle();
       var h2 = el('h2', '', typo(e.titre));
       p.corps.appendChild(h2);
-      caler(p, h2);
+      var quand = new Date(Number(e.t));
+      if (e.t && !isNaN(quand)) {
+        p.corps.appendChild(div('feuille-jour', quand.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })));
+        caler(p, p.corps.lastChild);
+      } else caler(p, h2);
 
       if (e.etape != null) {
         var html = cartoucheHTML(donnees.parEtape[String(e.etape)]);
@@ -303,19 +352,19 @@
       function poserTexte(texte, premier, bas) {
         var mots = texte.split(/(\s+)/), debut = 0;
         while (debut < mots.length) {
-          var par = el('p', 'texte' + (premier && !debut && texte.length > 110 ? ' lettrine' : '') + (debut ? ' suite' : ''));
+          var par = el('p', 'texte' + (premier && !debut && texte.length > 110 && /^[\p{L}]/u.test(texte) ? ' lettrine' : '') + (debut ? ' suite' : ''));
           p.corps.appendChild(par);
-          par.textContent = mots.slice(debut).join('');
+          ecrireTexte(par, mots.slice(debut).join(''));
           par.style.marginBottom = '0';
           if (tient(bas)) { par.style.marginBottom = ''; return; }
           // La réserve du tampon ne vaut que pour la toute fin du texte.
           var a = debut, b = mots.length - 1;
           while (a < b) {
             var m = (a + b + 1) >> 1;
-            par.textContent = mots.slice(debut, m).join('');
+            ecrireTexte(par, mots.slice(debut, m).join(''));
             if (tient(0)) a = m; else b = m - 1;
           }
-          par.textContent = mots.slice(debut, a).join('');
+          ecrireTexte(par, mots.slice(debut, a).join(''));
           var vide = p.corps.childNodes.length === 1;
           // Ni une ligne orpheline en bas, ni trois mots tout seuls en haut.
           if ((a <= debut || par.offsetHeight < p.l * 1.9) && !vide) { par.remove(); nouvelle(); continue; }
@@ -323,11 +372,11 @@
           if (reste.length < 60) {
             var recul = a;
             while (recul > debut + 12 && mots.slice(recul).join('').trim().length < 90) recul--;
-            if (recul > debut + 12) { a = recul; par.textContent = mots.slice(debut, a).join(''); }
+            if (recul > debut + 12) { a = recul; ecrireTexte(par, mots.slice(debut, a).join('')); }
           }
           if (a <= debut) a = debut + 1;
           if (mots.slice(a).join('').trim().length < 30) miennes.veuve = true;
-          par.textContent = par.textContent.replace(/\s+$/, '');
+          ecrireTexte(par, mots.slice(debut, a).join('').replace(/\s+$/, ''));
           par.classList.add('coupe');
           while (a < mots.length && /^\s*$/.test(mots[a])) a++;
           debut = a;
@@ -335,8 +384,7 @@
         }
       }
 
-      function poserPhoto(b, bas) {
-        var r = ratios[b.photo] || 4 / 3;
+      function collerPhoto(b) {
         var style = ['', 'coins', 'trombone'][(g + compte) % 3];
         var angle = (((g >> (compte % 8)) & 1) ? 1 : -1) * (0.8 + ((g >> 3) % 10) / 10);
         compte++;
@@ -351,12 +399,20 @@
         img.setAttribute('data-srcset', [480, 800, 1200].map(function (w) { return b.photo + '=w' + w + ' ' + w + 'w'; }).join(', '));
         fig.appendChild(img);
         if (b.legende) fig.appendChild(el('figcaption', '', typo(b.legende)));
+        return fig;
+      }
+      function poserPhoto(b, bas, suivant) {
+        var r = ratios[b.photo] || 4 / 3, fig = collerPhoto(b), img = fig.querySelector('img');
+        // Sur la grande page, une photo sur deux est habillée par le texte.
+        var cote = deuxPages() && suivant && suivant.t && suivant.t.length > 160 && compte % 2 === 1;
+        if (cote) fig.classList.add('cote');
+        else if (!deuxPages()) { fig.style.marginLeft = compte % 2 ? '4%' : 'auto'; fig.style.marginRight = compte % 2 ? 'auto' : '4%'; }
         fig.style.marginTop = '18px';
         fig.style.marginBottom = '12px';
 
         function essayer() {
           p.corps.appendChild(fig);
-          var maxW = p.W * (r < 1 ? 0.8 : 0.94) - 18, avant = 0;
+          var maxW = p.W * (cote ? 0.46 : r < 1 ? 0.8 : 0.94) - 18, avant = 0;
           img.style.width = '10px'; img.style.height = '0px';
           fig.style.width = Math.round(maxW + 18) + 'px';
           avant = rempli(p);
@@ -379,22 +435,66 @@
             img.style.width = Math.floor(h * r) + 'px';
           }
           img.sizes = Math.ceil(h * r) + 'px';
-          caler(p, fig);
+          if (!cote) caler(p, fig);
           return true;
         }
         if (!essayer()) { nouvelle(); essayer(); }
       }
 
-      var suite = [];
-      e.blocs.forEach(function (b, i) {
-        typo(b.texte).split(/\n\s*\n/).forEach(function (t) { t = t.trim(); if (t) suite.push({ t: t }); });
-        if (sureUrl(b.photo)) suite.push({ photo: b.photo, legende: b.legende || '', bloc: i });
-      });
+      /* Deux photos qui se chevauchent : en diagonale si elles sont larges,
+         décalées côte à côte si elles sont hautes. */
+      function poserDuo(d, bas) {
+        var ra = ratios[d[0].photo] || 4 / 3, rb = ratios[d[1].photo] || 4 / 3, hautes = ra < 1.1 && rb < 1.1;
+        var boite = div('duo'), A = collerPhoto({ photo: d[0].photo, bloc: d[0].bloc }), B = collerPhoto({ photo: d[1].photo, bloc: d[1].bloc });
+        var mots = [d[0].legende, d[1].legende].filter(Boolean).map(typo).join(' · ');
+        A.querySelector('img').alt = d[0].legende || 'Photo';
+        B.querySelector('img').alt = d[1].legende || 'Photo';
+        boite.appendChild(A); boite.appendChild(B);
+        if (mots) boite.appendChild(div('duo-mots', mots));
+        function essayer(force) {
+          p.corps.appendChild(boite);
+          boite.style.height = '0px';
+          var sous = mots ? boite.lastChild.offsetHeight + 8 : 0, W = p.W, c = 18;
+          var wa = W * (hautes ? 0.56 : 0.74) - c, wb = W * (hautes ? 0.5 : 0.62) - c;
+          var ha = wa / ra, hb = wb / rb, yb = hautes ? ha * 0.2 : ha * 0.68;
+          var H = Math.max(ha + c, yb + hb + c), marge = 34;
+          var place = Math.min(p.H - rempli(p) - bas - sous - marge, p.H * clamp(taillePhoto * 1.35, 0.5, 0.8));
+          var k = Math.min(1, place / H);
+          if (k < 0.72 && !force) { boite.remove(); return false; }
+          k = Math.max(0.3, k);
+          var gauche = (W - W * k) / 2;
+          [[A, wa, ha, gauche, 0, -3.5], [B, wb, hb, 0, yb, 3]].forEach(function (x, i) {
+            var im = x[0].querySelector('img');
+            im.style.width = Math.floor(x[1] * k) + 'px';
+            im.style.height = Math.floor(x[2] * k) + 'px';
+            im.sizes = Math.ceil(x[1] * k) + 'px';
+            x[0].style.top = Math.round(x[4] * k) + 'px';
+            x[0].style[i ? 'right' : 'left'] = Math.round(gauche) + 'px';
+            x[0].style.setProperty('--angle', x[5] + 'deg');
+          });
+          boite.style.height = Math.round(H * k + sous) + 'px';
+          caler(p, boite);
+          return true;
+        }
+        if (!essayer(p.corps.childNodes.length === 0)) { nouvelle(); essayer(true); }
+      }
+      // Phrase en grand ou note dans la marge : d'un seul tenant.
+      function poserMot(cls, texte, bas) {
+        var m = el('p', cls, texte);
+        p.corps.appendChild(m);
+        caler(p, m);
+        if (!tient(bas) && p.corps.childNodes.length > 1) { m.style.marginBottom = ''; m.remove(); nouvelle(); p.corps.appendChild(m); caler(p, m); }
+      }
+
+      var suite = gestes(e);
       var basse = deuxPages() ? 82 : 74, premierTexte = true;
       suite.forEach(function (s, i) {
         var bas = i === suite.length - 1 ? basse + (s.t ? 0 : p.l) : 0;
         if (s.t) { poserTexte(s.t, premierTexte, bas); premierTexte = false; }
-        else poserPhoto(s, bas);
+        else if (s.fort) poserMot('fort', s.fort, bas && basse);
+        else if (s.note) poserMot('note', s.note, bas && basse);
+        else if (s.duo) poserDuo(s.duo, bas);
+        else poserPhoto(s, bas, suite[i + 1]);
       });
 
       // Fin de l'entrée : étiquette, partage et tampon du jour.
