@@ -75,13 +75,16 @@
 <main id="menu" hidden>
   <a class="retour" href="../">← Lost but Free</a>
   <button type="button" class="rond b-son" aria-label="Couper ou remettre le son"></button>
-  <div class="titre"><h1>Avant la nuit</h1><p>Rejoins le bivouac avant que le soleil se couche, et ramène les copains croisés en route.</p></div>
-  <div class="choix">
-    <h2>Qui pédale ?</h2><div id="persos" role="radiogroup" aria-label="Choisir son cycliste"></div>
-    <div id="voyage"><button type="button" id="b-clairiere"><b>La clairière</b><span></span><small></small></button><button type="button" id="b-voyage"><b></b><span></span><small></small></button><button type="button" id="b-nouveau" hidden>Recommencer à zéro</button></div>
-    <div class="rangee"><h2>Ou une seule route</h2><button type="button" id="b-classements">Classement</button><button type="button" id="b-clairieres">Les clairières des autres</button><button type="button" id="b-exploits">Exploits et couleur du vélo</button></div><div id="parcours"></div>
+  <div class="titre"><h1>Avant la nuit</h1><p>Une clairière, une bande de copains, un hiver à passer.</p></div>
+  <div id="m-accueil" class="volet">
+    <button type="button" id="b-clairiere" class="entree"><b></b><span></span><small></small></button>
+    <button type="button" id="b-voyage" class="entree"><b></b><span></span><small></small></button><button type="button" id="b-nouveau" class="lien" hidden>Recommencer le voyage à zéro</button>
+    <button type="button" id="b-routes" class="entree"><b>Une course à vélo</b><span></span></button>
+    <div class="rangee"><button type="button" id="b-qui"><img alt=""><span></span></button><button type="button" id="b-classements">Classements</button><button type="button" id="b-exploits">Exploits</button></div>
   </div>
-  <p class="pied">Prototype · Made with ♥ by Tito <span class="pied-version" title="Version du site">(v2.4.15)</span></p>
+  <div id="m-routes" class="volet" hidden><h2>Une course à vélo</h2><div id="parcours"></div><button type="button" class="lien revenir">Revenir à l’accueil</button></div>
+  <div id="m-qui" class="volet" hidden><h2>Qui pédale ?</h2><div id="persos" role="radiogroup" aria-label="Choisir son cycliste"></div><button type="button" class="lien" id="b-couleur">Changer la couleur du vélo</button><button type="button" class="lien revenir">Revenir à l’accueil</button></div>
+  <p class="pied">Made with ♥ by Tito <span class="pied-version" title="Version du site">(v2.4.16)</span></p>
 </main>
 
 <section id="pause" class="voile" hidden><div class="boite"><h2>Petite pause</h2><p class="rappel"></p>
