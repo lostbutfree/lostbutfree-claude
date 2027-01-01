@@ -1,7 +1,7 @@
 # Avant la nuit : essais et modèles
 
 - `node jeu/essais/robot.mjs` : deux robots jouent chaque parcours (un débutant qui ne lâche jamais la pédale, un habitué qui saute). À relancer après tout changement de `physique.js` ou `parcours.js` : personne ne doit rester bloqué.
-- `copains.bin` : les avatars 3D du site, allégés pour le jeu. Fabriqué avec Blender par `jeu-velo/exporter-copains.py` (fichiers du projet), à partir de `avatars/3d/avatars3d.py`. Changer le `?v=` dans `formes.js` et `index.html` si le fichier change.
+- `elfes.js` : Niamh, Aidan et la bande (`GENS` : peau, cheveux, barbe, veste, coiffe). Plus aucun modèle à télécharger depuis la v0.9 ; les portraits sont photographiés au chargement par `portraits()` dans `jeu.js`. Les anciens avatars (`copains.bin`) sont dans l’historique, avant la v2.4.17.
 - `?essai` dans l'adresse : le jeu n'avance plus tout seul, `window.essai` le pilote (captures, tests).
 - `node jeu/essais/voyage.mjs` : le voyage sans écran (chaque route sous chaque météo, léger ou chargé, la pêche, la tente, un voyage entier). À relancer après tout changement de `voyage.js`, `peche.js` ou `physique.js`.
 - `voyage.js` (bagages, météo, repas, défis), `peche.js` (pêche et tente) et `figures.js` (points) ne contiennent que des règles ; `camp.js`, `meteo.js` et `elfes.js` dessinent. Une course libre n'utilise ni bagages ni météo : sa physique ne doit pas bouger, le classement en dépend (`NORMAL` dans `physique.js`).
@@ -9,7 +9,8 @@
 - Trois robots depuis la v0.2 : le « cascadeur » saute les gouffres et garde ses boosts, lui seul doit finir le volcan.
 - Les plans des routes ne sont pas sur le site (ils rendraient le jeu trop facile) : ils se fabriquent à part, dans les fichiers du projet (`jeu-velo/plans/fabriquer.py`). `./?route=volcan&ici=465` démarre à cet endroit, sans rien enregistrer.
 - Classement : `jeu/<route>-<edition>/scores/<uid>` dans Firestore (règles : `source-lost-in-frames/firestore.rules`, essai : `tests/jeu.emulator.test.js`). Une route qui change vraiment prend une nouvelle `edition` dans `parcours.js`, à ajouter aussi dans `JEU` (`compte/sync_firebase.js`). Les temps viennent du navigateur : un tricheur motivé peut en inventer un.
-- `nature.bin` et `nature.webp` : arbres, buissons, fleurs et rochers du « Stylized Nature MegaKit » de Quaternius (CC0), allégés par `jeu-velo/exporter-nature.py` (fichiers du projet). Changer le `?v=` dans `formes.js` et `index.html` si les fichiers changent.
+- `foret.js` : arbres, fougères et buissons calculés (branches dessinées sur un canevas, posées sur de vrais troncs).
+- `brut.js` : grain et relief des matières, neige sur les toits (`GEL`), développement des couleurs.
 - `jour.js` : la route du jour, tirée de la date. Le robot vérifie les 400 premières de 2027 ; changer `jour.js` change la route en cours de journée.
 - `fantome.js` : la meilleure course de chaque route, dans le navigateur. `exploits.js` : les exploits et les couleurs de vélo.
 - Règle : tous les lieux sont inventés, jamais une vraie étape.

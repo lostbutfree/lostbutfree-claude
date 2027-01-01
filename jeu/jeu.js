@@ -1,6 +1,6 @@
 /* « Avant la nuit », le petit jeu de vélo de Lost but Free (prototype).
    physique.js fait rouler, parcours.js dit où, decor.js et cycliste.js dessinent, sons.js chante. Ici : la partie. */
-import { T, Pate, ARGILE, TEMPS, VENT, copains, nature } from './formes.js';
+import { T, Pate, BOIS, TEMPS, VENT } from './formes.js';
 import { LISTE, construire, routeDuJour } from './parcours.js';
 import { aujourdhui } from './jour.js';
 import { Fantome, Trace, lire as lireFantome, garder as garderFantome } from './fantome.js';
@@ -9,7 +9,8 @@ import { Velo, PALIERS, DUREE_BOOST } from './physique.js';
 import { Cycliste } from './cycliste.js';
 import { Decor, DECALE } from './decor.js';
 import * as sons from './sons.js';
-import { PERSOS, NOMS, image, copainDe } from './persos.js';
+import { developper } from './brut.js';
+import { PHOTOS, PERSOS, NOMS, image, copainDe } from './persos.js';
 import { temps, ouvrir as classement, publier, inscrit, connecte, visible, maFiche, montrerMaFiche } from './classement.js';
 import { surveiller } from './maj.js';
 import * as V from './voyage.js';
@@ -19,10 +20,10 @@ import * as G from './gestion.js';
 import { Clairiere, METEO } from './clairiere.js';
 import { valide as histoireValide, chapitre } from './histoire.js';
 import { Figures, valeur } from './figures.js';
-import { niamh, animer } from './elfes.js';
+import { niamh, animer, assis, visages } from './elfes.js';
 
 const $ = s => document.querySelector(s), montre = (e, oui) => { e.hidden = !oui; };
-const MOTS = { renard: 'Il me restait justement une place dans le terrier. Mais je préfère ta sacoche !', hibou: 'Hou ! Je ferai le guet cette nuit.', ours: 'Il reste du miel dans la popote ?', cerf: 'Attention à mes bois dans les branches.', grenouille: 'Croâ ! Je connais un coin à truites.', raton: 'Promis, je ne touche pas aux provisions.', herisson: 'Je me mets derrière, ça pique un peu.', loutre: 'On campe près de l’eau, hein ?', abeille: 'Bzz ! Je vole, mais je suis fatiguée.', tito: 'Lost, but free !' };
+const MOTS = { renard: 'Le Renard. J’ai un vélo, des collets, et pas de questions.', hibou: 'Le Hibou. Je dors mal, autant que ça serve : je prends le guet.', ours: 'L’Ours. Je porte ce que tu ne portes plus.', cerf: 'Le Cerf. Je connais ces bois. Enfin, je les connaissais.', grenouille: 'La Grenouille. Il y a des truites plus bas, j’ai vu les ronds.', raton: 'Le Raton. Je récupère, je répare, je ne vole pas.', herisson: 'Le Hérisson. Je roule derrière, et je parle peu.', loutre: 'La Loutre. Pose le camp près de l’eau, je fais le reste.', abeille: 'L’Abeille. J’ai perdu mes ruches, pas la main.', tito: 'Lost, but free !' };
 const CLE = (/^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lbf:') + 'jeu';
 let memo = { perso: 'tito', records: {}, muet: false }; try { Object.assign(memo, JSON.parse(localStorage.getItem(CLE) || '{}')); } catch (e) { /* stockage refusé : on joue quand même */ }
 const garder = () => { try { localStorage.setItem(CLE, JSON.stringify(memo)); } catch (e) { /* idem */ } };
@@ -32,7 +33,7 @@ if (!PERSOS[memo.perso]) memo.perso = 'tito'; if (!V.valide(memo.voyage)) memo.v
 let rendu;
 try { rendu = new T.WebGLRenderer({ canvas: $('#scene'), antialias: true, powerPreference: 'high-performance' }); } catch (e) { $('#attente p').textContent = 'Ton navigateur ne sait pas afficher la 3D, désolé.'; throw e; }
 const tactile = matchMedia('(pointer: coarse)').matches;
-rendu.shadowMap.enabled = true; rendu.shadowMap.type = T.PCFSoftShadowMap; rendu.autoClear = true;
+rendu.shadowMap.enabled = true; rendu.shadowMap.type = T.PCFSoftShadowMap; rendu.autoClear = true; developper(rendu, 1.45);
 const scene = new T.Scene(), FOV = 32, cam = new T.PerspectiveCamera(FOV, 1, .5, 700); let ratio = 1, loin = 15, finesse = Math.min(devicePixelRatio || 1, tactile ? 1.75 : 2);
 const phare = new T.SpotLight('#ffe2a8', 0, 26, .5, .7, 1); scene.add(phare, phare.target);
 function taille() { const l = innerWidth, h = innerHeight; rendu.setPixelRatio(finesse); rendu.setSize(l, h, false); ratio = l / h; cam.aspect = ratio; const t = 2 * Math.tan(FOV * Math.PI / 360); loin = Math.max(13.2, 7.2 / (t * ratio)); cam.updateProjectionMatrix(); if (decor) pixels(); if (vueMenu && etat === 'menu') cadrer(); }
@@ -48,16 +49,17 @@ function pousser(dt) { grains.forEach((g, i) => { if (g.v > 0) { g.v -= dt * 1.7
 /* ---------- La partie ---------- */
 let vueMenu = null, fantome, trace, nbBoucles = 0, voyage = null, camp, clairiere, meteo, elfe, figures = new Figures(), defi = null, vol = 0; const cleDe = p => `${p.id}-${p.edition}`;
 let modeles, decor, parcours, velo, perso, etat = 'menu', amis = [], sauves = [], nbLucioles = 0, cx = 0, cy = 0, zoom = 1, tourne = 0, vitesseVue = 0;
-const SABLE = { foret: '#c9a06f', cote: '#e2c48c', col: '#f4f8fc', volcan: '#8d6a5c' };
+const SABLE = { foret: '#6d5742', cote: '#8a7557', col: '#c8cfd5', volcan: '#4a3e3a' };
 /* v : le voyage en cours, ou rien pour une course libre */
 function preparer(id, v = null) {
   if (camp) camp.quitter(); if (clairiere) clairiere.fermer(); voyage = v; const C = v ? V.conditions(v) : undefined, M = v ? V.METEOS[v.meteos[v.j]] : V.METEOS.soleil;
-  if (decor) decor.fermer(); amis.forEach(a => scene.remove(a.g)); parcours = construire(id); if (C) parcours.duree = Math.round(parcours.duree * C.jour); decor = new Decor(scene, parcours, modeles); decor.ombres(rendu.shadowMap.enabled); pixels(); decor.temps = M; meteo.choisir(v ? v.meteos[v.j] : 'soleil'); VENT.value = 1 + (M.souffle || 0) * 2.2; $('#brume').style.opacity = M.brume ? M.brume ** 1.5 * .8 : 0;
-  const rang = LISTE.findIndex(p => p.id === id); const qui = v && (v.qui || V.attendus(v, parcours.copains.length)); amis = (v ? parcours.copains.slice(0, qui.length) : parcours.copains).map((c, i) => { const nom = v ? qui[i] : copainDe(rang, i, memo.perso), g = new T.Group(), m = new T.Mesh(modeles[nom], ARGILE), r = new T.Mesh(anneau, halo); m.scale.setScalar(.42); m.castShadow = true; g.add(m, r); g.position.set(c.x, c.y, 0); scene.add(g); return { ...c, nom, g, r, pris: false }; });
-  velo = new Velo(parcours, C); perso.choisir(memo.perso); perso.repeindre(teinte(memo)); perso.vider(); if (v) v.bande.forEach(n => perso.charger(n)); trace = new Trace(); figures = new Figures(); vol = 0; nbBoucles = 0; fantome.preparer(memo.fantome === false || v ? null : lireFantome(cleDe(parcours))); sauves = []; nbLucioles = 0; meilleurWheeling = 0; decor.assis = null;
+  if (decor) decor.fermer(); amis.forEach(a => { scene.remove(a.g); a.g.traverse(o => { if (o.isMesh && o !== a.t) o.geometry.dispose(); }); }); parcours = construire(id); if (C) parcours.duree = Math.round(parcours.duree * C.jour); decor = new Decor(scene, parcours, modeles); decor.ombres(rendu.shadowMap.enabled); pixels(); decor.temps = M; meteo.choisir(v ? v.meteos[v.j] : 'soleil'); VENT.value = 1 + (M.souffle || 0) * 2.2; $('#brume').style.opacity = M.brume ? M.brume ** 1.5 * .8 : 0;
+  const rang = LISTE.findIndex(p => p.id === id); const qui = v && (v.qui || V.attendus(v, parcours.copains.length)); amis = (v ? parcours.copains.slice(0, qui.length) : parcours.copains).map((c, i) => { const nom = v ? qui[i] : copainDe(rang, i, memo.perso), { g, t, y } = assis(modeles, nom, 'debout', 'lanterne'), bas = decor.sol(c.x, -1.2), haut = c.y - bas > 2 ? c.y - .9 : bas; g.position.set(c.x, haut, -1.2); g.rotation.y = -.5; if (haut > bas) g.add(perchoir(haut - bas)); scene.add(g); return { ...c, nom, g, t, h: y, pris: false }; });
+  velo = new Velo(parcours, C); perso.choisir(memo.perso); perso.repeindre(teinte(memo)); perso.sol = x => parcours.vu(x); perso.vider(); if (v) v.bande.forEach(n => perso.charger(n)); trace = new Trace(); figures = new Figures(); vol = 0; nbBoucles = 0; fantome.preparer(memo.fantome === false || v ? null : lireFantome(cleDe(parcours))); sauves = []; nbLucioles = 0; meilleurWheeling = 0; decor.assis = null;
   $('#amis').replaceChildren(...amis.map(a => { const i = new Image(); i.src = image(a.nom); i.alt = NOMS[a.nom]; return i; })); $('#lucioles span').textContent = 0; $('#lucioles small').textContent = '/' + parcours.lucioles.length; $('#ecart').textContent = ''; dernierEcart = 0; $('#points').textContent = ''; $('#m-velo img').src = image(memo.perso); zv = 0; chrono(); cx = velo.x; cy = velo.y; zoom = 1; dejaVu.clear(); elfe.g.visible = !parcours.id.startsWith('clairiere'); elfe.g.position.set(11, decor.sol(11, -1.75), -1.75); elfe.g.rotation.y = -.35;
 }
-const anneau = new T.TorusGeometry(.56, .03, 6, 36), halo = new T.MeshBasicMaterial({ color: '#ffe08a' });
+/* Un affût de rondins, pour ceux qu'on attrape en sautant */
+function perchoir(h) { const p = new Pate(), B = '#54463a'; for (const x of [-.42, .42]) for (const z of [-.3, .3]) p.barre([x * 1.25, -h - .3, z * 1.2], [x, 0, z], .055, B, .045, 7); for (let i = 0; i < 6; i++) p.poser(new T.BoxGeometry(.16, .05, .8), i % 2 ? '#6b5a48' : '#5f5040', [-.42 + i * .168, -.02, 0]); p.barre([-.5, -h * .7, .32], [.45, -h * .2, .31], .03, B, .03, 6); for (let y = .45; y < h; y += .45) p.barre([.44, -y, .31], [.44, -y, -.31], .025, B, .025, 5); const m = new T.Mesh(p.fin(), BOIS); m.castShadow = true; return m; }
 const dejaVu = new Set(); let fb;
 const PORTRAITS = { niamh: '../images/niamh-bulle.webp', aidan: '../images/aidan-112.webp' };
 function dire(t, d = 2600, qui = null) { const b = $('#bulle'); b.textContent = t; if (qui) { const i = new Image(); i.src = PORTRAITS[qui]; i.alt = qui === 'niamh' ? 'Niamh' : 'Aidan'; b.prepend(i); } b.classList.toggle('elfe', !!qui); b.classList.add('la'); clearTimeout(fb); fb = setTimeout(() => b.classList.remove('la'), d); }
@@ -185,7 +187,7 @@ function jeu(dt) {
   cmd.pedale = clavier.pedale || toucher.pedale.size > 0 || manette.pedale; cmd.frein = clavier.frein || toucher.frein.size > 0 || manette.frein; cmd.cabre = clavier.cabre || toucher.cabre.size > 0 || manette.cabre; if (robot) robot(cmd, velo, parcours);
   const e = velo.avancer(dt, cmd).slice(); cmd.saut = cmd.boost = false; evenements(e); if (velo.turbo > 0) jeter(2, velo.x - .8 * Math.cos(velo.a), velo.y - .25 - .8 * Math.sin(velo.a), Math.random() < .5 ? '#ffd45a' : '#ff7a22', velo.vx * .35, 1.6, .12); if (velo.cabre > .3) suivreur(`Wheeling ${velo.cabre.toFixed(1).replace('.', ',')} s`, .3);
   const vx = velo.x + .05, vy = velo.y + .25;
-  amis.forEach((a, i) => { if (!a.pris && Math.hypot(a.x - vx, a.y - vy) < 1.2 && !velo.tombe) { a.pris = true; a.g.visible = false; sauves.push(a.nom); perso.charger(a.nom); sons.jouer('copain'); $('#amis').children[i].className = 'la'; jeter(14, a.x, a.y, '#ffe08a', velo.vx * .5, 3, .07); dire(MOTS[a.nom], 2600); } });
+  amis.forEach((a, i) => { if (!a.pris && Math.hypot(a.x - vx, a.y - vy) < 1.2 && !velo.tombe) { a.pris = true; sauves.push(a.nom); perso.charger(a.nom, a.x, () => { a.g.visible = false; }); sons.jouer('copain'); $('#amis').children[i].className = 'la'; jeter(14, a.x, a.y, '#ffe08a', velo.vx * .5, 3, .07); dire(MOTS[a.nom], 2600); } });
   parcours.lucioles.forEach((l, i) => { if (!l.pris && Math.abs(l.x - vx) < 1 && Math.hypot(l.x - vx, l.y - vy) < 1.05 && !velo.tombe) { l.pris = true; decor.pris.array[i] = .01; nbLucioles++; const pret = velo.luciole(); $('#lucioles span').textContent = nbLucioles; sons.jouer(pret ? 'pret' : 'luciole'); if (pret) { suivreur('Boost prêt !', 1.6, 'fort'); conseil('boost', tactile || doigt ? 'Assez de lucioles : ton boost est prêt' : 'Assez de lucioles : appuie sur Maj pour le boost', 3200); } else if (!velo.cabre) suivreur(`${nbLucioles}`); } });
   if (!velo.arrive) { const d = k => parcours.objets.find(o => o.type === k && o.x > velo.x && o.x - velo.x < 9); if (d('tronc') || d('rocher')) conseil('tronc', tactile || doigt ? 'Un obstacle ! Appuie sur Saut' : 'Un obstacle ! Espace pour sauter', 2400); const n = velo.temps / parcours.duree; if (n > .8) conseil('soir', 'Le soleil touche les collines, dépêche !', 2400); if (n > 1) conseil('nuit', 'Nuit noire. Heureusement, il y a le phare', 2800); }
   if (Math.abs(velo.vx) > 5 && velo.air === 0 && Math.random() < .25) jeter(1, velo.x - .6, parcours.sol(velo.x - .6) + .05, SABLE[parcours.decor], -velo.vx * .1, 1.1, .05);
@@ -207,7 +209,7 @@ function image1(dt) {
   if (etat === 'menu') { n = .8 + .04 * Math.sin(TEMPS.value * .1); } else if (chezSoi) { const ca = memo.clairiere, but = .04 + .68 * (1 - Math.min(1, ca.heures / G.HEURES[G.saison(Math.min(G.FIN, ca.jour))])); jourN += (but - jourN) * Math.min(1, dt * .9); n = jourN; } else n = Math.min(1, velo.temps / parcours.duree); if (!chezSoi) jourN = .04;
   if (etat === 'camp') { campN = Math.min(voyage || camp.mode ? .88 : 1, Math.max(campN, n) + dt * .16); n = campN; } else campN = 0;
   if (campN > .88 && camp.mode) campN = .88; decor.heure(n); animer(elfe, TEMPS.value, etat === 'menu' ? Math.max(0, Math.min(1, Math.sin(TEMPS.value * .45) * 4 - 2.6)) : Math.abs(velo.x - 11) < 9 ? 1 : 0); perso.poser(velo, cmd, etat === 'pause' ? 0 : dt, profondeur(dt)); if (fantome.f) { if (etat === 'joue') fantome.poser(velo.temps, dt); else if (etat !== 'pause') fantome.c.g.visible = false; } pousser(dt);
-  amis.forEach((a, i) => { if (a.pris) return; const t = TEMPS.value * 2 + i; a.g.position.y = a.y + Math.sin(t) * .1; a.g.children[0].rotation.y = -.25 + Math.sin(t * .6) * .4; a.r.scale.setScalar(1 + .06 * Math.sin(t * 2)); });
+  amis.forEach((a, i) => { if (a.pris) return; const t = TEMPS.value + i; a.t.rotation.y = Math.max(-.9, Math.min(.9, Math.atan2(velo.x - a.x, 4) + .5)) + Math.sin(t * .6) * .1; a.g.rotation.z = Math.sin(t * 1.3) * .012; });
   // Caméra : elle regarde devant, recule avec la vitesse, et s'approche au auCamp
   const larg = 2 * Math.tan(FOV * Math.PI / 360) * loin * ratio, auCamp = etat === 'camp', m = etat === 'menu', vue = m ? vueMenu : camp.vue || clairiere.vue; vitesseVue += ((velo.tombe ? 2 : velo.vx) - vitesseVue) * Math.min(1, dt * 1.6);
   const pres = !auCamp && !m && parcours.objets.find(o => o.type === 'boucle' && Math.abs(o.x - velo.x) < o.R + 5);
@@ -223,6 +225,12 @@ let jourN = .04, hv = 0, campN = 0, avant = 0, lent = 0, vues = 0, robot = null;
 /* Si le téléphone peine, on baisse la finesse puis on coupe les ombres, sans rien demander */
 function alleger(ms) { if (document.hidden || etat === 'pause') return; vues++; lent += ms; if (vues < 50) return; const m = lent / vues; vues = lent = 0; if (m < 24) return; if (finesse > 1.05) { finesse = Math.max(1, finesse * .75); taille(); } else if (rendu.shadowMap.enabled) { rendu.shadowMap.enabled = false; decor.ombres(false); } else if (finesse > .7) { finesse = .7; taille(); } }
 function boucle(t) { requestAnimationFrame(boucle); const ms = t - avant; avant = t; if (ms > 250) return; alleger(ms); if (etat !== 'pause') image1(Math.min(.05, ms / 1000)); }
+
+/* Un portrait de chacun, en buste, pris avec le même moteur que le jeu */
+function portraits() {
+  const s = new T.Scene(), c = new T.PerspectiveCamera(20, 1, .1, 9), l = new T.DirectionalLight('#ffdcb0', 3.2), fond = { tito: '#3c3226', hibou: '#2f352a', ours: '#2b3034', cerf: '#3b2f28', grenouille: '#2c3326' }; l.position.set(-1.6, 1.5, 2.2); s.add(l, new T.HemisphereLight('#8fa3b5', '#3a3026', 1.3)); rendu.setPixelRatio(1); rendu.setSize(168, 168, false);
+  for (const n of Object.keys(PERSOS)) { const { g, y } = assis(modeles, n, 'debout'); g.rotation.y = .38; s.add(g); s.background = new T.Color(fond[n] || '#35302a'); c.position.set(0, y + .02, 1.5); c.lookAt(0, y - .02, 0); rendu.render(s, c); PHOTOS[n] = rendu.domElement.toDataURL('image/webp', .86); s.remove(g); g.traverse(o => { if (o.isMesh && o.geometry !== modeles[n]) o.geometry.dispose(); }); }
+}
 
 /* ---------- Menu ---------- */
 function dessinerMenu() {
@@ -248,8 +256,8 @@ $('#b-voyage').onclick = partirEnVoyage; $('#b-clairiere').onclick = allerClairi
 { const b = $('#b-nouveau'); let sur; b.onclick = () => { if (!sur) { b.textContent = 'Effacer ce voyage ? Appuie encore'; sur = setTimeout(() => { sur = 0; b.textContent = 'Recommencer le voyage à zéro'; }, 4000); return; } clearTimeout(sur); sur = 0; b.textContent = 'Recommencer le voyage à zéro'; memo.voyage = null; garder(); partirEnVoyage(); }; }
 surveiller(() => etat !== 'joue' && !(camp && camp.joue));
 
-Promise.all([copains(), nature()]).then(([m]) => {
-  modeles = m; perso = new Cycliste(m, memo.perso); scene.add(perso.g); fantome = new Fantome(scene, m); meteo = new Meteo(scene); elfe = niamh(); elfe.g.scale.setScalar(1.25); scene.add(elfe.g); const nomRoute = id => LISTE.find(p => p.id === id).nom; camp = new Camp({ scene, modeles: m, decor: () => decor, velo: () => velo, perso, memo, garder, sons, nomRoute, menu, matin, nuit, partir: v => demarrer(V.JOURS[v.j], null, v), peche: () => { gagnes(verifier(memo, { poissons: memo.poissons })); garder(); } }); clairiere = new Clairiere({ scene, modeles: m, decor: () => decor, perso, memo, garder, sons, nomRoute, menu, sortir, loin: () => loin, fiche: () => { maFiche(memo); garder(); if (visible(memo) && connecte()) montrerMaFiche(memo).catch(() => {}); }, preparer: preparerClairiere, nuit, camp, dire }); taille(); menu(); son();
+Promise.resolve().then(() => {
+  const m = modeles = visages(); portraits(); perso = new Cycliste(m, memo.perso); scene.add(perso.g); fantome = new Fantome(scene, m); meteo = new Meteo(scene); elfe = niamh(); elfe.g.scale.setScalar(1.08); scene.add(elfe.g); const nomRoute = id => LISTE.find(p => p.id === id).nom; camp = new Camp({ scene, modeles: m, decor: () => decor, velo: () => velo, perso, memo, garder, sons, nomRoute, menu, matin, nuit, partir: v => demarrer(V.JOURS[v.j], null, v), peche: () => { gagnes(verifier(memo, { poissons: memo.poissons })); garder(); } }); clairiere = new Clairiere({ scene, modeles: m, decor: () => decor, perso, memo, garder, sons, nomRoute, menu, sortir, loin: () => loin, fiche: () => { maFiche(memo); garder(); if (visible(memo) && connecte()) montrerMaFiche(memo).catch(() => {}); }, preparer: preparerClairiere, nuit, camp, dire }); taille(); menu(); son();
   if (new URLSearchParams(location.search).has('essai')) window.essai = { image1, demarrer, rendu, scene, get velo() { return velo; }, get parcours() { return parcours; }, get etat() { return etat; }, camp, clairiere, memo, get decor() { return decor; }, meteo, set robot(f) { robot = f; }, aller(x) { velo.poser(x); cx = x; cy = velo.y; } }; else requestAnimationFrame(boucle);
   const q = new URLSearchParams(location.search), ici = parseFloat(q.get('ici')); if (LISTE.some(p => p.id === q.get('route')) && ici >= 0) { demarrer(q.get('route'), Math.min(ici, construire(q.get('route')).fin - 12)); }
   image1(.016); $('#attente').classList.add('parti');
