@@ -1,6 +1,7 @@
 /* Les parcours du jeu. Tout est inventé : aucun lieu réel, aucune étape du voyage.
    Un parcours = une suite de morceaux posés bout à bout, qui donne une ligne de sol
    (une hauteur tous les PAS mètres), plus ce qu'on y croise. Aucun dessin ici. */
+import { duJour } from './jour.js';
 export const PAS = 0.1;
 
 function hasard(graine) { let s = graine >>> 0; return () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -89,8 +90,8 @@ const PARCOURS = [
 ];
 
 export function construire(id) {
-  const p = PARCOURS.find(q => q.id === id) || PARCOURS[0], c = new Chantier(), r = hasard(p.graine);
-  p.faire(c);
+  const p = PARCOURS.find(q => q.id === id) || duJour(id, hasard) || PARCOURS[0], c = new Chantier(), r = hasard(p.graine);
+  p.faire(c); if (!p.duree) { let haut = 0; for (let i = 1; i < c.h.length; i++) haut += Math.max(0, c.h[i] - c.h[i - 1]); p.duree = Math.round((c.x + 6) / 7 + haut * .75); }   // route du jour : la nuit tombe selon la longueur et la grimpette
   const fin = c.x + 6;            // la tente
   c.plat(70);
   // Derrière le départ : une clairière, pour ne jamais voir le bout du monde
@@ -107,4 +108,5 @@ export function construire(id) {
     lucioles: c.lucioles.map(l => ({ x: l.x, y: l.y === undefined ? sol(l.x) + l.haut : l.y })),
     copains: c.copains.map(q => ({ x: q.x, y: sol(q.x) + q.haut })) };
 }
-export const LISTE = PARCOURS.map(({ id, edition, nom, sous, niveau, duree, decor }) => ({ id, edition, nom, sous, niveau, duree, decor }));
+const fiche = ({ id, edition, nom, sous, niveau, duree, decor }) => ({ id, edition, nom, sous, niveau, duree, decor });
+export const LISTE = PARCOURS.map(fiche), routeDuJour = id => fiche(duJour(id, hasard));

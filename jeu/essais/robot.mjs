@@ -1,5 +1,6 @@
 /* Un robot joue chaque parcours pour vérifier qu'il se termine. Usage : node jeu/essais/robot.mjs */
 import { LISTE, construire } from '../parcours.js';
+import { aujourdhui } from '../jour.js';
 import { readFileSync } from 'node:fs';
 import { Velo } from '../physique.js';
 const DT = 1 / 60;
@@ -27,4 +28,7 @@ for (const { id, duree } of LISTE) for (const [nom, j] of Object.entries(joueurs
   if (!v.arrive && !(id === 'volcan' && nom !== 'cascadeur')) rate++;   // le volcan demande de sauter et de garder ses boosts
   console.log(`${id.padEnd(7)}${nom.padEnd(10)}${v.arrive ? 'arrivé' : 'BLOQUÉ à ' + v.x.toFixed(0)} ${t.toFixed(0)} s (nuit ${duree}) · ${p.fin.toFixed(0)} m · chutes ${chutes.length} ${[...new Set(chutes)]} · copains ${[...pris]}/${p.copains.length} · lucioles ${luc.size}/${p.lucioles.length} · max ${(vmax * 3.6).toFixed(0)} km/h · saut ${air.toFixed(1)} s · à l'arrêt ${lent.toFixed(0)} s`);
 }
+// Les 400 prochaines routes du jour : même le débutant arrive, et avant la nuit, sans rester coincé
+if (!process.argv[2]) { let pire = 0, lon = [], tard = [], chutes = 0, luc = 99; for (let k = 0; k < 400; k++) { const id = aujourdhui(new Date(Date.UTC(2027, 0, 1 + k))), p = construire(id); lon.push(p.fin); luc = Math.min(luc, p.lucioles.length); for (const nom of ['debutant', 'habitue']) { const v = new Velo(p); let t = 0; while (!v.arrive && t < 400) { v.avancer(DT, joueurs[nom](v, p)); t += DT; } chutes += v.chutes; if (!v.arrive) { rate++; console.log(id, nom, 'BLOQUÉ à', v.x.toFixed(0)); } const q = t / p.duree; pire = Math.max(pire, nom === 'habitue' ? q : 0); if (nom === 'habitue') tard.push(q); if (nom === 'habitue' && q > 1) { rate++; console.log(id, 'nuit trop tôt', t.toFixed(0), p.duree); } } }
+  tard.sort((a, b) => a - b); console.log(`routes du jour : 400 · ${Math.min(...lon).toFixed(0)} à ${Math.max(...lon).toFixed(0)} m · habitué à ${(tard[0] * 100).toFixed(0)} à ${(pire * 100).toFixed(0)} % du jour · ${chutes} chutes en 800 courses · au moins ${luc} lucioles`); }
 process.exit(rate ? 1 : 0);

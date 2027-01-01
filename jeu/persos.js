@@ -3,4 +3,4 @@ export const PERSOS = { tito: 'feu', renard: 'sable', hibou: 'foret', ours: 'nui
 export const NOMS = { tito: 'Le dragon de Tito', renard: 'Le renard', hibou: 'Le hibou', ours: 'L’ours', cerf: 'Le cerf', grenouille: 'La grenouille', raton: 'Le raton laveur', herisson: 'Le hérisson', loutre: 'La loutre', abeille: 'L’abeille' };
 export const image = n => `../images/avatars/${PERSOS[n] ? n : 'tito'}-${PERSOS[n] || 'feu'}.png`;
 /* Qui attend sur la route numéro `rang`, à la place `i` (jamais celui qui pédale) */
-export const copainDe = (rang, i, perso) => { const l = Object.keys(PERSOS).filter(n => n !== perso && n !== 'tito'); return l[(rang * 4 + i) % l.length]; };
+export const copainDe = (rang, i, perso) => { const l = Object.keys(PERSOS).filter(n => n !== perso && n !== 'tito'); return l[((rang < 0 ? 5 : rang) * 4 + i) % l.length]; };
