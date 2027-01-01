@@ -4,13 +4,27 @@ import { PAS } from './parcours.js';
 export const ROUE = { r: .34, ar: [-.54, -.28], av: [.56, -.28] };
 const G = 11, TETE = [.14, 1.06], R_TETE = .2, INERTIE = .34, SOUS = 1 / 300;
 
+/* Un boost à la 10e luciole, un autre à la 25e : deux par course, pas plus */
+export const PALIERS = [10, 25], DUREE_BOOST = 2.2;
+const POUSSEE = 8;
+
 export class Velo {
-  constructor(parcours) { this.p = parcours; this.chutes = 0; this.temps = 0; this.saltos = 0; this.souffle = 100; this.sur = [parcours.depart]; this.poser(parcours.depart); }
+  constructor(parcours) { this.p = parcours; this.chutes = 0; this.temps = 0; this.saltos = 0; this.souffle = 100; this.lucioles = 0; this.boosts = 0; this.turbo = 0; this.sur = [parcours.depart]; this.poser(parcours.depart); }
   poser(x) {
     const s = this.p.sol, pente = Math.atan2(s(x + .55) - s(x - .55), 1.1);
-    Object.assign(this, { x, y: s(x) + .64, a: pente, vx: 0, vy: 0, w: 0, tombe: 0, air: 0, sol2: 0, tour: 0, rot: [0, 0], enf: [0, 0], vr: [0, 0], fraisPedale: true, fraisFrein: true, recharge: 0, souple: 0, evt: [] });
+    Object.assign(this, { x, y: s(x) + .64, a: pente, vx: 0, vy: 0, w: 0, tombe: 0, air: 0, sol2: 0, tour: 0, rot: [0, 0], enf: [0, 0], vr: [0, 0], fraisPedale: true, fraisFrein: true, recharge: 0, souple: 0, boucle: null, cabre: 0, leve: 0, evt: [] });
   }
   monde(l) { const c = Math.cos(this.a), s = Math.sin(this.a); return [this.x + l[0] * c - l[1] * s, this.y + l[0] * s + l[1] * c]; }
+  luciole() { this.lucioles++; this.souffle = Math.min(100, this.souffle + 7); if (!PALIERS.includes(this.lucioles)) return false; this.boosts++; return true; }
+  /* Dans un looping, le vélo suit l'anneau : seule compte sa vitesse. Trop lent en haut, il décroche. */
+  tourner(dt, cmd) {
+    const b = this.boucle, R = b.o.R - .62, v = Math.abs(b.v); let f = -G * Math.sin(b.t) - .016 * b.v * v - .12 * Math.sign(b.v);
+    if (cmd.pedale) { f += this.vide ? 1.5 : Math.min(6.8, 42 / Math.max(1, v)); this.souffle = Math.max(0, this.souffle - 8 * dt); } if (cmd.frein) f -= 4 * Math.sign(b.v); if (this.turbo > 0) f += POUSSEE;
+    b.v += f * dt; b.t += b.v / R * dt; this.a = b.t; this.w = b.v / R; this.x = b.o.x + R * Math.sin(b.t); this.y = b.o.y + b.o.R - R * Math.cos(b.t); this.vx = b.v * Math.cos(b.t); this.vy = b.v * Math.sin(b.t); this.air = 0;
+    for (const k of [0, 1]) { this.rot[k] -= b.v / ROUE.r * dt; this.vr[k] = b.v; }
+    if (b.t >= 2 * Math.PI || b.t < 0) { const fini = b.t > 0; this.a = 0; this.w = 0; this.boucle = null; this.sorti = b.o; if (fini) this.evt.push(['boucle']); }
+    else if (b.v * b.v / R + G * Math.cos(b.t) < 0) { this.boucle = null; this.sorti = b.o; this.w *= .4; this.decroche = true; }
+  }
   /* Contact d'un disque avec le sol : [enfoncement, nx, ny] */
   contact(cx, cy, r) {
     const { h, debut } = this.p, i0 = Math.max(0, Math.floor((cx - r - debut) / PAS)), i1 = Math.min(h.length - 2, Math.ceil((cx + r - debut) / PAS));
@@ -25,6 +39,7 @@ export class Velo {
   }
   avancer(dt, cmd) {
     this.evt.length = 0; this.reste = (this.reste || 0) + Math.min(dt, .05);
+    if (cmd.boost && this.boosts > 0 && this.turbo <= 0 && !this.tombe && !this.arrive) { this.boosts--; this.turbo = DUREE_BOOST; this.evt.push(['boost']); }
     if (cmd.saut) this.souhait = .13;                  // un saut demandé juste avant de toucher le sol compte quand même
     while (this.reste >= SOUS) { this.reste -= SOUS; this.pas(SOUS, cmd); }
     return this.evt;
@@ -32,6 +47,8 @@ export class Velo {
   pas(dt, cmd) {
     if (!this.arrive) this.temps += dt;
     if (this.tombe) { this.tombe += dt; this.vx *= 1 - 2.5 * dt; this.vy -= G * dt; this.x += this.vx * dt; this.y += this.vy * dt; const s = this.p.sol(this.x) + .3; if (this.y < s) { this.y = s; this.vy = 0; } if (this.tombe > 1.5) this.relever(); return; }
+    if (this.turbo > 0) { this.turbo -= dt; this.souffle = Math.min(100, this.souffle + 45 * dt); this.vide = false; }
+    if (this.boucle) return this.tourner(dt, cmd);
     let fx = 0, fy = -G, couple = 0, touche = 0;
     const v = Math.hypot(this.vx, this.vy), pedale = cmd.pedale && !this.arrive, frein = cmd.frein && !this.arrive;
     const roues = [ROUE.ar, ROUE.av];
@@ -52,8 +69,16 @@ export class Velo {
       couple += (rx * ny - ry * nx) * N + (rx * ty - ry * tx) * T * .3;
       this.vr[k] = vt; this.rot[k] -= vt / ROUE.r * dt; pente += Math.atan2(ty, tx) / 2;
     }
+    // Wheeling : la roue avant se lève tant qu'on tient la touche, redescend quand on lâche. Trop haut, on bascule en arrière.
+    if (cmd.cabre && touche && this.vx > 1.5 && !this.arrive && this.enf[0] > .001 && !this.cabre) this.cabre = 1e-3;
+    if (this.cabre) {
+      const X = this.x - .54 * Math.cos(this.a), leve = this.a - Math.atan2(this.p.sol(X + .3) - this.p.sol(X - .3), .6); this.leve = leve;
+      if (this.air > .15 || this.arrive || (!cmd.cabre && leve < .1)) { if (this.cabre > .9) this.evt.push(['wheeling', this.cabre]); this.cabre = 0; }
+      else { const but = cmd.cabre ? (leve < .5 ? 2.4 : .75) : -1.05; couple = (but - this.w) * 16 * INERTIE; if (leve > .3) { this.cabre += dt; this.souffle = Math.min(100, this.souffle + 24 * dt); } if (leve > 1.22) { this.chuter('bascule', v); return; } }
+    }
     fx -= .016 * v * this.vx; fy -= .016 * v * this.vy;
-    for (const e of this.p.eaux) if (this.x > e.x0 && this.x < e.x1 && this.y - .62 < e.y + .05) { fx -= 2.6 * this.vx; if (!this.mouille) { this.mouille = true; this.evt.push(['plouf', v]); } }
+    if (this.turbo > 0 && v < 19) { fx += Math.cos(this.a) * POUSSEE; fy += Math.sin(this.a) * POUSSEE * (touche ? 1 : .35); }
+    for (const e of this.p.eaux) if (e.lave) { if (this.x > e.x0 && this.x < e.x1 && this.y - .62 < e.y + .1) { this.chuter('lave', v); return; } } else if (this.x > e.x0 && this.x < e.x1 && this.y - .62 < e.y + .05) { fx -= 2.6 * this.vx; if (!this.mouille) { this.mouille = true; this.evt.push(['plouf', v]); } }
     if (this.mouille && !this.p.eaux.some(e => this.x > e.x0 - 1 && this.x < e.x1 + 1)) this.mouille = false;
 
     // Le souffle : il part en pédalant, plus vite en montée, et revient en roue libre
@@ -76,18 +101,22 @@ export class Velo {
     if (this.souhait > 0 && this.souple > 0 && this.recharge <= 0 && !this.arrive) { this.vy = Math.max(this.vy, 0) * .9 + 4.5; this.recharge = .35; this.souhait = this.souple = 0; this.evt.push(['saut']); }
 
     this.vx += fx * dt; this.vy += fy * dt; this.w += couple / INERTIE * dt; this.w *= 1 - (touche ? 2.2 : .5) * dt;
-    this.x += this.vx * dt; this.y += this.vy * dt; this.a += this.w * dt;
+    const xAvant = this.x; this.x += this.vx * dt; this.y += this.vy * dt; this.a += this.w * dt;
+    if (this.sorti && Math.abs(this.x - this.sorti.x) > 2) { this.sorti = null; }
+    if (this.vx > 0 && this.air < .15) for (const o of this.p.objets) if (o.type === 'boucle' && o !== this.sorti && xAvant < o.x && this.x >= o.x) { this.boucle = { o, t: 0, v: this.vx }; this.decroche = false; return; }
     if (this.x < -20) { this.x = -20; this.vx = Math.max(0, this.vx); }
 
     const t = this.monde(TETE);
-    if (this.contact(t[0], t[1], R_TETE)) { this.chutes++; this.tombe = dt; this.evt.push(['chute', v]); this.vx *= .5; this.vy = Math.max(1.5, this.vy * .2); return; }
+    if (this.contact(t[0], t[1], R_TETE)) { this.chuter('chute', v); return; }
     const d = this.sur[this.sur.length - 1];
     if (touche === 2 && this.x > d + 4 && Math.abs(pente) < .3 && Math.abs(this.p.sol(this.x + .5) - this.p.sol(this.x - .5)) < .4 && !this.p.eaux.some(e => this.x > e.x0 - 2 && this.x < e.x1 + 2)) this.sur.push(this.x);
     if (!this.arrive && this.x > this.p.fin - 5) { this.arrive = true; this.evt.push(['arrivee']); }
   }
+  chuter(quoi, v) { this.chutes++; this.tombe = 1e-3; this.turbo = 0; this.evt.push([quoi, v]); this.vx *= quoi === 'lave' ? .2 : .5; this.vy = quoi === 'lave' ? 3 : Math.max(1.5, this.vy * .2); }
   /* On repart un peu avant la chute, à un endroit où le vélo tenait debout, avec un petit élan */
   relever() {
-    const ou = this.x; while (this.sur.length > 1 && this.sur[this.sur.length - 1] > ou - 9) this.sur.pop();
-    const x = this.sur[this.sur.length - 1]; this.poser(x); this.vx = 2; this.souffle = Math.max(60, this.souffle); this.vide = false; this.evt.push(['releve']);
+    const ou = this.x, P = this.p.points.filter(x => x < ou - 2); if (P.length) this.sur = [P[P.length - 1]];
+    while (this.sur.length > 1 && this.sur[this.sur.length - 1] > ou - 9) this.sur.pop();
+    const x = this.sur[this.sur.length - 1]; this.poser(x); this.vx = P.length ? 4 : 2; this.souffle = Math.max(P.length ? 100 : 60, this.souffle); this.vide = false; if (P.length && !this.boosts) this.boosts = 1; this.evt.push(['releve']);   // chez le dragon, chaque nouvel essai a droit à son boost
   }
 }

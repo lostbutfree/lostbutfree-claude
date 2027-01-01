@@ -55,8 +55,8 @@ export class Cycliste {
     const m = new T.Mesh(this.tetes[nom], ARGILE); m.castShadow = true; m.scale.setScalar(.01); m.rotation.y = .5; this.pile.add(m); this.bagage.push({ m, nom, x: 0, v: 0, e: 0 });
   }
   vider() { this.pile.clear(); this.bagage = []; }
-  poser(v, cmd, dt) {
-    this.t += dt; this.g.position.set(v.x, v.y, 0); this.velo.rotation.z = v.a;
+  poser(v, cmd, dt, z = 0) {
+    this.t += dt; this.g.position.set(v.x, v.y, z); this.velo.rotation.z = v.a;
     [ROUE.ar, ROUE.av].forEach((r, k) => { this.roues[k].position.set(r[0], r[1] + Math.max(-.03, Math.min(.12, v.enf[k] * .8 - .02)), 0); this.roues[k].rotation.z = v.rot[k]; });
     const pedale = cmd.pedale && !v.arrive && !v.tombe; if (pedale) this.pas -= Math.min(15, 3.5 + Math.abs(v.vr[0]) * 1.1) * dt;
     const fond = v.air > .05 ? 1 : 0; const cible = (fond ? .16 : pedale && v.vx < 4 ? .1 : 0) - Math.min(.14, (v.enf[0] + v.enf[1]) * .5);
