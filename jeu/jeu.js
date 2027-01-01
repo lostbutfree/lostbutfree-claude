@@ -2,16 +2,16 @@
    physique.js fait rouler, parcours.js dit où, decor.js et cycliste.js dessinent, sons.js chante. Ici : la partie. */
 import { T, Pate, ARGILE, TEMPS, copains as charger } from './formes.js';
 import { LISTE, construire } from './parcours.js';
-import { Velo } from './physique.js';
+import { Velo, PALIERS, DUREE_BOOST } from './physique.js';
 import { Cycliste } from './cycliste.js';
-import { Decor } from './decor.js';
+import { Decor, DECALE } from './decor.js';
 import * as sons from './sons.js';
+import { PERSOS, NOMS, image, copainDe } from './persos.js';
+import { temps, ouvrir as classement, publier, inscrit, connecte } from './classement.js';
+import { surveiller } from './maj.js';
 
 const $ = s => document.querySelector(s), montre = (e, oui) => { e.hidden = !oui; };
-const PERSOS = { tito: 'feu', renard: 'sable', hibou: 'foret', ours: 'nuit', cerf: 'brique', grenouille: 'prune', raton: 'nuit', herisson: 'brique', loutre: 'sable', abeille: 'prune' };
-const NOMS = { tito: 'Le dragon de Tito', renard: 'Le renard', hibou: 'Le hibou', ours: 'L’ours', cerf: 'Le cerf', grenouille: 'La grenouille', raton: 'Le raton laveur', herisson: 'Le hérisson', loutre: 'La loutre', abeille: 'L’abeille' };
 const MOTS = { renard: 'Il me restait justement une place dans le terrier. Mais je préfère ta sacoche !', hibou: 'Hou ! Je ferai le guet cette nuit.', ours: 'Il reste du miel dans la popote ?', cerf: 'Attention à mes bois dans les branches.', grenouille: 'Croâ ! Je connais un coin à truites.', raton: 'Promis, je ne touche pas aux provisions.', herisson: 'Je me mets derrière, ça pique un peu.', loutre: 'On campe près de l’eau, hein ?', abeille: 'Bzz ! Je vole, mais je suis fatiguée.', tito: 'Lost, but free !' };
-const image = n => `../images/avatars/${n}-${PERSOS[n]}.png`;
 const CLE = (/^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lbf:') + 'jeu';
 let memo = { perso: 'tito', records: {}, muet: false }; try { Object.assign(memo, JSON.parse(localStorage.getItem(CLE) || '{}')); } catch (e) { /* stockage refusé : on joue quand même */ }
 const garder = () => { try { localStorage.setItem(CLE, JSON.stringify(memo)); } catch (e) { /* idem */ } };
@@ -36,46 +36,70 @@ function pousser(dt) { grains.forEach((g, i) => { if (g.v > 0) { g.v -= dt * 1.7
 
 /* ---------- La partie ---------- */
 let modeles, decor, parcours, velo, perso, etat = 'menu', amis = [], sauves = [], nbLucioles = 0, cx = 0, cy = 0, zoom = 1, tourne = 0, vitesseVue = 0;
-const SABLE = { foret: '#c9a06f', cote: '#e2c48c', col: '#f4f8fc' };
+const SABLE = { foret: '#c9a06f', cote: '#e2c48c', col: '#f4f8fc', volcan: '#8d6a5c' };
 function preparer(id) {
   if (decor) decor.fermer(); amis.forEach(a => scene.remove(a.g)); parcours = construire(id); decor = new Decor(scene, parcours, modeles); decor.ombres(rendu.shadowMap.enabled); pixels();
-  const choix = Object.keys(PERSOS).filter(n => n !== memo.perso && n !== 'tito'), d = LISTE.findIndex(p => p.id === id) * 4; amis = parcours.copains.map((c, i) => { const nom = choix[(d + i) % choix.length], g = new T.Group(), m = new T.Mesh(modeles[nom], ARGILE), r = new T.Mesh(anneau, halo); m.scale.setScalar(.42); m.castShadow = true; g.add(m, r); g.position.set(c.x, c.y, 0); scene.add(g); return { ...c, nom, g, r, pris: false }; });
-  velo = new Velo(parcours); perso.choisir(memo.perso); perso.vider(); sauves = []; nbLucioles = 0; decor.assis = null;
-  $('#amis').replaceChildren(...amis.map(a => { const i = new Image(); i.src = image(a.nom); i.alt = NOMS[a.nom]; return i; })); $('#lucioles span').textContent = 0; cx = velo.x; cy = velo.y; zoom = 1; dejaVu.clear();
+  const rang = LISTE.findIndex(p => p.id === id); amis = parcours.copains.map((c, i) => { const nom = copainDe(rang, i, memo.perso), g = new T.Group(), m = new T.Mesh(modeles[nom], ARGILE), r = new T.Mesh(anneau, halo); m.scale.setScalar(.42); m.castShadow = true; g.add(m, r); g.position.set(c.x, c.y, 0); scene.add(g); return { ...c, nom, g, r, pris: false }; });
+  velo = new Velo(parcours); perso.choisir(memo.perso); perso.vider(); sauves = []; nbLucioles = 0; meilleurWheeling = 0; decor.assis = null;
+  $('#amis').replaceChildren(...amis.map(a => { const i = new Image(); i.src = image(a.nom); i.alt = NOMS[a.nom]; return i; })); $('#lucioles span').textContent = 0; $('#lucioles small').textContent = '/' + parcours.lucioles.length; $('#m-velo img').src = image(memo.perso); zv = 0; chrono(); cx = velo.x; cy = velo.y; zoom = 1; dejaVu.clear();
 }
 const anneau = new T.TorusGeometry(.56, .03, 6, 36), halo = new T.MeshBasicMaterial({ color: '#ffe08a' });
 const dejaVu = new Set(); let fb;
 function dire(t, d = 2600) { const b = $('#bulle'); b.textContent = t; b.classList.add('la'); clearTimeout(fb); fb = setTimeout(() => b.classList.remove('la'), d); }
 const conseil = (cle, t, d) => { if (dejaVu.has(cle)) return; dejaVu.add(cle); dire(t, d); };
 
-function demarrer(id) { sons.reveiller(); preparer(id); etat = 'joue'; montre($('#menu'), false); montre($('#fin'), false); montre($('#pause'), false); montre($('#hud'), true); montre($('#touches'), tactile || doigt); cmd.pedale = cmd.frein = cmd.saut = false; if (document.activeElement) document.activeElement.blur(); decor.heure(0); dire(tactile || doigt ? 'Garde le doigt sur Pédaler' : 'Garde la flèche droite enfoncée pour pédaler', 4200); }
+/* x : essai d'un endroit précis, depuis les plans. Rien n'est alors enregistré. */
+let essai = null;
+function demarrer(id, x = null) { sons.reveiller(); preparer(id); essai = x; if (x !== null) { velo.sur = [x]; velo.poser(x); velo.vx = 5; velo.boosts = 2; cx = velo.x; cy = velo.y; } etat = 'joue'; montre($('#menu'), false); montre($('#fin'), false); montre($('#pause'), false); montre($('#hud'), true); montre($('#touches'), tactile || doigt); Object.assign(cmd, { pedale: false, frein: false, saut: false, boost: false, cabre: false }); if (document.activeElement) document.activeElement.blur(); decor.heure(0); dire(tactile || doigt ? 'Garde le doigt sur Pédaler' : 'Garde la flèche droite enfoncée pour pédaler', 4200); clearTimeout(astuceT); astuceT = setTimeout(() => { if (etat === 'joue' && !(tactile || doigt)) conseil('roue', 'Flèche du bas : lever la roue avant. Maj : boost, quand il est prêt', 4200); }, 9000); }
 function menu() { etat = 'menu'; clearTimeout(finT); montre($('#hud'), false); montre($('#touches'), false); montre($('#fin'), false); montre($('#pause'), false); $('#bulle').classList.remove('la'); dessinerMenu(); montre($('#menu'), true); velo.poser(parcours.depart); perso.vider(); amis.forEach(a => { a.pris = false; a.g.visible = true; }); sons.dormir(false); }
-function pause(oui) { if (oui && etat === 'joue') { etat = 'pause'; $('.rappel').textContent = tactile || doigt ? 'En l’air, relâche puis réappuie sur Pédaler ou Frein pour pencher le vélo.' : 'Flèche droite : pédaler. Flèche gauche : freiner. Espace : sauter. En l’air, les flèches penchent le vélo.'; montre($('#pause'), true); $('#b-reprendre').focus(); sons.dormir(true); } else if (!oui && etat === 'pause') { etat = 'joue'; montre($('#pause'), false); document.activeElement.blur(); sons.dormir(false); } }
-let finT;
+function pause(oui) { if (oui && etat === 'joue') { etat = 'pause'; $('.rappel').textContent = tactile || doigt ? 'En l’air, relâche puis réappuie sur Pédaler ou Frein pour pencher le vélo.' : 'Flèche droite : pédaler. Flèche gauche : freiner. Espace : sauter. Flèche du bas : wheeling, par petits appuis pour tenir l’équilibre. Maj : boost. En l’air, droite et gauche penchent le vélo.'; montre($('#pause'), true); $('#b-reprendre').focus(); sons.dormir(true); } else if (!oui && etat === 'pause') { etat = 'joue'; montre($('#pause'), false); document.activeElement.blur(); sons.dormir(false); } }
+let finT, astuceT;
 function arriver() {
   etat = 'camp'; sons.jouer('arrivee'); decor.asseoir(sauves); perso.vider(); cmd.pedale = false; montre($('#touches'), false); finT = setTimeout(() => montre($('#hud'), false), 900);
   const t = velo.temps, e = [t <= parcours.duree, sauves.length === amis.length, velo.chutes === 0], n = e.filter(Boolean).length, r = memo.records[parcours.id], mieux = !r || t < r.t;
-  memo.records[parcours.id] = { t: Math.min(t, r ? r.t : 1e9), e: Math.max(n, r ? r.e : 0) }; garder();
+  const oublies = amis.length - sauves.length, compte = Math.round((t + oublies * 10) * 1000);
+  if (essai === null) memo.records[parcours.id] = { t: Math.min(t, r ? r.t : 1e9), e: Math.max(n, r ? r.e : 0) }; garder();
   finT = setTimeout(() => {
-    montre($('#hud'), false); $('#fin h2').textContent = e[0] ? 'Arrivé avant la nuit !' : 'Arrivé à la lampe frontale';
+    montre($('#hud'), false); $('#fin h2').textContent = essai !== null ? 'Fin de l’essai' : e[0] ? 'Arrivé avant la nuit !' : 'Arrivé à la lampe frontale';
     const li = [e[0] ? 'Avant la nuit' : 'La nuit t’a rattrapé', `${sauves.length} copain${sauves.length > 1 ? 's' : ''} sur ${amis.length}`, e[2] ? 'Sans une chute' : `${velo.chutes} chute${velo.chutes > 1 ? 's' : ''}`];
     $('#etoiles').replaceChildren(...li.map((x, i) => { const l = document.createElement('li'); l.textContent = x; if (e[i]) l.className = 'oui'; return l; }));
-    $('#chiffres').textContent = `${mmss(t)}${mieux && r ? ' (ton record !)' : r ? ` (ton record : ${mmss(r.t)})` : ''} · ${nbLucioles} lucioles sur ${parcours.lucioles.length}${velo.saltos ? ` · ${velo.saltos} salto${velo.saltos > 1 ? 's' : ''}` : ''}`;
-    montre($('#fin'), true); $('#b-suite').focus({ preventScroll: true });
+    $('#chiffres').textContent = `${temps(t * 1000)}${essai !== null ? '' : mieux && r ? ' (ton record !)' : r ? ` (ton record : ${temps(r.t * 1000)})` : ''} · ${nbLucioles} lucioles sur ${parcours.lucioles.length}${velo.saltos ? ` · ${velo.saltos} salto${velo.saltos > 1 ? 's' : ''}` : ''}${meilleurWheeling > 1 ? ` · wheeling de ${meilleurWheeling.toFixed(1).replace('.', ',')} s` : ''}`; auClassement(compte, oublies);
+    montre($('#fin'), true); $('#fin .boite').focus({ preventScroll: true });   // pas de bouton choisi d'avance : la barre d'espace ne doit rien lancer
+    // Après la dernière route, on ne relance rien tout seul : le bouton mis en avant ramène au choix des routes
+    const s = LISTE[LISTE.findIndex(p => p.id === parcours.id) + 1], suite = essai === null && s; montre($('#b-suite'), !!suite); if (suite) $('#b-suite').textContent = `Route suivante : ${s.nom}`; $('#b-menu').classList.toggle('grand', !suite); $('#b-menu').textContent = suite ? 'Menu' : 'Choisir une route';
+    if (essai === null && !s) $('#fin h2').textContent = 'Bravo, tu es au bout de la dernière route !';
   }, 3600);
 }
-const mmss = t => `${t / 60 | 0} min ${String(Math.floor(t % 60)).padStart(2, '0')}`;
+/* Le classement : temps de course, plus 10 secondes par copain laissé en route */
+function auClassement(t, oublies) {
+  const p = $('#rang'), b = $('#b-classement'); p.textContent = ''; montre(b, essai === null); montre(p, essai === null); if (essai !== null) return;
+  const ligne = { t, c: sauves.length, l: nbLucioles, ch: velo.chutes, perso: memo.perso }, id = parcours.id, detail = oublies ? `Temps au classement : ${temps(t)}, avec 10 s par copain oublié. ` : '';
+  const m = memo.scores || (memo.scores = {}), cle = `${id}-${parcours.edition}`; if (!m[cle] || t < m[cle].t) m[cle] = ligne; garder();
+  p.textContent = detail; b.textContent = inscrit(memo) && connecte() ? 'Classement' : 'Entrer au classement';
+  if (inscrit(memo) && connecte()) publier(cle, m[cle]).then(r => { p.textContent = detail + (r ? `Tu es ${r === 1 ? '1er' : r + 'e'} au classement` : 'Temps envoyé au classement'); }).catch(() => { p.textContent = detail + 'Le classement ne répond pas, ton temps partira à la prochaine arrivée'; });
+}
+const ouvrirClassement = id => classement(LISTE, id, memo, garder);
+/* Ce qui suit le cycliste : lucioles ramassées, wheeling, boost */
+const V = new T.Vector3(); let suivreT = 0, meilleurWheeling = 0;
+function suivreur(t, d = 1.1, genre = '') { const s = $('#suiveur'); s.textContent = t; s.className = 'la ' + genre; suivreT = d; }
+function placerSuiveur(dt) { const s = $('#suiveur'); if (suivreT <= 0) return; suivreT -= dt; if (suivreT <= 0 || etat !== 'joue') { s.className = ''; suivreT = 0; return; } V.set(velo.x, velo.y + 1.75, 0).project(cam); s.style.transform = `translate(${((V.x + 1) / 2 * innerWidth).toFixed(1)}px, ${((1 - V.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%, -100%)`; }
+function chrono() { const c = velo.temps * 10 | 0; $('#chrono b').textContent = `${c / 600 | 0}:${String((c / 10 | 0) % 60).padStart(2, '0')}`; $('#chrono small').textContent = ',' + c % 10; }
+function jaugeBoost() {
+  const e = $('#boost'), n = velo.lucioles, i = PALIERS.findIndex(p => p > n), bas = i > 0 ? PALIERS[i - 1] : 0, pret = velo.boosts > 0;
+  const q = velo.turbo > 0 ? velo.turbo / DUREE_BOOST : pret ? 1 : i < 0 ? 0 : (n - bas) / (PALIERS[i] - bas); e.className = velo.turbo > 0 ? 'feu' : pret ? 'pret' : ''; e.querySelector('b').style.transform = `scaleX(${Math.max(0, q)})`;
+  const t = velo.turbo > 0 ? 'Boost !' : pret ? (tactile || doigt ? 'Boost prêt' : 'Boost : Maj') + (velo.boosts > 1 ? ` ×${velo.boosts}` : '') : i < 0 ? 'Boosts utilisés' : `Boost : ${n}/${PALIERS[i]} lucioles`, s = e.querySelector('span'); if (s.textContent !== t) s.textContent = t; $('#t-boost').classList.toggle('pret', pret);
+}
 
 /* ---------- Commandes : clavier, doigts, manette ---------- */
-const cmd = { pedale: false, frein: false, saut: false }, clavier = { pedale: false, frein: false }, toucher = { pedale: new Set(), frein: new Set() }, manette = { pedale: false, frein: false, a: false, start: false }; let doigt = false;
-const TOUCHES = { ArrowRight: 'pedale', KeyD: 'pedale', ArrowLeft: 'frein', KeyA: 'frein', Space: 'saut', ArrowUp: 'saut', KeyW: 'saut' };   // positions physiques : Q, D et Z sur un clavier belge ou français
-addEventListener('keydown', e => { const k = TOUCHES[e.code]; if (e.code === 'Escape' || e.code === 'KeyP') { pause(etat === 'joue'); return; } if (etat !== 'joue') return; if (k) { e.preventDefault(); if (k === 'saut') { if (!e.repeat) cmd.saut = true; } else clavier[k] = true; } else if (e.code === 'KeyB' || e.code === 'KeyS') sons.jouer('sonnette'); else if (e.code === 'KeyR' && !e.ctrlKey && !e.metaKey) demarrer(parcours.id); });
-addEventListener('keyup', e => { const k = TOUCHES[e.code]; if (k && k !== 'saut') clavier[k] = false; });
-addEventListener('blur', () => { clavier.pedale = clavier.frein = false; toucher.pedale.clear(); toucher.frein.clear(); });
+const cmd = { pedale: false, frein: false, saut: false, boost: false, cabre: false }, clavier = { pedale: false, frein: false, cabre: false }, toucher = { pedale: new Set(), frein: new Set(), cabre: new Set() }, manette = { pedale: false, frein: false, cabre: false, a: false, b: false, start: false }; let doigt = false;
+const TOUCHES = { ArrowRight: 'pedale', KeyD: 'pedale', ArrowLeft: 'frein', KeyA: 'frein', Space: 'saut', ArrowUp: 'saut', KeyW: 'saut', ArrowDown: 'cabre', KeyS: 'cabre', ShiftLeft: 'boost', ShiftRight: 'boost', KeyX: 'boost' };   // positions physiques : Q, D et Z sur un clavier belge ou français
+addEventListener('keydown', e => { const k = TOUCHES[e.code]; if (!$('#classement').hidden) return; if (e.code === 'Escape' || e.code === 'KeyP') { pause(etat === 'joue'); return; } if (etat !== 'joue') return; if (k) { e.preventDefault(); if (k === 'saut' || k === 'boost') { if (!e.repeat) cmd[k] = true; } else clavier[k] = true; } else if (e.code === 'KeyB') sons.jouer('sonnette'); else if (e.code === 'KeyR' && !e.ctrlKey && !e.metaKey) demarrer(parcours.id, essai); });
+addEventListener('keyup', e => { const k = TOUCHES[e.code]; if (k && k in clavier) clavier[k] = false; });
+addEventListener('blur', () => { clavier.pedale = clavier.frein = clavier.cabre = false; for (const s of Object.values(toucher)) s.clear(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (etat === 'joue') pause(true); else sons.dormir(true); } else if (etat !== 'pause') sons.dormir(false); });
-for (const [id, k] of [['#t-pedale', 'pedale'], ['#t-frein', 'frein'], ['#t-saut', 'saut']]) { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (x) { /* rien */ } b.classList.add('appui'); k === 'saut' ? cmd.saut = true : toucher[k].add(e.pointerId); }); for (const f of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(f, e => { b.classList.remove('appui'); if (k !== 'saut') toucher[k].delete(e.pointerId); }); b.addEventListener('contextmenu', e => e.preventDefault()); }
+for (const [id, k] of [['#t-pedale', 'pedale'], ['#t-frein', 'frein'], ['#t-saut', 'saut'], ['#t-boost', 'boost'], ['#t-cabre', 'cabre']]) { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (x) { /* rien */ } b.classList.add('appui'); k in toucher ? toucher[k].add(e.pointerId) : cmd[k] = true; }); for (const f of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(f, e => { b.classList.remove('appui'); if (k in toucher) toucher[k].delete(e.pointerId); }); b.addEventListener('contextmenu', e => e.preventDefault()); }
 addEventListener('pointerdown', e => { if (e.pointerType === 'touch' && !doigt) { doigt = true; if (etat === 'joue') montre($('#touches'), true); } }, true);
-function lireManette() { const g = navigator.getGamepads && [...navigator.getGamepads()].find(Boolean); if (!g) { manette.pedale = manette.frein = false; return; } const b = i => g.buttons[i] && g.buttons[i].value > .3; manette.pedale = b(7) || g.axes[0] > .5; manette.frein = b(6) || g.axes[0] < -.5; if (b(0) && !manette.a && etat === 'joue') cmd.saut = true; manette.a = b(0); if (b(9) && !manette.start) pause(etat === 'joue'); manette.start = b(9); }
+function lireManette() { const g = navigator.getGamepads && [...navigator.getGamepads()].find(Boolean); if (!g) { manette.pedale = manette.frein = manette.cabre = false; return; } const b = i => g.buttons[i] && g.buttons[i].value > .3; manette.pedale = b(7) || g.axes[0] > .5; manette.frein = b(6) || g.axes[0] < -.5; if (b(0) && !manette.a && etat === 'joue') cmd.saut = true; manette.a = b(0); if (b(2) && !manette.b && etat === 'joue') cmd.boost = true; manette.b = b(2); manette.cabre = b(1) || g.axes[1] > .6; if (b(9) && !manette.start) pause(etat === 'joue'); manette.start = b(9); }
 
 /* ---------- Une image ---------- */
 function evenements(evt) {
@@ -86,38 +110,51 @@ function evenements(evt) {
     else if (n === 'plouf') { sons.jouer('plouf'); jeter(26, velo.x, s + .4, '#bfe6f2', velo.vx * .4, 5, .1); conseil('eau', 'Plouf ! L’eau ralentit : saute par-dessus'); }
     else if (n === 'chute') { sons.jouer('chute'); jeter(16, velo.x, s + .3, SABLE[parcours.decor], 1, 3.5, .13); dire('Ouille ! On remonte en selle', 1500); }
     else if (n === 'salto') { sons.jouer('salto'); dire('Salto ! Plein de souffle', 1600); tourne = 1; }
+    else if (n === 'boost') { sons.jouer('boost'); suivreur('Boost !', 1.2, 'fort'); }
+    else if (n === 'boucle') { sons.jouer('salto'); dire('Looping !', 1400); }
+    else if (n === 'wheeling') { meilleurWheeling = Math.max(meilleurWheeling, x); if (x > 1.5) { sons.jouer('copain'); suivreur(`Wheeling ${x.toFixed(1).replace('.', ',')} s`, 1.6, 'fort'); } }
+    else if (n === 'bascule') { sons.jouer('chute'); jeter(16, velo.x, s + .3, SABLE[parcours.decor], 1, 3.5, .13); dire('Trop haut ! Lâche un peu la touche pour garder l’équilibre', 2400); }
+    else if (n === 'lave') { sons.jouer('lave'); jeter(34, velo.x, velo.y - .3, '#ff7a22', 0, 7, .13); dire('Aïe, c’est chaud !', 1500); }
     else if (n === 'essouffle') conseil('souffle', 'À bout de souffle : lâche les pédales dans les descentes, il revient', 3800);
     else if (n === 'porte') conseil('porte', 'Trop haut pour rouler dessus : prends de l’élan ou saute', 3000);
     else if (n === 'arrivee') arriver();
   }
 }
 function jeu(dt) {
-  cmd.pedale = clavier.pedale || toucher.pedale.size > 0 || manette.pedale; cmd.frein = clavier.frein || toucher.frein.size > 0 || manette.frein; if (robot) robot(cmd, velo, parcours);
-  const e = velo.avancer(dt, cmd).slice(); cmd.saut = false; evenements(e);
+  cmd.pedale = clavier.pedale || toucher.pedale.size > 0 || manette.pedale; cmd.frein = clavier.frein || toucher.frein.size > 0 || manette.frein; cmd.cabre = clavier.cabre || toucher.cabre.size > 0 || manette.cabre; if (robot) robot(cmd, velo, parcours);
+  const e = velo.avancer(dt, cmd).slice(); cmd.saut = cmd.boost = false; evenements(e); if (velo.turbo > 0) jeter(2, velo.x - .8 * Math.cos(velo.a), velo.y - .25 - .8 * Math.sin(velo.a), Math.random() < .5 ? '#ffd45a' : '#ff7a22', velo.vx * .35, 1.6, .12); if (velo.cabre > .3) suivreur(`Wheeling ${velo.cabre.toFixed(1).replace('.', ',')} s`, .3);
   const vx = velo.x + .05, vy = velo.y + .25;
   amis.forEach((a, i) => { if (!a.pris && Math.hypot(a.x - vx, a.y - vy) < 1.2 && !velo.tombe) { a.pris = true; a.g.visible = false; sauves.push(a.nom); perso.charger(a.nom); sons.jouer('copain'); $('#amis').children[i].className = 'la'; jeter(14, a.x, a.y, '#ffe08a', velo.vx * .5, 3, .07); dire(MOTS[a.nom], 2600); } });
-  parcours.lucioles.forEach((l, i) => { if (!l.pris && Math.abs(l.x - vx) < 1 && Math.hypot(l.x - vx, l.y - vy) < 1.05 && !velo.tombe) { l.pris = true; decor.pris.array[i] = .01; nbLucioles++; velo.souffle = Math.min(100, velo.souffle + 7); $('#lucioles span').textContent = nbLucioles; sons.jouer('luciole'); } });
+  parcours.lucioles.forEach((l, i) => { if (!l.pris && Math.abs(l.x - vx) < 1 && Math.hypot(l.x - vx, l.y - vy) < 1.05 && !velo.tombe) { l.pris = true; decor.pris.array[i] = .01; nbLucioles++; const pret = velo.luciole(); $('#lucioles span').textContent = nbLucioles; sons.jouer(pret ? 'pret' : 'luciole'); if (pret) { suivreur('Boost prêt !', 1.6, 'fort'); conseil('boost', tactile || doigt ? 'Assez de lucioles : ton boost est prêt' : 'Assez de lucioles : appuie sur Maj pour le boost', 3200); } else if (!velo.cabre) suivreur(`${nbLucioles}`); } });
   if (!velo.arrive) { const d = k => parcours.objets.find(o => o.type === k && o.x > velo.x && o.x - velo.x < 9); if (d('tronc') || d('rocher')) conseil('tronc', tactile || doigt ? 'Un obstacle ! Appuie sur Saut' : 'Un obstacle ! Espace pour sauter', 2400); const n = velo.temps / parcours.duree; if (n > .8) conseil('soir', 'Le soleil touche les collines, dépêche !', 2400); if (n > 1) conseil('nuit', 'Nuit noire. Heureusement, il y a le phare', 2800); }
   if (Math.abs(velo.vx) > 5 && velo.air === 0 && Math.random() < .25) jeter(1, velo.x - .6, parcours.sol(velo.x - .6) + .05, SABLE[parcours.decor], -velo.vx * .1, 1.1, .05);
+  chrono(); jaugeBoost();
   const q = Math.min(1, Math.max(0, (velo.x - parcours.depart) / (parcours.fin - parcours.depart))) * 100, n = Math.min(1, velo.temps / parcours.duree) * 100;
   $('#m-velo').style.left = $('#route .fait').style.width = q + '%'; $('#m-soleil').style.left = n + '%'; $('#route').classList.toggle('nuit', n >= 100); $('#jauge b').style.transform = `scaleX(${velo.souffle / 100})`; $('#jauge').classList.toggle('court', !!velo.vide || velo.souffle < 25);
+}
+/* Un looping se décale en profondeur : le vélo entre devant et ressort derrière, puis revient au milieu du chemin */
+let zv = 0;
+function profondeur(dt) {
+  if (velo.boucle) return zv = DECALE * (1 - velo.boucle.t / Math.PI);
+  const o = parcours.objets.find(o => o.type === 'boucle' && o !== velo.sorti && o.x > velo.x && o.x - velo.x < 5); return zv += ((o && !velo.tombe ? DECALE : 0) - zv) * Math.min(1, dt * (o ? 9 : 4));
 }
 function image1(dt) {
   TEMPS.value += dt; lireManette(); let n;
   if (etat === 'joue') jeu(dt); else if (etat === 'camp') { velo.avancer(dt, { pedale: false, frein: false }); }
   if (etat === 'menu') { n = .42 + .06 * Math.sin(TEMPS.value * .1); } else n = Math.min(1, velo.temps / parcours.duree);
   if (etat === 'camp') { campN = Math.min(1, Math.max(campN, n) + dt * .16); n = campN; } else campN = 0;
-  decor.heure(n); perso.poser(velo, cmd, etat === 'pause' ? 0 : dt); pousser(dt);
+  decor.heure(n); perso.poser(velo, cmd, etat === 'pause' ? 0 : dt, profondeur(dt)); pousser(dt);
   amis.forEach((a, i) => { if (a.pris) return; const t = TEMPS.value * 2 + i; a.g.position.y = a.y + Math.sin(t) * .1; a.g.children[0].rotation.y = -.25 + Math.sin(t * .6) * .4; a.r.scale.setScalar(1 + .06 * Math.sin(t * 2)); });
   // Caméra : elle regarde devant, recule avec la vitesse, et s'approche au camp
   const larg = 2 * Math.tan(FOV * Math.PI / 360) * loin * ratio, camp = etat === 'camp', m = etat === 'menu'; vitesseVue += ((velo.tombe ? 2 : velo.vx) - vitesseVue) * Math.min(1, dt * 1.6);
-  const vz = camp ? Math.max(.78, 6.2 / larg) : m ? .62 : 1 + Math.min(.28, Math.max(0, vitesseVue - 6) * .03); zoom += (vz - zoom) * Math.min(1, dt * 1.4);
-  const avance = camp ? 2.3 : m ? (ratio > 1 ? -larg * .25 : .4) : larg * .13 + Math.min(larg * .12, vitesseVue * .28), X = velo.x + avance, Y = velo.y, k = Math.min(1, dt * (camp || m ? 2 : 5)); cx += (X - cx) * k; cy += (Y - cy) * Math.min(1, dt * 4);
+  const pres = !camp && !m && parcours.objets.find(o => o.type === 'boucle' && Math.abs(o.x - velo.x) < o.R + 5);
+  const vz = camp ? Math.max(.78, 6.2 / larg) : m ? .62 : 1 + Math.min(.28, Math.max(0, vitesseVue - 6) * .03) + (velo.turbo > 0 ? .16 : 0) + (pres ? pres.R * .05 : 0); zoom += (vz - zoom) * Math.min(1, dt * 1.4);
+  const avance = camp ? 2.3 : m ? (ratio > 1 ? -larg * .25 : .4) : larg * .13 + Math.min(larg * .12, vitesseVue * .28), X = pres ? pres.x + (velo.x - pres.x) * .6 + avance * .55 : velo.x + avance, Y = pres ? pres.y + pres.R * .55 : velo.y, k = Math.min(1, dt * (camp || m ? 2 : 5)); cx += (X - cx) * k; cy += (Y - cy) * Math.min(1, dt * (pres ? 2.5 : 4));
   const D = loin * zoom, pt = ratio < 1; cam.position.set(cx, cy + (m ? .9 : 1.7 + D * .03), D); cam.lookAt(cx, cy + (m ? (pt ? -.1 : .35) : camp ? (pt ? -1.1 : .1) : pt ? .4 : 1.55), -1); scene.fog.near = D + 12; scene.fog.far = D + 105;
   const nuit = decor.nuit, c = Math.cos(velo.a), s = Math.sin(velo.a); phare.intensity = nuit * 20; phare.position.set(velo.x + .6 * c, velo.y + .35 + .6 * s, .25); phare.target.position.set(velo.x + 7 * c, velo.y - .6 + 7 * s, 0);
   decor.suivre(cam, velo.x, velo.y, dt, ratio);
   sons.ambiance({ vitesse: velo.tombe ? 0 : Math.abs(velo.vx), pedale: cmd.pedale, touche: velo.air === 0, nuit, feuProche: Math.max(0, 1 - Math.abs(velo.x - decor.xfeu) / 16), marche: etat !== 'pause' });
-  rendu.render(scene, cam);
+  rendu.render(scene, cam); placerSuiveur(dt);
 }
 let campN = 0, avant = 0, lent = 0, vues = 0, robot = null;
 /* Si le téléphone peine, on baisse la finesse puis on coupe les ombres, sans rien demander */
@@ -127,15 +164,19 @@ function boucle(t) { requestAnimationFrame(boucle); const ms = t - avant; avant 
 /* ---------- Menu ---------- */
 function dessinerMenu() {
   $('#persos').replaceChildren(...Object.keys(PERSOS).map(n => { const b = document.createElement('button'), i = new Image(); b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', n === memo.perso); b.setAttribute('aria-label', NOMS[n]); b.title = NOMS[n]; i.src = image(n); i.alt = ''; b.append(i); b.onclick = () => { memo.perso = n; garder(); perso.choisir(n); sons.reveiller(); sons.jouer('luciole'); document.querySelectorAll('#persos button').forEach(x => x.setAttribute('aria-checked', x === b)); }; return b; }));
-  $('#parcours').replaceChildren(...LISTE.map(p => { const b = document.createElement('button'), r = memo.records[p.id]; b.type = 'button'; for (const [t, x] of [['b', p.nom], ['span', p.sous], ['small', r ? `${p.niveau} · ${'★'.repeat(r.e)}${'☆'.repeat(3 - r.e)} · ${mmss(r.t)}` : p.niveau]]) { const e = document.createElement(t); e.textContent = x; b.append(e); } b.onclick = () => demarrer(p.id); return b; }));
+  $('#parcours').replaceChildren(...LISTE.map(p => { const b = document.createElement('button'), r = memo.records[p.id]; b.type = 'button'; for (const [t, x] of [['b', p.nom], ['span', p.sous], ['small', r ? `${p.niveau} · ${'★'.repeat(r.e)}${'☆'.repeat(3 - r.e)} · ${temps(r.t * 1000)}` : p.niveau]]) { const e = document.createElement(t); e.textContent = x; b.append(e); } b.onclick = () => demarrer(p.id); return b; }));
 }
 function son() { $('.b-son').innerHTML = memo.muet ? '<svg viewBox="0 0 24 24"><path d="M4 9.500v5h4l5 4v-13l-5 4zM17 10l4 4M21 10l-4 4"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M4 9.500v5h4l5 4v-13l-5 4zM16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/></svg>'; $('.b-son-texte').textContent = memo.muet ? 'Remettre le son' : 'Couper le son'; sons.muet(memo.muet); }
 document.querySelectorAll('.b-son, .b-son-texte').forEach(b => { b.onclick = () => { memo.muet = !memo.muet; garder(); son(); }; });
-$('#b-pause').onclick = () => pause(true); $('#b-reprendre').onclick = () => pause(false); $('#b-recommencer').onclick = $('#b-rejouer').onclick = () => { sons.dormir(false); demarrer(parcours.id); }; $('#b-quitter').onclick = $('#b-menu').onclick = menu;
-$('#b-suite').onclick = () => demarrer(LISTE[(LISTE.findIndex(p => p.id === parcours.id) + 1) % LISTE.length].id);
+$('#b-pause').onclick = () => pause(true); $('#b-reprendre').onclick = () => pause(false); $('#b-recommencer').onclick = $('#b-rejouer').onclick = () => { sons.dormir(false); demarrer(parcours.id, essai); }; $('#b-quitter').onclick = $('#b-menu').onclick = menu;
+$('#b-suite').onclick = () => { const s = LISTE[LISTE.findIndex(p => p.id === parcours.id) + 1]; s ? demarrer(s.id) : menu(); };
+
+$('#b-classement').onclick = () => ouvrirClassement(parcours.id); $('#b-classements').onclick = () => ouvrirClassement('foret');
+surveiller(() => etat !== 'joue');
 
 charger().then(m => {
   modeles = m; perso = new Cycliste(m, memo.perso); scene.add(perso.g); preparer('foret'); taille(); son(); dessinerMenu(); montre($('#menu'), true); cx = velo.x;
   if (new URLSearchParams(location.search).has('essai')) window.essai = { image1, demarrer, rendu, scene, get velo() { return velo; }, get parcours() { return parcours; }, get etat() { return etat; }, set robot(f) { robot = f; }, aller(x) { velo.poser(x); cx = x; cy = velo.y; } }; else requestAnimationFrame(boucle);
+  const q = new URLSearchParams(location.search), ici = parseFloat(q.get('ici')); if (LISTE.some(p => p.id === q.get('route')) && ici >= 0) { demarrer(q.get('route'), Math.min(ici, construire(q.get('route')).fin - 12)); }
   image1(.016); $('#attente').classList.add('parti');
 }).catch(e => { $('#attente p').textContent = 'Le jeu n’a pas pu se charger. Recharge la page pour réessayer.'; throw e; });

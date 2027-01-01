@@ -1,0 +1,21 @@
+@font-face { font-family: Fraunces; font-weight: 100 900; font-display: swap; src: url(../polices/fraunces-latin-0e9bf5.woff2) format('woff2'); }
+@font-face { font-family: Cinzel; font-weight: 400 900; font-display: swap; src: url(../polices/cinzel-latin-63551c.woff2) format('woff2'); }
+* { box-sizing: border-box; } [hidden] { display: none !important; }
+body { margin: 0; background: #f7ecd6; color: #2a1b10; font: 17px/1.45 Fraunces, Georgia, serif; }
+header, main, footer { padding: 14px clamp(14px, 3vw, 44px); } header { padding-bottom: 0; } footer { text-align: center; font-size: 14px; }
+h1 { margin: 6px 0; font: 700 clamp(30px, 4vw, 48px)/1.1 Cinzel, serif; } header p { max-width: 46em; margin: 0 0 12px; } h2 { margin: 0 0 8px; font-size: 22px; }
+a { color: #874508; } header > a { display: inline-flex; align-items: center; min-height: 44px; }
+button, textarea { font: inherit; } button { min-height: 44px; padding: 8px 18px; border: 0; border-radius: 10px; background: #e6d4b3; color: inherit; font-weight: 600; cursor: pointer; }
+:focus-visible { outline: 3px solid #b0560c; outline-offset: 2px; }
+#routes { display: flex; flex-wrap: wrap; gap: 8px; } #routes [aria-pressed=true] { background: #874508; color: #fff; }
+#resume { margin: 0 0 10px; font-weight: 600; }
+#plan svg { display: block; width: 100%; margin-bottom: 12px; border-radius: 12px; }
+#plan .pin { cursor: pointer; } #plan .pin circle { fill: #fff8e8; stroke: #2a1b10; stroke-width: 2; } #plan .pin text { font: 700 14px Fraunces, Georgia, serif; text-anchor: middle; fill: #2a1b10; }
+#plan .pin:hover circle, #plan .pin:focus-visible circle { fill: #ffd778; } #plan .pin.note circle { fill: #b0560c; } #plan .pin.note text { fill: #fff; } #plan .pin line { stroke: #2a1b10; stroke-opacity: .45; }
+#legende { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 0 0 26px; padding: 0; list-style: none; font-size: 15px; } #legende li::before { content: ''; display: inline-block; width: 15px; height: 15px; margin-right: 7px; vertical-align: -2px; border-radius: 4px; background: #8a6a4a; }
+#legende .l-luciole::before { border-radius: 50%; background: #ffd23c; box-shadow: 0 0 0 1px #8a5a00; } #legende .l-copain::before { border-radius: 50%; background: #874508; } #legende .l-eau::before { background: #3c93b8; } #legende .l-lave::before { background: #e8491a; } #legende .l-point::before { width: 4px; border-radius: 0; background: #2f7a3a; }
+#liste-notes p { margin: 0 0 8px; } #copie { min-height: 1.5em; margin: 6px 0; }
+dialog { width: min(460px, calc(100vw - 28px)); padding: 22px; border: 0; border-radius: 16px; background: #fffaf0; color: inherit; } dialog::backdrop { background: rgba(20, 12, 8, .5); }
+dialog p { margin: 0 0 12px; } textarea { display: block; width: 100%; margin: 4px 0 14px; padding: 10px; border: 2px solid #b99d72; border-radius: 10px; background: #fff; color: inherit; }
+.boutons { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; } .boutons a { display: inline-flex; align-items: center; min-height: 44px; } .boutons button { background: #874508; color: #fff; margin-left: auto; }
+#maj { position: fixed; left: 50%; top: 12px; z-index: 6; display: flex; align-items: center; gap: 14px; width: max-content; max-width: calc(100vw - 24px); padding: 8px 8px 8px 18px; border-radius: 14px; transform: translateX(-50%); background: #2a1b10; color: #fff6df; font-weight: 600; }

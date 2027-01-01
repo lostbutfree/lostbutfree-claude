@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f7ecd6">
+<title>Plans des routes · Avant la nuit</title>
+<meta name="description" content="Le plan complet de chaque route du jeu de vélo, avec tout ce qu'on y trouve.">
+<link rel="icon" href="../images/lbf-favicon.ico" sizes="any">
+<link rel="stylesheet" href="plans.css">
+</head>
+<body>
+<header><a href="./">← Le jeu</a><h1>Plans des routes</h1>
+<p>Chaque route entière, à l’échelle, de gauche à droite puis ligne par ligne. Clique sur un numéro pour essayer cet endroit ou noter ce que tu veux changer.</p>
+<nav id="routes" aria-label="Choisir une route"></nav></header>
+<main><div id="resume"></div><div id="plan"></div>
+<ul id="legende"><li class="l-sol">Route</li><li class="l-luciole">Luciole</li><li class="l-copain">Copain à ramasser</li><li class="l-eau">Ruisseau</li><li class="l-lave">Lave</li><li class="l-point">Reprise après une chute</li></ul>
+<section id="notes"><h2>Ce que je veux changer</h2><div id="liste-notes"></div><p id="vide">Rien pour l’instant. Clique sur un numéro du plan et écris ta remarque.</p><button type="button" id="copier" hidden>Copier toutes mes remarques</button><p id="copie" role="status"></p></section></main>
+<dialog id="fiche" aria-labelledby="f-nom"><form method="dialog"><h2 id="f-nom"></h2><p id="f-ou"></p><label for="f-note">Ce que tu voudrais changer ici</label><textarea id="f-note" rows="3" maxlength="400"></textarea>
+<div class="boutons"><a id="f-essai" href="./">Essayer cet endroit</a><button id="f-ok">Garder la remarque</button></div></form></dialog>
+<footer>Made with ♥ by Tito <span class="pied-version" title="Version du site">(v2.4.8)</span></footer>
+<div id="maj" role="status" hidden><span>Une nouvelle version est prête.</span> <button type="button">Recharger</button></div>
+<script type="module" src="plans.js"></script>
+</body>
+</html>

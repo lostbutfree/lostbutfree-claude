@@ -138,6 +138,7 @@ async function deleteEverything(phrase){
   try{ await S().deletePublic(s); }catch(e){ if (e.code !== 'PERMISSION_DENIED') throw e; }
   await S().deletePrises(s);   // prises de pêche partagées (Météo-pêche)
   try{ await S().deleteMine(s, 'recettes'); }catch(e){ if (e.code !== 'PERMISSION_DENIED') throw e; }   // recettes partagées (Lost in Sauce)
+  try{ await S().deleteScores(s); }catch(e){ if (e.code !== 'PERMISSION_DENIED') throw e; }   // temps du jeu de vélo
   await S().deleteMine(s, 'livre_membres');   // badges « membre » du livre d'or (le mot reste au classeur)
   await tryAll('lbf');
   await tryAll('packs');

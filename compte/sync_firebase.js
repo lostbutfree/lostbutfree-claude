@@ -359,6 +359,17 @@ async function listRecettes(max){
 const setRecette = (s, id, data) => setCounted(s, 'recettes/' + s.uid + '-' + id, Object.assign({}, data, {uid: s.uid}), 'recettes');
 const deleteRecette = (s, id) => deleteDoc(s, 'recettes/' + s.uid + '-' + id);
 
+// ----- jeu de vélo : jeu/<route>-<édition>/scores/<uid> = {t, c, l, ch, perso, pseudo, at} -----
+// Le meilleur temps de chacun, une ligne par route, lisible par tous, même sans compte. t : millisecondes, pénalités comprises.
+const JEU = ['foret-1', 'cote-1', 'col-1', 'volcan-1'];   // toutes les éditions, même anciennes : c'est aussi la liste à effacer avec le compte
+async function listScores(route, max){
+  const r = await call(docsBase() + '/jeu/' + route + ':runQuery?key=' + CONFIG.apiKey, {structuredQuery: {from: [{collectionId: 'scores'}],
+    orderBy: [{field: {fieldPath: 't'}, direction: 'ASCENDING'}], limit: max || 50}});
+  return (r || []).map(x => x.document).filter(Boolean).map(d => Object.assign({uid: d.name.split('/').pop()}, fromFields(d)));
+}
+const setScore = (s, route, data) => setDoc(s, 'jeu/' + route + '/scores/' + s.uid, data);
+async function deleteScores(s){ for (const r of JEU) await deleteDoc(s, 'jeu/' + r + '/scores/' + s.uid); }
+
 // ----- livre d'or : badge « membre » -----
 // Un mot signé avec un compte laisse une empreinte : livre_membres/<sha256(pseudo|texte)> = {uid, at}.
 // Le mot lui-même reste dans le classeur (modéré par Tito) ; l'empreinte dit seulement « écrit par un membre ».
@@ -382,7 +393,7 @@ const API = {name: 'firebase', CONFIG, SyncError, signUp, signIn, refresh, fresh
   sendPasswordReset, confirmPasswordReset, changePassword, getDoc, setDoc, setCounted, deleteDoc, listDocs, deleteAccount, getKeyring, createKeyring, updateKeyring,
   getManifest, getPacks, commitPacks, pushVotes, pushFollows, getRating,
   pushSeen, scanGroup, communityTop, getQuotes, setQuote, setHeart, reportQuote, allQuotes, deletePublic,
-  listPrises, setPrise, deletePrise, deletePrises, listRecettes, setRecette, deleteRecette, listMembresLivre, setMembreLivre, deleteMine};
+  listPrises, setPrise, deletePrise, deletePrises, listRecettes, setRecette, deleteRecette, listScores, setScore, deleteScores, listMembresLivre, setMembreLivre, deleteMine};
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
 root.LIFSync = API;
 })(typeof window !== 'undefined' ? window : globalThis);

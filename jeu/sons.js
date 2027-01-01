@@ -26,6 +26,9 @@ export function jouer(nom, x = 0) {
   else if (nom === 'plouf') choc(1400, .5, .4);
   else if (nom === 'chute') { choc(500, .35, .7); const o = note(300, t, .5, .1, 'triangle', false); o.frequency.exponentialRampToValueAtTime(90, t + .45); }
   else if (nom === 'salto') [0, 7, 12, 16, 19].forEach((n, i) => note(hz(12 + n), t + i * .055, .6, .11, 'triangle'));
+  else if (nom === 'pret') [0, 7, 12].forEach((n, i) => note(hz(24 + n), t + i * .07, .6, .1, 'triangle'));
+  else if (nom === 'boost') { choc(2400, .9, .45); const o = note(140, t, .8, .12, 'sawtooth', false); o.frequency.exponentialRampToValueAtTime(560, t + .5); }
+  else if (nom === 'lave') { choc(900, .9, .6); const o = note(420, t, .6, .1, 'triangle', false); o.frequency.exponentialRampToValueAtTime(70, t + .55); }
   else if (nom === 'sonnette') [0, .13].forEach(d => { note(2093, t + d, .7, .1, 'sine'); note(3136, t + d, .5, .05, 'sine'); });
   else if (nom === 'arrivee') [0, 4, 7, 9, 12, 16].forEach((n, i) => note(hz(n), t + i * .14, 1.6, .13, 'triangle'));
 }
