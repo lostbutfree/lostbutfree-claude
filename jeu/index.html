@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#12100e">
+<title>Avant la nuit · Lost but Free</title>
+<meta name="description" content="Un petit jeu de vélo : rejoins le bivouac avant que la nuit tombe, et ramène les copains.">
+<link rel="icon" href="../images/lbf-favicon.ico" sizes="any">
+<link rel="stylesheet" href="jeu.css">
+<link rel="modulepreload" href="../assistant-bivouac88/lib/three-0.160.0.module.min.js">
+<link rel="preload" as="fetch" crossorigin href="copains.bin?v=1">
+</head>
+<body>
+<canvas id="scene" aria-label="Le jeu"></canvas>
+
+<div id="hud" hidden>
+  <div id="route" aria-hidden="true">
+    <div class="ligne"></div><div class="fait"></div>
+    <i id="m-soleil"></i><i id="m-velo"><img src="../images/avatars/velo-feu.png" alt=""></i><i id="m-tente"><img src="../images/avatars/tente-foret.png" alt=""></i>
+  </div>
+  <div id="jauge"><span>Souffle</span><div><b></b></div></div>
+  <div id="amis"></div>
+  <div id="lucioles"><i></i><span>0</span></div>
+  <button type="button" id="b-pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+</div>
+<p id="bulle" role="status"></p>
+<div id="touches" hidden>
+  <button type="button" id="t-frein" aria-label="Freiner"><svg viewBox="0 0 24 24"><path d="M14 6l-6 6 6 6"/></svg><span>Frein</span></button>
+  <button type="button" id="t-saut" aria-label="Sauter"><svg viewBox="0 0 24 24"><path d="M6 14l6-6 6 6"/></svg><span>Saut</span></button>
+  <button type="button" id="t-pedale" aria-label="Pédaler"><svg viewBox="0 0 24 24"><path d="M10 6l6 6-6 6"/></svg><span>Pédaler</span></button>
+</div>
+
+<main id="menu" hidden>
+  <a class="retour" href="../">← Lost but Free</a>
+  <button type="button" class="rond b-son" aria-label="Couper ou remettre le son"></button>
+  <div class="titre"><h1>Avant la nuit</h1><p>Rejoins le bivouac avant que le soleil se couche, et ramène les copains croisés en route.</p></div>
+  <div class="choix">
+    <h2>Qui pédale ?</h2><div id="persos" role="radiogroup" aria-label="Choisir son cycliste"></div>
+    <h2>Quelle route ?</h2><div id="parcours"></div>
+  </div>
+  <p class="pied">Prototype · Made with ♥ by Tito <span class="pied-version" title="Version du site">(v2.4.7)</span></p>
+</main>
+
+<section id="pause" class="voile" hidden><div class="boite"><h2>Petite pause</h2><p class="rappel"></p>
+  <button type="button" class="grand" id="b-reprendre">Reprendre</button><button type="button" id="b-recommencer">Recommencer</button><button type="button" class="b-son-texte"></button><button type="button" id="b-quitter">Changer de route</button></div></section>
+
+<section id="fin" class="voile bas" hidden><div class="boite"><h2></h2><ul id="etoiles"></ul><p id="chiffres"></p>
+  <button type="button" class="grand" id="b-suite">Route suivante</button><button type="button" id="b-rejouer">Rejouer</button><button type="button" id="b-menu">Menu</button></div></section>
+
+<div id="attente"><img src="../images/avatars/velo-feu.png" alt="" width="96" height="96"><p>On gonfle les pneus…</p></div>
+<noscript><p>Ce jeu a besoin de JavaScript.</p></noscript>
+<script type="module" src="jeu.js"></script>
+</body>
+</html>
