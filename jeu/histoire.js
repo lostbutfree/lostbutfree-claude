@@ -7,7 +7,7 @@ const LIEU = { foret: 'la forêt du hibou', cote: 'la côte aux genêts', col: '
 const MESURES = {
   plants: c => c.parcelles.filter(q => q.p).length, sec: c => c.sec, chaleur: c => Math.floor(G.chaleur(c)), conserves: c => c.conserves, bande: c => c.bande.length, bat: c => c.bat.length, outils: c => c.outils.length, foret: c => c.foret,
   terre: c => c.parcelles.reduce((n, q) => n + q.sol, 0), pois: c => +c.parcelles.some(q => q.avant === 'pois' || q.sol >= 3), aguerri: c => c.bande.filter(b => b.xp >= G.AGUERRI).length, troc: c => c.trocs || 0, moral: c => c.bande.length >= 3 ? c.bande.filter(b => b.moral >= 4).length : 0,
-  cabane: c => +G.a(c, 'cabane'), atelier: c => +G.a(c, 'atelier'), dortoir: c => +G.a(c, 'dortoir'), hiver: c => +(c.fini && c.bande.length >= 3), hiver6: c => +(c.fini && c.bande.length >= 6)
+  amel: c => G.ameliorees(c), cabane: c => +G.a(c, 'cabane'), atelier: c => +G.a(c, 'atelier'), dortoir: c => +G.a(c, 'dortoir'), hiver: c => +(c.fini && c.bande.length >= 3), hiver6: c => +(c.fini && c.bande.length >= 6)
 };
 const mesure = (c, k) => k.startsWith('route-') ? ((c.routes || {})[k.slice(6)] || 0) - (c.h.base[k.slice(6)] || 0) : MESURES[k](c);
 const page = r => [`Retrouver une page : ${LIEU[r]}, avant la nuit`, 'route-' + r, 1];
@@ -29,8 +29,8 @@ export const CHAPITRES = [
 ];
 /* Après l'histoire : trois objectifs tirés selon où on en est, toujours un peu plus loin. Le même numéro donne toujours la même page. */
 function suite(c, n) {
-  const r = ['foret', 'cote', 'col'], m = (k, plus, max) => Math.min(max, Math.ceil((MESURES[k](c) + plus) / 5) * 5), reserves = [['Avoir {} conserves en réserve', 'conserves', m('conserves', 12, 200)], ['Avoir de quoi brûler {} bois sec', 'chaleur', m('chaleur', 20, 250)]], monde = [['Nourrir la terre : {} points de richesse sur 32', 'terre', Math.min(30, 20 + n)], ['Laisser {} bois debout dans la forêt', 'foret', Math.min(64, 42 + n * 2)], ['Avoir {} copains au moral haut', 'moral', Math.min(9, 5 + (n >> 2))], ['Avoir {} copains aguerris à leur poste', 'aguerri', Math.min(9, 4 + (n >> 1))]];
-  const t = ([a, k, b]) => [a.replace('{}', b), k, b]; return [t(reserves[n % 2]), t(monde[n % 4]), n % 3 === 2 ? ['Faire trois échanges avec Aidan', 'troc', (c.trocs || 0) + 3] : page(r[n % 3])];
+  const r = ['foret', 'cote', 'col'], m = (k, plus, max) => Math.min(max, Math.ceil((MESURES[k](c) + plus) / 5) * 5), reserves = [['Avoir {} conserves en réserve', 'conserves', m('conserves', 12, 200)], ['Avoir de quoi brûler {} bois sec', 'chaleur', m('chaleur', 20, 250)]], monde = [['Nourrir la terre : {} points de richesse sur 32', 'terre', Math.min(30, 20 + n)], ['Laisser {} bois debout dans la forêt', 'foret', Math.min(64, 42 + n * 2)], ['Avoir {} copains au moral haut', 'moral', Math.min(9, 5 + (n >> 2))], ['Avoir {} copains aguerris à leur poste', 'aguerri', Math.min(9, 4 + (n >> 1))], ['Avoir {} améliorations au camp', 'amel', Math.min(18, MESURES.amel(c) + 2)]];
+  const t = ([a, k, b]) => [a.replace('{}', b), k, b]; return [t(reserves[n % 2]), t(monde[n % 5]), n % 3 === 2 ? ['Faire trois échanges avec Aidan', 'troc', (c.trocs || 0) + 3] : page(r[n % 3])];
 }
 const MARGES = ['« Il a plu trois jours. Nous avons appris un jeu de cartes, et à tricher. »', '« Le hibou compte les étoiles. Il recommence chaque soir, il dit qu’il en manque une. »', '« J’ai planté un arbre. Je ne le verrai pas grand. C’est bien aussi. »', '« Quelqu’un est passé sans s’arrêter. Il a fait signe. J’ai fait signe. »', '« La soupe était ratée. Nous l’avons finie quand même. »', '« J’ai réparé une chambre à air avec un bout de la précédente. »', '« Ce matin, personne n’a parlé avant le café. Une belle matinée. »'];
 
