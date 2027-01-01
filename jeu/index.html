@@ -37,6 +37,7 @@
 <link rel="modulepreload" href="histoire.js">
 <link rel="modulepreload" href="camp.js">
 <link rel="modulepreload" href="peche.js">
+<link rel="modulepreload" href="epreuves.js">
 <link rel="modulepreload" href="meteo.js">
 <link rel="modulepreload" href="figures.js">
 <link rel="modulepreload" href="elfes.js">
@@ -63,6 +64,7 @@
   <button type="button" id="b-pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
 </div>
 <div id="suiveur" aria-hidden="true"></div>
+<div id="equilibre" aria-hidden="true"><div><i></i><b></b></div><span></span></div>
 <p id="bulle" role="status"></p>
 <div id="maj" role="status" hidden><span>Une nouvelle version du jeu est prête.</span> <button type="button">Recharger</button></div>
 <div id="touches" hidden>
@@ -85,7 +87,7 @@
   </div>
   <div id="m-routes" class="volet" hidden><h2>Une course à vélo</h2><div id="parcours"></div><button type="button" class="lien revenir">Revenir à l’accueil</button></div>
   <div id="m-qui" class="volet" hidden><h2>Qui pédale ?</h2><div id="persos" role="radiogroup" aria-label="Choisir son cycliste"></div><button type="button" class="lien" id="b-couleur">Changer la couleur du vélo</button><button type="button" class="lien revenir">Revenir à l’accueil</button></div>
-  <p class="pied">Made with ♥ by Tito <span class="pied-version" title="Version du site">(v2.4.18)</span></p>
+  <p class="pied">Made with ♥ by Tito <span class="pied-version" title="Version du site">(v2.4.19)</span></p>
 </main>
 
 <section id="pause" class="voile" hidden><div class="boite"><h2>Petite pause</h2><p class="rappel"></p>
@@ -108,8 +110,9 @@
   <div id="m-sacs"><h3>Qu’est-ce que tu emportes ?</h3><div id="m-matos"></div><div id="m-jauge"><b></b></div><p id="m-poids" role="status"></p></div><p id="m-dragon" hidden>Aidan garde tes bagages : pour les loopings, il te faut toute ta vitesse.</p>
   <button type="button" class="grand" id="m-partir">En route !</button><button type="button" id="m-menu">Menu</button></div></section>
 
-<section id="jeu-camp" hidden><p id="j-dit" role="status"></p><div id="j-barres" hidden><span>Tension du fil</span><div><b id="j-tension"></b></div><span>Poisson ramené</span><div><b id="j-fil"></b></div></div>
-  <div id="j-sardines" hidden><div id="j-piste"><i id="j-zone"></i><i id="j-curseur"></i></div><div id="j-clous"></div></div><div class="bas-jeu"><button type="button" id="j-action"></button><button type="button" id="j-stop"></button><span id="j-reste"></span></div></section>
+<section id="jeu-camp" hidden><p id="j-dit" role="status"></p><div id="j-barres" hidden><span>Tension du fil</span><div><b id="j-tension"></b></div><span>Poisson ramené</span><div><b id="j-fil"></b></div><span class="complet">Ses forces</span><div class="complet"><b id="j-forme"></b></div></div>
+  <div id="j-cotes" hidden><button type="button" id="j-gauche" aria-label="Pencher la canne à gauche">◀ Gauche</button><button type="button" id="j-droite" aria-label="Pencher la canne à droite">Droite ▶</button></div>
+  <div id="j-sardines" hidden><div id="j-piste"><i id="j-zone"></i><i id="j-curseur"></i></div><div id="j-temps" hidden><i></i></div><div id="j-clous"></div></div><div class="bas-jeu"><button type="button" id="j-action"></button><button type="button" id="j-stop"></button><span id="j-reste"></span></div></section>
 <div id="etiquettes"></div>
 <section id="gestion" hidden aria-label="La clairière">
   <div id="g-haut">

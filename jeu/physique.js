@@ -11,6 +11,8 @@ const POUSSEE = 8;
 /* Ce que la météo et les bagages changent, seulement pendant le voyage. Ces valeurs-ci ne changent rien : ce sont celles des courses libres. */
 export const NORMAL = { adherence: 1, frein: 1, vent: 0, kg: 0, effort: 1, reveil: 1, boosts: 0 };
 
+/* Jusqu'où la roue avant peut monter : bien, attention, chute (en radians), et le temps qu'on a encore pour se rattraper (un creux dans le sol ne fait pas tomber d'un coup) */
+export const EQUILIBRE = { bas: .3, haut: .95, chute: 1.22, sursis: .3 };
 export class Velo {
   constructor(parcours, c = NORMAL) { this.c = c; this.lourd = 1 / (1 + .013 * c.kg); this.p = parcours; this.chutes = 0; this.temps = 0; this.saltos = 0; this.souffle = 100; this.lucioles = 0; this.boosts = c.boosts; this.turbo = 0; this.sur = [parcours.depart]; this.poser(parcours.depart); }
   poser(x) {
@@ -73,11 +75,12 @@ export class Velo {
       this.vr[k] = vt; this.rot[k] -= vt / ROUE.r * dt; pente += Math.atan2(ty, tx) / 2;
     }
     // Wheeling : la roue avant se lève tant qu'on tient la touche, redescend quand on lâche. Trop haut, on bascule en arrière.
+    // Près du point de bascule (EQUILIBRE), tout ralentit : on a le temps de voir la jauge et de lâcher. Sur une bosse, l'élan de la roue est coupé, sinon le vélo fait la culbute.
     if (cmd.cabre && touche && this.vx > 1.5 && !this.arrive && this.enf[0] > .001 && !this.cabre) this.cabre = 1e-3;
     if (this.cabre) {
       const X = this.x - .54 * Math.cos(this.a), leve = this.a - Math.atan2(this.p.sol(X + .3) - this.p.sol(X - .3), .6); this.leve = leve;
-      if (this.air > .15 || this.arrive || (!cmd.cabre && leve < .1)) { if (this.cabre > .9) this.evt.push(['wheeling', this.cabre]); this.cabre = 0; }
-      else { const but = cmd.cabre ? (leve < .5 ? 2.4 : .75) : -1.05; couple = (but - this.w) * 16 * INERTIE; if (leve > .3) { this.cabre += dt; this.souffle = Math.min(100, this.souffle + 24 * dt); } if (leve > 1.22) { this.chuter('bascule', v); return; } }
+      if (this.air > (cmd.cabre ? .4 : .15) || this.arrive || (!cmd.cabre && leve < .1)) { if (this.air) this.w *= .25; if (this.cabre > .9) this.evt.push(['wheeling', this.cabre]); this.cabre = 0; }
+      else if (!this.air) { const but = cmd.cabre ? (leve < .5 ? 2.4 : leve < EQUILIBRE.haut ? .62 : .5) : leve > .95 ? -1.5 : -1.05; couple = (but - this.w) * 16 * INERTIE; if (leve > .3) { this.cabre += dt; this.souffle = Math.min(100, this.souffle + 24 * dt); } this.trop = leve > EQUILIBRE.chute ? (this.trop || 0) + dt : 0; if (this.trop > EQUILIBRE.sursis) { this.trop = 0; this.chuter('bascule', v); return; } }
     }
     fx -= .016 * v * this.vx; fy -= .016 * v * this.vy;
     if (this.c.vent && !this.arrive) { this.rafale = this.c.vent * Math.max(0, .55 + .55 * Math.sin(this.temps * .8) + .25 * Math.sin(this.temps * 2.3)); if (this.vx > 1) fx -= this.rafale; }
@@ -96,7 +99,7 @@ export class Velo {
       if (!cmd.pedale) this.fraisPedale = true; if (!cmd.frein) this.fraisFrein = true;
       const haut = this.fraisPedale && cmd.pedale, bas = this.fraisFrein && cmd.frein;
       if (haut && this.w < 5.2) couple += 10 * INERTIE; if (bas && this.w > -5.2) couple -= 10 * INERTIE;
-      if (!haut && !bas) { const s = this.p.sol, x = this.x + this.vx * .25, vise = Math.atan2(s(x + .6) - s(x - .6), 1.2); let d = vise - this.a; d = Math.atan2(Math.sin(d), Math.cos(d)); couple += (d * 9 - this.w * 3.4) * INERTIE; }
+      if (!haut && !bas) { const s = this.p.sol, x = this.x + this.vx * .25, vise = Math.atan2(s(x + .6) - s(x - .6), 1.2) + (this.cabre && cmd.cabre ? .6 : 0); let d = vise - this.a; d = Math.atan2(Math.sin(d), Math.cos(d)); couple += (d * 9 - this.w * 3.4) * INERTIE; }
     }
     // Coincé contre un obstacle alors qu'on pousse : il soulève son vélo, personne ne reste bloqué
     this.coince = pedale && touche && Math.abs(this.vx) < .7 ? (this.coince || 0) + dt : 0;
@@ -116,7 +119,7 @@ export class Velo {
     if (touche === 2 && this.x > d + 4 && Math.abs(pente) < .3 && Math.abs(this.p.sol(this.x + .5) - this.p.sol(this.x - .5)) < .4 && !this.p.eaux.some(e => this.x > e.x0 - 2 && this.x < e.x1 + 2)) this.sur.push(this.x);
     if (!this.arrive && this.x > this.p.fin - 5) { this.arrive = true; this.evt.push(['arrivee']); }
   }
-  chuter(quoi, v) { this.chutes++; this.tombe = 1e-3; this.turbo = 0; this.evt.push([quoi, v]); this.vx *= quoi === 'lave' ? .2 : .5; this.vy = quoi === 'lave' ? 3 : Math.max(1.5, this.vy * .2); }
+  chuter(quoi, v) { this.chutes++; this.arriere = quoi === 'bascule'; this.tombe = 1e-3; this.turbo = 0; this.evt.push([quoi, v]); this.vx *= quoi === 'lave' ? .2 : .5; this.vy = quoi === 'lave' ? 3 : Math.max(1.5, this.vy * .2); }
   /* On repart un peu avant la chute, à un endroit où le vélo tenait debout, avec un petit élan */
   relever() {
     const ou = this.x, P = this.p.points.filter(x => x < ou - 2); if (P.length) this.sur = [P[P.length - 1]];
