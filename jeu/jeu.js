@@ -120,8 +120,8 @@ function allerClairiere() { sons.reveiller(); if (!memo.clairiere) memo.clairier
 /* Une sortie : une route, avec le temps du jour, et un ou deux copains qui attendent */
 function sortir(route) { const c = memo.clairiere, v = { ...V.nouveau(), sortie: true, j: V.JOURS.indexOf(route), matos: [], qui: G.absents(c) }; v.meteos[v.j] = METEO[c.temps]; demarrer(route, null, v); }
 function rentrer(k) {
-  const c = memo.clairiere, b = G.revenir(c, { route: parcours.id, copains: sauves, lucioles: k.lucioles, total: parcours.lucioles.length, nuit: k.t > k.duree }), l = verifier(memo, { ...k, route: parcours.id, total: parcours.lucioles.length, boucles: nbBoucles, defis: memo.defis || 0 }); garder(); const noms = G.STOCKS;
-  const t = `Tu rapportes ${Object.entries(b).map(([q, n]) => `${n} ${noms[q]}`).join(', ')}. ${sauves.length ? `${sauves.map((n, i) => i ? NOMS[n][0].toLowerCase() + NOMS[n].slice(1) : NOMS[n]).join(' et ')} ${sauves.length > 1 ? 's’installent' : 's’installe'} chez toi.` : ''}`;
+  const c = memo.clairiere, en = c.entrain, b = G.revenir(c, { route: parcours.id, copains: sauves, lucioles: k.lucioles, total: parcours.lucioles.length, nuit: k.t > k.duree }), l = verifier(memo, { ...k, route: parcours.id, total: parcours.lucioles.length, boucles: nbBoucles, defis: memo.defis || 0 }); garder(); const noms = G.STOCKS;
+  const t = `Tu rapportes ${Object.entries(b).map(([q, n]) => `${n} ${noms[q]}`).join(', ')}.${c.entrain > en ? ` Et ${c.entrain - en} d’entrain : de quoi travailler encore ce soir.` : ''} ${sauves.length ? `${sauves.map((n, i) => i ? NOMS[n][0].toLowerCase() + NOMS[n].slice(1) : NOMS[n]).join(' et ')} ${sauves.length > 1 ? 's’installent' : 's’installe'} chez toi.` : ''}`;
   finT = setTimeout(() => { if (etat !== 'camp') return; nuit('Retour à la clairière', () => { preparerClairiere(); clairiere.ouvrir(t); if (l.length) setTimeout(() => gagnes(l), 4600); }); }, 2600);
 }
 const cacherTout = () => { for (const i of ['#menu', '#fin', '#pause', '#hud', '#touches', '#soir', '#matin', '#jeu-camp', '#gestion']) montre($(i), false); $('#bulle').classList.remove('la'); };

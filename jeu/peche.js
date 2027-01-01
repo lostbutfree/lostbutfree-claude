@@ -39,3 +39,15 @@ export class Montage {
   avancer(dt) { if (this.pause > 0) { this.pause -= dt; if (this.pause <= 0) this.t = 0; } else if (!this.fini) this.t += dt; }
   taper() { if (this.fini || this.pause > 0) return null; const ok = Math.abs(this.curseur - .5) < this.zone; this.faites.push(ok); this.pause = .45; return ok; }
 }
+/* Un repas en trois gestes : on tape quand le repère passe dans la zone. Elle change de place et rétrécit, et le milieu compte double pour la fierté. */
+export const GESTES = ['Couper', 'Remuer', 'Servir'];
+export class Cuisine {
+  constructor(hasard = Math.random) { this.r = hasard; this.faites = []; this.t = 0; this.pause = 0; this.place(); }
+  place() { this.zone = [.13, .11, .09][this.faites.length] || .09; this.milieu = .22 + this.r() * .56; }
+  get fini() { return this.faites.length >= 3; }
+  get reussies() { return this.faites.filter(Boolean).length; }
+  get curseur() { const u = this.t * (.55 + .2 * this.faites.length) % 2; return u < 1 ? u : 2 - u; }
+  avancer(dt) { if (this.pause > 0) { this.pause -= dt; if (this.pause <= 0 && !this.fini) { this.t = 0; this.place(); return true; } } else if (!this.fini) this.t += dt; return false; }
+  /* 0 : raté, 1 : bien, 2 : en plein milieu */
+  taper() { if (this.fini || this.pause > 0) return null; const e = Math.abs(this.curseur - this.milieu), n = e < this.zone * .35 ? 2 : e < this.zone ? 1 : 0; this.faites.push(n); this.pause = .7; return n; }
+}
