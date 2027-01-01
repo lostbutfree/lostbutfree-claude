@@ -5,12 +5,12 @@
 import { PERSOS } from './persos.js';
 export const SAISONS = ['printemps', 'été', 'automne', 'hiver'], LONGUEUR = 7, FIN = SAISONS.length * LONGUEUR, HEURES = [9, 10, 8, 6], SORTIE = 6;
 export const saison = j => Math.min(3, (j - 1) / LONGUEUR | 0);
-export const NIVEAUX = [{ nom: 'Tranquille', k: .75, points: .7, texte: 'Un hiver doux, des provisions de départ' }, { nom: 'Normal', k: 1, points: 1, texte: 'Il faut prévoir l’hiver dès l’été' }, { nom: 'Rude', k: 1.3, points: 1.5, texte: 'Long froid, sangliers voraces, aucune marge' }];
+export const NIVEAUX = [{ nom: 'Tranquille', k: .6, faim: .8, points: .7, texte: 'Un hiver doux, des provisions de départ' }, { nom: 'Normal', k: 1, faim: 1, points: 1, texte: 'Il faut prévoir l’hiver dès l’été' }, { nom: 'Rude', k: 1.35, faim: 1.1, points: 1.5, texte: 'Long froid, sangliers voraces, aucune marge' }];
 /* jours : pousse si c'est arrosé. rend : repas sur une bonne terre. sol : ce que la plante prend (ou rend) à la terre. garde : part qui se conserve toute seule. */
 export const PLANTS = {
   radis: { nom: 'Radis', jours: 2, rend: 2, sol: 0, garde: 0, mois: [0, 1, 2], teinte: '#d8405e' },
-  pois: { nom: 'Pois', jours: 3, rend: 3, sol: 1, garde: .34, mois: [0, 1], teinte: '#8fd05a' },
-  carotte: { nom: 'Carottes', jours: 3, rend: 4, sol: -1, garde: .2, mois: [0, 1, 2], teinte: '#ec8a2c' },
+  pois: { nom: 'Pois', jours: 3, rend: 2, sol: 1, garde: .34, mois: [0, 1], teinte: '#8fd05a' },
+  carotte: { nom: 'Carottes', jours: 3, rend: 5, sol: -1, garde: .2, mois: [0, 1, 2], teinte: '#ec8a2c' },
   courge: { nom: 'Courges', jours: 5, rend: 8, sol: -2, garde: .6, mois: [1, 2], teinte: '#e0a030' },
   chou: { nom: 'Choux d’hiver', jours: 4, rend: 5, sol: -1, garde: 0, mois: [2, 3], teinte: '#7fb08a' }
 };
@@ -58,14 +58,16 @@ export const valide = c => !!c && c.v === 2 && !!NIVEAUX[c.niveau] && c.an >= 1 
 export const a = (c, b) => c.bat.includes(b) || c.outils.includes(b);
 export const places = c => a(c, 'dortoir') ? 9 : a(c, 'cabane') ? 6 : 3;
 export const pousse = (c, g) => PLANTS[g].mois.includes(saison(c.jour)) || a(c, 'serre');
+/* Sera-ce prêt avant que la saison ne l'emporte ? (arrosé chaque jour) */
+export const aTemps = (c, g) => a(c, 'serre') || c.jour + PLANTS[g].jours > FIN || PLANTS[g].mois.includes(saison(c.jour + PLANTS[g].jours - 1));
 export const mure = p => !!p && p.age >= PLANTS[p.g].jours;
 /* La même culture deux fois de suite sur la même terre rend beaucoup moins */
 export const rendement = (q, g) => Math.max(1, Math.round(PLANTS[g].rend * RENDEMENT[q.sol] * (q.avant === g ? .6 : 1)));
-const dur = c => NIVEAUX[c.niveau].k * (1 + .07 * Math.min(6, c.an - 1)), guet = c => c.bande.some(b => b.m === 'guet');
+const dur = c => NIVEAUX[c.niveau].k * (1 + .2 * Math.min(6, c.an - 1)), guet = c => c.bande.some(b => b.m === 'guet');
 
 /* Ce que le soir va coûter : toujours affiché, personne ne doit être surpris */
-export const faim = c => Math.ceil((1 + c.bande.length) * (saison(c.jour) === 3 ? 1.5 : 1.2));      // au froid, on mange plus
-export const chauffe = c => Math.ceil(([2, 1, 4, 12][saison(c.jour)] + c.bande.length * [.3, .1, .8, 1.9][saison(c.jour)]) * dur(c) * (c.temps === 'tempete' || c.temps === 'froid' ? 1.4 : 1) * (a(c, 'cabane') ? .5 : 1) * (guet(c) ? .85 : 1));
+export const faim = c => Math.ceil((1 + c.bande.length) * (saison(c.jour) === 3 ? 1.8 : 1.4) * NIVEAUX[c.niveau].faim);      // au froid, on mange plus
+export const chauffe = c => Math.ceil(([2, 1, 3.5, 10][saison(c.jour)] + c.bande.length * [.2, .1, .6, 1.5][saison(c.jour)]) * dur(c) * (c.temps === 'tempete' || c.temps === 'froid' ? 1.4 : 1) * (a(c, 'cabane') ? .5 : 1) * (guet(c) ? .85 : 1));
 export const chaleur = c => c.sec + c.vert / 2;
 const perte = c => [.15, .3, .15, .04][saison(c.jour)] * (a(c, 'reserve') ? .33 : 1);
 /* La forêt repousse selon ce qu'il en reste : à moitié pleine, elle donne le plus ; rasée, presque rien */
@@ -88,6 +90,9 @@ export const peutNourrir = c => c.compost >= 2 && pauvres(c).length > 0;
 export const nourrir = c => geste(c, eauH(c), peutNourrir(c), () => { for (const q of pauvres(c)) { if (c.compost < 2) break; c.compost -= 2; q.sol++; } });
 export const coupe = c => Math.min(c.foret, (c.foret > 50 ? 6 : c.foret > 25 ? 4 : 2) + (a(c, 'hache') ? 2 : 0));
 export const couper = c => geste(c, HEURE.couper, c.foret > 0, () => { const n = coupe(c); c.vert += n; c.foret -= n; });
+/* Une graine et une heure : trois bois de plus debout, pour plus tard */
+export const peutReplanter = c => c.graines > 0 && c.foret <= FORET - 3 && saison(c.jour) < 3;
+export const replanter = c => geste(c, 1, peutReplanter(c), () => { c.graines--; c.foret += 3; });
 /* La pêche est un vrai petit jeu : l'heure est dépensée au lancer, le poisson arrive avec la prise */
 export const lancer = c => geste(c, HEURE.lancer, c.etang >= 1, () => {});
 export const prise = (c, p) => { const n = Math.min(c.etang | 0, p ? p + 1 : 0); c.etang -= n; c.frais += n; return n; };
@@ -121,6 +126,17 @@ export function registre(c) {
 /* Estimation honnête du prochain hiver, avec la bande d'aujourd'hui */
 export function besoinHiver(c) { const d = { ...c, jour: FIN, temps: 'neige' }, j = saison(c.jour) === 3 ? FIN - c.jour + 1 : LONGUEUR; return { bois: Math.ceil(chauffe(d) * 1.15) * j, vivres: faim(d) * j, jours: FIN - LONGUEUR + 1 - c.jour }; }
 
+/* Le conseil du matin : la chose la plus utile à savoir aujourd'hui, ou rien. « nom|texte » quand il parle d'un copain. */
+export function conseil(c) {
+  const R = registre(c), W = R.hiver, s = saison(c.jour), triste = c.bande.find(b => b.moral < 1.5 && b.m !== 'repos'), B = Math.round(W.bois - chaleur(c)), V = W.vivres - c.conserves - c.frais;
+  if (triste) return `${triste.n}|n’a plus le moral. Un ou deux jours de repos lui feraient du bien.`;
+  if (R.bois < 2) return 'Il reste à peine de quoi faire le feu. Coupe du bois aujourd’hui.'; if (R.vivres < 2) return 'Le garde-manger est presque vide. L’étang est juste là.';
+  if (!a(c, 'cabane') && c.jour > 5 && c.bande.length) return 'Sans cabane, le feu mange deux fois plus de bois. À ta place, je commencerais par là.';
+  if (c.foret < 20 && s < 3) return 'La forêt est clairsemée. Laisse-la respirer, ou replante.'; if (!a(c, 'bucher') && c.vert > 9 && c.vert > c.sec) return 'Ton bois est vert, il chauffe deux fois moins. Un bûcher le ferait sécher plus vite.';
+  if (s === 2 || s === 1) { if (B > W.bois * .4) return `L’hiver est dans ${W.jours} jours. Il te manque environ ${B} bois sec.`; if (V > W.vivres * .4) return `L’hiver est dans ${W.jours} jours. Il te manque environ ${V} vivres. Mets-en en conserve.`; }
+  if (c.frais > R.faim * 3 + 4) return 'Tout ce frais ne tiendra pas. Mets-en en conserve.'; if (!c.bande.length && c.jour > 3) return 'C’est calme, ici. Sur la route, on croise toujours quelqu’un.'; if (c.parcelles.every(q => !q.p) && c.graines && s < 3) return 'La terre est nue. Même des radis, c’est mieux que rien.'; return '';
+}
+
 /* ---------- Le soir ---------- */
 export function soir(c, r = Math.random) {
   if (c.fini) return []; const l = [], s = saison(c.jour), R = registre(c), pluie = MOUILLE.includes(c.temps), garde = guet(c);
@@ -133,15 +149,15 @@ export function soir(c, r = Math.random) {
   // Les sangliers, annoncés la veille
   if (c.menace && !garde) { const pris = a(c, 'palissade') ? 0 : Math.round(1.6 * dur(c)), P = c.parcelles.filter(q => q.p).slice(0, pris), v = Math.ceil(c.frais * .25); for (const q of P) q.p = null; c.frais -= v; if (P.length || v) l.push(`Les sangliers sont passés :${P.length ? ` ${P.length} parcelle${P.length > 1 ? 's' : ''} retournée${P.length > 1 ? 's' : ''}` : ''}${P.length && v ? ' et' : ''}${v ? ` ${v} vivres en moins` : ''}.`); } else if (c.menace) l.push('Les sangliers ont fait demi-tour devant le guet.');
   // On mange le frais d'abord, et on brûle le bois sec d'abord
-  const assez = c.frais + c.conserves >= R.faim, chaud = chaleur(c) >= R.feu, frais = Math.min(c.frais, R.faim); c.frais -= frais; c.conserves = Math.max(0, c.conserves - (R.faim - frais)); const sec = Math.min(c.sec, R.feu); c.sec -= sec; c.vert = Math.max(0, c.vert - (R.feu - sec) * 2);
+  const assez = c.frais + c.conserves >= R.faim, chaud = chaleur(c) >= R.feu, manqueV = Math.max(0, 1 - (c.frais + c.conserves) / R.faim), manqueB = Math.max(0, 1 - chaleur(c) / R.feu), frais = Math.min(c.frais, R.faim); c.frais -= frais; c.conserves = Math.max(0, c.conserves - (R.faim - frais)); const sec = Math.min(c.sec, R.feu); c.sec -= sec; c.vert = Math.max(0, c.vert - (R.feu - sec) * 2);
   if (!assez) l.push('Il n’y avait pas assez à manger.'); if (!chaud) l.push('Le feu s’est éteint avant l’aube.');
-  for (const b of c.bande) { const d = !assez || !chaud ? -1.1 - (!assez && !chaud ? .9 : 0) : (b.m === 'repos' ? 1 : b.m === DONS[b.n] ? .25 : -.15) - (frais ? 0 : .2); b.moral = Math.max(0, Math.min(5, b.moral + d)); }
+  for (const b of c.bande) { const d = !assez || !chaud ? -(!assez ? .5 + manqueV : 0) - (!chaud ? .5 + manqueB : 0) : (b.m === 'repos' ? 1 : b.m === DONS[b.n] ? .25 : -.15) - (frais ? 0 : .2); b.moral = Math.max(0, Math.min(5, b.moral + d)); }
   for (const b of c.bande.filter(b => b.moral <= 0)) { l.push(`${b.n}|est reparti sur la route.`); c.partis++; } c.bande = c.bande.filter(b => b.moral > 0);
   // La nuit : le frais s'abîme, le bois sèche, tout pousse
   const g = Math.ceil(c.frais * perte(c)); if (g) { c.frais -= g; c.compost += g >> 1; if (g > 2) l.push(`${g} vivres frais se sont abîmés.`); } const k = Math.min(c.vert, Math.ceil(c.vert * seche(c))); c.vert -= k; c.sec += k;
   for (const { p } of c.parcelles) if (p) { if (p.eau || pluie) p.age++; p.eau = a(c, 'puits'); } c.foret = Math.min(FORET, c.foret + repousse(c)); c.etang = Math.min(ETANG, c.etang + [3, 3, 2, 1][s]);
   c.fatigue = !assez || !chaud; c.jour++; if (c.jour > FIN) { c.fini = true; c.points += note(c); return l; }
-  const s2 = saison(c.jour); if (s2 !== s) { l.push(['', 'L’été est là : les courges peuvent pousser, et le frais s’abîme vite.', 'L’automne arrive. Il reste une semaine avant l’hiver.', 'L’hiver est là. Le feu mange beaucoup plus de bois.'][s2]); for (const q of c.parcelles) if (q.p && !mure(q.p) && !pousse(c, q.p.g)) { l.push(`${PLANTS[q.p.g].nom} : perdus avec le changement de saison.`); q.p = null; } }
+  const s2 = saison(c.jour); if (s2 !== s) { l.push(['', 'L’été est là : les courges peuvent pousser, et le frais s’abîme vite.', 'L’automne arrive. Il reste une semaine avant l’hiver.', 'L’hiver est là. Le feu mange beaucoup plus de bois.'][s2]); for (const q of c.parcelles) if (q.p && !mure(q.p) && !pousse(c, q.p.g)) { l.push(`Le changement de saison a eu raison des ${PLANTS[q.p.g].nom.toLowerCase()}.`); q.p = null; } }
   matin(c, r); if (c.menace) l.push('Il y a des traces de sangliers. Ils viendront cette nuit.'); if (c.troc) l.push('J’ai des choses à échanger, passe me voir.'); return [...new Set(l)];
 }
 function matin(c, r) {
@@ -149,6 +165,6 @@ function matin(c, r) {
   c.heures = Math.max(3, HEURES[saison(c.jour)] - (c.fatigue ? 2 : 0) - (['orage', 'tempete'].includes(c.temps) ? 2 : 0)); c.menace = c.jour > 4 && r() < .17 * dur(c); c.troc = c.jour % 5 === 0 ? offres(r) : null;
 }
 /* Une année de plus : on garde tout, l'hiver suivant sera plus dur. La fonte laisse des arbres couchés et de l'ail des ours : de quoi souffler quelques jours. */
-export function continuer(c, r = Math.random) { if (!c.fini) return; c.fini = false; c.an++; c.jour = 1; c.vert += 6; c.sec += 5; c.frais += faim(c) * 2; for (const q of c.parcelles) if (q.p && !mure(q.p) && !pousse(c, q.p.g)) q.p = null; matin(c, r); }
+export function continuer(c, r = Math.random) { if (!c.fini) return; c.fini = false; c.an++; c.jour = 1; c.vert += 6; c.sec += 5; c.frais += faim(c) * 2; for (const b of c.bande) b.moral = Math.min(5, b.moral + 2); for (const q of c.parcelles) if (q.p && !mure(q.p) && !pousse(c, q.p.g)) q.p = null; matin(c, r); }
 /* Le bilan de l'année : la bande d'abord, puis ce qu'on a construit et mis de côté */
 export const note = c => Math.round((c.bande.length * 100 + c.bat.length * 40 + c.outils.length * 20 + Math.min(150, c.conserves * 3 + c.frais) + Math.min(80, chaleur(c)) + c.bande.reduce((n, b) => n + b.moral, 0) * 5 + c.parcelles.reduce((n, q) => n + q.sol, 0) * 3) * NIVEAUX[c.niveau].points * (1 + .25 * (c.an - 1)));
