@@ -14,6 +14,7 @@
 
   var TEXTES = { exlibris: 'Ce journal appartient à', proprio: 'Bivouac88' };
   var IMAGES = '../images/carnet/';
+  var VERSION_MISE = 1;   // à augmenter quand les règles de mise en page changent
   var reduit = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   // Deux pages face à face, ou une seule : c'est la même mécanique.
   var mqDeuxPages = window.matchMedia('(min-width: 1100px)');
@@ -204,7 +205,7 @@
       t.parentNode.replaceChild(f, t);
     });
   }
-  function gestes(e) {
+  function gestes(e, duo) {
     var suite = [], n = 0;
     var main = e.blocs.some(function (b) { return /\*\S[^*\n]*\*|^\s*>/m.test(b.texte || ''); });
     var fort = main, trait = main, rond = false;
@@ -237,7 +238,7 @@
       if (fin) { der.t = fin[1]; suite.splice(suite.indexOf(der) + 1, 0, { fort: fin[2] }); }
     }
     // Deux photos que peu de texte sépare sont collées ensemble.
-    for (var i = 0; i < suite.length; i++) {
+    for (var i = 0; duo && i < suite.length; i++) {
       if (!suite[i].photo) continue;
       for (var j = i + 1, long = 0; j < suite.length && !suite[j].photo && long < 420; j++) long += (suite[j].t || suite[j].fort || suite[j].note).length;
       if (j < suite.length && suite[j].photo && long < 420) { suite[i] = { duo: [suite[i], suite[j]] }; suite.splice(j, 1); }
@@ -258,8 +259,10 @@
     var stC = getComputedStyle(carnet);
     livre.style.width = (carnet.clientWidth - parseFloat(stC.paddingLeft) - parseFloat(stC.paddingRight)) * (deuxPages() ? 1 : 2) + 'px';
 
+    var reglage = null;                 // taille d'écriture de l'entrée en cours
     function page(cls, chap, teinte, tete, jour) {
       var f = el('article', 'feuille' + (cls ? ' ' + cls : ''));
+      if (reglage) { f.style.setProperty('--l', reglage.l + 'px'); f.style.setProperty('--t', reglage.t + 'px'); }
       if (teinte) f.style.setProperty('--teinte', teinte);
       if (tete) {
         var t = div('tete');
@@ -277,7 +280,7 @@
       var p = {
         el: f, corps: corps, chap: chap || '', entree: null,
         haut: parseFloat(st.paddingTop),
-        l: parseFloat(getComputedStyle(carnet).getPropertyValue('--l')) || 32,
+        l: reglage ? reglage.l : parseFloat(getComputedStyle(carnet).getPropertyValue('--l')) || 32,
         H: int.clientHeight - parseFloat(st.paddingTop) - parseFloat(st.paddingBottom),
         W: int.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight),
         totalH: f.clientHeight, totalW: f.clientWidth
@@ -294,6 +297,9 @@
       if (reste > 0.5) {
         var m = parseFloat(getComputedStyle(bloc).marginBottom) || 0;
         bloc.style.marginBottom = (m + p.l - reste) + 'px';
+        // En bas de page, rien ne sert de réserver du vide.
+        var trop = rempli(p) - p.H;
+        if (trop > 0) bloc.style.marginBottom = Math.max(0, m + p.l - reste - Math.ceil(trop)) + 'px';
       }
     }
 
@@ -340,38 +346,84 @@
     }
 
     /* ---------- Une entrée ----------
-       Plusieurs tailles de photo sont essayées : on garde celle qui prend
-       le moins de pages, sans laisser un mot seul en haut d'une page et,
-       à égalité, les plus grandes photos. */
-    function poserEntree(e) {
-      var debut = pages.length, tailles = [0.72, 0.6, 0.5, 0.45, 0.4, 0.37, 0.34], choix = tailles[0], mieux = Infinity;
-      if (e.blocs.some(function (b) { return sureUrl(b.photo); })) {
-        tailles.some(function (t) {
-          var veuve = composer(e, t).veuve, nb = pages.length - debut + (veuve ? 0.5 : 0);
-          pages.length = debut;
-          if (nb < mieux) { mieux = nb; choix = t; }
-          return nb === 1;
-        });
+       Plusieurs mises en page sont essayées, de la plus généreuse à la plus
+       serrée, et notées : le moins de pages possible, une image sur chacune,
+       jamais le tampon ou la phrase de fin tout seuls. Sur téléphone la
+       taille d'écriture en fait partie (15 px au minimum : Kalam est large,
+       c'est l'équivalent d'un texte courant de 16 px). */
+    function essais(e) {
+      var nb = e.blocs.filter(function (b) { return sureUrl(b.photo); }).length, liste = [];
+      if (deuxPages()) {
+        [0.72, 0.6, 0.5, 0.45, 0.4, 0.37, 0.34].slice(0, nb ? 7 : 1).forEach(function (t, i) { liste.push({ photo: t, duo: true, cout: i * 0.1 }); });
+        return liste;
       }
-      return decorer(e, composer(e, choix));
+      var photos = [{ photo: 0.5, duo: true, cout: 0 }];
+      if (nb) photos.push({ photo: 0.36, duo: true, cout: 0.2 }, { photo: 0.5, cout: 0.1 }, { photo: 0.38, cout: 0.3 }, { photo: 0.5, cote: true, cout: 0.6 });
+      [[17, 26, 0], [16, 24, 0.5], [15, 22, 1.5]].forEach(function (t) {
+        photos.forEach(function (f) { liste.push({ t: t[0], l: t[1], photo: f.photo, duo: f.duo, cote: f.cote, cout: t[2] + f.cout }); });
+      });
+      return liste;
     }
-    function composer(e, taillePhoto) {
+    function noter(miennes) {
+      var n = miennes.length, note = n * 10 + (miennes.veuve ? 5 : 0), photos = miennes.some(function (q) { return q.corps.querySelector('.photo'); });
+      miennes.forEach(function (q, i) {
+        var c = q.corps, plein = q.plein / q.H;
+        if (i === n - 1 && n > 1 && !c.querySelector('.texte, .photo')) note += 9;
+        else if (!c.querySelector('.photo')) note += c.querySelector('.fort') ? 0.5 : c.querySelector('.vignette') ? (photos ? 2 : 0) : plein > 0.7 ? 4 : 0;
+        if (i < n - 1 && plein < 0.6) note += 2;
+      });
+      return note;
+    }
+    /* Le choix est gardé dans le navigateur, et le temps de recherche est
+       borné : un carnet de cent articles doit s'ouvrir aussi vite. */
+    var CLE_MISES = 'b88-carnet-mises-1', gardees = {}, neuves = {}, finRecherche = performance.now() + 1500;
+    try { gardees = JSON.parse(lire(CLE_MISES)) || {}; } catch (x) { /* illisible : on refait */ }
+    function choisir(e) {
+      var liste = essais(e), debut = pages.length, mieux = Infinity, choix = Math.min(liste.length - 1, deuxPages() ? 2 : 6);
+      var cle = e.id + '|' + hasard(JSON.stringify([e.titre, e.blocs, e.etiquette, e.blocs.map(function (b) { return ratios[b.photo]; }), carnet.clientWidth, carnet.style.getPropertyValue('--h-livre') || window.innerHeight, VERSION_MISE]));
+      if (gardees[cle] != null && liste[gardees[cle]]) { neuves[cle] = gardees[cle]; return liste[gardees[cle]]; }
+      for (var i = 0; i < liste.length; i++) {
+        if (performance.now() > finRecherche) return liste[choix];
+        var note = noter(composer(e, liste[i])) + liste[i].cout;
+        pages.length = debut;
+        if (note < mieux - 0.001) { mieux = note; choix = i; }
+        if (mieux <= 10 + liste[i].cout) break;
+      }
+      neuves[cle] = choix;
+      return liste[choix];
+    }
+    function poserEntree(e) {
+      return decorer(e, composer(e, e.mise || choisir(e)));
+    }
+    function composer(e, c) {
+      reglage = c.l ? c : null;
+      var rendu = composerPages(e, c);
+      reglage = null;
+      return rendu;
+    }
+    function composerPages(e, c) {
+      var taillePhoto = c.photo;
       var g = hasard(e.id + e.titre), p;
       var compte = 0, miennes = [];
 
       function nouvelle() {
-        p = page('', e.chapitre, e.teinte, miennes.length ? e.titre : (e.chapitre || 'Journal'), e.tampon);
+        var une = !deuxPages() && !miennes.length && jourDit;
+        if (p) p.plein = rempli(p);
+        p = page('', e.chapitre, e.teinte, miennes.length ? e.titre : une || e.chapitre || 'Journal', e.tampon);
+        // Téléphone : l'onglet dit déjà le chapitre, la date prend sa place.
+        if (une) p.el.querySelector('.tete span').className = 'feuille-jour';
         p.entree = e.id;
         miennes.push(p);
       }
       function tient(bas) { return rempli(p) + (bas || 0) <= p.H + 0.5; }
 
+      var quand = new Date(Number(e.t));
+      var jourDit = e.t && !isNaN(quand) ? quand.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) : '';
       nouvelle();
       var h2 = el('h2', '', typo(e.titre));
       p.corps.appendChild(h2);
-      var quand = new Date(Number(e.t));
-      if (e.t && !isNaN(quand)) {
-        p.corps.appendChild(div('feuille-jour', quand.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })));
+      if (jourDit && deuxPages()) {
+        p.corps.appendChild(div('feuille-jour', jourDit));
         caler(p, p.corps.lastChild);
       } else caler(p, h2);
 
@@ -384,11 +436,22 @@
         }
       }
 
+      /* Une page de texte sans photo reçoit un petit dessin, que le texte
+         contourne. `avantPhoto` : ce qu'il reste à lire avant la prochaine. */
+      var avantPhoto = 0;
+      function vignette(reste) {
+        if (p.corps.querySelector('.vignette, .photo, .cartouche') || reste + avantPhoto < 260) return;
+        var v = div('vignette');
+        v.setAttribute('aria-hidden', 'true');
+        p.corps.appendChild(v);
+      }
+
       // Texte : coupé au mot près quand la page est pleine. `bas` réserve
       // la place du tampon, pour qu'il ne parte jamais seul sur une page.
       function poserTexte(texte, premier, bas) {
         var mots = texte.split(/(\s+)/), debut = 0;
         while (debut < mots.length) {
+          vignette(mots.slice(debut).join('').length);
           var par = el('p', 'texte' + (premier && !debut && texte.length > 110 && /^[\p{L}]/u.test(texte) ? ' lettrine' : '') + (debut ? ' suite' : ''));
           p.corps.appendChild(par);
           ecrireTexte(par, mots.slice(debut).join(''));
@@ -402,7 +465,7 @@
             if (tient(0)) a = m; else b = m - 1;
           }
           ecrireTexte(par, mots.slice(debut, a).join(''));
-          var vide = p.corps.childNodes.length === 1;
+          var vide = !p.corps.querySelector('h2, .texte:not(:last-child), .photo, .fort, .note');
           // Ni une ligne orpheline en bas, ni trois mots tout seuls en haut.
           if ((a <= debut || par.offsetHeight < p.l * 1.9) && !vide) { par.remove(); nouvelle(); continue; }
           var reste = mots.slice(a).join('').trim();
@@ -441,8 +504,8 @@
       function poserPhoto(b, bas, suivant) {
         var r = ratios[b.photo] || 4 / 3, fig = collerPhoto(b), img = fig.querySelector('img');
         // Sur la grande page, une photo sur deux est habillée par le texte.
-        var cote = deuxPages() && suivant && suivant.t && suivant.t.length > 160 && compte % 2 === 1;
-        if (cote) fig.classList.add('cote');
+        var cote = suivant && suivant.t && (deuxPages() ? suivant.t.length > 160 && compte % 2 === 1 : c.cote && suivant.t.length > 90);
+        if (cote) fig.className += ' cote' + (!deuxPages() && compte % 2 ? ' gauche' : '');
         else if (!deuxPages()) { fig.style.marginLeft = compte % 2 ? '4%' : 'auto'; fig.style.marginRight = compte % 2 ? 'auto' : '4%'; }
         fig.style.marginTop = '18px';
         fig.style.marginBottom = '12px';
@@ -456,7 +519,7 @@
           var place = p.H - avant - bas;
           fig.style.width = '';
           var h = Math.min(maxW / r, place, p.H * taillePhoto);
-          var mini = Math.min(maxW / r, Math.max(150, p.H * Math.min(0.34, taillePhoto - 0.04)));
+          var mini = Math.min(maxW / r, Math.max(deuxPages() ? 150 : 120, p.H * Math.min(0.34, taillePhoto - 0.04)));
           if (h < mini && p.corps.childNodes.length > 1) { fig.remove(); return false; }
           h = Math.max(90, h);
           // Un peu plus petite plutôt qu'une ligne presque vide dessous.
@@ -523,10 +586,12 @@
         if (!tient(bas) && p.corps.childNodes.length > 1) { m.style.marginBottom = ''; m.remove(); nouvelle(); p.corps.appendChild(m); caler(p, m); }
       }
 
-      var suite = gestes(e);
-      var basse = deuxPages() ? 82 : 74, premierTexte = true;
+      var suite = gestes(e, c.duo);
+      var basse = deuxPages() ? 82 : 58, premierTexte = true;
       suite.forEach(function (s, i) {
         var bas = i === suite.length - 1 ? basse + (s.t ? 0 : p.l) : 0;
+        avantPhoto = 0;
+        for (var j = i + 1; j < suite.length && !suite[j].photo && !suite[j].duo; j++) avantPhoto += (suite[j].t || suite[j].fort || suite[j].note).length;
         if (s.t) { poserTexte(s.t, premierTexte, bas); premierTexte = false; }
         else if (s.fort) poserMot('fort', s.fort, bas && basse);
         else if (s.note) poserMot('note', s.note, bas && basse);
@@ -548,6 +613,7 @@
       if (dernier && dernier.classList.contains('texte')) dernier.style.marginBottom = '6px';
       p.corps.appendChild(fin);
       if (!tient(0)) { fin.remove(); nouvelle(); p.corps.appendChild(fin); }
+      p.plein = rempli(p);
       return miennes;
     }
     function decorer(e, miennes) {
@@ -558,6 +624,7 @@
         face.textContent = '';
         face.appendChild(q.el);
         tremble(q.corps, g + i * 31);
+        Array.prototype.forEach.call(q.corps.querySelectorAll('.vignette'), function (v) { v.appendChild(imageDiferee(IMAGES + 'motif-' + motifNeuf(g + i) + '.webp')); });
         var h = ajouterDecor(q, neuve(scenes)), gg = g + i * 7;
         var libre = q.totalH - q.haut - rempli(q) - h;
         if (libre > 70) {
@@ -626,6 +693,11 @@
       });
     }
 
+    // Les plus récentes d'abord : ce sont elles qu'on vient lire.
+    donnees.entrees.slice().reverse().forEach(function (e) { e.mise = choisir(e); });
+    // Les autres tailles d'écran restent en réserve, sans grossir sans fin.
+    if (Object.keys(gardees).length < 400) Object.keys(gardees).forEach(function (k) { if (neuves[k] == null) neuves[k] = gardees[k]; });
+    ecrire(CLE_MISES, JSON.stringify(neuves));
     chapitres.forEach(function (c) {
       // Une seule page à l'écran : l'onglet et l'en-tête disent déjà le
       // chapitre, une page rien que pour son titre allongerait la lecture.
