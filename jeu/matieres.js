@@ -60,13 +60,31 @@ export const AMELIORATIONS = {
   hache: [{ nom: 'Hache en fer', cout: { fer: 2, planches: 1 }, h: 1, palier: 2, texte: 'Encore un bois de plus à chaque coupe', pour: 'Attention à la forêt : elle se vide aussi plus vite.' }], nasse: [{ nom: 'Grand filet', cout: { corde: 3 }, h: 1, palier: 1, texte: 'Trois poissons par nuit au lieu d’un', pour: 'L’étang se remplit de trois par nuit : tu prends juste ce qu’il rend.' }],
   remorque: [{ nom: 'Remorque bâchée', cout: { tissu: 1, fer: 1 }, h: 1, palier: 2, texte: 'Les sorties rapportent le double', pour: 'Le minerai et la pierre ne viennent que de la route.' }], pioche: [{ nom: 'Pioche en fer', cout: { fer: 1, planches: 1 }, h: 1, palier: 2, texte: 'Encore une argile de plus', pour: 'Tu passes bien moins d’heures au bord de l’étang.' }]
 };
-/* Un vrai repas par soir, cuisiné à la main. vaut : l'entrain gagné si tout est réussi. Plus le garde-manger est varié, meilleur c'est. */
-export const PLATS = {
-  soupe: { nom: 'Soupe du jour', prend: { frais: 2 }, vaut: 1 }, poelee: { nom: 'Poêlée au feu de bois', prend: { frais: 3, conserves: 1 }, vaut: 2 },
-  herbes: { nom: 'Ragoût aux herbes', prend: { frais: 3, herbes: 1 }, vaut: 2, palier: 1 }, tartines: { nom: 'Tartines au miel', prend: { pain: 3, miel: 1 }, vaut: 3, palier: 2 }, tourte: { nom: 'Tourte du camp', prend: { farine: 1, frais: 4, herbes: 1 }, vaut: 3, palier: 2 }
-};
+/* La marmite : jusqu'à trois ingrédients. poisson et trouvaille viennent de la journée (pêche, route), ils ne coûtent rien mais ne se gardent pas. */
+export const INGREDIENTS = { frais: { nom: 'Légumes', n: 2 }, conserves: { nom: 'Conserves', n: 1 }, herbes: { nom: 'Herbes', n: 1, palier: 1 }, miel: { nom: 'Miel', n: 1, palier: 1 }, pain: { nom: 'Pain', n: 2, palier: 2 }, farine: { nom: 'Farine', n: 1, palier: 2 }, graines: { nom: 'Graines', n: 2 }, poisson: { nom: 'Poisson du jour', ou: 'Attrapes-en un à l’étang' }, champignons: { nom: 'Champignons', ou: 'Reviens de la forêt du hibou', route: 'foret' }, sel: { nom: 'Sel marin', ou: 'Reviens de la côte aux genêts', route: 'cote' }, fromage: { nom: 'Fromage de berger', ou: 'Reviens du col de la lune', route: 'col' } };
+/* entrain : des heures en plus ; moral : toute la bande ; chaud : le feu de ce soir demande un peu moins. vif : feu vif. */
+export const PLATS = [
+  ['frais', 'Soupe du jour', 1], ['conserves', 'Gamelle réchauffée', 1], ['graines', 'Graines grillées', 1, 'vif'], ['conserves frais', 'Poêlée au feu de bois', 2, 'vif'], ['frais herbes', 'Ragoût aux herbes', 2, 'chaud'], ['frais graines', 'Salade croquante', 1, 'moral'],
+  ['poisson', 'Poisson grillé', 1, 'vif moral'], ['frais poisson', 'Court-bouillon', 2, 'chaud'], ['herbes poisson', 'Papillote aux herbes', 2, 'moral'], ['conserves frais poisson', 'Matelote du camp', 3, 'chaud'], ['graines poisson', 'Poisson pané', 2, 'vif'],
+  ['champignons', 'Champignons à la braise', 1, 'vif moral'], ['champignons frais', 'Fricassée des bois', 2, 'vif'], ['champignons pain', 'Tartine forestière', 2, 'moral'], ['champignons frais herbes', 'Marmite du hibou', 3, 'chaud'], ['champignons poisson', 'Poisson des sous-bois', 3, 'moral'],
+  ['poisson sel', 'Poisson en croûte de sel', 3, 'vif'], ['frais sel', 'Potée de la côte', 2, 'chaud'], ['frais poisson sel', 'Grande marmite de la côte', 3, 'chaud moral'],
+  ['fromage', 'Fromage fondu', 1, 'chaud'], ['frais fromage', 'Gratin du col', 2, 'chaud'], ['fromage pain', 'Tartine du berger', 2, 'moral chaud'], ['conserves frais fromage', 'Potée du refuge', 3, 'chaud moral'], ['fromage miel', 'Fromage au miel', 2, 'moral'],
+  ['miel pain', 'Tartines au miel', 2, 'moral'], ['graines miel', 'Barres de route', 2, ''], ['farine miel', 'Galettes au miel', 3, 'moral'], ['farine frais herbes', 'Tourte du camp', 3, 'chaud'], ['farine fromage', 'Galette au fromage', 3, 'vif chaud'], ['frais herbes pain', 'Panade du soir', 2, 'chaud moral']
+].map(([avec, nom, entrain, x = '']) => ({ id: avec, avec: avec.split(' '), nom, entrain, moral: x.includes('moral'), chaud: x.includes('chaud'), vif: x.includes('vif') }));
 /* L'envie du jour : ce que quelqu'un a envie de faire ou de voir aujourd'hui */
 export const ENVIES = { peche: 'rêve de poisson grillé', velo: 'a envie de voir du pays', cuisine: 'voudrait un vrai repas chaud', planter: 'aimerait voir pousser quelque chose' };
+/* Ce qui rend le camp agréable. Le confort s'ajoute : il remonte le moral la nuit et laisse garder plus d'entrain. */
+export const AMENAGEMENTS = {
+  bancs: { nom: 'Grand banc', cout: { bois: 4 }, h: 1, confort: 2, texte: 'De quoi s’asseoir tous ensemble', pour: 'Pas cher, et tout de suite mieux.' }, foyer: { nom: 'Foyer de pierre', cout: { pierre: 5 }, h: 1, confort: 1, texte: 'Le feu demande un dixième de bois en moins', pour: 'Chaque nuit, toute l’année.' },
+  cuisine: { nom: 'Coin cuisine', cout: { planches: 2, pierre: 2 }, h: 1, confort: 1, texte: 'Les zones sont plus larges quand tu cuisines', pour: 'Un repas réussi, c’est plus d’entrain.' }, table: { nom: 'Grande table', cout: { planches: 4 }, h: 1, confort: 2, texte: 'Un bon repas remonte deux fois plus le moral', pour: 'La bande reste quand elle est bien.' },
+  lanternes: { nom: 'Guirlande de lanternes', cout: { bois: 3, planches: 2 }, h: 1, confort: 2, texte: 'Le camp se voit de loin, la nuit', pour: 'Du confort, simplement.' }, ponton: { nom: 'Ponton', cout: { planches: 5, bois: 3 }, h: 2, confort: 1, texte: 'Les poissons que tu attrapes sont plus gros', pour: 'Les belles pièces donnent une part de plus.' },
+  abri: { nom: 'Abri à vélos', cout: { bois: 8, planches: 2 }, h: 2, confort: 1, texte: 'Une sortie donne 1 d’entrain de plus', pour: 'Partir au sec, revenir en forme.' }, hamac: { nom: 'Hamac', cout: { corde: 2, bois: 2 }, h: 1, palier: 1, confort: 2, texte: 'Le repos redonne moitié plus de moral', pour: 'Un jour de repos suffit, au lieu de deux.' },
+  guitare: { nom: 'Guitare', cout: { planches: 2, corde: 1 }, h: 1, palier: 1, confort: 2, texte: 'Ouvre la veillée en musique', pour: 'La veillée qui remonte le plus le moral.' }, bain: { nom: 'Bain chaud', cout: { briques: 4, bois: 5 }, h: 2, palier: 1, confort: 4, texte: 'Le grand luxe, au milieu de nulle part', pour: 'Le plus gros gain de confort.' },
+  fanion: { nom: 'Grand fanion', cout: { tissu: 1, bois: 2 }, h: 1, palier: 2, confort: 4, texte: 'Le camp a ses couleurs', pour: 'Ce n’est plus un endroit où dormir, c’est chez vous.' }
+};
+export const CONFORTS = [['Spartiate', 0], ['Correct', 4], ['Agréable', 10], ['Douillet', 18], ['Comme chez soi', 28]];
+/* Ce qu'on fait le soir, autour du feu */
+export const VEILLEES = { histoires: { nom: 'Se raconter des histoires', texte: 'Un peu de moral pour tous' }, tot: { nom: 'Dormir tôt', texte: '1 heure de plus demain' }, garde: { nom: 'Monter la garde', texte: 'Pas de sangliers, mais 1 heure de moins demain' }, musique: { nom: 'Jouer de la guitare', texte: 'Beaucoup de moral pour tous', b: 'guitare' } };
 /* Le camp grandit : chaque palier demande quelque chose, ouvre des possibilités et donne un avantage qui reste */
 export const PALIERS = [
   { nom: 'Bivouac', ouvre: 'De quoi passer un premier hiver' },

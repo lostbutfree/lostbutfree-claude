@@ -78,7 +78,7 @@ export class Cycliste {
     this.bras.forEach((b, k) => { const z = k ? -.17 : .17, e = [ep[0], ep[1] - .04, z], m = [GUI[0], GUI[1] + .03, k ? -.24 : .24], c = plier(e, m, .27, .27, -1); c[2] = z * 1.35; tendre(b.haut, e, c); tendre(b.bas, m, c); b.coude.position.set(...c); b.main.position.set(...m); });
     this.tete.position.set(ep[0] + .09, ep[1] + .2, 0); this.tete.rotation.set(0, 1.25, 0); this.tete.rotation.z = -v.a * .5;
     // En tombant, il roule hors du vélo
-    if (v.tombe) { const t = v.tombe; this.corps.position.set(t * 1.6, Math.max(-.35, t * 2.4 - 5 * t * t), .35 * t); this.corps.rotation.z = -t * 6.5; } else { this.corps.position.set(0, 0, 0); this.corps.rotation.z = 0; }
+    if (v.tombe) { const t = v.tombe; const r = v.arriere; this.corps.position.set(r ? -t * .9 : t * 1.6, Math.max(r ? -.6 : -.35, t * (r ? 1.2 : 2.4) - 5 * t * t), .35 * t); this.corps.rotation.z = r ? Math.min(1.5, t * 3.2) : -t * 6.5; } else { this.corps.position.set(0, 0, 0); this.corps.rotation.z = 0; }
     if (this.file.length) this.suivre(v, cmd, dt, z);
   }
 }
