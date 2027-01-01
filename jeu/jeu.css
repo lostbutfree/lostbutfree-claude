@@ -185,3 +185,5 @@ h2 { margin: 0 0 10px; font-size: 18px; font-weight: 600; }
 @media (min-width: 701px) { #g-haut > :nth-child(2) { max-width: calc(100vw - 540px); margin-left: auto; } #g-haut ul { justify-content: flex-end; } #gestion #g-haut #g-plus { gap: 0 12px; } body:has(#gestion:not([hidden])) #bulle { top: calc(env(safe-area-inset-top) + 142px); } }
 #g-haut #g-quetes ul { display: block; font-size: 14px; }
 @media (max-width: 700px) { #g-haut #g-quetes ul { display: none; } }
+/* Téléphone : la barre a une rangée de plus depuis « Fabriquer » */
+@media (max-width: 700px) { #gestion #g-quetes { bottom: calc(env(safe-area-inset-bottom) + 244px); } #etiquettes { bottom: calc(env(safe-area-inset-bottom) + 288px); gap: 6px; } #etiquettes button { font-size: 15px; padding: 6px 10px; } }
