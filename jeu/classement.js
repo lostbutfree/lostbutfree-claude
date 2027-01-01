@@ -23,8 +23,8 @@ const CLAIRIERE = { id: 'clairiere', nom: 'Les clairières' }, FICHE = 'clairier
 export const visible = memo => memo.montrerClairiere === true && !!pseudo();
 /* Le meilleur de ce qu'on a fait ne redescend jamais, même en recommençant une clairière */
 export function maFiche(memo) {
-  const c = memo.clairiere || {}, f = memo.fiche || (memo.fiche = {}), max = l => Math.max(0, ...l.map(x => Math.round(x) || 0)), v = { p: memo.annee || 0, an: c.an || 0, hi: c.h ? c.h.n : 0, c: (c.bande || []).length, fi: max(Object.values(memo.figures || {})), pe: max(Object.values(memo.poissons || {})) };
-  for (const k of CHAMPS) f[k] = Math.max(f[k] || 0, v[k]); return f;
+  const c = memo.clairiere || {}, f = memo.fiche || (memo.fiche = {}), max = l => Math.max(0, ...l.map(x => Math.round(x) || 0)), v = { p: Math.min(20000, memo.annee || 0), an: c.an || 0, hi: c.h ? c.h.n : 0, c: (c.bande || []).length, fi: max(Object.values(memo.figures || {})), pe: max(Object.values(memo.poissons || {})) };
+  f.p = Math.min(20000, f.p || 0); for (const k of CHAMPS) f[k] = Math.max(f[k] || 0, v[k]); return f;
 }
 export async function montrerMaFiche(memo) { const s = await compte(), f = maFiche(memo), d = ((await LIFSync.getDoc(s, `jeu/${FICHE}/scores/${s.uid}`)) || {}).data, l = {}; for (const k of CHAMPS) l[k] = Math.max(f[k], d ? d[k] || 0 : 0); await LIFSync.setScore(s, FICHE, { ...l, perso: memo.perso, pseudo: pseudo(), at: Date.now() }); }
 function fiches(l, moi) {

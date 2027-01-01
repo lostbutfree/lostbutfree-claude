@@ -30,6 +30,8 @@
 <link rel="modulepreload" href="exploits.js">
 <link rel="modulepreload" href="voyage.js">
 <link rel="modulepreload" href="gestion.js">
+<link rel="modulepreload" href="matieres.js">
+<link rel="modulepreload" href="raisons.js">
 <link rel="modulepreload" href="clairiere.js">
 <link rel="modulepreload" href="histoire.js">
 <link rel="modulepreload" href="camp.js">
@@ -79,7 +81,7 @@
     <div id="voyage"><button type="button" id="b-clairiere"><b>La clairière</b><span></span><small></small></button><button type="button" id="b-voyage"><b></b><span></span><small></small></button><button type="button" id="b-nouveau" hidden>Recommencer à zéro</button></div>
     <div class="rangee"><h2>Ou une seule route</h2><button type="button" id="b-classements">Classement</button><button type="button" id="b-clairieres">Les clairières des autres</button><button type="button" id="b-exploits">Exploits et couleur du vélo</button></div><div id="parcours"></div>
   </div>
-  <p class="pied">Prototype · Made with ♥ by Tito <span class="pied-version" title="Version du site">(v2.4.13)</span></p>
+  <p class="pied">Prototype · Made with ♥ by Tito <span class="pied-version" title="Version du site">(v2.4.15)</span></p>
 </main>
 
 <section id="pause" class="voile" hidden><div class="boite"><h2>Petite pause</h2><p class="rappel"></p>
@@ -106,9 +108,8 @@
   <div id="j-sardines" hidden><div id="j-piste"><i id="j-zone"></i><i id="j-curseur"></i></div><div id="j-clous"></div></div><div class="bas-jeu"><button type="button" id="j-action"></button><button type="button" id="j-stop"></button><span id="j-reste"></span></div></section>
 <div id="etiquettes"></div>
 <section id="gestion" hidden aria-label="La clairière">
-  <div id="g-haut"><div><b id="g-jour"></b><span id="g-ciel"></span><span id="g-alerte" hidden>Sangliers cette nuit : mets quelqu’un au guet</span></div><div><ul><li>Frais <b id="g-frais"></b></li><li>Conserves <b id="g-conserves"></b></li><li>Bois sec <b id="g-sec"></b></li><li>Bois vert <b id="g-vert"></b></li><li>Pierre <b id="g-pierre"></b></li><li>Graines <b id="g-graines"></b></li><li>Compost <b id="g-compost"></b></li></ul><p id="g-tient"></p></div></div>
-  <button type="button" id="g-quetes" aria-label="Ouvrir le carnet"></button>
-  <div id="g-bas"><div id="g-etat"><span>Jour</span><div id="g-gestes" role="img"></div><span id="g-cout"></span></div><button type="button" id="g-bande"></button><button type="button" id="g-batir">Construire</button><button type="button" id="g-registre">Registre</button><button type="button" id="g-velo">Partir à vélo</button><button type="button" id="g-soir">Finir la journée</button><button type="button" id="g-menu">Menu</button></div>
+  <div id="g-haut"><div><b id="g-jour"></b><span id="g-ciel"></span><span id="g-alerte" hidden>Sangliers cette nuit : mets quelqu’un au guet</span></div><div><ul><li>Frais <b id="g-frais"></b></li><li>Conserves <b id="g-conserves"></b></li><li>Bois sec <b id="g-sec"></b></li><li>Bois vert <b id="g-vert"></b></li><li>Pierre <b id="g-pierre"></b></li><li>Graines <b id="g-graines"></b></li><li>Compost <b id="g-compost"></b></li></ul><ul id="g-plus"></ul><p id="g-tient"></p></div><div id="g-suivi"><button type="button" id="g-quetes" aria-label="Ouvrir le carnet"></button><button type="button" id="g-projet" aria-label="Voir le projet visé" hidden></button></div></div>
+  <div id="g-bas"><div id="g-etat"><span>Jour</span><div id="g-gestes" role="img"></div><span id="g-cout"></span></div><button type="button" id="g-bande"></button><button type="button" id="g-batir">Construire</button><button type="button" id="g-fabriquer">Fabriquer</button><button type="button" id="g-registre">Registre</button><button type="button" id="g-velo">Partir à vélo</button><button type="button" id="g-soir">Finir la journée</button><button type="button" id="g-menu">Menu</button></div>
   <div id="g-fiche" role="dialog" aria-labelledby="g-titre" hidden><h2 id="g-titre"></h2><p id="g-note"></p><div id="g-liste"></div><button type="button" id="g-fermer">Fermer</button></div>
 </section>
 <div id="nuit" role="status"></div>

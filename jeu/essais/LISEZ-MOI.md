@@ -13,5 +13,8 @@
 - `jour.js` : la route du jour, tirée de la date. Le robot vérifie les 400 premières de 2027 ; changer `jour.js` change la route en cours de journée.
 - `fantome.js` : la meilleure course de chaque route, dans le navigateur. `exploits.js` : les exploits et les couleurs de vélo.
 - Règle : tous les lieux sont inventés, jamais une vraie étape.
+- `node jeu/essais/mesures.mjs [parties] [années] [niveau]` : sept bots de styles différents (hasard, curieux, expert, bûcheron…) et tout ce qui se passe : bande par saison, nuits de faim et de froid, chantiers, cultures, chapitres. Pour régler, pas pour valider.
+- `matieres.js` : les listes de la clairière (matières, fabrications, bâtiments, outils, améliorations, paliers), chacune avec sa raison d'être (`pour`). `gestion.js` : les règles. `raisons.js` : le conseil du matin, la prochaine étape d'un projet, le gain chiffré d'un chantier.
+- `chantiers.mjs` : ce que les robots font pour mener un projet, en suivant la même « prochaine étape » que le joueur. `clairiere.mjs` vérifie ainsi que chaque chantier est faisable en partant de rien.
 - `histoire.js` : le fil rouge de la clairière (le carnet, six chapitres de trois objectifs, puis des pages blanches sans fin). `clairiere.mjs` vérifie aussi que l'histoire avance et se finit en quelques années.
 - Les fiches des clairières : Firestore `jeu/clairiere-1/scores/<uid>`, règles dans `source-lost-in-frames/firestore.rules`, essai `source-lost-in-frames/tests/jeu.emulator.test.js`. Consentement à part (`memo.montrerClairiere`).
