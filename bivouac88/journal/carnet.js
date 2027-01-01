@@ -167,9 +167,11 @@
        *des mots*       soulignés au feutre
        > une phrase     écrite en grand, en travers de la page
        (une remarque)   seule dans son paragraphe : note dans la marge
-     Sans rien taper, le carnet choisit lui-même, une fois par entrée : un
-     paragraphe très court passe en grand, la fin de phrase après « : » est
-     soulignée, un ou deux mots entre guillemets sont entourés.
+     Sans rien taper (c'est le cas normal : Tito ne veut pas de codes), le
+     carnet choisit lui-même, une fois par entrée :
+       en grand : un paragraphe très court, sinon la toute dernière phrase ;
+       souligné : la fin de phrase après « : », sinon une phrase courte ;
+       entouré  : un ou deux mots entre guillemets, sinon un nombre de km.
      Dans le texte, deux signes invisibles entourent les mots marqués. */
   var TRAIT = ['\ue000', '\ue001'], ROND = ['\ue002', '\ue003'];
   function ecrireTexte(par, t) {
@@ -178,6 +180,28 @@
       var c = m.charAt(0) === TRAIT[0] ? 'trait' : m.charAt(0) === ROND[0] ? 'rond' : '';
       m = m.replace(/[\ue000-\ue003]/g, '');
       if (m) par.appendChild(c ? el('span', c, m) : document.createTextNode(m));
+    });
+  }
+  /* Une main n'écrit jamais deux mots pareil : chacun monte ou descend d'un
+     rien et l'encre est plus ou moins chargée. Posé après la mise en page,
+     sans rien déplacer d'autre. */
+  function tremble(racine, graine) {
+    var textes = [], w = document.createTreeWalker(racine, NodeFilter.SHOW_TEXT), n;
+    while ((n = w.nextNode())) if (n.parentNode.closest('.texte, .note, figcaption, .duo-mots')) textes.push(n);
+    textes.forEach(function (t) {
+      // La lettrine et son mot restent d'un bloc.
+      var lettrine = t.parentNode.classList.contains('lettrine') && t === t.parentNode.firstChild;
+      var f = document.createDocumentFragment(), encre = t.parentNode.closest('.texte');
+      t.data.split(/( +)/).forEach(function (m, i) {
+        if (!m) return;
+        if (/^ +$/.test(m) || (lettrine && !i)) { f.appendChild(document.createTextNode(m)); return; }
+        graine = Math.imul(graine ^ (graine >>> 13), 1540483477) + 97 >>> 0;
+        var s = el('span', 'mot', m);
+        s.style.top = ((graine % 23) - 11) / 10 + 'px';
+        if (encre) s.style.color = 'rgba(59, 47, 35, ' + (1 - ((graine >>> 9) % 17) / 100) + ')';
+        f.appendChild(s);
+      });
+      t.parentNode.replaceChild(f, t);
     });
   }
   function gestes(e) {
@@ -199,6 +223,19 @@
       });
       if (sureUrl(b.photo)) suite.push({ photo: b.photo, legende: b.legende || '', bloc: i });
     });
+    var textes = suite.filter(function (x) { return x.t; }), der = textes[textes.length - 1];
+    if (!trait) textes.some(function (x) {
+      x.t = x.t.replace(/([.!?…]\s)([\p{Lu}][^.!?…:;\n«»\ue000-\ue003]{14,42})(?=[.!…](?:\s|$))/u, function (m, a, f) { trait = true; return a + TRAIT[0] + f + TRAIT[1]; });
+      return trait;
+    });
+    if (!rond) textes.some(function (x) {
+      x.t = x.t.replace(/(^|[\s(])(\d+(?:[.,]\d+)?[ \u00a0]?(?:km|kilomètres|kg)(?![\p{L}/]))/u, function (m, a, f) { rond = true; return a + ROND[0] + f + ROND[1]; });
+      return rond;
+    });
+    if (!fort && der) {
+      var fin = /^([\s\S]{80,}[.!?…])\s+([^.!?…\n\ue000-\ue003]{12,64}[.!?…]+)$/.exec(der.t);
+      if (fin) { der.t = fin[1]; suite.splice(suite.indexOf(der) + 1, 0, { fort: fin[2] }); }
+    }
     // Deux photos que peu de texte sépare sont collées ensemble.
     for (var i = 0; i < suite.length; i++) {
       if (!suite[i].photo) continue;
@@ -454,13 +491,13 @@
         function essayer(force) {
           p.corps.appendChild(boite);
           boite.style.height = '0px';
-          var sous = mots ? boite.lastChild.offsetHeight + 8 : 0, W = p.W, c = 18;
+          var sous = mots ? boite.lastChild.offsetHeight + 12 : 0, W = p.W, c = 18;
           var wa = W * (hautes ? 0.56 : 0.74) - c, wb = W * (hautes ? 0.5 : 0.62) - c;
           var ha = wa / ra, hb = wb / rb, yb = hautes ? ha * 0.2 : ha * 0.68;
-          var H = Math.max(ha + c, yb + hb + c), marge = 34;
-          var place = Math.min(p.H - rempli(p) - bas - sous - marge, p.H * clamp(taillePhoto * 1.35, 0.5, 0.8));
+          var H = Math.max(ha, yb + hb), marge = 42;   // bords blancs et inclinaison compris
+          var place = Math.min(p.H - rempli(p) - bas - sous - marge, p.H * clamp(taillePhoto * 1.35, 0.42, 0.8));
           var k = Math.min(1, place / H);
-          if (k < 0.72 && !force) { boite.remove(); return false; }
+          if (k < 0.66 && !force) { boite.remove(); return false; }
           k = Math.max(0.3, k);
           var gauche = (W - W * k) / 2;
           [[A, wa, ha, gauche, 0, -3.5], [B, wb, hb, 0, yb, 3]].forEach(function (x, i) {
@@ -472,7 +509,7 @@
             x[0].style[i ? 'right' : 'left'] = Math.round(gauche) + 'px';
             x[0].style.setProperty('--angle', x[5] + 'deg');
           });
-          boite.style.height = Math.round(H * k + sous) + 'px';
+          boite.style.height = Math.round(H * k + 24 + sous) + 'px';
           caler(p, boite);
           return true;
         }
@@ -520,6 +557,7 @@
       miennes.forEach(function (q, i) {
         face.textContent = '';
         face.appendChild(q.el);
+        tremble(q.corps, g + i * 31);
         var h = ajouterDecor(q, neuve(scenes)), gg = g + i * 7;
         var libre = q.totalH - q.haut - rempli(q) - h;
         if (libre > 70) {
@@ -668,7 +706,7 @@
     var n = pages.length;
     var L = 1 + Math.ceil(n / 2);            /* nombre de feuillets, couverture comprise */
     var maxQ = (n % 2) ? L - 1 : L;          /* dernier état atteignable */
-    var DUR = reduit ? 350 : 1100;           /* durée d'un tour de page (ms) */
+    var DUR = reduit ? 350 : deuxPages() ? 1100 : 850;           /* durée d'un tour de page (ms) */
     var ang = [], tilt = [], jeton = [], cache = [], aOnglet = [];
     for (var i = 0; i < L; i++) { ang.push(0); tilt.push(null); jeton.push(0); cache.push(''); aOnglet.push(false); }
     var actifs = 0, verrou = false, drag = null, mort = false, attente = null;   /* attente : page demandée pendant une animation */
@@ -794,6 +832,10 @@
     /* Dessin : appelé à chaque image de l'animation */
     /* Version à plat : `pos` est le numéro de la face regardée (0 = la
        couverture), avec des virgules pendant un geste. */
+    var trancheVue = '', ombres = livre.querySelectorAll('.ombre');
+    var lueurs = leaves.map(function (lf) {
+      return [0, 1].map(function (i) { var x = div('lueur'); lf.children[i].appendChild(x); return x; });
+    });
     var facesVues = [];
     function renderPlat() {
       var q = cur(), pos = null, k;
@@ -823,8 +865,16 @@
       // La tranche déborde du cadre : on la limite quand la place manque.
       var plafond = deuxPages() ? 38 : 12;
       var tg = Math.min(ng * 1.7, plafond), td = Math.min(nd * 1.7, plafond);
-      livre.style.setProperty('--t-g', tg.toFixed(1) + 'px');
-      livre.style.setProperty('--t-d', td.toFixed(1) + 'px');
+      /* Une variable posée sur le livre fait recalculer le style de toutes ses
+         pages : sur téléphone la tranche attend la fin du geste, et l'ombre
+         et la lumière sont posées droit sur leurs calques. */
+      var enVol = ang.some(function (x) { return x > 0.4 && x < 179.6; });
+      var tranche = tg.toFixed(1) + '|' + td.toFixed(1);
+      if (tranche !== trancheVue && (deuxPages() || !enVol || !trancheVue)) {
+        trancheVue = tranche;
+        livre.style.setProperty('--t-g', tg.toFixed(1) + 'px');
+        livre.style.setProperty('--t-d', td.toFixed(1) + 'px');
+      }
       for (k = 0; k < L; k++) {
         var a = ang[k];
         if (a < 0.4) a = 0; else if (a > 179.6) a = 180;
@@ -850,7 +900,7 @@
           lf.style.zIndex = z;
           lf.classList.toggle('tourne', a >= 90);
           lf.style.visibility = vis ? '' : 'hidden';
-          lf.style.setProperty('--lum', lum);
+          lueurs[k][0].style.opacity = lueurs[k][1].style.opacity = lum;
           if (aOnglet[k]) lf.style.setProperty('--tt', tt.toFixed(1) + 'px');
         }
         if (vol) {
@@ -858,8 +908,8 @@
           osg = Math.max(osg, s * (a / 180) * 0.9);
         }
       }
-      livre.style.setProperty('--os-d', osd.toFixed(2));
-      livre.style.setProperty('--os-g', osg.toFixed(2));
+      ombres[0].style.opacity = osg.toFixed(2);
+      ombres[1].style.opacity = osd.toFixed(2);
       if (deuxPages()) {
         cam = 0;
         livre.style.transform = 'translateX(' + (-25 * (1 - ang[0] / 180)).toFixed(3) + '%)';

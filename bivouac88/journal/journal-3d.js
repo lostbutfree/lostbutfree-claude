@@ -15,6 +15,9 @@
   cv.className = 'poussiere';
   cv.setAttribute('aria-hidden', 'true');
   document.body.appendChild(lampe);
+  // Au doigt, pas de souris à suivre : la lampe reste posée, et rien n'est
+  // redessiné en continu pendant que les pages tournent.
+  if (window.matchMedia('(hover: none), (max-width: 1099px)').matches) return;
   document.body.appendChild(cv);
 
   var ctx = cv.getContext('2d');
