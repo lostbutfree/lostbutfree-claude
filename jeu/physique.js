@@ -8,8 +8,11 @@ const G = 11, TETE = [.14, 1.06], R_TETE = .2, INERTIE = .34, SOUS = 1 / 300;
 export const PALIERS = [10, 25], DUREE_BOOST = 2.2;
 const POUSSEE = 8;
 
+/* Ce que la météo et les bagages changent, seulement pendant le voyage. Ces valeurs-ci ne changent rien : ce sont celles des courses libres. */
+export const NORMAL = { adherence: 1, frein: 1, vent: 0, kg: 0, effort: 1, reveil: 1, boosts: 0 };
+
 export class Velo {
-  constructor(parcours) { this.p = parcours; this.chutes = 0; this.temps = 0; this.saltos = 0; this.souffle = 100; this.lucioles = 0; this.boosts = 0; this.turbo = 0; this.sur = [parcours.depart]; this.poser(parcours.depart); }
+  constructor(parcours, c = NORMAL) { this.c = c; this.lourd = 1 / (1 + .013 * c.kg); this.p = parcours; this.chutes = 0; this.temps = 0; this.saltos = 0; this.souffle = 100; this.lucioles = 0; this.boosts = c.boosts; this.turbo = 0; this.sur = [parcours.depart]; this.poser(parcours.depart); }
   poser(x) {
     const s = this.p.sol, pente = Math.atan2(s(x + .55) - s(x - .55), 1.1);
     Object.assign(this, { x, y: s(x) + .64, a: pente, vx: 0, vy: 0, w: 0, tombe: 0, air: 0, sol2: 0, tour: 0, rot: [0, 0], enf: [0, 0], vr: [0, 0], fraisPedale: true, fraisFrein: true, recharge: 0, souple: 0, boucle: null, cabre: 0, leve: 0, evt: [] });
@@ -46,7 +49,7 @@ export class Velo {
   }
   pas(dt, cmd) {
     if (!this.arrive) this.temps += dt;
-    if (this.tombe) { this.tombe += dt; this.vx *= 1 - 2.5 * dt; this.vy -= G * dt; this.x += this.vx * dt; this.y += this.vy * dt; const s = this.p.sol(this.x) + .3; if (this.y < s) { this.y = s; this.vy = 0; } if (this.tombe > 1.5) this.relever(); return; }
+    if (this.tombe) { this.tombe += dt; this.vx *= 1 - 2.5 * dt; this.vy -= G * dt; this.x += this.vx * dt; this.y += this.vy * dt; const s = this.p.sol(this.x) + .3; if (this.y < s) { this.y = s; this.vy = 0; } if (this.tombe > 1.5 * this.c.reveil) this.relever(); return; }
     if (this.turbo > 0) { this.turbo -= dt; this.souffle = Math.min(100, this.souffle + 45 * dt); this.vide = false; }
     if (this.boucle) return this.tourner(dt, cmd);
     let fx = 0, fy = -G, couple = 0, touche = 0;
@@ -61,10 +64,10 @@ export class Velo {
       const vn = px * nx + py * ny, tx = ny, ty = -nx, vt = px * tx + py * ty, N = Math.max(0, 260 * e + 900 * e * e - 15 * vn);
       if (this.airAvant > .25 && vn < -3) { this.evt.push(['reception', -vn]); this.airAvant = 0; }
       let T = -.12 * Math.sign(vt) * Math.min(1, Math.abs(vt));                                     // roulement
-      if (k === 0 && pedale) T += this.vide ? Math.min(7.6, 9.5 / Math.max(1, vt)) : Math.min(vt < 2.5 ? 8 : 6.8, 42 / Math.max(1, vt));   // la cuisse, puis la puissance ; à bout de souffle on avance au pas, mais on avance
-      if (frein) T -= Math.max(-4.5, Math.min(4.5, vt * 8));
+      if (k === 0 && pedale) T += this.vide ? Math.min(7.6, 9.5 / Math.max(1, vt)) : Math.min(vt < 2.5 ? 8 : 6.8 * this.lourd, 42 * this.lourd / Math.max(1, vt));   // la cuisse, puis la puissance ; à bout de souffle on avance au pas, mais on avance
+      if (frein) T -= Math.max(-4.5, Math.min(4.5, vt * 8)) * this.c.frein;
       if (this.arrive) T = Math.max(-5, Math.min(3, (Math.min(7, Math.max(Math.sqrt(7 * Math.max(0, this.p.fin + 3.5 - this.x)) - .3, 0)) - vt) * 5));   // au camp, il se range tout seul
-      T = Math.max(-1.1 * N, Math.min(1.1 * N, T));
+      { const g = 1.1 * N * this.c.adherence; T = Math.max(-g, Math.min(g, T)); }
       fx += N * nx + T * tx; fy += N * ny + T * ty;
       couple += (rx * ny - ry * nx) * N + (rx * ty - ry * tx) * T * .3;
       this.vr[k] = vt; this.rot[k] -= vt / ROUE.r * dt; pente += Math.atan2(ty, tx) / 2;
@@ -77,16 +80,17 @@ export class Velo {
       else { const but = cmd.cabre ? (leve < .5 ? 2.4 : .75) : -1.05; couple = (but - this.w) * 16 * INERTIE; if (leve > .3) { this.cabre += dt; this.souffle = Math.min(100, this.souffle + 24 * dt); } if (leve > 1.22) { this.chuter('bascule', v); return; } }
     }
     fx -= .016 * v * this.vx; fy -= .016 * v * this.vy;
+    if (this.c.vent && !this.arrive) { this.rafale = this.c.vent * Math.max(0, .55 + .55 * Math.sin(this.temps * .8) + .25 * Math.sin(this.temps * 2.3)); if (this.vx > 1) fx -= this.rafale; }
     if (this.turbo > 0 && v < 19) { fx += Math.cos(this.a) * POUSSEE; fy += Math.sin(this.a) * POUSSEE * (touche ? 1 : .35); }
     for (const e of this.p.eaux) if (e.lave) { if (this.x > e.x0 && this.x < e.x1 && this.y - .62 < e.y + .1) { this.chuter('lave', v); return; } } else if (this.x > e.x0 && this.x < e.x1 && this.y - .62 < e.y + .05) { fx -= 2.6 * this.vx; if (!this.mouille) { this.mouille = true; this.evt.push(['plouf', v]); } }
     if (this.mouille && !this.p.eaux.some(e => this.x > e.x0 - 1 && this.x < e.x1 + 1)) this.mouille = false;
 
     // Le souffle : il part en pédalant, plus vite en montée, et revient en roue libre
-    if (pedale && touche) this.souffle -= (4.5 + 13 * Math.max(0, Math.sin(this.a))) * dt; else this.souffle += (v < 1 ? 26 : 15) * dt;
+    if (pedale && touche) this.souffle -= (4.5 + 13 * Math.max(0, Math.sin(this.a)) * (1 + .02 * this.c.kg)) * this.c.effort * dt; else this.souffle += (v < 1 ? 26 : 15) * dt;
     this.souffle = Math.max(0, Math.min(100, this.souffle)); if (this.souffle <= 0) { if (!this.vide) this.evt.push(['essouffle']); this.vide = true; } else if (this.souffle > 28) this.vide = false;
 
     // En l'air : réappuyer penche le vélo. Garder le doigt depuis le sol ne fait rien, pour ne pas punir les débutants.
-    if (touche) { this.fraisPedale = this.fraisFrein = false; if (this.air > .12) this.airAvant = this.air; if (this.air > .25 && Math.abs(this.tour) > 4.6) { this.saltos++; this.souffle = 100; this.evt.push(['salto']); } this.air = 0; this.tour = 0; this.souple = .09; }
+    if (touche) { this.fraisPedale = this.fraisFrein = false; if (this.air > .12) this.airAvant = this.air; if (this.air > .25 && Math.abs(this.tour) > 4.6) { this.saltos++; this.souffle = 100; this.evt.push(['salto', this.tour]); } if (this.air > .7) this.evt.push(['vol', this.air]); this.air = 0; this.tour = 0; this.souple = .09; }
     else {
       this.air += dt; this.souple -= dt; this.tour += this.w * dt;
       if (!cmd.pedale) this.fraisPedale = true; if (!cmd.frein) this.fraisFrein = true;

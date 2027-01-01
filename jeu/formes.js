@@ -22,14 +22,14 @@ export class Pate {
   }
   fin() { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(this.n, 3)); g.setAttribute('color', new T.Float32BufferAttribute(this.c, 4)); g.setIndex(this.i); return g; }
 }
-export const TEMPS = { value: 0 };
+export const TEMPS = { value: 0 }, VENT = { value: 1 };      // VENT : force du vent dans les arbres et l'herbe
 function lueur(m, vent, droit) {
   m.onBeforeCompile = s => {
-    s.uniforms.temps = TEMPS; s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vColor.rgb * (1. - vColor.a);');
+    s.uniforms.temps = TEMPS; s.uniforms.vent = VENT; s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vColor.rgb * (1. - vColor.a);');
     if (droit) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal = normalize(vNormal);');   // l'herbe reçoit la lumière pareil des deux côtés
-    if (vent) s.vertexShader = 'uniform float temps;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    if (vent) s.vertexShader = 'uniform float temps, vent;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       #ifdef USE_INSTANCING
-        float souf = position.y * position.y * ${vent}; transformed.x += souf * sin(temps * 1.7 + instanceMatrix[3].x * .45 + instanceMatrix[3].z) ;
+        float souf = position.y * position.y * ${vent}; transformed.x -= souf * (vent - 1.) * .8; transformed.x += souf * vent * sin(temps * 1.7 + instanceMatrix[3].x * .45 + instanceMatrix[3].z) ;
       #endif`);
   };
   m.customProgramCacheKey = () => 'l' + vent + !!droit; return m;
