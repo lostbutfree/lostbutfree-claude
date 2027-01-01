@@ -173,6 +173,19 @@ service cloud.firestore {
         && request.resource.data.pseudo is string && request.resource.data.pseudo.size() >= 1 && request.resource.data.pseudo.size() <= 30
         && request.resource.data.at is int;
     }
+    // la clairière : une fiche par personne, au choix de chacun. p : meilleure année, an : années passées, hi : pages du carnet,
+    // c : copains, fi : meilleures figures à vélo, pe : plus grosse prise en cm. Rien ne redescend.
+    match /jeu/clairiere-1/scores/{uid} {
+      allow read: if true;
+      allow delete: if verified() && request.auth.uid == uid;
+      function entier(k, max) { return request.resource.data[k] is int && request.resource.data[k] >= (resource == null ? 0 : resource.data[k]) && request.resource.data[k] <= max; }
+      allow create, update: if verified() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['p', 'an', 'hi', 'c', 'fi', 'pe', 'perso', 'pseudo', 'at'])
+        && entier('p', 20000) && entier('an', 999) && entier('hi', 9999) && entier('c', 9) && entier('fi', 10000000) && entier('pe', 400)
+        && request.resource.data.perso is string && request.resource.data.perso.size() <= 12
+        && request.resource.data.pseudo is string && request.resource.data.pseudo.size() >= 1 && request.resource.data.pseudo.size() <= 30
+        && request.resource.data.at is int;
+    }
     // livre d'or : empreinte (sha-256 du pseudo et du mot) d'un mot signé avec un compte, pour le badge « membre »
     match /livre_membres/{h} {
       allow read: if true;

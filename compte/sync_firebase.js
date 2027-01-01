@@ -361,14 +361,14 @@ const deleteRecette = (s, id) => deleteDoc(s, 'recettes/' + s.uid + '-' + id);
 
 // ----- jeu de vélo : jeu/<route>-<édition>/scores/<uid> = {t, c, l, ch, perso, pseudo, at} -----
 // Le meilleur temps de chacun, une ligne par route, lisible par tous, même sans compte. t : millisecondes, pénalités comprises.
-const JEU = ['foret-1', 'cote-1', 'col-1', 'volcan-1'];   // toutes les éditions, même anciennes : c'est aussi la liste à effacer avec le compte
-async function listScores(route, max){
+const JEU = ['foret-1', 'cote-1', 'col-1', 'volcan-1', 'clairiere-1'];   // toutes les éditions, même anciennes : c'est aussi la liste à effacer avec le compte
+async function listScores(route, max, champ){
   const r = await call(docsBase() + '/jeu/' + route + ':runQuery?key=' + CONFIG.apiKey, {structuredQuery: {from: [{collectionId: 'scores'}],
-    orderBy: [{field: {fieldPath: 't'}, direction: 'ASCENDING'}], limit: max || 50}});
+    orderBy: [{field: {fieldPath: champ || 't'}, direction: champ ? 'DESCENDING' : 'ASCENDING'}], limit: max || 50}});
   return (r || []).map(x => x.document).filter(Boolean).map(d => Object.assign({uid: d.name.split('/').pop()}, fromFields(d)));
 }
 const setScore = (s, route, data) => setDoc(s, 'jeu/' + route + '/scores/' + s.uid, data);
-async function deleteScores(s){ for (const r of JEU) await deleteDoc(s, 'jeu/' + r + '/scores/' + s.uid); }
+async function deleteScores(s, routes){ for (const r of routes || JEU) await deleteDoc(s, 'jeu/' + r + '/scores/' + s.uid); }
 
 // ----- livre d'or : badge « membre » -----
 // Un mot signé avec un compte laisse une empreinte : livre_membres/<sha256(pseudo|texte)> = {uid, at}.

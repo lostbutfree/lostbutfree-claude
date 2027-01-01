@@ -27,8 +27,16 @@ const denied = e => e.code === 'PERMISSION_DENIED';
   await assert.rejects(S.setDoc(b, 'jeu/foret-1/scores/' + a.uid, P({t: 60000})), denied);
   for (const o of [{t: 1000}, {t: 60000.5}, {email: 'a@b.c'}, {pseudo: ''}, {pseudo: 'x'.repeat(31)}, {perso: 'x'.repeat(13)}, {c: 10}]) await assert.rejects(S.setScore(a, 'cote-1', P(o)), denied);
   await assert.rejects(S.setScore(a, 'lune-1', P()), denied);
+  // la clairière : une fiche par personne, qui ne redescend pas, sur ses propres règles
+  const F = o => Object.assign({p: 900, an: 1, hi: 2, c: 6, fi: 4000, pe: 58, perso: 'tito', pseudo: 'Alice', at: 1}, o);
+  await S.setScore(a, 'clairiere-1', F()); await S.setScore(b, 'clairiere-1', F({p: 1200, pseudo: 'Bob'}));
+  assert.deepStrictEqual((await S.listScores('clairiere-1', 50, 'p')).map(x => x.pseudo), ['Bob', 'Alice']);
+  await S.setScore(a, 'clairiere-1', F({an: 2, hi: 3})); await assert.rejects(S.setScore(a, 'clairiere-1', F({an: 1})), denied);
+  for (const o of [{c: 10}, {p: 99999}, {pe: 1.5}, {email: 'a@b.c'}, {pseudo: ''}, {t: 80000}]) await assert.rejects(S.setScore(a, 'clairiere-1', F(Object.assign({an: 2, hi: 3}, o))), denied);
+  await assert.rejects(S.setScore(n, 'clairiere-1', F()), denied); await assert.rejects(S.setDoc(b, 'jeu/clairiere-1/scores/' + a.uid, F({an: 3, hi: 4})), denied); await assert.rejects(S.setScore(a, 'clairiere-1', P()), denied);
+  await S.deleteScores(b, ['clairiere-1']); assert.deepStrictEqual((await S.listScores('clairiere-1', 50, 'p')).map(x => x.pseudo), ['Alice']); assert.strictEqual((await S.listScores('foret-1')).length, 2);
   // tout retirer, sans toucher aux autres
   await S.setScore(a, 'volcan-1', P()); await S.deleteScores(a);
-  assert.deepStrictEqual((await S.listScores('foret-1')).map(x => x.pseudo), ['Bob']); assert.deepStrictEqual(await S.listScores('volcan-1'), []);
+  assert.deepStrictEqual((await S.listScores('foret-1')).map(x => x.pseudo), ['Bob']); assert.deepStrictEqual(await S.listScores('volcan-1'), []); assert.deepStrictEqual(await S.listScores('clairiere-1', 50, 'p'), []);
   console.log('jeu : ok');
 })().catch(e => { console.error(e); process.exit(1); });
