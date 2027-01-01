@@ -372,6 +372,12 @@
           if (trop < p.l * 0.7 && h - trop >= mini) h -= trop;
           img.style.height = Math.floor(h) + 'px';
           img.style.width = Math.floor(h * r) + 'px';
+          // Photo étroite : la légende prend plus de lignes que prévu.
+          for (var deb; (deb = rempli(p) - p.H + bas) > 0.5 && h > 90;) {
+            h = Math.max(90, h - Math.max(4, deb));
+            img.style.height = Math.floor(h) + 'px';
+            img.style.width = Math.floor(h * r) + 'px';
+          }
           img.sizes = Math.ceil(h * r) + 'px';
           caler(p, fig);
           return true;
@@ -1238,7 +1244,7 @@
   function delai(p, ms) { return Promise.race([p, new Promise(function (ok) { setTimeout(ok, ms); })]); }
   function polices() {
     if (!document.fonts || !document.fonts.load) return Promise.resolve();
-    return delai(Promise.all(['400 17px Fraunces', '700 40px Caveat', '500 22px Caveat', '700 14px "IBM Plex Mono"'].map(function (f) {
+    return delai(Promise.all(['400 18px Kalam', '700 40px Charm', '500 22px "Kalam note"', '700 14px "IBM Plex Mono"'].map(function (f) {
       return document.fonts.load(f, 'Aé').catch(function () {});
     })), 2500);
   }
