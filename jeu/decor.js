@@ -1,5 +1,5 @@
 /* Le monde autour du chemin : terrain, arbres, montagnes, ciel qui passe de l'après-midi à la nuit. */
-import { T, Pate, ARGILE, MAT, ARBRE, HERBE, TEMPS } from './formes.js';
+import { T, Pate, ARGILE, MAT, ARBRE, HERBE, FEUILLE, TEMPS, plante } from './formes.js';
 const C = c => new T.Color(c);
 export const DECALE = .62;                 // décalage d'un looping en profondeur, à l'entrée et à la sortie
 /* Quatre moments : fin d'après-midi, heure dorée, crépuscule, nuit */
@@ -17,22 +17,11 @@ const DECORS = {
 const bruit = (x, z) => Math.sin(x * .13 + z * .31) * .5 + Math.sin(x * .047 - z * .17 + 2) * .8 + Math.sin(x * .31 + z * .07 + 5) * .22;
 
 /* ---------- Modèles du décor ---------- */
-function sapin(r, neige) {
-  const p = new Pate(), H = 3.4; p.poser(new T.CylinderGeometry(.11, .17, 1, 6), '#6b4a33', [0, .5, 0]);
-  for (let i = 0; i < 4; i++) { const t = i / 3, R = 1.15 * (1 - t * .68), h = 1.35 - t * .25, y = 1.1 + i * .68, g = new T.ConeGeometry(R, h, 9, 1); p.poser(g, 0, [(r() - .5) * .08, y, (r() - .5) * .08], [0, r() * 3, 0], 1, 0, (x, Y) => { const u = (Y - y + h / 2) / h; return neige && u > .12 ? (u > .5 ? '#f3f8fc' : '#9db8b4') : C('#1f5140').lerp(C('#4f8f5a'), u * .8 + t * .2).getStyle(); }); }
-  return p.fin();
-}
-function feuillu(r, teintes) {
-  const p = new Pate(); p.barre([0, 0, 0], [.1, 1.7, 0], .17, '#7a563a', .1).barre([.06, 1.2, 0], [.55, 1.9, .1], .07, '#7a563a', .05);
-  for (const [x, y, z, s] of [[0, 2.35, 0, .95], [.65, 2.15, .15, .62], [-.6, 2.05, -.1, .66], [.15, 2.95, -.05, .62], [-.25, 2.5, .5, .55]]) p.poser(new T.IcosahedronGeometry(1, 2), 0, [x, y, z], [r() * 3, r() * 3, 0], [s, s * .84, s], 0, (X, Y) => C(teintes[0]).lerp(C(teintes[1]), Math.max(0, Math.min(1, (Y - 1.5) / 1.7))).getStyle());
-  return p.fin();
-}
 function arbreMort(r) {
   const p = new Pate(), branche = (a, ang, l, e, n) => { const b = [a[0] + Math.sin(ang) * l, a[1] + Math.cos(ang) * l, a[2] + (r() - .5) * l * .5]; p.barre(a, b, e, '#3b2b2e', e * .6, 6); if (n) for (const s of [-1, 1]) branche(b, ang + s * (.35 + r() * .5), l * (.55 + r() * .2), e * .6, n - 1); else p.poser(new T.IcosahedronGeometry(1, 0), '#ff7a2a', b, [0, 0, 0], .05, .9); };
   branche([0, -.1, 0], (r() - .5) * .2, 1.25, .17, 3); return p.fin();
 }
 function cristal(r) { const p = new Pate(); for (let i = 0; i < 5; i++) p.poser(new T.ConeGeometry(.16 + r() * .1, .9 + r() * .8, 5), i % 2 ? '#ff8a3a' : '#d9482a', [(r() - .5) * .6, .3, (r() - .5) * .5], [(r() - .5) * .9, r() * 3, (r() - .5) * .9], 1, .45); return p.fin(); }
-function genet(r) { const p = new Pate(); for (let i = 0; i < 9; i++) { const a = r() * 6.3, d = r() * .5, s = .24 + r() * .22; p.poser(new T.IcosahedronGeometry(1, 1), i % 3 ? '#6f9440' : '#f2c230', [Math.cos(a) * d, .25 + r() * .4, Math.sin(a) * d], [0, 0, 0], s); } for (let i = 0; i < 16; i++) { const a = r() * 6.3, d = .3 + r() * .45; p.poser(new T.IcosahedronGeometry(1, 0), '#ffd23f', [Math.cos(a) * d, .35 + r() * .55, Math.sin(a) * d], [0, 0, 0], .07); } return p.fin(); }
 function caillou(r, c, neige) { const g = new T.IcosahedronGeometry(1, 1), P = g.attributes.position, m = new Map(); for (let i = 0; i < P.count; i++) { const k = [P.getX(i), P.getY(i), P.getZ(i)].map(v => v.toFixed(2)).join(); if (!m.has(k)) m.set(k, .78 + r() * .35); const s = m.get(k); P.setXYZ(i, P.getX(i) * s, P.getY(i) * s * .75, P.getZ(i) * s); } g.computeVertexNormals(); return new Pate().poser(g, 0, [0, 0, 0], [0, 0, 0], 1, 0, (x, y) => neige && y > .35 ? '#f2f7fb' : C(c).multiplyScalar(.85 + y * .25).getStyle()).fin(); }
 function touffe(r, c1, c2) { const P = [], K = [], I = [], a = C(c1), b = C(c2); for (let i = 0; i < 6; i++) { const t = r() * 6.3, d = r() * .13, x = Math.cos(t) * d, z = Math.sin(t) * d, h = .2 + r() * .26, w = .022 + r() * .014, px = (r() - .5) * .2, n = P.length / 3; P.push(x - w, 0, z, x + w, 0, z, x + px, h, z + (r() - .5) * .1); K.push(a.r, a.g, a.b, 1, a.r, a.g, a.b, 1, b.r, b.g, b.b, 1); I.push(n, n + 1, n + 2); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(P.map((_, i) => i % 3 === 1 ? 1 : i % 3 === 2 ? .3 : 0), 3)); g.setAttribute('color', new T.Float32BufferAttribute(K, 4)); g.setIndex(I); return g; }
 function fleur(r, c) { const p = new Pate(); for (let i = 0; i < 4; i++) { const x = (r() - .5) * .5, z = (r() - .5) * .4, h = .18 + r() * .2; p.barre([x, 0, z], [x, h, z], .008, '#5d8f3f', .006, 3).poser(new T.SphereGeometry(1, 6, 4), c, [x, h, z], [0, 0, 0], [.055, .035, .055]).poser(new T.SphereGeometry(1, 5, 3), '#fff0b8', [x, h + .03, z], [0, 0, 0], .022); } return p.fin(); }
@@ -91,10 +80,17 @@ export class Decor {
     const r = this.r, { debut, bout } = this.p, d = this.d, L = bout - debut, X = () => debut + 2 + r() * (L - 4), A = [[], [], [], []], lieu = (z, t) => { const x = X(); return this.libre(x, z) ? [x, this.sol(x, z) - .06 * t, z, t, r() * 6.3, .82 + r() * .32] : null; }, mets = (l, q) => q && l.push(q);
     if (d.arbres !== 'genets') for (let i = 0; i < L * 1.55 * d.densite; i++) { const u = r(), z = -3.4 - u * u * 42; mets(A[d.arbres === 'sapins' ? i % 2 : r() < (d.feu ? .75 : .6) ? i % 2 : 2 + i % 2], lieu(z, (.85 + r() * .75) * (z < -10 ? 1.25 : 1))); }
     else for (let i = 0; i < L * .05; i++) mets(A[2 + i % 2], lieu(-4 - r() * 6, .8 + r() * .5));
-    const neige = d.neige, t1 = d.mer ? ['#4f7d4a', '#8fb35a'] : ['#4d8a3c', '#a8c44e'], t2 = d.mer ? ['#5d8450', '#a0b860'] : ['#a8642a', '#f0b040'];
-    (d.feu ? [arbreMort(r), arbreMort(r), cristal(r), cristal(r)] : [sapin(r, neige), sapin(r, neige), feuillu(r, t1), feuillu(r, t2)]).forEach((g, i) => A[i].length && this.semer(g, ARBRE, A[i], true));
-    if (d.arbres === 'genets') { const G = [[], []]; for (let i = 0; i < L * .95; i++) { const av = r() < .25; mets(G[i % 2], lieu(av ? 2.2 + r() * 2.5 : -2.1 - r() * 8.5, (av ? .5 : .8) + r() * .7)); } this.semer(genet(r), ARBRE, G[0], true); this.semer(genet(r), ARBRE, G[1], true); }
-    const R = [[], []]; for (let i = 0; i < L * .5; i++) { const av = r() < .35; mets(R[i % 2], lieu(av ? 1.9 + r() * 5 : -1.9 - r() * 14, .14 + r() * r() * .75)); } R.forEach(l => this.semer(caillou(r, d.roche, neige), MAT, l, true));
+    const neige = d.neige, t1 = d.mer ? ['#3f6a3e', '#9dbb5c'] : ['#356f33', '#a9cf50'], t2 = d.mer ? ['#56783f', '#b6c463'] : ['#a84a1c', '#f5b93c'], sap = neige ? ['#2c5a52', '#5d8f80'] : ['#1c5236', '#5f9c55'];
+    // Chaque essence : [forme de près, forme de loin]. De loin, moins de feuilles, mais plus grandes.
+    const k = (n, l, o) => [plante(n, o), plante(l + '-loin', o)], S = { teintes: sap, neige }, ESS = d.feu ? [k('DeadTree_1', 'DeadTree_1', { fond: '#8d7a80' }), null, null, null] : [k('Pine_5', 'Pine_5', S), k('Pine_2', 'Pine_2', S), k('CommonTree_3', 'CommonTree_3', { teintes: t1 }), k('CommonTree_5', 'CommonTree_5', { teintes: t2 })];
+    A.forEach((l, i) => { if (!l.length) return; if (!ESS[i]) { this.semer([0, arbreMort, cristal, cristal][i](r), ARBRE, l, true); return; } this.semer(ESS[i][0], FEUILLE, l.filter(q => q[2] > -13), true); this.semer(ESS[i][1], FEUILLE, l.filter(q => q[2] <= -13), true); });
+    // Sous-bois : fougères, buissons, trèfles et fleurs du même pack
+    const seme = (n, o, parM, z0, z1, t0, t1b, ombre = false) => { const l = []; for (let i = 0; i < L * parM; i++) { const s = r() < .35 ? 1 : -1; mets(l, lieu(s * (z0 + r() * (s > 0 ? Math.min(3.2, z1 - z0) : z1 - z0)), t0 + r() * (t1b - t0))); } this.semer(plante(n, o), FEUILLE, l, ombre); };
+    if (!d.feu) { seme('Bush_Common', { teintes: neige ? sap : t1, neige }, neige ? .1 : .16, 2.6, 13, .7, 1.5, true); if (d.arbres === 'mixte') seme('Bush_Common', { teintes: t2 }, .07, 2.8, 12, .6, 1.2, true); }
+    if (d.arbres === 'mixte') { seme('Fern_1', {}, .3, 1.7, 9, .7, 1.5); seme('Plant_1', {}, .16, 1.6, 6, .8, 1.3); seme('Clover_2', {}, .2, 1.5, 4, .7, 1.2); seme('Mushroom_Common', {}, .07, 1.6, 5, .7, 1.4); }
+    if (!neige && !d.feu) { seme('Flower_3_Group', {}, .14, 1.6, 6, .8, 1.3); seme('Flower_4_Group', {}, .09, 1.7, 6, .8, 1.2); }
+    if (d.arbres === 'genets') { const G = []; for (let i = 0; i < L * .95; i++) { const av = r() < .25; mets(G, lieu(av ? 2.2 + r() * 2.5 : -2.1 - r() * 8.5, (av ? .6 : 1) + r() * .8)); } G.forEach(q => { q[5] = .8 + r() * .35; }); for (const [k, t] of [[0, ['#4c7a33', '#ffd02e']], [1, ['#5d8a3c', '#e3c33a']], [2, ['#476f35', '#8fae4a']]]) this.semer(plante('Bush_Common', { teintes: t }), FEUILLE, G.filter((_, i) => i % 3 === k), true); }
+    const R = [[], []]; for (let i = 0; i < L * .5; i++) { const av = r() < .35; mets(R[i % 2], lieu(av ? 1.9 + r() * 5 : -1.9 - r() * 14, .2 + r() * r() * 1.1)); } R.forEach((l, i) => this.semer(plante('Rock_Medium_' + (i + 1), { neige, fond: d.feu ? '#6d5a5e' : d.mer ? '#ffe9c4' : '#f0e4d4' }), FEUILLE, l, true));
     const H = [[], [], []]; for (let i = 0; i < L * (neige ? 1.6 : d.feu ? 2 : 7); i++) { const s = r() < .5 ? -1 : 1; mets(H[i % 3], lieu(s * (1.12 + r() * r() * (s > 0 ? 3.4 : 6)), .8 + r() * .8)); } H.forEach((l, i) => this.semer(touffe(r, neige ? '#8a9468' : d.feu ? '#4a2f2c' : d.herbe[1], d.feu ? '#e0743a' : neige ? '#c9cba0' : [d.herbe[0], d.herbe[2], '#c4d070'][i]), HERBE, l, false));
     if (!neige && !d.feu) ['#f6efe0', '#e06a7a', '#8f7fd0'].forEach(c => { const F = []; for (let i = 0; i < L * .22; i++) { const s = r() < .5 ? -1 : 1; mets(F, lieu(s * (1.4 + r() * 3.4), .9 + r() * .6)); } this.semer(fleur(r, c), MAT, F, false); });
     if (d.arbres === 'mixte') { const F = []; for (let i = 0; i < L * .09; i++) mets(F, lieu((r() < .5 ? -1 : 1) * (1.5 + r() * 1.3), .14 + r() * .16)); F.forEach(q => { q[1] += q[3] * .95; q[4] = (r() - .5) * 1.2; }); this.semer(this.modeles.champignon, MAT, F, true); }
@@ -178,6 +174,7 @@ export class Decor {
     pose(M.tente, x + 3.1, -3.4, 1.75, -.35, 1.15); this.feu = pose(M.feu, x, -.55, .42, .2, .33); this.feu.castShadow = false;
     const p = new Pate(); for (let i = 0; i < 9; i++) { const a = i / 9 * 6.28; p.poser(new T.IcosahedronGeometry(1, 1), '#8d857c', [x + Math.cos(a) * .56, this.sol(x, -.55) + .05, -.55 + Math.sin(a) * .5], [a, a, 0], [.14, .1, .12]); }
     p.barre([x - 2.6, this.sol(x - 2, -2.4) + .2, -2.3], [x - .9, this.sol(x - 1, -2.4) + .2, -2.75], .2, '#80593b').barre([x + .9, this.sol(x + 1, -.6) + .16, -2.4], [x + 1.7, this.sol(x + 1.6, -.6) + .16, -1.5], .17, '#80593b'); const m = new T.Mesh(p.fin(), MAT); m.castShadow = m.receiveShadow = true; this.g.add(m);
+    if (!this.d.neige && !this.d.feu) { const a = new T.Mesh(plante('TwistedTree_5', { teintes: this.d.mer ? ['#5f7d3c', '#c3c95e'] : ['#a3321c', '#f08a32'] }), FEUILLE); a.position.set(x + 7.4, this.sol(x + 7.4, -6.5) - .15, -6.5); a.rotation.y = 2.4; a.castShadow = true; this.g.add(a); }      // le grand arbre qui veille sur le bivouac
     for (const [X, z, h] of [[x - 3.4, -1.9, 0], [x + 5.4, -1.8, 0]]) pose(M.lanterne, X, z, .26, -.3, .24 + h);
     this.flamme = new T.PointLight('#ff9a3c', 0, 17, 1.3); this.flamme.position.set(x, this.sol(x, -.5) + 1.1, .5); this.s.add(this.flamme); this.jete.push(this.flamme); this.places = [[-1.9, -2.2, .5], [-1.15, -2.45, .3], [1.0, -2.3, -.35], [1.75, -1.35, -.9], [-.1, -3.1, 0]].map(([a, z, r]) => [x + a, z, r]); this.xfeu = x;
   }

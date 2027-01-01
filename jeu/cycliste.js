@@ -1,9 +1,10 @@
 /* Le vélo chargé et celui qui pédale. L'origine est le centre de gravité du vélo dans physique.js. */
 import { T, Pate, ARGILE } from './formes.js';
+import { COULEURS } from './exploits.js';
 import { ROUE } from './physique.js';
 const PEAU = { tito: '#1f8a7a', renard: '#e5661f', hibou: '#8a5d3b', ours: '#8a5a3c', cerf: '#b8743f', grenouille: '#7cb34a', raton: '#8f949c', herisson: '#f1cfa2', loutre: '#7d5236', abeille: '#ffc233' };
 const HAUT = { tito: '#e58e26', renard: '#3f6f8f', hibou: '#4f7a52', ours: '#c8553d', cerf: '#3f6f6a', grenouille: '#8a6189', raton: '#d9a032', herisson: '#5d7fa8', loutre: '#d0693a', abeille: '#5b4a7d' };
-const CADRE = '#6f7d45', NOIR = '#231d1b', ACIER = '#cfd5d8', CUIR = '#8d5433', SAC = '#3a4046', ORANGE = '#e07a2a';
+const NOIR = '#231d1b', ACIER = '#cfd5d8', CUIR = '#8d5433', SAC = '#3a4046', ORANGE = '#e07a2a';
 const SEL = [-.2, .36], PED = [-.05, -.24], GUI = [.4, .47], MANIV = .15;
 const cyl = (r, l, s = 10) => new T.CylinderGeometry(r, r, l, s), bou = new T.SphereGeometry(1, 12, 9), boite = (x, y, z) => new T.CapsuleGeometry(1, .9, 3, 8).rotateZ(Math.PI / 2).scale(x / 2.9, y / 2, z / 2);
 
@@ -12,7 +13,7 @@ function roue() {
   for (let i = 0; i < 7; i++) { const a = i * Math.PI / 7, x = Math.cos(a) * (r - .08), y = Math.sin(a) * (r - .08); p.barre([-x, -y, 0], [x, y, 0], .006, ACIER, .006, 4); }
   p.poser(bou, ORANGE, [r * .55, 0, .012], [0, 0, 0], [.035, .02, .012]); return p.fin();
 }
-function cadre() {
+function cadre([, CADRE, ORANGE, RABAT]) {
   const p = new Pate(), [ax, ay] = ROUE.ar, [vx, vy] = ROUE.av, t = .027;
   for (const [a, b] of [[SEL, PED], [[-.17, .27], [.34, .31]], [PED, [.37, .2]]]) p.barre([...a, 0], [...b, 0], t, CADRE);
   for (const z of [-.06, .06]) p.barre([ax, ay, z], [PED[0], PED[1], z * .4], .016, CADRE).barre([ax, ay, z], [-.16, .24, z * .4], .016, CADRE).barre([.38, .14, z], [vx, vy, z], .022, '#3a3f3a');
@@ -21,10 +22,10 @@ function cadre() {
   p.barre([SEL[0] + .02, SEL[1] - .08, 0], [SEL[0] - .01, SEL[1] + .02, 0], .017, ACIER).poser(bou, CUIR, [SEL[0] - .04, SEL[1] + .04, 0], [0, 0, .08], [.13, .035, .085]).poser(bou, CUIR, [SEL[0] + .09, SEL[1] + .035, 0], [0, 0, 0], [.1, .025, .035]);
   // Porte-bagages, sacoches, rouleau de tente, sacoche de guidon et gourde
   p.barre([-.17, .17, .07], [-.86, .17, .07], .012, NOIR).barre([-.17, .17, -.07], [-.86, .17, -.07], .012, NOIR).barre([ax, ay, .08], [-.72, .17, .08], .011, NOIR).barre([ax, ay, -.08], [-.72, .17, -.08], .011, NOIR);
-  for (const z of [-.17, .17]) p.poser(boite(.36, .34, .15), ORANGE, [-.62, -.02, z]).poser(boite(.38, .09, .17), '#b95a1b', [-.62, .13, z]).poser(boite(.05, .14, .03), '#f3dfb6', [-.62, .03, z * 1.5]);
+  for (const z of [-.17, .17]) p.poser(boite(.36, .34, .15), ORANGE, [-.62, -.02, z]).poser(boite(.38, .09, .17), RABAT, [-.62, .13, z]).poser(boite(.05, .14, .03), '#f3dfb6', [-.62, .03, z * 1.5]);
   p.poser(boite(.46, .2, .26), SAC, [-.58, .29, 0]).poser(cyl(.085, .44, 12), '#4f7a52', [-.58, .46, 0], [Math.PI / 2, 0, 0]);
   for (const z of [-.13, .13]) p.poser(new T.TorusGeometry(.087, .012, 5, 14), '#f3dfb6', [-.58, .46, z]);
-  p.poser(boite(.18, .2, .3), ORANGE, [.53, .41, 0]).poser(boite(.19, .06, .31), '#b95a1b', [.53, .5, 0]).barre([.1, -.08, .05], [.17, .1, .05], .036, '#5bb0c4').poser(bou, '#fff1c8', [.56, .28, 0], [0, 0, 0], .045, .9);
+  p.poser(boite(.18, .2, .3), ORANGE, [.53, .41, 0]).poser(boite(.19, .06, .31), RABAT, [.53, .5, 0]).barre([.1, -.08, .05], [.17, .1, .05], .036, '#5bb0c4').poser(bou, '#fff1c8', [.56, .28, 0], [0, 0, 0], .045, .9);
   p.poser(new T.TorusGeometry(.1, .012, 5, 18), ACIER, [PED[0], PED[1], .05]); return p.fin();
 }
 const AXE = new T.Vector3(0, 1, 0), v1 = new T.Vector3();
@@ -32,13 +33,14 @@ function tendre(m, a, b) { v1.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]); const 
 function plier(a, b, l1, l2, sens) { const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.min(Math.hypot(dx, dy), (l1 + l2) * .999), k = Math.atan2(dy, dx), g = Math.acos(Math.max(-1, Math.min(1, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d)))) * sens; return [a[0] + Math.cos(k + g) * l1, a[1] + Math.sin(k + g) * l1, (a[2] + b[2]) / 2]; }
 
 export class Cycliste {
-  constructor(tetes, nom) {
+  constructor(tetes, nom, couleur = 'kaki') {
     this.g = new T.Group(); this.velo = new T.Group(); this.corps = new T.Group(); this.g.add(this.velo); this.velo.add(this.corps); this.tetes = tetes; this.bagage = []; this.haut = 0; this.vhaut = 0; this.pas = 0; this.t = 0;
     const mesh = g => { const m = new T.Mesh(g, ARGILE); m.castShadow = true; return m; };
-    this.cadre = mesh(cadre()); this.velo.add(this.cadre); const R = roue(); this.roues = [mesh(R), mesh(R)]; this.velo.add(...this.roues);
+    this.cadre = mesh(cadre(COULEURS[couleur])); this.velo.add(this.cadre); const R = roue(); this.roues = [mesh(R), mesh(R)]; this.velo.add(...this.roues);
     this.maniv = mesh(new Pate().barre([0, 0, .07], [0, -MANIV, .09], .014, ACIER).barre([0, 0, -.07], [0, MANIV, -.09], .014, ACIER).fin()); this.maniv.position.set(...PED, 0); this.velo.add(this.maniv);
     this.pile = new T.Group(); this.velo.add(this.pile); this.choisir(nom);
   }
+  repeindre(couleur) { if (couleur === this.couleur) return; this.couleur = couleur; this.cadre.geometry.dispose(); this.cadre.geometry = cadre(COULEURS[couleur]); }
   choisir(nom) {
     this.nom = nom; this.corps.clear(); const peau = PEAU[nom] || '#1f8a7a', habit = HAUT[nom] || ORANGE, mesh = p => { const m = new T.Mesh(p.fin(), ARGILE); m.castShadow = true; this.corps.add(m); return m; };
     const membre = (c, r, r2) => mesh(new Pate().poser(new T.CylinderGeometry(r2, r, 1, 9), c)), bout = (c, e) => mesh(new Pate().poser(bou, c, [0, 0, 0], [0, 0, 0], e));

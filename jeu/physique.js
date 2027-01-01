@@ -117,6 +117,10 @@ export class Velo {
   relever() {
     const ou = this.x, P = this.p.points.filter(x => x < ou - 2); if (P.length) this.sur = [P[P.length - 1]];
     while (this.sur.length > 1 && this.sur[this.sur.length - 1] > ou - 9) this.sur.pop();
-    const x = this.sur[this.sur.length - 1]; this.poser(x); this.vx = P.length ? 4 : 2; this.souffle = Math.max(P.length ? 100 : 60, this.souffle); this.vide = false; if (P.length && !this.boosts) this.boosts = 1; this.evt.push(['releve']);   // chez le dragon, chaque nouvel essai a droit à son boost
+    let x = this.sur[this.sur.length - 1];
+    // Trois chutes de suite au même endroit : on repart juste après, personne ne reste bloqué (sauf chez le dragon)
+    this.memes = Math.abs(ou - (this.ou || -99)) < 6 ? this.memes + 1 : 1; this.ou = ou;
+    if (this.memes > 2 && !P.length) { const s = this.p.sol, sur = q => Math.abs(s(q + .6) - s(q - .6)) < .5 && !this.p.eaux.some(e => q > e.x0 - 2 && q < e.x1 + 2) && !this.p.objets.some(o => o.type !== 'pont' && Math.abs(o.x - q) < 1.6); for (let q = ou + 2; q < ou + 14; q += .5) if (sur(q)) { x = q; this.sur = [q]; this.memes = 0; break; } }
+    this.poser(x); this.vx = P.length ? 4 : 2; this.souffle = Math.max(P.length ? 100 : 60, this.souffle); this.vide = false; if (P.length && !this.boosts) this.boosts = 1; this.evt.push(['releve']);   // chez le dragon, chaque nouvel essai a droit à son boost
   }
 }

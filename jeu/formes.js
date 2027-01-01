@@ -39,6 +39,28 @@ export const MAT = lueur(new T.MeshLambertMaterial({ vertexColors: true }), '0.'
 export const ARBRE = lueur(new T.MeshLambertMaterial({ vertexColors: true }), '.0035');
 export const HERBE = lueur(new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }), '.5', true);
 
+/* nature.bin et nature.webp : une partie du « Stylized Nature MegaKit » de Quaternius (CC0), allégée par exporter-nature.py.
+   L'écorce a sa couleur, le feuillage est blanc : plante() le teint selon la route. */
+export const FEUILLE = lueur(new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide, alphaTest: .5 }), '.0035', true);
+let NATURE = null;
+export async function nature() {
+  const im = new Image(); im.src = 'nature.webp?v=1'; const [r] = await Promise.all([fetch('nature.bin?v=1'), im.decode()]); if (!r.ok) throw new Error('nature.bin'); const b = await r.arrayBuffer();
+  const t = new T.Texture(im); t.colorSpace = T.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; t.needsUpdate = true; FEUILLE.map = t; const n = new DataView(b).getUint32(0, true); NATURE = { b, d: 4 + n, h: JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))) };
+}
+const c1 = new T.Color(), c2 = new T.Color();
+/* teintes : bas et haut du feuillage. neige : blanchit ce qui regarde le ciel. fond : multiplie l'écorce ou la roche. */
+export function plante(nom, { teintes = null, neige = false, fond = null } = {}) {
+  const { b, h } = NATURE, [debut, v, t, feuilles, e] = h[nom], d = NATURE.d + debut, P = new Int16Array(b, d, v * 4), N = new Int8Array(b, d + v * 8, v * 4), K = new Uint8Array(b, d + v * 12, v * 4), U = new Uint16Array(b, d + v * 16, v * 2), p = new Float32Array(v * 3), q = new Float32Array(v * 3), c = new Float32Array(v * 4); let haut = 0;
+  for (let i = 0; i < v; i++) for (let k = 0; k < 3; k++) { p[i * 3 + k] = P[i * 4 + k] / 32767 * e; q[i * 3 + k] = N[i * 4 + k] / 127; if (k === 1) haut = Math.max(haut, p[i * 3 + 1]); }
+  for (let i = 0; i < v; i++) {
+    const f = i >= feuilles, y = p[i * 3 + 1] / haut; c1.setRGB(K[i * 4] / 255, K[i * 4 + 1] / 255, K[i * 4 + 2] / 255, T.SRGBColorSpace);
+    if (f && teintes) c1.multiply(c2.set(teintes[0]).lerp(c2.clone().set(teintes[1]), Math.max(0, Math.min(1, (y - .3) * 1.5)))); else if (!f && fond) c1.multiply(c2.set(fond));
+    if (neige && q[i * 3 + 1] > (f ? .3 : .55)) c1.lerp(c2.set('#f3f8fc'), f ? Math.min(.95, Math.max(0, q[i * 3 + 1] - .42 + .34 * Math.sin(p[i * 3] * 9 + p[i * 3 + 1] * 7) * Math.sin(p[i * 3 + 2] * 8)) * 2) : .9);
+    c.set([c1.r, c1.g, c1.b, 1], i * 4);
+  }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setAttribute('normal', new T.BufferAttribute(q, 3)); g.setAttribute('color', new T.BufferAttribute(c, 4)); g.setAttribute('uv', new T.BufferAttribute(U.slice(), 2, true)); g.setIndex(new T.BufferAttribute(new Uint16Array(b.slice(d + v * 20, d + v * 20 + t * 2)), 1)); return g;
+}
+
 /* copains.bin : les avatars 3D du site, allégés pour le jeu (voir essais/LISEZ-MOI.md) */
 export async function copains() {
   const b = await (await fetch('copains.bin?v=1')).arrayBuffer(), n = new DataView(b).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), o = {};
