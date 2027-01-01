@@ -4,7 +4,7 @@
 - `copains.bin` : les avatars 3D du site, allégés pour le jeu. Fabriqué avec Blender par `jeu-velo/exporter-copains.py` (fichiers du projet), à partir de `avatars/3d/avatars3d.py`. Changer le `?v=` dans `formes.js` et `index.html` si le fichier change.
 - `?essai` dans l'adresse : le jeu n'avance plus tout seul, `window.essai` le pilote (captures, tests).
 - Trois robots depuis la v0.2 : le « cascadeur » saute les gouffres et garde ses boosts, lui seul doit finir le volcan.
-- `plans.html` : chaque route à l'échelle, dessinée depuis `parcours.js`. `./?route=volcan&ici=465` démarre à cet endroit, sans rien enregistrer.
+- Les plans des routes ne sont pas sur le site (ils rendraient le jeu trop facile) : ils se fabriquent à part, dans les fichiers du projet (`jeu-velo/plans/fabriquer.py`). `./?route=volcan&ici=465` démarre à cet endroit, sans rien enregistrer.
 - Classement : `jeu/<route>-<edition>/scores/<uid>` dans Firestore (règles : `source-lost-in-frames/firestore.rules`, essai : `tests/jeu.emulator.test.js`). Une route qui change vraiment prend une nouvelle `edition` dans `parcours.js`, à ajouter aussi dans `JEU` (`compte/sync_firebase.js`). Les temps viennent du navigateur : un tricheur motivé peut en inventer un.
 - `nature.bin` et `nature.webp` : arbres, buissons, fleurs et rochers du « Stylized Nature MegaKit » de Quaternius (CC0), allégés par `jeu-velo/exporter-nature.py` (fichiers du projet). Changer le `?v=` dans `formes.js` et `index.html` si les fichiers changent.
 - `jour.js` : la route du jour, tirée de la date. Le robot vérifie les 400 premières de 2027 ; changer `jour.js` change la route en cours de journée.
