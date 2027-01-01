@@ -1,5 +1,6 @@
 /* Le monde autour du chemin : terrain, arbres, montagnes, ciel qui passe de l'après-midi à la nuit. */
 import { T, Pate, ARGILE, MAT, ARBRE, HERBE, FEUILLE, TEMPS, plante } from './formes.js';
+import { assis, aidan, animer } from './elfes.js';
 const C = c => new T.Color(c);
 export const DECALE = .62;                 // décalage d'un looping en profondeur, à l'entrée et à la sortie
 /* Quatre moments : fin d'après-midi, heure dorée, crépuscule, nuit */
@@ -14,6 +15,8 @@ const DECORS = {
   volcan: { heures: [cle(0, '#43305f', '#b04e5c', '#ffb56a', '#ffc08a', 2.2, '#e0b3ad', '#7a463c', 1.45, '#b9695c'), cle(.5, '#2c2150', '#953853', '#ff8f4c', '#ff9f6a', 1.9, '#c497a6', '#74393a', 1.4, '#934853'), cle(.85, '#1b1538', '#5f264b', '#e65c31', '#ff835a', 1.3, '#9a82b0', '#642f30', 1.35, '#62304a'), cle(1, '#0d0b24', '#2d183c', '#963826', '#a9a0ff', .85, '#857ab5', '#582c2c', 1.35, '#37203a')],
     herbe: ['#5a4a4d', '#41363c', '#6e4f45'], terre: '#8d6a5c', roche: '#3d3239', monts: ['#4a2f3a', '#5c3644', '#6e4150'], arbres: 'morts', densite: .42, feu: true }
 };
+/* La clairière au fil des saisons : la forêt, autrement peinte */
+{ const F = DECORS.foret, H = DECORS.col; [['#8fc255', '#69a046', '#b5cf62', ['#3f7f3a', '#b9dc62'], ['#c8688c', '#fbd3e0']], ['#7fae4a', '#5d8f3f', '#a3b94f', ['#2f6a30', '#93c04a'], ['#3d7a35', '#b4cf55']], ['#b0a04a', '#8c8a3f', '#c9a24f', ['#a8531c', '#f0a73a'], ['#9a3418', '#ee7a30']]].forEach(([a, b, c, t1, t2], i) => { DECORS['clairiere-' + i] = { ...F, herbe: [a, b, c], t1, t2, champ: true }; }); DECORS['clairiere-3'] = { ...H, arbres: 'sapins', champ: true }; }
 const bruit = (x, z) => Math.sin(x * .13 + z * .31) * .5 + Math.sin(x * .047 - z * .17 + 2) * .8 + Math.sin(x * .31 + z * .07 + 5) * .22;
 
 /* ---------- Modèles du décor ---------- */
@@ -31,9 +34,11 @@ const BRUIT_GLSL = 'float ha(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)
 export class Decor {
   constructor(scene, parcours, modeles) {
     this.p = parcours; this.s = scene; this.g = new T.Group(); scene.add(this.g); this.d = DECORS[parcours.decor]; this.r = parcours.hasard; this.modeles = modeles; this.jete = [];
+    this.temps = {}; this.eclair = 0;
     // Hauteurs adoucies : loin du chemin, le relief oublie les petites bosses
     const { h } = parcours, N = h.length, doux = l => { const s = new Float64Array(N + 1), o = new Float32Array(N); for (let i = 0; i < N; i++) s[i + 1] = s[i] + h[i]; for (let i = 0; i < N; i++) { const a = Math.max(0, i - l), b = Math.min(N, i + l + 1); o[i] = (s[b] - s[a]) / (b - a); } return o; };
     this.h1 = doux(45); this.h2 = doux(190); this.mini = Math.min(...this.h2);
+    if (!this.d.feu) { const x = parcours.fin + 20.5; this.etang = { x, z: -5, rx: 5.6, rz: 3.1, y: parcours.vu(x - 6) - .22 }; }      // l'étang du camp
     this.ciel(); this.soleils(); this.terrain(); this.plantes(); this.objets(); this.loin(); this.camp(); this.particules(); this.heure(0);
   }
   liss(t, x) { const u = Math.max(0, Math.min(t.length - 1.01, (x - this.p.debut) * 10)), i = u | 0; return t[i] + (t[i + 1] - t[i]) * (u - i); }
@@ -44,9 +49,13 @@ export class Decor {
     return this.pente(x, z);
   }
   pente(x, z) {
+    const y = this.relief(x, z), e = this.etang; if (!e || Math.abs(x - e.x) > e.rx + 4) return y;
+    const q = Math.hypot((x - e.x) / e.rx, (z - e.z) / e.rz); if (q > 1.7) return y; const t = Math.min(1, (1.7 - q) / .6), rive = y + (e.y + .14 - y) * t * t * (3 - 2 * t); return q < 1.08 ? rive - 1.1 * Math.min(1, (1.08 - q) * 2.6) : rive;
+  }
+  relief(x, z) {
     const a = Math.abs(z), h0 = this.p.vu(x);
     const k1 = Math.min(1, (a - 1.15) / 2.6), k2 = Math.min(1, Math.max(0, a - 4) / 14); let y = h0 + (this.liss(this.h1, x) - h0) * k1 * k1 * (3 - 2 * k1); y += (this.liss(this.h2, x) - y) * k2;
-    const camp = Math.max(0, 1 - Math.abs(x - this.p.fin - 7) / 14), b = bruit(x, z);
+    const camp = this.d.champ ? Math.max(0, Math.min(1, 1.9 - Math.abs(x - this.p.fin - 2) / 15)) : Math.max(0, 1 - Math.abs(x - this.p.fin - 7) / 14), b = bruit(x, z);
     if (z > 0) return y - .05 * (a - 1.1) - Math.max(0, a - 2.2) ** 1.25 * .27 + b * .16 * k1;
     if (this.d.mer) return z < -11 ? y - (Math.min(1, (a - 11) / 9) ** .7) * (y - this.mini + 11) : y + b * .22 * k1 * (1 - camp) + Math.max(0, a - 4) * .03;
     return y + b * .28 * k1 * (1 - camp) + Math.max(0, a - 5 - camp * 5) ** 1.1 * (.055 + .05 * Math.sin(x * .035 + 1)) * (1 + b * .25);
@@ -75,12 +84,12 @@ export class Decor {
     const m = new T.Matrix4(), e = new T.Euler(), Q = new T.Quaternion(), s = new T.Vector3(), v = new T.Vector3(), c = new T.Color();
     for (const l of paquets.values()) { const o = new T.InstancedMesh(geo, mat, l.length); l.forEach(([x, y, z, t, a, teinte], i) => { o.setMatrixAt(i, m.compose(v.set(x, y, z), Q.setFromEuler(e.set(0, a, 0)), s.set(t, t * (1 + .15 * Math.sin(x * 7)), t))); o.setColorAt(i, c.setScalar(teinte || 1)); }); o.castShadow = ombre; o.computeBoundingSphere(); this.g.add(o); }
   }
-  libre(x, z) { return !this.p.gouffres.some(g => x > g.x0 - 1.5 && x < g.x1 + 1.5) && !this.p.objets.some(o => o.type === 'boucle' && Math.abs(x - o.x) < o.R + 1.5 && z > -5) && !(Math.abs(x - this.p.fin - 7) < 9 && z > -8 && z < 4) && !this.p.eaux.some(e => x > e.x0 - .6 && x < e.x1 + .6) && !this.p.objets.some(o => o.type === 'pont' && x > o.x - 1 && x < o.x + o.L + 1); }
+  libre(x, z) { if (this.d.champ && x > this.p.fin - 9.5 && x < this.p.fin + 12 && z > -9.6 && z < 3.5) return false; if (Math.abs(x - 11) < 1.6 && z < 0 && z > -3.2 || Math.abs(x - 11) < .9 && z > 0) return false; const e = this.etang; if (e && z < 1 && (Math.hypot((x - e.x) / (e.rx + .5), (z - e.z) / (e.rz + .4)) < 1 || Math.abs(x - e.x + e.rx + .9) < 1.5 && z > -7 || (Math.abs(x - e.x) < e.rx && z > e.z))) return false; return !this.p.gouffres.some(g => x > g.x0 - 1.5 && x < g.x1 + 1.5) && !this.p.objets.some(o => o.type === 'boucle' && Math.abs(x - o.x) < o.R + 1.5 && z > -5) && !(Math.abs(x - this.p.fin - 7) < 9 && z > -8 && z < 4) && !this.p.eaux.some(e => x > e.x0 - .6 && x < e.x1 + .6) && !this.p.objets.some(o => o.type === 'pont' && x > o.x - 1 && x < o.x + o.L + 1); }
   plantes() {
     const r = this.r, { debut, bout } = this.p, d = this.d, L = bout - debut, X = () => debut + 2 + r() * (L - 4), A = [[], [], [], []], lieu = (z, t) => { const x = X(); return this.libre(x, z) ? [x, this.sol(x, z) - .06 * t, z, t, r() * 6.3, .82 + r() * .32] : null; }, mets = (l, q) => q && l.push(q);
     if (d.arbres !== 'genets') for (let i = 0; i < L * 1.55 * d.densite; i++) { const u = r(), z = -3.4 - u * u * 42; mets(A[d.arbres === 'sapins' ? i % 2 : r() < (d.feu ? .75 : .6) ? i % 2 : 2 + i % 2], lieu(z, (.85 + r() * .75) * (z < -10 ? 1.25 : 1))); }
     else for (let i = 0; i < L * .05; i++) mets(A[2 + i % 2], lieu(-4 - r() * 6, .8 + r() * .5));
-    const neige = d.neige, t1 = d.mer ? ['#3f6a3e', '#9dbb5c'] : ['#356f33', '#a9cf50'], t2 = d.mer ? ['#56783f', '#b6c463'] : ['#a84a1c', '#f5b93c'], sap = neige ? ['#2c5a52', '#5d8f80'] : ['#1c5236', '#5f9c55'];
+    const neige = d.neige, t1 = d.t1 || (d.mer ? ['#3f6a3e', '#9dbb5c'] : ['#356f33', '#a9cf50']), t2 = d.t2 || (d.mer ? ['#56783f', '#b6c463'] : ['#a84a1c', '#f5b93c']), sap = neige ? ['#2c5a52', '#5d8f80'] : ['#1c5236', '#5f9c55'];
     // Chaque essence : [forme de près, forme de loin]. De loin, moins de feuilles, mais plus grandes.
     const k = (n, l, o) => [plante(n, o), plante(l + '-loin', o)], S = { teintes: sap, neige }, ESS = d.feu ? [k('DeadTree_1', 'DeadTree_1', { fond: '#8d7a80' }), null, null, null] : [k('Pine_5', 'Pine_5', S), k('Pine_2', 'Pine_2', S), k('CommonTree_3', 'CommonTree_3', { teintes: t1 }), k('CommonTree_5', 'CommonTree_5', { teintes: t2 })];
     A.forEach((l, i) => { if (!l.length) return; if (!ESS[i]) { this.semer([0, arbreMort, cristal, cristal][i](r), ARBRE, l, true); return; } this.semer(ESS[i][0], FEUILLE, l.filter(q => q[2] > -13), true); this.semer(ESS[i][1], FEUILLE, l.filter(q => q[2] <= -13), true); });
@@ -132,7 +141,7 @@ export class Decor {
       const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('color', new T.Float32BufferAttribute(K, 3)); g.setIndex(I);
       const m = new T.MeshBasicMaterial({ vertexColors: true, fog: false, side: T.DoubleSide }), voile = { value: new T.Color() }, dose = { value: d.mer ? .45 + k * .22 : .3 + k * .23 }, nuit = { value: new T.Color(1, 1, 1) };
       m.onBeforeCompile = s => { Object.assign(s.uniforms, { voile, dose, nuit }); s.fragmentShader = 'uniform vec3 voile, nuit; uniform float dose;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb = mix(diffuseColor.rgb * nuit, voile, dose);'); };
-      const o = new T.Mesh(g, m); o.renderOrder = -5; o.frustumCulled = false; this.s.add(o); this.jete.push(o); this.monts.push({ o, voile, nuit });
+      const o = new T.Mesh(g, m); o.renderOrder = -5; o.frustumCulled = false; this.s.add(o); this.jete.push(o); this.monts.push({ o, voile, nuit, dose, dose0: dose.value });
     });
     if (d.feu) {      // le volcan, au bout de la route
       const H = 62, x = this.p.fin - 30, p = new Pate(); p.poser(new T.CylinderGeometry(9, 62, H, 40, 14, true), 0, [0, H / 2 - 12, 0], [0, 0, 0], 1, 0, (X, Y, Z) => C('#3a2530').lerp(C('#6d3a3c'), Math.max(0, Y / H)).getStyle());
@@ -171,16 +180,27 @@ export class Decor {
   }
   camp() {
     const x = this.p.fin + 6.3, M = this.modeles, pose = (g, X, z, t, a = 0, h = 0) => { const m = new T.Mesh(g, ARGILE); m.position.set(X, this.sol(X, z) + h, z); m.scale.setScalar(t); m.rotation.y = a; m.castShadow = true; this.g.add(m); return m; };
-    pose(M.tente, x + 3.1, -3.4, 1.75, -.35, 1.15); this.feu = pose(M.feu, x, -.55, .42, .2, .33); this.feu.castShadow = false;
+    this.tente = pose(M.tente, x + 3.1, -3.4, 1.75, -.35, 1.15); this.tente0 = this.tente.position.y; this.feu = pose(M.feu, x, -.55, .42, .2, .33); this.feu.castShadow = false;
     const p = new Pate(); for (let i = 0; i < 9; i++) { const a = i / 9 * 6.28; p.poser(new T.IcosahedronGeometry(1, 1), '#8d857c', [x + Math.cos(a) * .56, this.sol(x, -.55) + .05, -.55 + Math.sin(a) * .5], [a, a, 0], [.14, .1, .12]); }
     p.barre([x - 2.6, this.sol(x - 2, -2.4) + .2, -2.3], [x - .9, this.sol(x - 1, -2.4) + .2, -2.75], .2, '#80593b').barre([x + .9, this.sol(x + 1, -.6) + .16, -2.4], [x + 1.7, this.sol(x + 1.6, -.6) + .16, -1.5], .17, '#80593b'); const m = new T.Mesh(p.fin(), MAT); m.castShadow = m.receiveShadow = true; this.g.add(m);
-    if (!this.d.neige && !this.d.feu) { const a = new T.Mesh(plante('TwistedTree_5', { teintes: this.d.mer ? ['#5f7d3c', '#c3c95e'] : ['#a3321c', '#f08a32'] }), FEUILLE); a.position.set(x + 7.4, this.sol(x + 7.4, -6.5) - .15, -6.5); a.rotation.y = 2.4; a.castShadow = true; this.g.add(a); }      // le grand arbre qui veille sur le bivouac
+    if (!this.d.neige && !this.d.feu) { const a = new T.Mesh(plante('TwistedTree_5', { teintes: this.d.t2 || (this.d.mer ? ['#5f7d3c', '#c3c95e'] : ['#a3321c', '#f08a32']) }), FEUILLE); a.position.set(x + 7.4, this.sol(x + 7.4, -6.5) - .15, -6.5); a.rotation.y = 2.4; a.castShadow = true; this.g.add(a); }      // le grand arbre qui veille sur le bivouac
     for (const [X, z, h] of [[x - 3.4, -1.9, 0], [x + 5.4, -1.8, 0]]) pose(M.lanterne, X, z, .26, -.3, .24 + h);
-    this.flamme = new T.PointLight('#ff9a3c', 0, 17, 1.3); this.flamme.position.set(x, this.sol(x, -.5) + 1.1, .5); this.s.add(this.flamme); this.jete.push(this.flamme); this.places = [[-1.9, -2.2, .5], [-1.15, -2.45, .3], [1.0, -2.3, -.35], [1.75, -1.35, -.9], [-.1, -3.1, 0]].map(([a, z, r]) => [x + a, z, r]); this.xfeu = x;
+    this.aidan = aidan(); this.aidan.g.position.set(x + 2.35, this.sol(x + 2.35, -.35), -.35); this.aidan.g.rotation.y = -.8; this.g.add(this.aidan.g);
+    if (this.etang) this.bord(pose);
+    this.flamme = new T.PointLight('#ff9a3c', 0, 17, 1.3); this.flamme.position.set(x, this.sol(x, -.5) + 1.1, .5); this.s.add(this.flamme); this.jete.push(this.flamme); this.places = [[-1.9, -2.2, .5], [-1.15, -2.45, .3], [1.0, -2.3, -.35], [1.75, -1.35, -.9], [-.1, -3.1, 0], [-2.7, -1.5, .8], [-3.25, -2.5, .6], [-1, -3.5, .2], [.8, -3.5, -.1]].map(([a, z, r]) => [x + a, z, r]); this.xfeu = x;
   }
+  /* Au bord de l'eau : la surface, des roseaux, des nénuphars, et une lanterne pour pêcher le soir */
+  bord(pose) {
+    const e = this.etang, r = this.r, p = new Pate(), m = new T.Mesh(new T.CircleGeometry(1, 40).rotateX(-Math.PI / 2), new T.MeshLambertMaterial({ color: this.d.neige ? '#7fb6cf' : '#3f9ab4', emissive: '#1d5a70', emissiveIntensity: .4, transparent: true, opacity: .9 })); m.scale.set(e.rx * 1.06, 1, e.rz * 1.06); m.position.set(e.x, e.y, e.z); this.g.add(m); this.eauEtang = m.material;
+    for (let i = 0; i < 46; i++) { const a = .5 + r() * 2.9 + Math.PI, k = .97 + r() * .12, x = e.x + Math.cos(a) * e.rx * k, z = e.z + Math.sin(a) * e.rz * k, h = .5 + r() * .7, w = (r() - .5) * .25; p.barre([x, e.y - .2, z], [x + w, e.y + h, z], .016, '#6f9a45', .008, 4); if (i % 3 === 0) p.barre([x + w, e.y + h - .05, z], [x + w * 1.15, e.y + h + .17, z], .035, '#7a4b2a', .03, 6); }
+    if (!this.d.neige) for (let i = 0; i < 9; i++) { const a = r() * 6.3, k = .45 + r() * .4, x = e.x + 1 + Math.cos(a) * e.rx * k * .8, z = e.z - Math.abs(Math.sin(a)) * e.rz * k; p.poser(new T.CylinderGeometry(1, 1, .03, 12), '#5d9a4a', [x, e.y + .03, z], [0, 0, 0], [.24 + r() * .14, 1, .2 + r() * .1]); if (i % 3 === 0) p.poser(new T.ConeGeometry(.09, .14, 7), '#f4b8c8', [x, e.y + .11, z]); }
+    for (let i = 0; i < 12; i++) { const a = Math.PI * (.1 + i / 14), x = e.x + Math.cos(a) * e.rx * 1.1, z = e.z + Math.sin(a) * e.rz * 1.1; p.poser(new T.IcosahedronGeometry(1, 1), this.d.roche, [x, e.y + .02, z], [r() * 3, r() * 3, 0], [.16 + r() * .2, .1 + r() * .08, .16]); }
+    const o = new T.Mesh(p.fin(), MAT); o.castShadow = true; this.g.add(o); pose(this.modeles.lanterne, e.x - e.rx - 1.7, -5, .3, -.3, .28);
+  }
+  /* n : sardines plantées sur 4. Sans tente montée, la toile reste par terre. */
+  monter(n) { const k = .12 + .22 * n; this.tente.scale.y = 1.75 * k; this.tente.position.y = this.tente0 - 1.15 * (1 - k); }
   asseoir(copains) {          // ceux qu'on a ramenés s'installent autour du feu
-    this.assis = copains.map((n, i) => { const [x, z, a] = this.places[i], g = new T.Group(), c = { renard: '#e5661f', hibou: '#8a5d3b', ours: '#8a5a3c', cerf: '#b8743f', grenouille: '#7cb34a', raton: '#8f949c', herisson: '#8f6544', loutre: '#7d5236', abeille: '#ffc233', tito: '#1f8a7a' }[n];
-      const b = new T.Mesh(new Pate().poser(new T.SphereGeometry(1, 14, 10), c, [0, .27, 0], [0, 0, 0], [.25, .3, .22]).poser(new T.SphereGeometry(1, 10, 8), '#f8ecd6', [0, .25, .09], [0, 0, 0], [.17, .22, .16]).poser(new T.SphereGeometry(1, 8, 6), c, [-.12, .05, .17], [0, 0, 0], [.08, .06, .13]).poser(new T.SphereGeometry(1, 8, 6), c, [.12, .05, .17], [0, 0, 0], [.08, .06, .13]).fin(), ARGILE), t = new T.Mesh(this.modeles[n], ARGILE); t.scale.setScalar(.36); t.position.y = .78; b.castShadow = t.castShadow = true; g.add(b, t); g.position.set(x, this.sol(x, z) + (z < -2 ? .3 : .02), z); g.rotation.y = a; g.scale.setScalar(.01); this.g.add(g); return { g, t, d: i * .28 }; }); this.depuis = 0;
+    this.assis = copains.slice(0, this.places.length).map((n, i) => { const [x, z, a] = this.places[i], { g, t } = assis(this.modeles, n); g.position.set(x, this.sol(x, z) + (z < -2 && i < 5 ? .3 : .02), z); g.rotation.y = a; g.scale.setScalar(.01); this.g.add(g); return { g, t, d: i * .28 }; }); this.depuis = 0;
   }
   particules() {
     // Ce qui flotte dans l'air : feuilles, pollen ou neige, toujours autour de la caméra
@@ -197,7 +217,12 @@ export class Decor {
     const K = this.d.heures; let i = 0; while (i < K.length - 2 && n > K[i + 1].t) i++; const a = K[i], b = K[i + 1], t = Math.max(0, Math.min(1, (n - a.t) / (b.t - a.t))), m = (c, k) => c.copy(a[k]).lerp(b[k], t), nuit = this.nuit = Math.max(0, Math.min(1, (n - .78) / .22));
     m(this.u.haut.value, 'haut'); m(this.u.milieu.value, 'milieu'); m(this.u.bas.value, 'bas'); m(this.sol1.color, 'soleil'); this.sol1.intensity = a.force + (b.force - a.force) * t; m(this.hemi.color, 'ambiance'); m(this.hemi.groundColor, 'sol'); this.hemi.intensity = (a.fa + (b.fa - a.fa) * t) * 1.15; m(this.s.fog.color, 'brume');
     this.u.feu.value.copy(this.sol1.color); this.u.nuit.value = nuit; this.u.soleil.value.set(.68 + n * .06, .93 - n * .36, Math.max(0, 1 - Math.max(0, n - .86) / .12)); this.hauteur = Math.max(.34, 1 - n * .62);
-    for (const k of this.monts) { k.voile.value.copy(this.u.bas.value).lerp(this.s.fog.color, .5); k.nuit.value.copy(this.hemi.color).multiplyScalar(.95 - nuit * .45); } this.nuageMat.color.copy(this.u.bas.value).lerp(C('#ffffff'), .5 * (1 - nuit)); this.nuageMat.opacity = .85 - nuit * .55;
+    const { gris = 0, brume = 0 } = this.temps, E = this.eclair; if (gris || E) {      // temps couvert : tout tire vers le gris, et un éclair blanchit la scène
+      const G = C(this.d.neige ? '#c3ccd8' : '#98a5ac').lerp(C('#1c2536'), nuit * .85), k = gris * .88; this.u.haut.value.lerp(G.clone().multiplyScalar(.72), k); this.u.milieu.value.lerp(G, k); this.u.bas.value.lerp(G.clone().multiplyScalar(1.12), k); this.s.fog.color.lerp(G, k); this.sol1.intensity *= 1 - gris * .62; this.hemi.intensity *= 1 - gris * .12; this.u.soleil.value.z *= 1 - Math.min(1, gris * 1.5); this.u.nuit.value *= 1 - gris;
+      if (E) { const B = C('#dfe8ff'); for (const c of [this.u.haut.value, this.u.milieu.value, this.u.bas.value]) c.lerp(B, E * .6); this.hemi.intensity += E * 2.2; }
+    }
+    for (const k of this.monts) k.dose.value = k.dose0 + (1 - k.dose0) * brume * .9;
+    for (const k of this.monts) { k.voile.value.copy(this.u.bas.value).lerp(this.s.fog.color, .5); k.nuit.value.copy(this.hemi.color).multiplyScalar(.95 - nuit * .45); } this.nuageMat.color.copy(this.u.bas.value).lerp(C('#ffffff'), .5 * (1 - nuit)); this.nuageMat.color.multiplyScalar(1 - (this.temps.gris || 0) * .42); this.nuageMat.opacity = .85 - nuit * .55;
     this.air.material.uniforms.teinte.value.copy(this.d.neige ? C('#ffffff') : this.d.feu ? C('#ff9a3c') : this.sol1.color); if (this.mer) { const u = this.mer.material.uniforms; u.ciel.value.copy(this.u.bas.value).lerp(this.u.milieu.value, .4); u.sol.value.copy(this.sol1.color).multiplyScalar(1 - nuit * .5); u.fond.value.set('#1f7f9c').multiply(C('#ffffff').lerp(C('#31476e'), nuit)).lerp(this.u.haut.value, .2); }
   }
   suivre(cam, x, y, dt, ratio) {
@@ -206,6 +231,7 @@ export class Decor {
     this.nuages.forEach(n => { n.x += dt * n.v; const X = cam.position.x * .82 + ((n.x + cam.position.x * .18 * -1) % 360 + 360) % 360 - 180; n.s.position.set(X, cam.position.y * .95 + n.y, -215); });
     const a = Math.max(0, this.nuit - .3) / .7; this.lune.visible = a > 0; this.lune.position.set(cam.position.x + Math.min(20, 18 * ratio), cam.position.y + 26 + a * 14, -160); this.lune.scale.setScalar(8.5); this.lune.material.color.setScalar(.55 + .5 * a);
     this.air.material.uniforms.cam.value.copy(cam.position); const t = TEMPS.value, f = Math.max(.25, this.nuit); this.flamme.intensity = (16 + 26 * f) * (.85 + .1 * Math.sin(t * 11) + .07 * Math.sin(t * 23)); this.feu.scale.set(.42, .42 * (1 + .07 * Math.sin(t * 9) + .05 * Math.sin(t * 17)), .42);
+    animer(this.aidan, t, Math.max(0, 1 - Math.abs(x - this.xfeu + 6) / 5)); if (this.mienne) this.mienne.t.rotation.z = Math.sin(t * 1.6) * .05;
     if (this.assis) { this.depuis += dt; for (const q of this.assis) { const e = Math.max(0, Math.min(1, (this.depuis - q.d) * 2.6)), k = e < 1 ? e * (1 + Math.sin(e * Math.PI) * .35) : 1; q.g.scale.setScalar(Math.max(.01, k)); q.t.rotation.z = Math.sin(t * 1.8 + q.d * 9) * .08; q.t.position.y = .78 + Math.abs(Math.sin(t * 2.2 + q.d * 7)) * .02; } }
     const P = this.pris.array; let bouge = false; for (let i = 0; i < P.length; i++) if (P[i] > 0 && P[i] < 1) { P[i] = Math.min(1, P[i] + dt * 3); bouge = true; } if (bouge) this.pris.needsUpdate = true;
   }
