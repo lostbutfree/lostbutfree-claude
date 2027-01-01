@@ -14,7 +14,6 @@
   { "nom": "Lettre de la semaine", "chemin": "suivre/semaine.html?exemple=1" },
   { "nom": "Radio", "chemin": "radio/" },
   { "nom": "Jeu de vélo", "chemin": "jeu/" },
-  { "nom": "Plans du jeu", "chemin": "jeu/plans.html" },
   { "nom": "Lost in Sauce", "chemin": "popote/" },
   { "nom": "Lost in Frames", "chemin": "lost-in-frames/" }
 ]
