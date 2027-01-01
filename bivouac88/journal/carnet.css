@@ -177,6 +177,8 @@ body.page-journal .pied {
 /* La date, sous le titre */
 .feuille-jour { margin: 0; text-align: right; font: 400 21px/var(--l) var(--manuscrit); color: var(--encre-douce); }
 .feuille-jour::first-letter { text-transform: uppercase; }
+/* Chaque mot un peu de travers (tremble, dans carnet.js) */
+.mot { position: relative; }
 /* Souligné au feutre, entouré au stylo */
 .trait {
   padding-bottom: 2px;
@@ -204,7 +206,7 @@ body.page-journal .pied {
   background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 34' fill='none' stroke='%233f6478' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M36 27C20 31 9 23 8 5M2 12 8 4l7 7'/></svg>") center / contain no-repeat;
 }
 /* Deux photos collées l'une sur l'autre */
-.duo { position: relative; clear: both; margin: 18px 0 12px; }
+.duo { position: relative; clear: both; margin: 14px 0 4px; }
 .duo .photo { position: absolute; margin: 0; }
 .duo .photo + .photo { z-index: 1; }
 .duo-mots { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; font: 500 20px/1.2 var(--manuscrit); text-wrap: balance; }
@@ -751,9 +753,9 @@ body > .b88-niamh-bulle { position: fixed; z-index: 3; right: 12px; bottom: 12px
   .livre .face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
   .livre .face.verso { transform: rotateY(180deg); }
   /* Lumière sur la page qui se soulève (l'intensité vient du script) */
-  .livre .face::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: var(--lum, 0); }
-  .livre .face.d::after { background: linear-gradient(90deg, rgba(0, 0, 0, 0.4), transparent 78%); border-radius: 6px 14px 14px 6px; }
-  .livre .face.g::after { background: linear-gradient(270deg, rgba(0, 0, 0, 0.4), transparent 78%); border-radius: 14px 6px 6px 14px; }
+  .livre .lueur { position: absolute; inset: 0; pointer-events: none; opacity: 0; will-change: opacity; }
+  .livre .face.d > .lueur { background: linear-gradient(90deg, rgba(0, 0, 0, 0.4), transparent 78%); border-radius: 6px 14px 14px 6px; }
+  .livre .face.g > .lueur { background: linear-gradient(270deg, rgba(0, 0, 0, 0.4), transparent 78%); border-radius: 14px 6px 6px 14px; }
   /* Dos du livre (plat arrière), tranches et signet */
   .livre .plat-d {
     position: absolute; top: -10px; bottom: -10px; left: 50%;
@@ -786,8 +788,8 @@ body > .b88-niamh-bulle { position: fixed; z-index: 3; right: 12px; bottom: 12px
   }
   /* Ombres portées sur les pages pendant un tour (intensité pilotée par le script) */
   .livre .ombre { position: absolute; top: 0; bottom: 0; width: 50%; z-index: 900; pointer-events: none; }
-  .livre .ombre.d { left: 50%; background: linear-gradient(90deg, rgba(10, 5, 0, 0.55), transparent 62%); opacity: var(--os-d, 0); }
-  .livre .ombre.g { left: 0; background: linear-gradient(270deg, rgba(10, 5, 0, 0.55), transparent 62%); opacity: var(--os-g, 0); }
+  .livre .ombre.d { left: 50%; background: linear-gradient(90deg, rgba(10, 5, 0, 0.55), transparent 62%); opacity: 0; will-change: opacity; }
+  .livre .ombre.g { left: 0; background: linear-gradient(270deg, rgba(10, 5, 0, 0.55), transparent 62%); opacity: 0; will-change: opacity; }
   /* Couverture (face avant) */
   .livre .face.couv-av {
     inset: -10px calc(-1 * (var(--t-d, 0px) + 14px)) -10px 0;
@@ -946,6 +948,11 @@ html.carnet-js .carnet:not(.livre-actif) > .carnet-attente::before {
     height: var(--h-livre, clamp(380px, calc(100svh - 188px), 760px));
     touch-action: pan-y pinch-zoom;
   }
+  /* Chaque page reste un calque prêt à bouger : rien à redessiner en tournant */
+  .livre:not(.simple), .livre:not(.simple) .leaf, .livre:not(.simple) .face { will-change: transform; }
+  .livre:not(.ferme) .couverture-invite { animation: none; }
+  .livre .face > .feuille { contain: layout paint style; }
+  .motif.tache { mix-blend-mode: normal; opacity: 0.35; }
   .livre .coin { width: 48px; height: 48px; }
   .livre.vue-d .coin.d { right: 0; left: auto; }
   .livre.vue-d .coin.g { left: 50%; right: auto; }
