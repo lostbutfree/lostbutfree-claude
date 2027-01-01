@@ -67,19 +67,20 @@ export class Camp {
 
   /* ---------- La pêche ---------- */
   /* Sans voyage, on pêche pour le plaisir, autant qu'on veut */
-  pecher(libre = null) {
-    this.libre = libre; if (libre) this.v = null; this.mode = 'peche'; $('#soir').hidden = true; $('#jeu-camp').hidden = false; this.asseoir('eau'); const e = this.h.decor().etang; this.vue = { x: e.x - 1.6, y: e.y + 1.1, h: 2.1, d: .84 }; this.relancer();
+  /* bourse : dans la clairière, chaque lancer coûte un geste et chaque prise nourrit la bande */
+  pecher(libre = null, bourse = null) {
+    this.bourse = bourse; this.libre = libre; if (libre) this.v = null; this.mode = 'peche'; $('#soir').hidden = true; $('#jeu-camp').hidden = false; this.asseoir('eau'); const e = this.h.decor().etang; this.vue = { x: e.x - 1.6, y: e.y + 1.1, h: 2.1, d: .84 }; this.relancer();
   }
   relancer() {
-    if (this.v && !this.v.lancers) return this.finir(); this.p = new Peche({ canne: !this.v || V.a(this.v, 'canne') }); this.poisson.visible = false; this.affiche(); const e = this.h.decor().etang; this.but = [e.x + (Math.random() - .3) * 2.6, e.y, e.z + .4 + (Math.random() - .5) * 1.6];
+    if (this.v && !this.v.lancers || this.bourse && !this.bourse.reste()) return this.finir(); this.p = new Peche({ canne: !this.v || V.a(this.v, 'canne') }); this.poisson.visible = false; this.affiche(); const e = this.h.decor().etang; this.but = [e.x + (Math.random() - .3) * 2.6, e.y, e.z + .4 + (Math.random() - .5) * 1.6];
   }
   affiche() {
     const p = this.p, t = { pret: ['Lancer', 'La ligne est prête'], vol: ['…', 'Et hop'], attente: ['Ferrer', 'Attends que le bouchon plonge vraiment'], touche: ['Ferrer !', 'Ça mord !'], combat: ['Mouliner', 'Garde appuyé pour ramener, lâche quand ça tire'], pris: ['Continuer', ''], rate: ['Continuer', p.pourquoi || ''] }[p.etat];
-    $('#j-action').textContent = t[0]; if (t[1]) $('#j-dit').textContent = t[1]; $('#j-barres').hidden = p.etat !== 'combat'; $('#j-sardines').hidden = true; $('#jeu-camp').className = p.etat; $('#j-reste').textContent = this.v ? pluriel(this.v.lancers, 'lancer') : pluriel(Object.keys(this.h.memo.poissons || {}).length, 'espèce') + ` sur ${POISSONS.length}`; $('#j-stop').textContent = this.v ? 'Retour au feu' : 'Arrêter'; $('#j-stop').hidden = ['vol', 'attente', 'touche', 'combat'].includes(p.etat);
+    $('#j-action').textContent = t[0]; if (t[1]) $('#j-dit').textContent = t[1]; $('#j-barres').hidden = p.etat !== 'combat'; $('#j-sardines').hidden = true; $('#jeu-camp').className = p.etat; $('#j-reste').textContent = this.bourse ? pluriel(this.bourse.reste(), 'geste') : this.v ? pluriel(this.v.lancers, 'lancer') : pluriel(Object.keys(this.h.memo.poissons || {}).length, 'espèce') + ` sur ${POISSONS.length}`; $('#j-stop').textContent = this.v || this.bourse ? 'Retour au feu' : 'Arrêter'; $('#j-stop').hidden = ['vol', 'attente', 'touche', 'combat'].includes(p.etat);
   }
   prise() {
     const { memo, garder, sons } = this.h, p = this.p, c = memo.poissons || (memo.poissons = {}), neuf = !c[p.p.id], record = !neuf && p.cm > c[p.p.id]; c[p.p.id] = Math.max(c[p.p.id] || 0, p.cm); if (this.v) { this.v.panier += p.p.parts; if (p.p.parts) this.v.poissons++; }
-    garder(); sons.jouer(p.p.id === 'vieille' ? 'arrivee' : 'copain'); $('#j-dit').textContent = p.p.id === 'botte' ? 'Une vieille botte ! Taille 41' : `${p.p.nom}, ${p.cm} cm${neuf ? ' : une nouvelle espèce !' : record ? ' : ton record !' : ''}${this.v && p.p.parts ? ` · ${pluriel(p.p.parts, 'part')}` : ''}`;
+    garder(); sons.jouer(p.p.id === 'vieille' ? 'arrivee' : 'copain'); $('#j-dit').textContent = p.p.id === 'botte' ? 'Une vieille botte ! Taille 41' : `${p.p.nom}, ${p.cm} cm${neuf ? ' : une nouvelle espèce !' : record ? ' : ton record !' : ''}${this.v && p.p.parts ? ` · ${pluriel(p.p.parts, 'part')}` : ''}`; if (this.bourse) { $('#j-dit').textContent += this.bourse.prise(p.p.parts); garder(); }
     const g = new Pate(), t = p.p.teinte, L = Math.min(.62, .2 + p.cm / 260); if (p.p.id === 'botte') g.barre([0, -.1, 0], [0, .25, 0], .1, t, .12, 9).poser(new T.SphereGeometry(1, 10, 8), t, [.1, -.14, 0], [0, 0, 0], [.2, .09, .1]); else { const b = new T.SphereGeometry(1, 14, 10); g.poser(b, t, [0, 0, 0], [0, 0, 0], [L, L * .38, L * .22]).poser(b, '#f8ecd6', [0, -L * .12, 0], [0, 0, 0], [L * .85, L * .27, L * .19]).poser(new T.ConeGeometry(L * .34, L * .5, 4), t, [-L * 1.15, 0, 0], [0, 0, -Math.PI / 2], [1, 1, .25]).poser(new T.ConeGeometry(L * .22, L * .35, 4), t, [0, L * .42, 0], [0, 0, .5], [1, 1, .25]); for (const s of [-1, 1]) g.poser(b, '#1d1512', [L * .68, L * .1, s * L * .14], [0, 0, 0], L * .06); }
     this.poisson.clear(); this.poisson.add(new T.Mesh(g.fin(), ARGILE)); this.poisson.visible = true; if (this.h.peche) this.h.peche();
   }
@@ -97,7 +98,7 @@ export class Camp {
     if (!this.g.visible) return; const t = TEMPS.value;
     if (this.mode === 'tente' || this.mode === 'attend') { if (this.m) { this.m.avancer(dt); $('#j-curseur').style.left = this.m.curseur * 100 + '%'; } return; }
     if (this.mode !== 'peche') return; const p = this.p, s = this.h.sons;
-    for (const e of p.avancer(dt).slice()) { if (e === 'vol') { s.jouer('lancer'); if (this.v) { this.v.lancers--; this.h.garder(); } } if (e === 'attente') { s.jouer('plouf'); this.onde(1); } if (e === 'touche') { s.jouer('touche'); this.onde(1.4); } if (e === 'rate') s.jouer('casse'); this.affiche(); if (e === 'pris') this.prise(); }
+    for (const e of p.avancer(dt).slice()) { if (e === 'vol') { s.jouer('lancer'); if (this.v) { this.v.lancers--; this.h.garder(); } else if (this.bourse) this.bourse.lancer(); } if (e === 'attente') { s.jouer('plouf'); this.onde(1); } if (e === 'touche') { s.jouer('touche'); this.onde(1.4); } if (e === 'rate') s.jouer('casse'); this.affiche(); if (e === 'pris') this.prise(); }
     if (p.etat === 'combat') { $('#j-tension').style.transform = `scaleX(${Math.min(1, p.tension / 100)})`; $('#j-tension').className = p.tension > 72 ? 'rouge' : p.tension < 14 ? 'mou' : ''; $('#j-fil').style.transform = `scaleX(${Math.max(0, 1 - p.fil / 100)})`; const m = p.tire ? 'Il tire : lâche !' : 'Mouline !'; if ($('#j-dit').textContent !== m) $('#j-dit').textContent = m; if (Math.random() < dt * 3) this.onde(.8); }
     // Canne, bouchon et fil
     const o = this.ou, tire = p.etat === 'combat' ? .25 + p.tension / 260 : p.etat === 'vol' ? Math.max(0, .9 - p.t * 2.4) : p.etat === 'pris' ? .45 : 0, B = this.bouchon.position; this.canne.position.set(o.x + .25, o.y + .42, o.z + .1); this.canne.rotation.set(0, .05, tire - .12); this.canne.updateMatrixWorld(); const bout = new T.Vector3(1.7, 1.25, 0).applyMatrix4(this.canne.matrixWorld);

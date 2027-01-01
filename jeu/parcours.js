@@ -89,8 +89,10 @@ const PARCOURS = [
   }
 ];
 
+/* Pas une route : le terrain plat où la bande s'installe (clairiere.js). Son décor change avec la saison. */
+const CLAIRIERE = { edition: 0, nom: 'La clairière', duree: 100, graine: 5, faire: c => c.plat(66) };
 export function construire(id) {
-  const p = PARCOURS.find(q => q.id === id) || duJour(id, hasard) || PARCOURS[0], c = new Chantier(), r = hasard(p.graine);
+  const p = /^clairiere-\d$/.test(id) ? { ...CLAIRIERE, id, decor: id } : PARCOURS.find(q => q.id === id) || duJour(id, hasard) || PARCOURS[0], c = new Chantier(), r = hasard(p.graine);
   p.faire(c); if (!p.duree) { let haut = 0; for (let i = 1; i < c.h.length; i++) haut += Math.max(0, c.h[i] - c.h[i - 1]); p.duree = Math.round((c.x + 6) / 7 + haut * .75); }   // route du jour : la nuit tombe selon la longueur et la grimpette
   const fin = c.x + 6;            // la tente
   c.plat(70);

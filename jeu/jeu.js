@@ -15,6 +15,8 @@ import { surveiller } from './maj.js';
 import * as V from './voyage.js';
 import { Camp } from './camp.js';
 import { Meteo } from './meteo.js';
+import * as G from './gestion.js';
+import { Clairiere, METEO } from './clairiere.js';
 import { Figures, valeur } from './figures.js';
 import { niamh, animer } from './elfes.js';
 
@@ -23,7 +25,7 @@ const MOTS = { renard: 'Il me restait justement une place dans le terrier. Mais 
 const CLE = (/^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lbf:') + 'jeu';
 let memo = { perso: 'tito', records: {}, muet: false }; try { Object.assign(memo, JSON.parse(localStorage.getItem(CLE) || '{}')); } catch (e) { /* stockage refusé : on joue quand même */ }
 const garder = () => { try { localStorage.setItem(CLE, JSON.stringify(memo)); } catch (e) { /* idem */ } };
-if (!PERSOS[memo.perso]) memo.perso = 'tito'; if (!V.valide(memo.voyage)) memo.voyage = null;
+if (!PERSOS[memo.perso]) memo.perso = 'tito'; if (!V.valide(memo.voyage)) memo.voyage = null; if (!G.valide(memo.clairiere)) memo.clairiere = null;
 
 /* ---------- Image ---------- */
 let rendu;
@@ -43,16 +45,16 @@ function jeter(n, x, y, c, vx, vy, t = .09) { const k = new T.Color(c); for (let
 function pousser(dt) { grains.forEach((g, i) => { if (g.v > 0) { g.v -= dt * 1.7; g.vy -= 7 * dt; g.x += g.vx * dt; g.y += g.vy * dt; g.z += g.vz * dt; } const s = g.v > 0 ? g.t * Math.sin(Math.min(1, g.v) * Math.PI * .9 + .1) : 0; mz.makeScale(s, s, s).setPosition(g.x || 0, g.y || 0, g.z || 0); nuee.setMatrixAt(i, mz); }); nuee.instanceMatrix.needsUpdate = true; }
 
 /* ---------- La partie ---------- */
-let fantome, trace, nbBoucles = 0, voyage = null, camp, meteo, elfe, figures = new Figures(), defi = null, vol = 0; const cleDe = p => `${p.id}-${p.edition}`;
+let fantome, trace, nbBoucles = 0, voyage = null, camp, clairiere, meteo, elfe, figures = new Figures(), defi = null, vol = 0; const cleDe = p => `${p.id}-${p.edition}`;
 let modeles, decor, parcours, velo, perso, etat = 'menu', amis = [], sauves = [], nbLucioles = 0, cx = 0, cy = 0, zoom = 1, tourne = 0, vitesseVue = 0;
 const SABLE = { foret: '#c9a06f', cote: '#e2c48c', col: '#f4f8fc', volcan: '#8d6a5c' };
 /* v : le voyage en cours, ou rien pour une course libre */
 function preparer(id, v = null) {
-  if (camp) camp.quitter(); voyage = v; const C = v ? V.conditions(v) : undefined, M = v ? V.METEOS[v.meteos[v.j]] : V.METEOS.soleil;
+  if (camp) camp.quitter(); if (clairiere) clairiere.fermer(); voyage = v; const C = v ? V.conditions(v) : undefined, M = v ? V.METEOS[v.meteos[v.j]] : V.METEOS.soleil;
   if (decor) decor.fermer(); amis.forEach(a => scene.remove(a.g)); parcours = construire(id); if (C) parcours.duree = Math.round(parcours.duree * C.jour); decor = new Decor(scene, parcours, modeles); decor.ombres(rendu.shadowMap.enabled); pixels(); decor.temps = M; meteo.choisir(v ? v.meteos[v.j] : 'soleil'); VENT.value = 1 + (M.souffle || 0) * 2.2; $('#brume').style.opacity = M.brume ? M.brume ** 1.5 * .8 : 0;
-  const rang = LISTE.findIndex(p => p.id === id); const qui = v && V.attendus(v, parcours.copains.length); amis = (v ? parcours.copains.slice(0, qui.length) : parcours.copains).map((c, i) => { const nom = v ? qui[i] : copainDe(rang, i, memo.perso), g = new T.Group(), m = new T.Mesh(modeles[nom], ARGILE), r = new T.Mesh(anneau, halo); m.scale.setScalar(.42); m.castShadow = true; g.add(m, r); g.position.set(c.x, c.y, 0); scene.add(g); return { ...c, nom, g, r, pris: false }; });
+  const rang = LISTE.findIndex(p => p.id === id); const qui = v && (v.qui || V.attendus(v, parcours.copains.length)); amis = (v ? parcours.copains.slice(0, qui.length) : parcours.copains).map((c, i) => { const nom = v ? qui[i] : copainDe(rang, i, memo.perso), g = new T.Group(), m = new T.Mesh(modeles[nom], ARGILE), r = new T.Mesh(anneau, halo); m.scale.setScalar(.42); m.castShadow = true; g.add(m, r); g.position.set(c.x, c.y, 0); scene.add(g); return { ...c, nom, g, r, pris: false }; });
   velo = new Velo(parcours, C); perso.choisir(memo.perso); perso.repeindre(teinte(memo)); perso.vider(); if (v) v.bande.forEach(n => perso.charger(n)); trace = new Trace(); figures = new Figures(); vol = 0; nbBoucles = 0; fantome.preparer(memo.fantome === false || v ? null : lireFantome(cleDe(parcours))); sauves = []; nbLucioles = 0; meilleurWheeling = 0; decor.assis = null;
-  $('#amis').replaceChildren(...amis.map(a => { const i = new Image(); i.src = image(a.nom); i.alt = NOMS[a.nom]; return i; })); $('#lucioles span').textContent = 0; $('#lucioles small').textContent = '/' + parcours.lucioles.length; $('#ecart').textContent = ''; dernierEcart = 0; $('#points').textContent = ''; $('#m-velo img').src = image(memo.perso); zv = 0; chrono(); cx = velo.x; cy = velo.y; zoom = 1; dejaVu.clear(); elfe.g.position.set(11, decor.sol(11, -1.75), -1.75); elfe.g.rotation.y = -.35;
+  $('#amis').replaceChildren(...amis.map(a => { const i = new Image(); i.src = image(a.nom); i.alt = NOMS[a.nom]; return i; })); $('#lucioles span').textContent = 0; $('#lucioles small').textContent = '/' + parcours.lucioles.length; $('#ecart').textContent = ''; dernierEcart = 0; $('#points').textContent = ''; $('#m-velo img').src = image(memo.perso); zv = 0; chrono(); cx = velo.x; cy = velo.y; zoom = 1; dejaVu.clear(); elfe.g.visible = !parcours.id.startsWith('clairiere'); elfe.g.position.set(11, decor.sol(11, -1.75), -1.75); elfe.g.rotation.y = -.35;
 }
 const anneau = new T.TorusGeometry(.56, .03, 6, 36), halo = new T.MeshBasicMaterial({ color: '#ffe08a' });
 const dejaVu = new Set(); let fb;
@@ -63,13 +65,14 @@ const conseil = (cle, t, d) => { if (dejaVu.has(cle)) return; dejaVu.add(cle); d
 /* x : essai d'un endroit précis, depuis les plans. Rien n'est alors enregistré. */
 let essai = null;
 function demarrer(id, x = null, v = null) { sons.reveiller(); if (!defi || defi.route !== id || defi.fait) defi = null; preparer(id, v); if (x === null && !defi) { const d = V.defi(id, amis.length); defi = { ...d, route: id, fait: false }; } montre($('#defi'), x === null); if (defi) $('#defi').textContent = defi.texte; $('#defi').className = ''; essai = x; if (x !== null) { velo.sur = [x]; velo.poser(x); velo.vx = 5; velo.boosts = 2; cx = velo.x; cy = velo.y; } etat = 'joue'; montre($('#menu'), false); montre($('#fin'), false); montre($('#pause'), false); montre($('#hud'), true); montre($('#touches'), tactile || doigt); Object.assign(cmd, { pedale: false, frein: false, saut: false, boost: false, cabre: false }); if (document.activeElement) document.activeElement.blur(); decor.heure(0); dire(tactile || doigt ? 'Garde le doigt sur Pédaler' : 'Garde la flèche droite enfoncée pour pédaler', 2600); if (x === null) conseilNiamh = 1; clearTimeout(astuceT); astuceT = setTimeout(() => { if (etat === 'joue' && !(tactile || doigt)) conseil('roue', 'Flèche du bas : lever la roue avant. Maj : boost, quand il est prêt', 4200); }, 9000); }
-function menu() { if (voyage || camp.mode) preparer(voyage ? V.JOURS[voyage.j] : parcours.id); etat = 'menu'; clearTimeout(finT); montre($('#hud'), false); montre($('#touches'), false); montre($('#fin'), false); montre($('#pause'), false); $('#bulle').classList.remove('la'); dessinerMenu(); montre($('#menu'), true); velo.poser(parcours.depart); perso.vider(); amis.forEach(a => { a.pris = false; a.g.visible = true; }); sons.dormir(false); }
+function menu() { if (voyage || camp.mode || clairiere.ouvert) preparer(clairiere.ouvert ? 'foret' : voyage ? V.JOURS[voyage.j] : parcours.id); etat = 'menu'; clearTimeout(finT); montre($('#hud'), false); montre($('#touches'), false); montre($('#fin'), false); montre($('#pause'), false); $('#bulle').classList.remove('la'); dessinerMenu(); montre($('#menu'), true); velo.poser(parcours.depart); perso.vider(); amis.forEach(a => { a.pris = false; a.g.visible = true; }); sons.dormir(false); }
 function pause(oui) { if (oui && etat === 'joue') { etat = 'pause'; $('.rappel').textContent = tactile || doigt ? 'En l’air, relâche puis réappuie sur Pédaler ou Frein pour pencher le vélo.' : 'Flèche droite : pédaler. Flèche gauche : freiner. Espace : sauter. Flèche du bas : wheeling, par petits appuis pour tenir l’équilibre. Maj : boost. En l’air, droite et gauche penchent le vélo.'; montre($('#pause'), true); $('#b-reprendre').focus(); sons.dormir(true); } else if (!oui && etat === 'pause') { etat = 'joue'; montre($('#pause'), false); document.activeElement.blur(); sons.dormir(false); } }
 let finT, astuceT, conseilNiamh = 0;
 function arriver() {
   etat = 'camp'; sons.jouer('arrivee'); decor.asseoir(sauves); perso.vider(); cmd.pedale = false; montre($('#touches'), false); finT = setTimeout(() => montre($('#hud'), false), 900);
   const t = velo.temps, course = { t, duree: parcours.duree, copains: sauves.length, amis: amis.length, lucioles: nbLucioles, chutes: velo.chutes, saltos: velo.saltos, wheeling: meilleurWheeling, points: figures.total, vol };
   if (defi && !defi.fait && essai === null && defi.ok(course)) { defi.fait = true; memo.defis = (memo.defis || 0) + 1; }
+  if (voyage && voyage.sortie) { rentrer(course); return; }
   if (voyage) { arriverVoyage(course); return; }
   const e = [t <= parcours.duree, sauves.length === amis.length, velo.chutes === 0], n = e.filter(Boolean).length, r = memo.records[parcours.id], mieux = !r || t < r.t;
   const bat = essai === null && fantome.f && t < fantome.f.t; if (essai === null && (!lireFantome(cleDe(parcours)) || t < lireFantome(cleDe(parcours)).t)) garderFantome(cleDe(parcours), t, memo.perso, trace.p);
@@ -99,7 +102,17 @@ function matin(v) { const id = V.JOURS[v.j]; preparer(id, v); etat = 'matin'; ca
 function reprendre(v) {          // le voyage s'était arrêté un soir, au camp
   preparer(V.JOURS[v.j], v); cacherTout(); velo.poser(parcours.fin + 3.3); velo.arrive = true; cx = velo.x; cy = velo.y; etat = 'camp'; campN = .86; perso.vider(); decor.asseoir(v.bande); camp.soir(v);
 }
-const cacherTout = () => { for (const i of ['#menu', '#fin', '#pause', '#hud', '#touches', '#soir', '#matin', '#jeu-camp']) montre($(i), false); $('#bulle').classList.remove('la'); };
+/* ---------- La clairière ---------- */
+function preparerClairiere() { const c = memo.clairiere; preparer('clairiere-' + G.saison(Math.min(G.FIN, c.jour))); const m = METEO[c.temps]; decor.temps = V.METEOS[m]; meteo.choisir(m); VENT.value = 1 + (decor.temps.souffle || 0) * 2.2; cacherTout(); velo.poser(parcours.fin + 1.6); velo.arrive = true; etat = 'clairiere'; cx = velo.x; cy = velo.y; }
+function allerClairiere() { sons.reveiller(); if (!memo.clairiere) memo.clairiere = G.nouvelle(); garder(); preparerClairiere(); clairiere.ouvrir(); sons.dormir(false); }
+/* Une sortie : une route, avec le temps du jour, et un ou deux copains qui attendent */
+function sortir(route) { const c = memo.clairiere, v = { ...V.nouveau(), sortie: true, j: V.JOURS.indexOf(route), matos: [], qui: G.absents(c) }; v.meteos[v.j] = METEO[c.temps]; demarrer(route, null, v); }
+function rentrer(k) {
+  const c = memo.clairiere, b = G.revenir(c, { route: parcours.id, copains: sauves, lucioles: k.lucioles, total: parcours.lucioles.length, nuit: k.t > k.duree }), l = verifier(memo, { ...k, route: parcours.id, total: parcours.lucioles.length, boucles: nbBoucles, defis: memo.defis || 0 }); garder(); const noms = { bois: 'bois', pierre: 'pierres', repas: 'repas', graines: 'graines' };
+  const t = `Tu rapportes ${Object.entries(b).map(([q, n]) => `${n} ${noms[q]}`).join(', ')}. ${sauves.length ? `${sauves.map((n, i) => i ? NOMS[n][0].toLowerCase() + NOMS[n].slice(1) : NOMS[n]).join(' et ')} ${sauves.length > 1 ? 's’installent' : 's’installe'} chez toi.` : ''}`;
+  finT = setTimeout(() => { if (etat !== 'camp') return; nuit('Retour à la clairière', () => { preparerClairiere(); clairiere.ouvrir(t); if (l.length) setTimeout(() => gagnes(l), 4600); }); }, 2600);
+}
+const cacherTout = () => { for (const i of ['#menu', '#fin', '#pause', '#hud', '#touches', '#soir', '#matin', '#jeu-camp', '#gestion']) montre($(i), false); $('#bulle').classList.remove('la'); };
 function partirEnVoyage() { sons.reveiller(); const v = memo.voyage || (memo.voyage = V.nouveau()); garder(); v.etape === 'soir' ? reprendre(v) : matin(v); }
 function nuit(t, suite) { const n = $('#nuit'); n.textContent = t; n.className = 'la'; setTimeout(() => { suite(); setTimeout(() => { n.className = ''; }, 350); }, 2100); }
 function pecherLibre() { montre($('#fin'), false); clearTimeout(finT); camp.pecher(() => { montre($('#fin'), true); $('#fin .boite').focus({ preventScroll: true }); }); }
@@ -179,14 +192,14 @@ function profondeur(dt) {
   const o = parcours.objets.find(o => o.type === 'boucle' && o !== velo.sorti && o.x > velo.x && o.x - velo.x < 5); return zv += ((o && !velo.tombe ? DECALE : 0) - zv) * Math.min(1, dt * (o ? 9 : 4));
 }
 function image1(dt) {
-  TEMPS.value += dt; lireManette(); let n; camp.avancer(dt); if (etat !== 'pause' && meteo.avancer(dt, cam)) sons.jouer('tonnerre'); decor.eclair = meteo.flash;
+  TEMPS.value += dt; lireManette(); let n; camp.avancer(dt); const chezSoi = clairiere.ouvert; if (etat !== 'pause' && meteo.avancer(dt, cam)) sons.jouer('tonnerre'); decor.eclair = meteo.flash;
   if (etat === 'joue') jeu(dt); else if (etat === 'camp') { velo.avancer(dt, { pedale: false, frein: false }); }
-  if (etat === 'menu') { n = .42 + .06 * Math.sin(TEMPS.value * .1); } else n = Math.min(1, velo.temps / parcours.duree);
+  if (etat === 'menu') { n = .42 + .06 * Math.sin(TEMPS.value * .1); } else if (chezSoi) { const but = [.72, .55, .42, .3, .16, .04][Math.min(5, memo.clairiere.gestes)]; jourN += (but - jourN) * Math.min(1, dt * .9); n = jourN; } else n = Math.min(1, velo.temps / parcours.duree); if (!chezSoi) jourN = .04;
   if (etat === 'camp') { campN = Math.min(voyage || camp.mode ? .88 : 1, Math.max(campN, n) + dt * .16); n = campN; } else campN = 0;
   if (campN > .88 && camp.mode) campN = .88; decor.heure(n); animer(elfe, TEMPS.value, Math.abs(velo.x - 11) < 9 ? 1 : 0); perso.poser(velo, cmd, etat === 'pause' ? 0 : dt, profondeur(dt)); if (fantome.f) { if (etat === 'joue') fantome.poser(velo.temps, dt); else if (etat !== 'pause') fantome.c.g.visible = false; } pousser(dt);
   amis.forEach((a, i) => { if (a.pris) return; const t = TEMPS.value * 2 + i; a.g.position.y = a.y + Math.sin(t) * .1; a.g.children[0].rotation.y = -.25 + Math.sin(t * .6) * .4; a.r.scale.setScalar(1 + .06 * Math.sin(t * 2)); });
   // Caméra : elle regarde devant, recule avec la vitesse, et s'approche au auCamp
-  const larg = 2 * Math.tan(FOV * Math.PI / 360) * loin * ratio, auCamp = etat === 'camp', m = etat === 'menu', vue = camp.vue; vitesseVue += ((velo.tombe ? 2 : velo.vx) - vitesseVue) * Math.min(1, dt * 1.6);
+  const larg = 2 * Math.tan(FOV * Math.PI / 360) * loin * ratio, auCamp = etat === 'camp', m = etat === 'menu', vue = camp.vue || clairiere.vue; vitesseVue += ((velo.tombe ? 2 : velo.vx) - vitesseVue) * Math.min(1, dt * 1.6);
   const pres = !auCamp && !m && parcours.objets.find(o => o.type === 'boucle' && Math.abs(o.x - velo.x) < o.R + 5);
   const vz = vue ? vue.d * (ratio < 1 ? 1.25 : 1) : auCamp ? Math.max(.78, 6.2 / larg) : m ? .62 : 1 + Math.min(.28, Math.max(0, vitesseVue - 6) * .03) + (velo.turbo > 0 ? .16 : 0) + (pres ? pres.R * .05 : 0); zoom += (vz - zoom) * Math.min(1, dt * 1.4);
   const avance = auCamp ? 2.3 : etat === 'matin' ? (ratio > 1 ? larg * .2 : .6) : m ? (ratio > 1 ? -larg * .25 : .4) : larg * .13 + Math.min(larg * .12, vitesseVue * .28), X = pres ? pres.x + (velo.x - pres.x) * .6 + avance * .55 : velo.x + avance, Y = pres ? pres.y + pres.R * .55 : velo.y, k = Math.min(1, dt * (auCamp || m ? 2 : 5)); if (!vue) { cx += (X - cx) * k; cy += (Y - cy) * Math.min(1, dt * (pres ? 2.5 : 4)); }
@@ -194,9 +207,9 @@ function image1(dt) {
   const nuit = decor.nuit, c = Math.cos(velo.a), s = Math.sin(velo.a); phare.intensity = nuit * 20; phare.position.set(velo.x + .6 * c, velo.y + .35 + .6 * s, .25); phare.target.position.set(velo.x + 7 * c, velo.y - .6 + 7 * s, 0);
   decor.suivre(cam, velo.x, velo.y, dt, ratio);
   sons.ambiance({ vitesse: velo.tombe ? 0 : Math.abs(velo.vx), pedale: cmd.pedale, touche: velo.air === 0, nuit, pluie: decor.temps.gouttes || 0, rafale: etat === 'joue' ? velo.rafale || 0 : decor.temps.souffle ? .4 : 0, feuProche: Math.max(0, 1 - Math.abs(velo.x - decor.xfeu) / 16), marche: etat !== 'pause' });
-  rendu.render(scene, cam); placerSuiveur(dt);
+  rendu.render(scene, cam); placerSuiveur(dt); clairiere.avancer(cam);
 }
-let hv = 0, campN = 0, avant = 0, lent = 0, vues = 0, robot = null;
+let jourN = .04, hv = 0, campN = 0, avant = 0, lent = 0, vues = 0, robot = null;
 /* Si le téléphone peine, on baisse la finesse puis on coupe les ombres, sans rien demander */
 function alleger(ms) { if (document.hidden || etat === 'pause') return; vues++; lent += ms; if (vues < 50) return; const m = lent / vues; vues = lent = 0; if (m < 24) return; if (finesse > 1.05) { finesse = Math.max(1, finesse * .75); taille(); } else if (rendu.shadowMap.enabled) { rendu.shadowMap.enabled = false; decor.ombres(false); } else if (finesse > .7) { finesse = .7; taille(); } }
 function boucle(t) { requestAnimationFrame(boucle); const ms = t - avant; avant = t; if (ms > 250) return; alleger(ms); if (etat !== 'pause') image1(Math.min(.05, ms / 1000)); }
@@ -205,6 +218,7 @@ function boucle(t) { requestAnimationFrame(boucle); const ms = t - avant; avant 
 function dessinerMenu() {
   $('#persos').replaceChildren(...Object.keys(PERSOS).map(n => { const b = document.createElement('button'), i = new Image(); b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', n === memo.perso); b.setAttribute('aria-label', NOMS[n]); b.title = NOMS[n]; i.src = image(n); i.alt = ''; b.append(i); b.onclick = () => { memo.perso = n; garder(); perso.choisir(n); sons.reveiller(); sons.jouer('luciole'); document.querySelectorAll('#persos button').forEach(x => x.setAttribute('aria-checked', x === b)); }; return b; }));
   const v = memo.voyage, q = memo.voyages, bv = $('#b-voyage'); bv.querySelector('b').textContent = v ? 'Continuer le voyage' : 'Partir en voyage'; bv.querySelector('span').textContent = v ? `Jour ${v.j + 1}, ${v.etape === 'soir' ? 'au camp' : 'au petit matin'} · ${v.bande.length} copain${v.bande.length > 1 ? 's' : ''} sur 9` : 'Trois jours de route : choisis ton matériel, ramène la bande, pêche et cuisine au camp'; bv.querySelector('small').textContent = v ? '' : q && q.bande ? `Ton meilleur voyage : ${q.bande} copains, ${temps(q.t * 1000)}` : ''; montre($('#b-nouveau'), !!v);
+  const ca = memo.clairiere, bc = $('#b-clairiere'); bc.querySelector('span').textContent = ca ? ca.fini ? 'L’hiver est passé, viens voir le bilan' : `${G.SAISONS[G.saison(ca.jour)]}, jour ${ca.jour} sur ${G.FIN} · ${ca.bande.length} copain${ca.bande.length > 1 ? 's' : ''} avec toi` : 'Cultive, pêche, construis, et passe l’hiver avec toute la bande'; bc.querySelector('small').textContent = memo.annee ? `Ta meilleure année : ${memo.annee} points` : '';
   const jour = routeDuJour(aujourdhui()); for (const k of Object.keys(memo.records)) if (k.startsWith('jour-') && k !== jour.id) delete memo.records[k];
   $('#parcours').replaceChildren(...[...LISTE, jour].map(p => { const b = document.createElement('button'), r = memo.records[p.id]; b.type = 'button'; for (const [t, x] of [['b', p.nom], ['span', p.sous], ['small', r ? `${p.niveau} · ${'★'.repeat(r.e)}${'☆'.repeat(3 - r.e)} · ${temps(r.t * 1000)}` : p.niveau]]) { const e = document.createElement(t); e.textContent = x; b.append(e); } b.className = p.id.startsWith('jour-') ? 'jour' : ''; b.onclick = () => demarrer(p.id); return b; }));
 }
@@ -216,14 +230,14 @@ $('#b-suite').onclick = () => { const s = LISTE[LISTE.findIndex(p => p.id === pa
 const bf = $('#b-fantome'), texteF = () => { bf.textContent = memo.fantome === false ? 'Montrer mon fantôme' : 'Cacher mon fantôme'; }; texteF(); bf.onclick = () => { memo.fantome = memo.fantome === false; garder(); texteF(); fantome.preparer(memo.fantome ? lireFantome(cleDe(parcours)) : null); if (!memo.fantome) $('#ecart').textContent = ''; };
 $('#b-exploits').onclick = () => exploits(memo, garder, () => perso.repeindre(teinte(memo)));
 $('#b-classement').onclick = () => ouvrirClassement(parcours.id); $('#b-classements').onclick = () => ouvrirClassement('foret');
-$('#b-voyage').onclick = partirEnVoyage; $('#b-pecher').onclick = pecherLibre;
+$('#b-voyage').onclick = partirEnVoyage; $('#b-clairiere').onclick = allerClairiere; $('#b-pecher').onclick = pecherLibre;
 // Recommencer le voyage efface celui en cours : on demande deux fois, par le même bouton
 { const b = $('#b-nouveau'); let sur; b.onclick = () => { if (!sur) { b.textContent = 'Effacer ce voyage ? Appuie encore'; sur = setTimeout(() => { sur = 0; b.textContent = 'Recommencer à zéro'; }, 4000); return; } clearTimeout(sur); sur = 0; b.textContent = 'Recommencer à zéro'; memo.voyage = null; garder(); partirEnVoyage(); }; }
 surveiller(() => etat !== 'joue' && !(camp && camp.joue));
 
 Promise.all([copains(), nature()]).then(([m]) => {
-  modeles = m; perso = new Cycliste(m, memo.perso); scene.add(perso.g); fantome = new Fantome(scene, m); meteo = new Meteo(scene); elfe = niamh(); elfe.g.scale.setScalar(1.25); scene.add(elfe.g); const nomRoute = id => LISTE.find(p => p.id === id).nom; camp = new Camp({ scene, modeles: m, decor: () => decor, velo: () => velo, perso, memo, garder, sons, nomRoute, menu, matin, nuit, partir: v => demarrer(V.JOURS[v.j], null, v), peche: () => { gagnes(verifier(memo, { poissons: memo.poissons })); garder(); } }); preparer('foret'); taille(); son(); dessinerMenu(); montre($('#menu'), true); cx = velo.x;
-  if (new URLSearchParams(location.search).has('essai')) window.essai = { image1, demarrer, rendu, scene, get velo() { return velo; }, get parcours() { return parcours; }, get etat() { return etat; }, camp, memo, get decor() { return decor; }, meteo, set robot(f) { robot = f; }, aller(x) { velo.poser(x); cx = x; cy = velo.y; } }; else requestAnimationFrame(boucle);
+  modeles = m; perso = new Cycliste(m, memo.perso); scene.add(perso.g); fantome = new Fantome(scene, m); meteo = new Meteo(scene); elfe = niamh(); elfe.g.scale.setScalar(1.25); scene.add(elfe.g); const nomRoute = id => LISTE.find(p => p.id === id).nom; camp = new Camp({ scene, modeles: m, decor: () => decor, velo: () => velo, perso, memo, garder, sons, nomRoute, menu, matin, nuit, partir: v => demarrer(V.JOURS[v.j], null, v), peche: () => { gagnes(verifier(memo, { poissons: memo.poissons })); garder(); } }); clairiere = new Clairiere({ scene, modeles: m, decor: () => decor, perso, memo, garder, sons, nomRoute, menu, sortir, loin: () => loin, preparer: preparerClairiere, nuit, camp, dire }); preparer('foret'); taille(); son(); dessinerMenu(); montre($('#menu'), true); cx = velo.x;
+  if (new URLSearchParams(location.search).has('essai')) window.essai = { image1, demarrer, rendu, scene, get velo() { return velo; }, get parcours() { return parcours; }, get etat() { return etat; }, camp, clairiere, memo, get decor() { return decor; }, meteo, set robot(f) { robot = f; }, aller(x) { velo.poser(x); cx = x; cy = velo.y; } }; else requestAnimationFrame(boucle);
   const q = new URLSearchParams(location.search), ici = parseFloat(q.get('ici')); if (LISTE.some(p => p.id === q.get('route')) && ici >= 0) { demarrer(q.get('route'), Math.min(ici, construire(q.get('route')).fin - 12)); }
   image1(.016); $('#attente').classList.add('parti');
 }).catch(e => { $('#attente p').textContent = 'Le jeu n’a pas pu se charger. Recharge la page pour réessayer.'; throw e; });
