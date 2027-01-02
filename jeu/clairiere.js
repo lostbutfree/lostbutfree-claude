@@ -109,8 +109,8 @@ export class Clairiere {
   }
   /* Toute la clairière tient sur un écran large. Debout, sur un téléphone, on en voit la moitié, de plus près, et on la fait glisser au doigt. */
   cadrer() {
-    const r = innerWidth / innerHeight, pt = r < 1, L = pt ? 11 : 24.5, v = this.vue, x = v && pt ? v.x : this.X - (pt ? .6 : 1.5); this.marge = pt ? 7 : 0;
-    this.vue = { x, y: this.h.decor().sol(this.X, 0) + (pt ? .9 : 1.75), h: 5.5, d: Math.max(pt ? .8 : 1.36, L / (.573 * this.h.loin() * r) / (pt ? 1.25 : 1)) };
+    const r = innerWidth / innerHeight, pt = r < 1, couche = !pt && innerHeight <= 480, L = pt ? 11 : couche ? 24 / (1 - 112 / innerWidth) : 24.5, v = this.vue, x = v && pt ? v.x : this.X - (pt ? .6 : 1.5) + (couche ? L * 56 / innerWidth : 0); this.marge = pt ? 7 : 0;      // couché, les boutons sont à droite : la clairière se centre dans ce qui reste
+    this.vue = { x, y: this.h.decor().sol(this.X, 0) + (pt ? .9 : couche ? 1.1 : 1.75), h: 5.5, d: Math.max(pt ? .8 : couche ? 1.2 : 1.36, L / (.573 * this.h.loin() * r) / (pt ? 1.25 : 1)) };
   }
   regarder(x) { if (this.vue && this.marge) this.vue.x = Math.max(this.X - 1.5 - this.marge, Math.min(this.X - 1.5 + this.marge, x)); }
   fermer() { this.ouvert = false; this.arreter(); this.vue = null; this.g.visible = false; $('#gestion').hidden = true; $('#etiquettes').replaceChildren(); this.h.perso.corps.visible = true; }
@@ -249,7 +249,7 @@ export class Clairiere {
   }
   accueil() {
     this.grande(true); const t = (...l) => $('#g-liste').replaceChildren(...l); $('#g-titre').textContent = 'Ta clairière'; $('#g-note').textContent = 'Une année pour installer la bande ici, et un hiver à passer. Au début, l’essentiel : manger, se chauffer, trouver un premier copain. Le reste s’ouvrira quand le camp grandira.'; $('#g-liste').className = 'niveaux';
-    t(el('p', geste('Clique sur ce que tu vois : chaque endroit te dit ce qu’on peut y faire. Pour du bois ou de la pierre, garde le clic sur un arbre ou un rocher. Travailler fatigue. Dormir, manger et boire rendent l’énergie.') + (this.marge ? ' Glisse le doigt pour voir toute la clairière.' : '')), ...G.NIVEAUX.map((N, i) => this.choix(N.nom, N.texte, () => { this.h.memo.clairiere = G.nouvelle(i); this.fermerFiche(); this.dessiner(); if (!this.retourVoyage()) this.lireLaPage(); }))); $('#g-fiche').hidden = false; $('#g-liste').querySelectorAll('button')[1].focus({ preventScroll: true });
+    t(el('p', geste('Clique sur ce que tu vois : chaque endroit te dit ce qu’on peut y faire. Pour du bois ou de la pierre, garde le clic sur un arbre ou un rocher. Travailler fatigue. Dormir, manger et boire rendent l’énergie.') + (matchMedia('(pointer: coarse)').matches ? ' Garde le doigt sur un bouton pour savoir à quoi il sert.' : '') + (this.marge ? ' Glisse le doigt pour voir toute la clairière.' : '')), ...G.NIVEAUX.map((N, i) => this.choix(N.nom, N.texte, () => { this.h.memo.clairiere = G.nouvelle(i); this.fermerFiche(); this.dessiner(); if (!this.retourVoyage()) this.lireLaPage(); }))); $('#g-fiche').hidden = false; $('#g-liste').querySelectorAll('button')[1].focus({ preventScroll: true });
   }
 
   /* ---------- La nuit ---------- */

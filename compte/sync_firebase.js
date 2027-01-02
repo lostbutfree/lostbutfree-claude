@@ -361,7 +361,7 @@ async function listRecettes(max){
 const setRecette = (s, id, data) => setCounted(s, 'recettes/' + s.uid + '-' + id, Object.assign({}, data, {uid: s.uid}), 'recettes');
 const deleteRecette = (s, id) => deleteDoc(s, 'recettes/' + s.uid + '-' + id);
 
-// ----- jeu de vélo : jeu/<route>-<édition>/scores/<uid> = {t, c, l, ch, perso, pseudo, at}, plus inv: true pour qui joue sans compte -----
+// ----- jeu de vélo : jeu/<route>-<édition>/scores/<uid> = {t, c, l, ch, perso, pseudo, at}, plus inv: true pour qui joue sans compte, ap: 't' (téléphone) ou 'o' (ordinateur) -----
 // Le meilleur temps de chacun, une ligne par route, lisible par tous, même sans compte. t : millisecondes, pénalités comprises.
 const JEU = ['foret-1', 'cote-1', 'col-1', 'volcan-1', 'pre-1', 'bles-1', 'orage-1', 'ravin-1', 'lac-1', 'champi-1', 'nuages-1', 'horloge-1', 'lune-1', 'cirque-1', 'envers-1', 'fin-1', 'champi-2', 'lune-2', 'cirque-2', 'envers-2', 'fin-2', 'forge-1', 'banquise-1', 'cyclone-1', 'neant-1', 'clairiere-1'];   // toutes les éditions, même anciennes : c'est aussi la liste à effacer avec le compte
 async function listScores(route, max, champ){

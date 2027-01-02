@@ -53,7 +53,7 @@ const AIDES = {
 };
 const tout = Object.entries(AIDES).map(([s, t]) => [s, t]), SEL = tout.map(([s]) => s).join(',') + ',[data-aide],[title]';
 /* Au doigt, on ne parle pas de clic */
-export const geste = t => matchMedia('(pointer: coarse)').matches ? t.replace(/arde le clic/g, 'arde le doigt').replace(/Clique sur/g, 'Touche').replace(/Clique/g, 'Touche') : t;
+export const geste = t => matchMedia('(pointer: coarse)').matches ? t.replace(/arde le clic/g, 'arde le doigt').replace(/Clique sur/g, 'Touche').replace(/Clique/g, 'Touche').replace('Maj ou X. ', '').replace('Garde la touche', 'Garde le bouton').replace(/âche la touche/g, 'âche le bouton') : t;
 const texte = e => { if (e.title) { e.dataset.aide = e.title; e.removeAttribute('title'); } const a = tout.find(([s]) => e.matches(s)), d = e.dataset.aide; return d && a && !d.includes('|') ? `${a[1]}|${d}` : d || (a ? a[1] : ''); };
 export function bulles({ doigt }) {
   const B = document.createElement('div'); B.id = 'aide'; B.setAttribute('role', 'tooltip'); document.body.append(B); let sur = null, t = 0, vue = 0;

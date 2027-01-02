@@ -22,13 +22,15 @@ export function ou(o, t) {
   if (o.type === 'presse') { const u = (t / o.T + o.f) % 1, k = u < .5 ? 1 : u < .56 ? 1 - ((u - .5) / .06) ** 2 : u < .68 ? 0 : (u - .68) / .32; return [o.x, o.y + o.r + .05 + o.H * k, 0]; }      // levée la moitié du temps, puis elle tombe d'un coup et remonte lentement
   const u = (t / o.T + o.f) % 1, s = u / .42; return u < .42 ? [o.x, o.y + o.r + o.H * (1 - s * s), t * 4] : null;      // la pierre tombe, puis plus rien jusqu'à la suivante
 }
+/* Le salto au doigt : temps de vol qu'il faut encore pour le tenter, vitesse et élan du tour */
+export const SALTO = { temps: .85, max: 7.4, elan: 24 };
 const TOUR = 2 * Math.PI, droit = a => Math.atan2(Math.sin(a), Math.cos(a));
 const GLISSE = { glace: .16, feuilles: .5, gele: .3 };
 export class Velo {
   constructor(parcours, c = parcours.cond || NORMAL) { this.c = c; this.lourd = 1 / (1 + .013 * c.kg); this.p = parcours; this.chutes = 0; this.temps = 0; this.saltos = 0; this.souffle = 100; this.lucioles = 0; this.boosts = c.boosts; this.turbo = 0; this.sur = [parcours.depart]; this.poser(parcours.depart); }
   poser(x) {
     const s = this.p.sol, pente = Math.atan2(s(x + .55) - s(x - .55), 1.1);
-    Object.assign(this, { x, y: s(x) + .64, a: pente, vx: 0, vy: 0, w: 0, tombe: 0, air: 0, sol2: 0, tour: 0, rot: [0, 0], enf: [0, 0], vr: [0, 0], fraisPedale: true, fraisFrein: true, recharge: 0, souple: 0, boucle: null, canon: null, attente: 0, recharge2: 0, cabre: 0, leve: 0, figure: false, tours: 0, pose: null, recale: 0, fusee: null, front: null, evt: [] });
+    Object.assign(this, { x, y: s(x) + .64, a: pente, vx: 0, vy: 0, w: 0, tombe: 0, air: 0, sol2: 0, tour: 0, rot: [0, 0], enf: [0, 0], vr: [0, 0], fraisPedale: true, fraisFrein: true, lance: 0, recharge: 0, souple: 0, boucle: null, canon: null, attente: 0, recharge2: 0, cabre: 0, leve: 0, figure: false, tours: 0, pose: null, recale: 0, fusee: null, front: null, evt: [] });
   }
   monde(l) { const c = Math.cos(this.a), s = Math.sin(this.a); return [this.x + l[0] * c - l[1] * s, this.y + l[0] * s + l[1] * c]; }
   luciole() { this.lucioles++; this.souffle = Math.min(100, this.souffle + 7); if (!PALIERS.includes(this.lucioles)) return false; this.boosts++; return true; }
@@ -53,10 +55,19 @@ export class Velo {
     if (!ok) return null;
     const d = Math.sqrt(m) || 1e-6; return [r - d, nx / d, ny / d];
   }
+  /* Dans combien de temps touche-t-on le sol ? */
+  chute() { let x = this.x, y = this.y, vy = this.vy, t = 0; const g = G * (this.kg || 1); while (t < 6 && y - .6 > this.p.sol(x)) { t += .04; vy -= g * .04; x += this.vx * .04; y += vy * .04; } this.la = x; return t; }
+  get saltoPret() { return this.air > .1 && !this.lance && !this.fini && this.vol > SALTO.temps && !this.tombe && !this.boucle && !this.canon; }
+  /* Le salto au doigt : il ne part que si on a le temps de faire le tour, et personne ne tourne jusqu'au sol */
+  doucement() {
+    if (this.fini) return false; const T = Math.abs(this.tour); if (T < .9) return this.figure || this.vol > SALTO.temps;
+    if (T % TOUR > TOUR - 1.2 && this.vol < (TOUR + 1.2) / Math.max(SALTO.max, Math.abs(this.w)) + .35) { this.fini = true; return false; } return true;
+  }
   avancer(dt, cmd) {
     this.evt.length = 0; this.reste = (this.reste || 0) + Math.min(dt, .05);
     if (cmd.boost && this.boosts > 0 && this.turbo <= 0 && !this.tombe && !this.arrive) { this.boosts--; this.turbo = DUREE_BOOST; this.evt.push(['boost']); }
-    if (cmd.saut) this.souhait = .13;                  // un saut demandé juste avant de toucher le sol compte quand même
+    if (cmd.doux) this.vol = this.air > 0 && !this.tombe && !this.arrive ? this.chute() : 0;
+    if (cmd.saut) this.souhait = cmd.doux ? .2 : .13;                  // un saut demandé juste avant de toucher le sol compte quand même
     while (this.reste >= SOUS) { this.reste -= SOUS; this.pas(SOUS, cmd); }
     return this.evt;
   }
@@ -71,7 +82,7 @@ export class Velo {
     if (this.boucle) return this.tourner(dt, cmd);
     if (this.canon) { this.attente -= dt; this.vx = this.vy = this.w = 0; if (this.attente > 0) return; const o = this.canon; this.canon = null; this.vx = o.vx; this.vy = o.vy; this.a = Math.atan2(o.vy, o.vx) * .6; this.y = o.y + 1.5; this.fraisPedale = this.fraisFrein = false; this.evt.push(['canon']); }
     let kg = this.p.gravite || 1, prise = 1, ax = 0, ay = 0, boue = false; for (const z of this.p.effets) if (this.x > z.x0 && this.x < z.x1) { const q = z.genre; if (q in GLISSE) prise = GLISSE[q]; else if (q === 'gravite') kg = z.k; else if (q === 'boue') boue = true; else if (q === 'brise') ax += z.k; else if (q === 'souffle') { ay += 11 * kg * .8 - .5 * this.vy; ax += .6; } else if (q === 'tapis' && this.vx < 17) ax += 15; else if (q === 'fusee') { if (this.vx < z.k) ax += 36; if (this.fusee !== z) { this.fusee = z; this.evt.push(['fusee']); } } }
-    let fx = 0, fy = -G * kg, couple = 0, touche = 0;
+    this.kg = kg; let fx = 0, fy = -G * kg, couple = 0, touche = 0;
     const v = Math.hypot(this.vx, this.vy), pedale = cmd.pedale && !this.arrive, frein = cmd.frein && !this.arrive;
     const roues = [ROUE.ar, ROUE.av];
     let pente = 0;
@@ -93,7 +104,8 @@ export class Velo {
     }
     // Wheeling : la roue avant se lève tant qu'on tient la touche, redescend quand on lâche. Trop haut, on bascule en arrière.
     // Près du point de bascule (EQUILIBRE), tout ralentit : on a le temps de voir la jauge et de lâcher. Sur une bosse, l'élan de la roue est coupé, sinon le vélo fait la culbute.
-    if (cmd.cabre && touche && this.vx > 1.5 && !this.arrive && this.enf[0] > .001 && !this.cabre) this.cabre = 1e-3;
+    if (!cmd.cabre) this.tenu = false; else if (cmd.doux && this.air > .1) this.tenu = true;      // au doigt, garder Salto jusqu'au sol ne lève pas la roue
+    if (cmd.cabre && !this.tenu && touche && this.vx > 1.5 && !this.arrive && this.enf[0] > .001 && !this.cabre) this.cabre = 1e-3;
     if (this.cabre) {
       const X = this.x - .54 * Math.cos(this.a), leve = this.a - Math.atan2(this.p.sol(X + .3) - this.p.sol(X - .3), .6); this.leve = leve;
       if (this.air > (cmd.cabre ? .4 : .15) || this.arrive || (!cmd.cabre && leve < .1)) { if (this.air) this.w *= .25; if (this.cabre > .9) this.evt.push(['wheeling', this.cabre]); this.cabre = 0; }
@@ -111,22 +123,24 @@ export class Velo {
 
     // En l'air : réappuyer penche le vélo. Garder le doigt depuis le sol ne fait rien, pour ne pas punir les débutants.
     if (touche) {
-      this.fraisPedale = this.fraisFrein = false; if (this.air > .12) this.airAvant = this.air; if (this.air > .25 && Math.abs(this.tour) > 4.6) { this.souffle = 100; this.pose = { tour: this.tour, t: .45 }; } if (this.air > .7) this.evt.push(['vol', this.air]); this.air = 0; this.tour = 0; this.souple = .09;
+      this.fraisPedale = this.fraisFrein = this.fraisRoue = this.fini = false; this.lance = 0; if (this.air > .12) this.airAvant = this.air; if (this.air > .25 && Math.abs(this.tour) > 4.6) { this.souffle = 100; this.pose = { tour: this.tour, t: .45 }; } if (this.air > .7) this.evt.push(['vol', this.air]); this.air = 0; this.tour = 0; this.souple = .09;
       if (this.figure) { this.figure = false; this.tours = 0; this.a = droit(this.a); this.w *= .35; this.recale = .25; }      // un tour complet ramène à zéro : sans ça, lever la roue ensuite faisait tomber
       if (this.recale > 0) { const s = this.p.sol, d = droit(Math.atan2(s(this.x + .55) - s(this.x - .55), 1.1) - this.a); if (Math.abs(d) < 1) couple += (d * 55 - this.w * 12) * INERTIE; }
     }
     else {
       this.air += dt; this.souple -= dt; this.tour += this.w * dt;
-      if (!cmd.pedale) this.fraisPedale = true; if (!cmd.frein) this.fraisFrein = true;
-      const haut = this.fraisPedale && cmd.pedale, bas = this.fraisFrein && cmd.frein;
+      if (!cmd.pedale) this.fraisPedale = true; if (!cmd.frein) this.fraisFrein = true; if (!cmd.cabre) this.fraisRoue = true;
+      // Au doigt, pédaler et freiner en l'air ne font rien : le salto a son bouton (Roue, une fois en l'air ; en glissant vers la gauche il part vers l'avant). Un petit appui fait un tour entier, garder en fait plusieurs
+      const tape = cmd.doux && this.fraisRoue && cmd.cabre && this.air > .1; if (tape && !this.lance && this.doucement()) this.lance = cmd.avant ? -1 : 1; if (tape && cmd.avant && this.lance > 0 && Math.abs(this.tour) < .7) this.lance = -1;
+      const roue = this.lance && !this.fini && (Math.abs(this.tour) < (this.lance < 0 ? 1.9 : .95) || tape && this.doucement()), haut = cmd.doux ? roue && this.lance > 0 : this.fraisPedale && cmd.pedale, bas = cmd.doux ? roue && this.lance < 0 : this.fraisFrein && cmd.frein;
       // Tenir la touche : un tour tranquille, puis il se groupe et tourne de plus en plus vite, jusqu'au quadruple
-      const k = Math.max(0, Math.min(1, (Math.abs(this.tour) - 1.6) / 3.2)), max = 5.2 + 11.8 * k, pousse = (10 + 28 * k) * INERTIE;
+      const k = Math.max(0, Math.min(1, (Math.abs(this.tour) - 1.6) / 3.2)), B = cmd.doux ? SALTO.max : 5.2, max = B + (17 - B) * k, pousse = ((cmd.doux ? SALTO.elan : 10) + 28 * k) * INERTIE;
       if (haut && this.w < max) couple += pousse; if (bas && this.w > -max) couple -= pousse; if ((haut || bas) && Math.abs(this.tour) > .9) this.figure = true;
       const n = Math.floor((Math.abs(this.tour) + .5) / TOUR); if (n > this.tours && this.figure) { this.tours = n; this.evt.push(['tour', n]); }
-      if (!haut && !bas) { const s = this.p.sol, x = this.x + this.vx * .25, vise = Math.atan2(s(x + .6) - s(x - .6), 1.2) + (this.cabre && cmd.cabre ? .6 : 0); let d = vise - this.a; d = Math.atan2(Math.sin(d), Math.cos(d));
+      if (!haut && !bas) { const s = this.p.sol, x = cmd.doux && this.vol ? this.la : this.x + this.vx * .25, pente = Math.atan2(s(x + .6) - s(x - .6), 1.2), vise = (cmd.doux ? Math.max(-.6, Math.min(.5, pente)) : pente) + (this.cabre && cmd.cabre ? .6 : 0); let d = vise - this.a; d = Math.atan2(Math.sin(d), Math.cos(d));
         // Touche lâchée en plein tour : il s'ouvre, finit le tour commencé et se redresse. Juste après la verticale, il revient.
         const q = Math.sign(this.w), reste = ((q * d) % TOUR + TOUR) % TOUR;
-        if (this.figure && Math.abs(this.w) > .5 && reste < TOUR - 1.1) { const but = q * Math.min(Math.max(Math.abs(this.w), 5.2), Math.sqrt(90 * reste)); couple += Math.max(-95, Math.min(95, (but - this.w) * 34)) * INERTIE; }
+        if (this.figure && Math.abs(this.w) > .5 && reste < TOUR - 1.1) { const but = q * Math.min(Math.max(Math.abs(this.w), B), Math.sqrt(90 * reste)); couple += Math.max(-95, Math.min(95, (but - this.w) * 34)) * INERTIE; }
         else couple += this.figure ? (d * 40 - this.w * 11) * INERTIE : (d * 9 - this.w * 3.4) * INERTIE; }
     }
     // Coincé contre un obstacle alors qu'on pousse : il soulève son vélo, personne ne reste bloqué
