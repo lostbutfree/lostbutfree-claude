@@ -2,6 +2,7 @@
    Les règles sont dans gestion.js. */
 import { T, Pate, MAT, BOIS, PLANCHE, TEMPS } from './formes.js';
 import { assis } from './elfes.js';
+import { geste } from './bulles.js';
 import { Sentiers, Vivant, marmite, etape, sieges, ailleurs } from './vie.js';
 import { NOMS } from './persos.js';
 import { icone } from './icones.js';
@@ -98,8 +99,8 @@ export class Clairiere {
   ouvrir(mot) {
     this.ouvert = true; this.g.visible = true; const d = this.h.decor(); this.X = d.xfeu; this.h.perso.corps.visible = false; d.monter(4); d.tente.visible = !G.a(this.c, 'cabane'); this.parc = []; this.bat = {}; this.gens = []; this.traces = null; this.g.clear(); this.fermerFiche();
     this.moi = assis(this.h.memo.perso); this.vif = new Vivant(this.moi, -1.3, -.8, .7); this.vif.y_est(CHEZ_MOI); this.vif.attend = 1e9; this.poser(this.moi.g, this.X - 1.3, -.8, .7); this.g.add(this.moi.g); this.places = {}; for (let i = 0; i < G.PARCELLES; i++) { const x = this.X - 12 + (i % 4) * 2.1, z = i < 4 ? -4.1 : -2; this.places[i] = [x, z]; }
-    this.LIEUX = { cabane: [this.X + 3.4, -5.4], dortoir: [this.X - 3.6, -7.2], reserve: [this.X - 8.2, -7.4], serre: [this.X - 11.8, -7.6], puits: [this.X - 3.9, -3.2], fumoir: [this.X + .3, -6.4], bucher: [this.X + 6, -3.5], atelier: [this.X + 4.7, 1.8], palissade: [this.X - 8.9, -5.3], ruche: [this.X - 10.6, 2.5], poulailler: [this.X - 7, 2.5], bergerie: [this.X - 2.9, 3], four: [this.X + 1.4, 2.2], forge: [this.X + 7, 3.7], moulin: [this.X - 6, -10], foyer: [this.X, 0], bancs: [this.X + .1, -3.5], table: [this.X - 1.7, -5], cuisine: [this.X + 2.3, -2.9], lanternes: [this.X - .1, -2.2], ponton: [d.etang.x - 4.4, -5.6], abri: [this.X - 14.6, -3], hamac: [this.X + 8.3, .9], bain: [this.X - .4, 4.5], guitare: [this.X + 1.7, -2], fanion: [this.X - 1.2, -8.7] };
-    this.vue = null; this.cadrer(); $('#gestion').hidden = false; this.planterSources(); this.place = [this.X - 5.6, 3.9]; this.etal = null; this.dessiner(); if (this.c.fini) this.bilan(); else { if (mot) this.mot(mot); const neuve = this.c.jour === 1 && this.c.an === 1 && this.c.heures === G.HEURES[0] && this.c.h.lire === -1; if (!neuve && this.retourVoyage()) return; if (this.c.jour === 1 && this.c.an === 1 && this.c.heures === G.HEURES[0] && this.c.h.lire === -1) this.accueil(); else this.lireLaPage(); }
+    this.LIEUX = { cabane: [this.X + 3.4, -5.4], dortoir: [this.X - 3.6, -7.2], reserve: [this.X - 8.2, -7.4], serre: [this.X - 11.8, -7.6], puits: [this.X - 3.9, -3.2], fumoir: [this.X + .3, -6.4], bucher: [this.X + 6, -3.5], atelier: [this.X + 4.7, 1.8], palissade: [this.X - 8.9, -5.3], ruche: [this.X - 10.6, 2.5], poulailler: [this.X - 8, 2.5], bergerie: [this.X - 2.9, 3], four: [this.X + 1.4, 2.2], forge: [this.X + 7, 3.7], moulin: [this.X - 6, -10], foyer: [this.X, 0], bancs: [this.X + .1, -3.5], table: [this.X - 1.7, -5], cuisine: [this.X + 2.3, -2.9], lanternes: [this.X - .1, -2.2], ponton: [d.etang.x - 4.4, -5.6], abri: [this.X - 14.6, -3], hamac: [this.X + 8.3, .9], bain: [this.X - .4, 4.5], guitare: [this.X + 1.7, -2], fanion: [this.X - 1.2, -8.7] };
+    this.vue = null; this.cadrer(); $('#gestion').hidden = false; this.planterSources(); this.place = [this.X - 5.5, 3.6]; this.etal = null; this.dessiner(); if (this.c.fini) this.bilan(); else { if (mot) this.mot(mot); const neuve = this.c.jour === 1 && this.c.an === 1 && this.c.heures === G.HEURES[0] && this.c.h.lire === -1; if (!neuve && this.retourVoyage()) return; if (this.c.jour === 1 && this.c.an === 1 && this.c.heures === G.HEURES[0] && this.c.h.lire === -1) this.accueil(); else this.lireLaPage(); }
   }
   /* Toute la clairière tient sur un écran large. Debout, sur un téléphone, on en voit la moitié, de plus près, et on la fait glisser au doigt. */
   cadrer() {
@@ -238,7 +239,7 @@ export class Clairiere {
   }
   accueil() {
     this.grande(true); const t = (...l) => $('#g-liste').replaceChildren(...l); $('#g-titre').textContent = 'Ta clairière'; $('#g-note').textContent = 'Une année pour installer la bande ici, et un hiver à passer. Au début, l’essentiel : manger, se chauffer, trouver un premier copain. Le reste s’ouvrira quand le camp grandira.'; $('#g-liste').className = 'niveaux';
-    t(el('p', 'Clique sur ce que tu vois : chaque endroit te dit ce qu’on peut y faire. Pour du bois ou de la pierre, garde le clic sur un arbre ou un rocher. Travailler fatigue. Dormir, manger et boire rendent l’énergie.' + (this.marge ? ' Glisse le doigt pour voir toute la clairière.' : '')), ...G.NIVEAUX.map((N, i) => this.choix(N.nom, N.texte, () => { this.h.memo.clairiere = G.nouvelle(i); this.fermerFiche(); this.dessiner(); if (!this.retourVoyage()) this.lireLaPage(); }))); $('#g-fiche').hidden = false; $('#g-liste').querySelectorAll('button')[1].focus({ preventScroll: true });
+    t(el('p', geste('Clique sur ce que tu vois : chaque endroit te dit ce qu’on peut y faire. Pour du bois ou de la pierre, garde le clic sur un arbre ou un rocher. Travailler fatigue. Dormir, manger et boire rendent l’énergie.') + (this.marge ? ' Glisse le doigt pour voir toute la clairière.' : '')), ...G.NIVEAUX.map((N, i) => this.choix(N.nom, N.texte, () => { this.h.memo.clairiere = G.nouvelle(i); this.fermerFiche(); this.dessiner(); if (!this.retourVoyage()) this.lireLaPage(); }))); $('#g-fiche').hidden = false; $('#g-liste').querySelectorAll('button')[1].focus({ preventScroll: true });
   }
 
   /* ---------- La nuit ---------- */

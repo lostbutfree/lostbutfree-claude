@@ -4,6 +4,7 @@ import { T, Pate, ARGILE, MAT } from './formes.js';
 import { sapin, feuillu, RAMURE } from './foret.js';
 import { assis, manier } from './elfes.js';
 import { icone } from './icones.js';
+import { geste } from './bulles.js';
 import * as G from './gestion.js';
 const $ = s => document.querySelector(s), CADENCE = .36, PRESSE = .13, PLEIN = 9, REPOUSSE = 9;
 const SOURCES = { arbre: { k: 'vert', nom: 'Couper', outil: 'hache', eclat: '#a9885c', son: 1 }, roche: { k: 'pierre', nom: 'Casser', outil: 'hache', eclat: '#8d8a84', son: 0 }, berge: { k: 'argile', nom: 'Creuser', outil: 'beche', eclat: '#8a5a3c', son: 0 } };
@@ -17,7 +18,7 @@ export const Recolte = {
     this.sources = L.map(([s, i, x, z], k) => { const q = new T.Mesh(m[i], s === 'arbre' ? RAMURE : s === 'roche' ? MAT : ARGILE); q.castShadow = q.receiveShadow = true; this.poser(q, x, z, k * 1.7); this.g.add(q); return { id: `main-${k}`, s, m: q, x, z, pris: 0, coups: 0, attend: 0, choc: 0, a: k * 1.7 }; }); this.main = null; this.eclats = [];
   },
   reperesSources(plus, zone) {
-    for (const q of this.sources) { const S = SOURCES[q.s], dit = 'garde le clic pour récolter'; zone(q.id, q.x, q.z, q.s === 'arbre' ? .75 : 1, .7, 0, q.s === 'arbre' ? 3.6 : .9); plus(q.id, S.nom, [q.x, q.z], q.s === 'arbre' ? 2.3 : 1.25, { dit, k: 'decor' }); }
+    for (const q of this.sources) { const S = SOURCES[q.s], dit = geste('garde le clic pour récolter'); zone(q.id, q.x, q.z, q.s === 'arbre' ? .75 : 1, .7, 0, q.s === 'arbre' ? 3.6 : .9); plus(q.id, S.nom, [q.x, q.z], q.s === 'arbre' ? 2.3 : 1.25, { dit, k: 'decor' }); }
   },
   /* Montrer où se trouve une matière */
   montrerSource(k) { const q = this.sources.find(q => SOURCES[q.s].k === k); if (!q) return; this.fermerFiche(); this.regarder(q.x); this.survoler(q.id); this.mot(k === 'pierre' ? 'Garde le clic sur un rocher. Il y en a toujours d’autres dessous.' : k === 'argile' ? 'Garde le clic sur la berge, au bord de l’étang.' : 'Garde le clic sur un arbre. Tant que tu as de l’énergie, la forêt est grande.'); },
