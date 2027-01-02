@@ -52,6 +52,15 @@ class Chantier {
   nappe(genre, f, k = 0) { const x0 = this.x; f(this); this.effets.push({ genre, x0, x1: this.x, k }); return this; }
   boue(L) { return this.noter('Boue', 'eau', () => this.nappe('boue', c => c.plat(L))); }
   tapis(L) { return this.noter('Tapis lance-vélo', 'boucle', () => this.nappe('tapis', c => c.plat(L))); }
+  /* Le très grand : une fusée lance le vélo à k mètres par seconde, et ce qui suit est calculé pour cette vitesse */
+  fusee(L, k) { return this.noter('Fusée', 'boucle', () => this.nappe('fusee', c => c.plat(L), k)); }
+  anneau(R) { const k = Math.sqrt(5.9 * 11 * (R - .62)) + 1; return this.noter(`Looping géant de ${(R * 2).toFixed(0)} m de haut`, 'boucle', () => { this.nappe('fusee', c => c.plat(20 + R * 2), k); this.objets.push({ type: 'boucle', x: this.x, y: this.y, R, l: 0 }); this.plat(R + 3); }); }
+  monte(L, H, k = 13) { return this.noter(`Remontée de ${H} m`, 'montee', () => this.nappe('fusee', c => c.plat(5).trace(L, t => H * (1 - Math.cos(t * Math.PI)) / 2), k)); }
+  geant(k, L, H, arr = 0, desc = 12, n = 10, part = .7) {                 // la fusée pousse jusqu'au bord du tremplin
+    const x0 = this.x; this.plat(24); const kg = this.g, a = Math.atan(1.4 * H / L), vx = k, vy = k * Math.tan(a), D = this.vol(vx, vy, kg, arr), i = this.h.length;
+    this.trace(L, t => H * t * t * (1.6 - .6 * t)); this.envol(n, vx, vy, 0, .9, kg); this.effets.push({ genre: 'fusee', x0, x1: this.x + .3, k }); this.h.length = i; this.y = this.h[i - 1];
+    return this.noter(`Saut géant de ${(D * part).toFixed(0)} m`, 'saut', () => this._saut(L, H, D * part, arr, desc));
+  }
   brise(f) { return this.nappe('brise', f, 2.2); }
   botte(H = .4) { return this.noter('Botte de paille', 'obstacle', () => { this.objets.push({ type: 'botte', x: this.x + .6, y: this.y, l: 1.2, H }); this.trace(1.2, t => H * Math.pow(Math.sin(t * Math.PI), .5)); }); }
   /* Où retombe-t-on ? Le vol du vélo, sans personne dessus pour se pencher */
@@ -59,15 +68,15 @@ class Chantier {
   /* Des lucioles posées sur la vraie trajectoire d'un envol */
   envol(n, vx, vy, dx = 0, h0 = .9, kg = this.g) { const y0 = this.y; let x = 0, y = 0, i = 1; const D = this.vol(vx, vy, kg) * .92, d = 1 / 300; while (i <= n) { const v = Math.hypot(vx, vy); vx -= .016 * v * vx * d; vy -= (11 * kg + .016 * v * vy) * d; x += vx * d; y += vy * d; if (x >= D * i / n) { this.lucioles.push({ x: this.x + dx + x, y: y0 + h0 + y }); i++; } } return this; }
   trou(L) { const x0 = this.x, y = this.y; this.trace(.3, t => -7 * t); this.plat(Math.max(.2, L - .6)); this.trace(.3, t => 7 * t); this.y = this.h[this.h.length - 1] = y; this.gouffres.push({ x0, x1: this.x }); this.eaux.push({ x0: x0 + .2, x1: this.x - .2, y: y - 4.4, lave: true, genre: this.gouffre }); return this; }
-  champi(k, l = 2.6, n = 6) { return this.noter('Champignon', 'saut', () => { this.envol(n, 9.5, k, l / 2); this.objets.push({ type: 'champi', x: this.x + l / 2, y: this.y, l, k }); this.trace(l, t => .3 * Math.sin(t * Math.PI) ** .6); }); }
+  champi(k, l = 2.6, n = 6, vise = 0) { return this.noter('Champignon', 'saut', () => { this.envol(n, 9.5, k, l / 2); this.objets.push({ type: 'champi', x: this.x + l / 2, y: this.y, l, k, vise }); this.trace(l, t => .3 * Math.sin(t * Math.PI) ** .6); }); }
   /* n trous à passer de chapeau en chapeau */
-  relais(n, k, L) { return this.noter(`${n} trou${n > 1 ? 's' : ''}, de chapeau en chapeau`, 'saut', () => { for (let i = 0; i < n; i++) this.champi(k, 3.4, 4).trou(L); this.plat(7); }); }
+  relais(n, k, L) { return this.noter(`${n} trou${n > 1 ? 's' : ''}, de chapeau en chapeau`, 'saut', () => { for (let i = 0; i < n; i++) this.champi(k, 3.4, 4, L + 3.4 + (i === n - 1 ? .6 : 0)).trou(L); this.plat(7); }); }
   souffle(L, H) { return this.noter('Courant d’air', 'saut', () => { this.trace(3, t => .5 * t * t); this.nappe('souffle', c => c.arc(7, 1, L - 2, 1.6, H * .2).trou(L), 1); this.plat(8); }); }
   canon(vx, vy, kg = this.g) { return this.noter('Canon', 'saut', () => { this.plat(3); this.objets.push({ type: 'canon', x: this.x, y: this.y, l: 0, vx, vy }); this.plat(2.5); const D = this.vol(vx, vy, kg); this.envol(9, vx, vy, -2.5, 1.5, kg); this.trou(D * .74 - 2.5); this.plat(D * .26 + 12); }); }
   /* Ce qui bouge, toujours au même rythme pour tout le monde (ou() dans physique.js) */
   danger(d, nom) { return this.noter(nom, 'obstacle', () => { this.dangers.push({ x: this.x, y: this.y, ...d }); }); }
-  pendule(L, A, w, f = 0) { return this.danger({ type: 'pendule', L, A, w, f, r: .55, h: L + 1.05 }, 'Balancier'); }
-  eboulis(T, f = 0) { return this.danger({ type: 'chute', T, f, r: .5, H: 9 }, 'Chute de pierres'); }
+  pendule(L, A, w, f = 0, r = .55) { return this.danger({ type: 'pendule', L, A, w, f, r, h: L + r + .5 }, r > 1 ? 'Boulet géant' : 'Balancier'); }
+  eboulis(T, f = 0, r = .5) { return this.danger({ type: 'chute', T, f, r, H: 9 + r * 4 }, 'Chute de pierres'); }
   boule(w, d, f = 0) { this.plat(d); this.danger({ type: 'boule', w: w * .55, d: d * .8, f, r: .42 }, 'Boule qui roule'); return this.plat(d); }
   /* Le terrain d'essai : chaque leçon a son coin (ecole.js), et ses modules de bois */
   zone(id) { this.zones.push({ id, x: this.x }); return this.point(); }

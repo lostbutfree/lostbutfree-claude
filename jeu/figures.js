@@ -8,7 +8,7 @@ export class Figures {
 }
 /* Ce que vaut un événement de physique.js : [nom, points] ou rien */
 export function valeur(n, x) {
-  if (n === 'salto') { const t = Math.max(1, Math.round(Math.abs(x) / 6.28)); return [`${t > 2 ? 'Triple salto' : t > 1 ? 'Double salto' : 'Salto'} ${x > 0 ? 'arrière' : 'avant'}`, t > 2 ? 2000 : t > 1 ? 1100 : 400]; }
+  if (n === 'salto') { const t = Math.max(1, Math.round(Math.abs(x) / 6.28)); return [`${['Salto', 'Double salto', 'Triple salto', 'Quadruple salto', 'Quintuple salto'][t - 1] || `${t} saltos`} ${x > 0 ? 'arrière' : 'avant'}`, [400, 1100, 2200, 4000][t - 1] || 4000 + 2000 * (t - 4)]; }
   if (n === 'boucle') return ['Looping', 200];
   if (n === 'vol' && x >= .9) return [`Vol de ${x.toFixed(1).replace('.', ',')} s`, 100 * x];
   if (n === 'wheeling' && x >= 1) return [`Wheeling de ${x.toFixed(1).replace('.', ',')} s`, 60 * x];

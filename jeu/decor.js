@@ -152,6 +152,9 @@ export class Decor {
       if (i % 5 === 0) for (const z of [-.64, .64]) p.poser(new T.SphereGeometry(1, 7, 5), '#ffe08a', P(t, o.R + .02, z), [0, 0, 0], .075, .95);
     }
     for (const s of [-1, 1]) { const x = o.x + s * (o.R + .55), y = this.sol(x, -1.7); p.barre([x, y - .4, -1.7], [o.x + s * o.R * .72, y0 + o.R * .72, -1.25], .11, '#5b3d2c', .08).barre([x, y - .4, -1.7], [o.x + s * o.R, y0, -1.25], .08, '#5b3d2c', .06); }
+    if (o.R > 4.6) for (const s of [-1, 1]) for (const k of [-.45, .5, .87]) {      // les géants tiennent sur une vraie charpente
+      const x = o.x + s * o.R * Math.sqrt(1 - k * k), y = y0 + o.R * k, X = o.x + s * (o.R + .8 + (1 - k) * 1.2); p.barre([X, this.sol(X, -2.6) - .6, -2.6], [x, y, -1.3], .17, '#4b3424', .12).barre([x, y, -1.3], [x, y, .5], .09, '#4b3424', .09);
+    }
     mesh(p);
   }
   loin() {

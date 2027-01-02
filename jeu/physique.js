@@ -19,23 +19,24 @@ export function ou(o, t) {
   if (o.type === 'boule') { const s = Math.sin(o.w * t + o.f); return [o.x + o.d * s, o.y + o.r, -o.d * s / o.r]; }
   const u = (t / o.T + o.f) % 1, s = u / .42; return u < .42 ? [o.x, o.y + o.r + o.H * (1 - s * s), t * 4] : null;      // la pierre tombe, puis plus rien jusqu'à la suivante
 }
+const TOUR = 2 * Math.PI, droit = a => Math.atan2(Math.sin(a), Math.cos(a));
 const GLISSE = { glace: .16, feuilles: .5, gele: .3 };
 export class Velo {
   constructor(parcours, c = parcours.cond || NORMAL) { this.c = c; this.lourd = 1 / (1 + .013 * c.kg); this.p = parcours; this.chutes = 0; this.temps = 0; this.saltos = 0; this.souffle = 100; this.lucioles = 0; this.boosts = c.boosts; this.turbo = 0; this.sur = [parcours.depart]; this.poser(parcours.depart); }
   poser(x) {
     const s = this.p.sol, pente = Math.atan2(s(x + .55) - s(x - .55), 1.1);
-    Object.assign(this, { x, y: s(x) + .64, a: pente, vx: 0, vy: 0, w: 0, tombe: 0, air: 0, sol2: 0, tour: 0, rot: [0, 0], enf: [0, 0], vr: [0, 0], fraisPedale: true, fraisFrein: true, recharge: 0, souple: 0, boucle: null, canon: null, attente: 0, recharge2: 0, cabre: 0, leve: 0, evt: [] });
+    Object.assign(this, { x, y: s(x) + .64, a: pente, vx: 0, vy: 0, w: 0, tombe: 0, air: 0, sol2: 0, tour: 0, rot: [0, 0], enf: [0, 0], vr: [0, 0], fraisPedale: true, fraisFrein: true, recharge: 0, souple: 0, boucle: null, canon: null, attente: 0, recharge2: 0, cabre: 0, leve: 0, figure: false, tours: 0, pose: null, recale: 0, fusee: null, evt: [] });
   }
   monde(l) { const c = Math.cos(this.a), s = Math.sin(this.a); return [this.x + l[0] * c - l[1] * s, this.y + l[0] * s + l[1] * c]; }
   luciole() { this.lucioles++; this.souffle = Math.min(100, this.souffle + 7); if (!PALIERS.includes(this.lucioles)) return false; this.boosts++; return true; }
   /* Dans un looping, le vélo suit l'anneau : seule compte sa vitesse. Trop lent en haut, il décroche. */
   tourner(dt, cmd) {
-    const b = this.boucle, R = b.o.R - .62, v = Math.abs(b.v); let f = -G * Math.sin(b.t) - .016 * b.v * v - .12 * Math.sign(b.v);
+    const b = this.boucle, R = b.o.R - .62, v = Math.abs(b.v); let f = -G * Math.sin(b.t) - .016 * Math.min(1, (4.5 / b.o.R) ** 3) * b.v * v - .12 * Math.sign(b.v);
     if (cmd.pedale) { f += this.vide ? 1.5 : Math.min(6.8, 42 / Math.max(1, v)); this.souffle = Math.max(0, this.souffle - 8 * dt); } if (cmd.frein) f -= 4 * Math.sign(b.v); if (this.turbo > 0) f += POUSSEE;
-    b.v += f * dt; b.t += b.v / R * dt; this.a = b.t; this.w = b.v / R; this.x = b.o.x + R * Math.sin(b.t); this.y = b.o.y + b.o.R - R * Math.cos(b.t); this.vx = b.v * Math.cos(b.t); this.vy = b.v * Math.sin(b.t); this.air = 0;
+    b.v += f * dt; b.t += b.v / R * dt; this.a = b.t; this.w = b.v / R; this.x = b.o.x + R * Math.sin(b.t); this.y = b.o.y + b.o.R - R * Math.cos(b.t); if (b.dy || b.da) { const k = Math.exp(-7 * (b.u += dt)); this.y += b.dy * k; this.a += b.da * k; } this.vx = b.v * Math.cos(b.t); this.vy = b.v * Math.sin(b.t); this.air = 0;
     for (const k of [0, 1]) { this.rot[k] -= b.v / ROUE.r * dt; this.vr[k] = b.v; }
-    if (b.t >= 2 * Math.PI || b.t < 0) { const fini = b.t > 0; this.a = 0; this.w = 0; this.boucle = null; this.sorti = b.o; if (fini) this.evt.push(['boucle']); }
-    else if (b.v * b.v / R + G * Math.cos(b.t) < 0) { this.boucle = null; this.sorti = b.o; this.w *= .4; this.decroche = true; }
+    if (b.t >= 2 * Math.PI || b.t < 0) { const fini = b.t > 0; this.a = this.tour = 0; this.w = 0; this.boucle = null; this.sorti = b.o; if (fini) this.evt.push(['boucle']); }
+    else if (b.v * b.v / R + G * Math.cos(b.t) < 0) { this.boucle = null; this.sorti = b.o; this.w *= .4; this.decroche = true; this.tour = this.tours = 0; this.figure = true; this.w = (b.t > Math.PI ? 1 : -1) * Math.max(2.5, Math.abs(this.w)); }      // il tombe de l'anneau en se remettant à l'endroit par le plus court
   }
   /* Contact d'un disque avec le sol : [enfoncement, nx, ny] */
   contact(cx, cy, r) {
@@ -62,7 +63,7 @@ export class Velo {
     if (this.turbo > 0) { this.turbo -= dt; this.souffle = Math.min(100, this.souffle + 45 * dt); this.vide = false; }
     if (this.boucle) return this.tourner(dt, cmd);
     if (this.canon) { this.attente -= dt; this.vx = this.vy = this.w = 0; if (this.attente > 0) return; const o = this.canon; this.canon = null; this.vx = o.vx; this.vy = o.vy; this.a = Math.atan2(o.vy, o.vx) * .6; this.y = o.y + 1.5; this.fraisPedale = this.fraisFrein = false; this.evt.push(['canon']); }
-    let kg = this.p.gravite || 1, prise = 1, ax = 0, ay = 0, boue = false; for (const z of this.p.effets) if (this.x > z.x0 && this.x < z.x1) { const q = z.genre; if (q in GLISSE) prise = GLISSE[q]; else if (q === 'gravite') kg = z.k; else if (q === 'boue') boue = true; else if (q === 'brise') ax += z.k; else if (q === 'souffle') { ay += 11 * kg * .8 - .5 * this.vy; ax += .6; } else if (q === 'tapis' && this.vx < 17) ax += 15; }
+    let kg = this.p.gravite || 1, prise = 1, ax = 0, ay = 0, boue = false; for (const z of this.p.effets) if (this.x > z.x0 && this.x < z.x1) { const q = z.genre; if (q in GLISSE) prise = GLISSE[q]; else if (q === 'gravite') kg = z.k; else if (q === 'boue') boue = true; else if (q === 'brise') ax += z.k; else if (q === 'souffle') { ay += 11 * kg * .8 - .5 * this.vy; ax += .6; } else if (q === 'tapis' && this.vx < 17) ax += 15; else if (q === 'fusee') { if (this.vx < z.k) ax += 36; if (this.fusee !== z) { this.fusee = z; this.evt.push(['fusee']); } } }
     let fx = 0, fy = -G * kg, couple = 0, touche = 0;
     const v = Math.hypot(this.vx, this.vy), pedale = cmd.pedale && !this.arrive, frein = cmd.frein && !this.arrive;
     const roues = [ROUE.ar, ROUE.av];
@@ -102,28 +103,41 @@ export class Velo {
     this.souffle = Math.max(0, Math.min(100, this.souffle)); if (this.souffle <= 0) { if (!this.vide) this.evt.push(['essouffle']); this.vide = true; } else if (this.souffle > 28) this.vide = false;
 
     // En l'air : réappuyer penche le vélo. Garder le doigt depuis le sol ne fait rien, pour ne pas punir les débutants.
-    if (touche) { this.fraisPedale = this.fraisFrein = false; if (this.air > .12) this.airAvant = this.air; if (this.air > .25 && Math.abs(this.tour) > 4.6) { this.saltos++; this.souffle = 100; this.evt.push(['salto', this.tour]); } if (this.air > .7) this.evt.push(['vol', this.air]); this.air = 0; this.tour = 0; this.souple = .09; }
+    if (touche) {
+      this.fraisPedale = this.fraisFrein = false; if (this.air > .12) this.airAvant = this.air; if (this.air > .25 && Math.abs(this.tour) > 4.6) { this.souffle = 100; this.pose = { tour: this.tour, t: .45 }; } if (this.air > .7) this.evt.push(['vol', this.air]); this.air = 0; this.tour = 0; this.souple = .09;
+      if (this.figure) { this.figure = false; this.tours = 0; this.a = droit(this.a); this.w *= .35; this.recale = .25; }      // un tour complet ramène à zéro : sans ça, lever la roue ensuite faisait tomber
+      if (this.recale > 0) { const s = this.p.sol, d = droit(Math.atan2(s(this.x + .55) - s(this.x - .55), 1.1) - this.a); if (Math.abs(d) < 1) couple += (d * 55 - this.w * 12) * INERTIE; }
+    }
     else {
       this.air += dt; this.souple -= dt; this.tour += this.w * dt;
       if (!cmd.pedale) this.fraisPedale = true; if (!cmd.frein) this.fraisFrein = true;
       const haut = this.fraisPedale && cmd.pedale, bas = this.fraisFrein && cmd.frein;
-      if (haut && this.w < 5.2) couple += 10 * INERTIE; if (bas && this.w > -5.2) couple -= 10 * INERTIE;
-      if (!haut && !bas) { const s = this.p.sol, x = this.x + this.vx * .25, vise = Math.atan2(s(x + .6) - s(x - .6), 1.2) + (this.cabre && cmd.cabre ? .6 : 0); let d = vise - this.a; d = Math.atan2(Math.sin(d), Math.cos(d)); couple += (d * 9 - this.w * 3.4) * INERTIE; }
+      // Tenir la touche : un tour tranquille, puis il se groupe et tourne de plus en plus vite, jusqu'au quadruple
+      const k = Math.max(0, Math.min(1, (Math.abs(this.tour) - 1.6) / 3.2)), max = 5.2 + 11.8 * k, pousse = (10 + 28 * k) * INERTIE;
+      if (haut && this.w < max) couple += pousse; if (bas && this.w > -max) couple -= pousse; if ((haut || bas) && Math.abs(this.tour) > .9) this.figure = true;
+      const n = Math.floor((Math.abs(this.tour) + .5) / TOUR); if (n > this.tours && this.figure) { this.tours = n; this.evt.push(['tour', n]); }
+      if (!haut && !bas) { const s = this.p.sol, x = this.x + this.vx * .25, vise = Math.atan2(s(x + .6) - s(x - .6), 1.2) + (this.cabre && cmd.cabre ? .6 : 0); let d = vise - this.a; d = Math.atan2(Math.sin(d), Math.cos(d));
+        // Touche lâchée en plein tour : il s'ouvre, finit le tour commencé et se redresse. Juste après la verticale, il revient.
+        const q = Math.sign(this.w), reste = ((q * d) % TOUR + TOUR) % TOUR;
+        if (this.figure && Math.abs(this.w) > .5 && reste < TOUR - 1.1) { const but = q * Math.min(Math.max(Math.abs(this.w), 5.2), Math.sqrt(90 * reste)); couple += Math.max(-95, Math.min(95, (but - this.w) * 34)) * INERTIE; }
+        else couple += this.figure ? (d * 40 - this.w * 11) * INERTIE : (d * 9 - this.w * 3.4) * INERTIE; }
     }
     // Coincé contre un obstacle alors qu'on pousse : il soulève son vélo, personne ne reste bloqué
     this.coince = pedale && touche && Math.abs(this.vx) < .7 ? (this.coince || 0) + dt : 0;
     if (this.coince > .7) { this.coince = 0; this.vy = 3.4; this.vx = 2.3; this.souple = 0; this.evt.push(['porte']); }
+    this.recale -= dt; if (this.pose && (this.pose.t -= dt) <= 0 && touche && Math.cos(this.a - Math.atan2(this.p.sol(this.x + .55) - this.p.sol(this.x - .55), 1.1)) > .8) { this.saltos++; this.evt.push(['salto', this.pose.tour]); this.pose = null; }      // un salto compte une fois qu'on roule encore après
     this.recharge -= dt; this.souhait = (this.souhait || 0) - dt;
     if (this.souhait > 0 && this.souple > 0 && this.recharge <= 0 && !this.arrive) { this.vy = Math.max(this.vy, 0) * .9 + 4.5; this.recharge = .35; this.souhait = this.souple = 0; this.evt.push(['saut']); }
 
     // Un chapeau renvoie toujours ; sauter juste à ce moment-là renvoie plus haut
-    if (touche && this.recharge2 <= 0) for (const o of this.p.objets) if (o.type === 'champi' && Math.abs(this.x - o.x) < o.l / 2 + .2) { const bien = this.recharge > 0 || this.souhait > 0; this.vy = o.k * (bien ? 1.18 : 1); this.vx = Math.max(this.vx, 7.5); this.w *= .3; this.recharge = this.recharge2 = .4; this.souhait = this.souple = 0; fy = Math.max(0, fy); this.evt.push(['rebond', bien]); break; }
+    if (touche && this.recharge2 <= 0) for (const o of this.p.objets) if (o.type === 'champi' && Math.abs(this.x - o.x) < o.l / 2 + .2) { const bien = this.recharge > 0 || this.souhait > 0; this.vy = o.k * (bien ? 1.18 : 1); this.vx = o.vise ? o.vise * 11 * kg / (2 * this.vy) * 1.05 : Math.max(this.vx, 7.5); this.w *= .3; this.recharge = this.recharge2 = .4; this.souhait = this.souple = 0; fy = Math.max(0, fy); this.evt.push(['rebond', bien]); break; }
     this.recharge2 = Math.max(0, (this.recharge2 || 0) - dt);
 
     this.vx += fx * dt; this.vy += fy * dt; this.w += couple / INERTIE * dt; this.w *= 1 - (touche ? 2.2 : .5) * dt;
     const xAvant = this.x; this.x += this.vx * dt; this.y += this.vy * dt; this.a += this.w * dt;
-    if (this.sorti && Math.abs(this.x - this.sorti.x) > 2) { this.sorti = null; }
-    if (this.vx > 0 && this.air < .15) for (const o of this.p.objets) if (o.type === 'boucle' && o !== this.sorti && xAvant < o.x && this.x >= o.x) { this.boucle = { o, t: 0, v: this.vx }; this.decroche = false; return; }
+    if (this.sorti && (Math.abs(this.x - this.sorti.x) > 2 || this.x < this.sorti.x - .6)) this.sorti = null;
+    // Un petit saut à l'entrée ne fait plus passer au travers : l'anneau rattrape le vélo, en douceur
+    if (this.vx > 0) for (const o of this.p.objets) if (o.type === 'boucle' && o !== this.sorti && xAvant < o.x && this.x >= o.x && (this.air < .15 || this.y < o.y + Math.min(3.2, o.R * .8))) { const haut = this.air >= .15; this.boucle = { o, t: 0, v: this.vx, u: 0, dy: haut ? this.y - o.y - .62 : 0, da: haut ? droit(this.a) : 0 }; this.cabre = 0; this.figure = false; this.tour = this.tours = 0; this.decroche = false; return; }
     if (this.vx > 0) for (const o of this.p.objets) if (o.type === 'canon' && xAvant < o.x && this.x >= o.x && this.y < o.y + 3) { this.canon = o; this.attente = .55; this.x = o.x; this.y = o.y + .8; this.turbo = 0; this.evt.push(['charge']); return; }
     for (const o of this.p.dangers) if (Math.abs(o.x - this.x) < 7) { const q = ou(o, this.temps); if (q && Math.hypot(q[0] - this.x + .25 * Math.sin(this.a), q[1] - this.y - .25 * Math.cos(this.a)) < o.r + .42) { this.chuter('choc', v, o.type); return; } }
     if (this.x < -20) { this.x = -20; this.vx = Math.max(0, this.vx); }
@@ -134,7 +148,7 @@ export class Velo {
     if (touche === 2 && this.x > d + 4 && Math.abs(pente) < .3 && Math.abs(this.p.sol(this.x + .5) - this.p.sol(this.x - .5)) < .4 && !this.p.eaux.some(e => this.x > e.x0 - 2 && this.x < e.x1 + 2)) this.sur.push(this.x);
     if (!this.arrive && this.x > this.p.fin - 5) { this.arrive = true; this.evt.push(['arrivee']); }
   }
-  chuter(quoi, v, genre) { this.chutes++; this.arriere = quoi === 'bascule'; this.tombe = 1e-3; this.turbo = 0; this.evt.push([quoi, v, genre]); this.vx *= quoi === 'lave' ? .2 : .5; this.vy = quoi === 'lave' ? 3 : Math.max(1.5, this.vy * .2); }
+  chuter(quoi, v, genre) { if (this.pose) { this.evt.push(['rate', this.pose.tour]); this.pose = null; } this.impact = [this.vx, this.vy, this.w]; this.genre = quoi; this.chutes++; this.arriere = quoi === 'bascule'; this.tombe = 1e-3; this.turbo = 0; this.evt.push([quoi, v, genre]); this.vx *= quoi === 'lave' ? .2 : .5; this.vy = quoi === 'lave' ? 3 : Math.max(1.5, this.vy * .2); }
   /* On repart un peu avant la chute, à un endroit où le vélo tenait debout, avec un petit élan */
   relever() {
     const ou = this.x, P = this.p.points.filter(x => x < ou - 2); if (P.length) this.sur = [P[P.length - 1]];
