@@ -111,7 +111,7 @@ function demarrer(id, x = null, v = null) { enGrand(); sons.reveiller(); if (!de
 
 function accueil() {
   const c = memo.clairiere; preparer('clairiere-' + (c ? G.saison(Math.min(G.FIN, c.jour)) : 2)); etat = 'menu'; amis.forEach(a => { a.g.visible = false; }); decor.monter(4); entourer(); cadrer(); cx = vueMenu.x; cy = vueMenu.y; hv = vueMenu.h; zoom = vueMenu.d * (ratio < 1 ? 1.25 : 1);
-  velo.poser(decor.xfeu - (ratio > 1.2 ? 2.9 : 3.9)); velo.arrive = true; perso.corps.visible = true; const x = decor.xfeu + 3.5; elfe.g.visible = true; elfe.g.position.set(x, decor.sol(x, -1.1), -1.1); elfe.g.rotation.y = -.5;
+  velo.poser(decor.xfeu - (ratio > 1.2 ? 3.75 : 3.9)); velo.arrive = true; perso.corps.visible = true; const x = decor.xfeu + 3.5; elfe.g.visible = true; elfe.g.position.set(x, decor.sol(x, -1.1), -1.1); elfe.g.rotation.y = -.5;
 }
 function entourer() { (decor.assis || []).forEach(q => decor.g.remove(q.g)); decor.asseoir(G.TOUS.filter(n => n !== memo.perso)); }
 function habiller() { const [, c] = LAMPES[lampe(memo)]; perso.repeindre(teinte(memo)); perso.eclairer(c); phare.color.set(c); }
