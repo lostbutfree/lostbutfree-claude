@@ -159,7 +159,7 @@ export class Velo {
     if (this.sorti && (Math.abs(this.x - this.sorti.x) > 2 || this.x < this.sorti.x - .6)) this.sorti = null;
     // Un petit saut à l'entrée ne fait plus passer au travers : l'anneau rattrape le vélo, en douceur
     if (this.vx > 0) for (const o of this.p.objets) if (o.type === 'boucle' && o !== this.sorti && xAvant < o.x && this.x >= o.x && (this.air < .15 || this.y < o.y + Math.min(3.2, o.R * .8))) { const haut = this.air >= .15; this.boucle = { o, t: 0, v: this.vx, u: 0, dy: haut ? this.y - o.y - .62 : 0, da: haut ? droit(this.a) : 0 }; this.cabre = 0; this.figure = false; this.tour = this.tours = 0; this.decroche = false; return; }
-    if (this.vx > 0) for (const o of this.p.objets) if (o.type === 'canon' && xAvant < o.x && this.x >= o.x && this.y < o.y + 3) { this.canon = o; this.attente = .55; this.x = o.x; this.y = o.y + .8; this.turbo = 0; this.evt.push(['charge']); return; }
+    if (this.vx > 0) for (const o of this.p.objets) if (o.type === 'canon' && xAvant < o.x && this.x >= o.x && this.y < o.y + 3) { this.canon = o; this.attente = .3; this.x = o.x; this.y = o.y + .8; this.turbo = 0; this.evt.push(['charge']); return; }
     for (const o of this.p.dangers) if (Math.abs(o.x - this.x) < 7) { const q = ou(o, this.temps); if (q && Math.hypot(q[0] - this.x + .25 * Math.sin(this.a), q[1] - this.y - .25 * Math.cos(this.a)) < o.r + (o.type === 'pendule' || o.type === 'presse' ? .32 : .42)) { this.chuter('choc', v, o.type); return; } }
     if (this.x < -20) { this.x = -20; this.vx = Math.max(0, this.vx); }
 
@@ -170,6 +170,8 @@ export class Velo {
     if (!this.arrive && this.x > this.p.fin - 5) { this.arrive = true; this.evt.push(['arrivee']); }
   }
   chuter(quoi, v, genre) { if (this.pose) { this.evt.push(['rate', this.pose.tour]); this.pose = null; } this.impact = [this.vx, this.vy, this.w]; this.genre = quoi; this.bas = this.y; this.chutes++; this.arriere = quoi === 'bascule'; this.tombe = 1e-3; this.turbo = 0; this.evt.push([quoi, v, genre]); this.vx *= quoi === 'lave' ? .2 : .5; this.vy = quoi === 'lave' ? 3 : Math.max(1.5, this.vy * .2); }
+  /* Le premier endroit plat et libre après x */
+  derriere(x) { const p = this.p, s = p.sol, loin = (l, a, b) => !l.some(e => a < (e.x1 ?? e.x) + 2.5 && b > (e.x0 ?? e.x) - 2.5); for (let q = x + 2; q < Math.min(x + 220, p.fin - 4); q += .5) if (Math.abs(s(q + .7) - s(q - .7)) < .5 && Math.abs(s(q + 4) - s(q)) < 3 && loin(p.eaux, q, q) && loin(p.gouffres, q, q) && loin(p.objets.filter(o => o.type !== 'pont'), q, q) && loin(p.dangers, q, q) && !(p.fuites || []).some(f => q > f.x0 && q < f.x1)) return q; return 0; }
   /* On repart un peu avant la chute, à un endroit où le vélo tenait debout, avec un petit élan */
   relever() {
     const ou = this.x, P = this.p.points.filter(x => x < ou - 2); if (P.length) this.sur = [P[P.length - 1]];
@@ -178,6 +180,8 @@ export class Velo {
     // Trois chutes de suite au même endroit : on repart juste après, personne ne reste bloqué (sauf chez le dragon)
     this.memes = Math.abs(ou - (this.ou || -99)) < 6 ? this.memes + 1 : 1; this.ou = ou;
     if (this.memes > 2 && !P.length) { const s = this.p.sol, sur = q => Math.abs(s(q + .6) - s(q - .6)) < .5 && !this.p.eaux.some(e => q > e.x0 - 2 && q < e.x1 + 2) && !this.p.objets.some(o => o.type !== 'pont' && Math.abs(o.x - q) < 1.6); for (let q = ou + 2; q < ou + 14; q += .5) if (sur(q)) { x = q; this.sur = [q]; this.memes = 0; break; } }
+    // La course de la semaine et le bike park sont pour tout le monde : quatre chutes sans passer un nouveau point, et on repart derrière l'obstacle. Le temps perdu suffit comme prix
+    if (this.p.clement && P.length) { this.ici = this.ici && this.ici[0] === x ? [x, this.ici[1] + 1, Math.max(this.ici[2], ou)] : [x, 1, ou]; if (this.ici[1] > 3) { const q = this.derriere(this.ici[2]); if (q) { x = q; this.ici = null; } } }
     this.poser(x); this.vx = P.length ? 4 : 2; this.souffle = Math.max(P.length ? 100 : 60, this.souffle); this.vide = false; if (P.length && !this.boosts) this.boosts = 1; this.evt.push(['releve']);   // chez le dragon, chaque nouvel essai a droit à son boost
   }
 }

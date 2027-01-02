@@ -3,13 +3,13 @@
    Réglé sur ce que les robots de essais/ réussissent vraiment, et sur les vrais temps du classement.
    [temps de l'or en secondes, points de figures, lucioles si toutes ne tiennent pas dans une seule course, copains de même] */
 const OR = {
-  foret: [73, 1500], pre: [66, 1500], cote: [82, 2000], bles: [84, 2500], col: [99, 2500, 40], orage: [98, 2500], ravin: [94, 3000], lac: [97, 2500, 60],
+  foret: [73, 1500], marais: [72, 1800, 40], canyon: [92, 4500, 60], mine: [82, 5000, 33], gouter: [98, 9000, 68], trounoir: [140, 12000, 64], pre: [66, 1500], cote: [82, 2000], bles: [84, 2500], col: [99, 2500, 40], orage: [98, 2500], ravin: [94, 3000], lac: [97, 2500, 60],
   champi: [106, 12000, 80], nuages: [110, 8000, 65], horloge: [84, 3500, 34], volcan: [113, 8000, 40, 4], lune: [132, 12000, 60, 5], cirque: [118, 8000, 100], envers: [130, 5000, 48], fin: [145, 18000, 98],
   forge: [140, 3500], banquise: [145, 4000, 66, 4], cyclone: [168, 15000, 108], neant: [184, 15000, 86]
 };
 export const NOMS_OR = ['Pas encore d’étoile', 'Bronze', 'Argent', 'Or'];
 export function paliers(p) {
-  const n = p.lucioles.length, [t, pts, l, a] = OR[p.id] || [Math.round(p.duree * .7), 1200, Math.floor(n * .9)], L = l || n;
+  const n = p.lucioles.length, [t, pts, l, a] = OR[p.id] || [Math.round(p.duree * (p.melange ? .542 : .7)), 1200, Math.floor(n * (p.melange ? .55 : .9))], L = l || n;
   return [{ t: p.duree, l: 0, p: 0, a: 0 }, { t: Math.round(t + (p.duree - t) * .45), l: Math.round(L * .6), p: Math.round(pts * .4 / 100) * 100, a: 0 }, { t, l: L, p: pts, a: a || p.copains.length }];
 }
 const tient = (c, P) => c.t <= P.t && c.l >= P.l && c.p >= P.p && c.a >= P.a;

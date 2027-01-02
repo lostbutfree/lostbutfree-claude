@@ -113,7 +113,7 @@ Demande de Tito : « les 4 gros boutons, c'est pas très joli », puis tout revo
 - Téléphone couché : dans une fiche de chantier, le prix et le bouton se voient sans défiler (`#g-liste.lieu`).
 - Mémoire : le squelette des personnages assis garde une texture ; `fermer()` et `aller()` la rendent. Le nombre de textures ne doit pas monter d'une route à l'autre (`essai.rendu.info.memory`).
 - Hors ligne dès la première visite : `mobile.js` repasse au gardien les fichiers déjà chargés. Les modèles d'un chapitre jamais ouvert manquent, la route se joue quand même.
-- Mesuré au robot : avec `doux`, les 20 courses se finissent dans des temps voisins de ceux du clavier.
+- Mesuré au robot : avec `doux`, les 25 courses se finissent dans des temps voisins de ceux du clavier.
 
 ## v2.4 (v2.4.33) : les écrans à lire, au téléphone
 
@@ -159,3 +159,13 @@ Demandes de Tito : ne plus perdre de temps au départ, comprendre chaque petit j
 - Décoratif seulement, aucun avantage en jeu. Mon espace nomme le jeu sans y mener : aucun lien depuis Lost but Free.
 - Ce que chacun porte est public dans `parures/<uid>` (règles : `firestore.rules`, essai : `tests/parures.emulator.test.js`). Tant que la règle n'est pas publiée, chacun voit seulement sa propre parure, dans Mon espace.
 - L'insigne Discord attend la liaison des comptes. Les images viennent de Blender, hors du dépôt (`jeu-velo/contours/`).
+
+## v2.8 (v2.4.39) : la nature, 25 courses, le bike park, les vélos fous
+
+- Sons : rien à télécharger, tout est calculé. `nature.js` fabrique les voix (oiseaux, grenouilles, vent, pneus…), `voix.js` les calcule dans un fil à part, `sons.js` les place : `LIEUX` dit qui chante où, le jour et la nuit, `PLACE` la force et la distance de chacun. Trois chanteurs au plus. Choix du joueur (`memo.musique`, `memo.muet`) : nature, nature et guitare, silence ; gardé par appareil. Nouveau décor : lui donner une ligne dans `LIEUX`.
+- 25 courses : une de plus par chapitre (`marais`, `canyon`, `mine`, `gouter`, `trounoir`). Une nouvelle course touche : `courses.js`, `medailles.js`, `delires.js` (ou `decor.js`), `sons.js`, `exploits.js`, `compte/sync_firebase.js` (`JEU`), `firestore.rules`, `parure/parure.js`.
+- Semaine : `melange()` (`jour.js`) pioche dans les spécialités de toutes les courses, à partir du 4 janvier 2027. `node jeu/essais/semaines.mjs 0 12` vérifie que les semaines se finissent.
+- Terrain : les bases (6 leçons), puis le bike park (6 modules, 6 défis, `DEFIS` dans `ecole.js`, décor `parc()` dans `delires.js`). Les six défis réussis donnent un vélo.
+- Vélos fous : `velos.js`, un cadre et une roue par vélo, même empattement que le vélo normal. Aucun avantage. Les vignettes de `velos/` sont des photos du vélo : à refaire si un vélo change.
+- Canon : l'attente est courte (0,3 s) et animée (`canonner`), pour souffler sans casser le rythme.
+- « Clément » (`p.clement`, semaine et terrain) : quatre chutes sans passer un nouveau point, et on repart derrière l’obstacle (`derriere`, `physique.js`). Personne ne reste bloqué ; les 25 courses, elles, ne font pas ce cadeau.

@@ -16,7 +16,7 @@ const LIEUX = {
   epave: { z: 6, r: 2.2, l: [['coffre', 1.5, 0, 0, .3, CLAIR], ['rochers', 1.2, 1.9, -.6, 1]] },
 };
 const ROUTES = {
-  foret: ['tir', 'berger', 'hameau', 'chaos'], pre: ['hameau', 'berger', 'moulin', 'chaos'], cote: ['epave', 'guet', 'chaos', 'berger'], bles: ['moulin', 'berger', 'hameau', 'tir', 'chaos'],
+  foret: ['tir', 'berger', 'hameau', 'chaos'], terrain: ['tir', 'berger', 'hameau', 'chaos'], marais: ['epave', 'berger', 'chaos', 'tour'], pre: ['hameau', 'berger', 'moulin', 'chaos'], cote: ['epave', 'guet', 'chaos', 'berger'], bles: ['moulin', 'berger', 'hameau', 'tir', 'chaos'],
   orage: ['tour', 'carriere', 'chaos', 'berger'], ravin: ['carriere', 'hameau', 'tir', 'berger'], col: ['chaos', 'berger', 'tour', 'carriere'], lac: ['epave', 'tour', 'chaos', 'berger']
 };
 /* Où ils seront : réguliers, jamais sur l'eau, un trou, un pont ou le camp */

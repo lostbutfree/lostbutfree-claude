@@ -363,7 +363,7 @@ const deleteRecette = (s, id) => deleteDoc(s, 'recettes/' + s.uid + '-' + id);
 
 // ----- jeu de vélo : jeu/<route>-<édition>/scores/<uid> = {t, c, l, ch, perso, pseudo, at}, plus inv: true pour qui joue sans compte, ap: 't' (téléphone) ou 'o' (ordinateur) -----
 // Le meilleur temps de chacun, une ligne par route, lisible par tous, même sans compte. t : millisecondes, pénalités comprises.
-const JEU = ['foret-1', 'cote-1', 'col-1', 'volcan-1', 'pre-1', 'bles-1', 'orage-1', 'ravin-1', 'lac-1', 'champi-1', 'nuages-1', 'horloge-1', 'lune-1', 'cirque-1', 'envers-1', 'fin-1', 'champi-2', 'lune-2', 'cirque-2', 'envers-2', 'fin-2', 'forge-1', 'banquise-1', 'cyclone-1', 'neant-1', 'clairiere-1'];   // toutes les éditions, même anciennes : c'est aussi la liste à effacer avec le compte
+const JEU = ['foret-1', 'cote-1', 'col-1', 'volcan-1', 'pre-1', 'bles-1', 'orage-1', 'ravin-1', 'lac-1', 'champi-1', 'nuages-1', 'horloge-1', 'lune-1', 'cirque-1', 'envers-1', 'fin-1', 'champi-2', 'lune-2', 'cirque-2', 'envers-2', 'fin-2', 'forge-1', 'banquise-1', 'cyclone-1', 'neant-1', 'marais-1', 'canyon-1', 'mine-1', 'gouter-1', 'trounoir-1', 'clairiere-1'];   // toutes les éditions, même anciennes : c'est aussi la liste à effacer avec le compte
 // La course de la semaine : une route par lundi, « semaine-AAAAMMJJ-1 », depuis la première. Toutes, pour pouvoir tout effacer.
 const semaines = () => { const l = []; for (let t = Date.UTC(2026, 11, 28); t <= Date.now(); t += 6048e5) l.push('semaine-' + new Date(t).toISOString().slice(0, 10).replace(/-/g, '') + '-1'); return l; };
 async function listScores(route, max, champ){
