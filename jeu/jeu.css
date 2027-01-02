@@ -14,7 +14,7 @@ svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width:
 /* ---------- Pendant la partie ---------- */
 #hud { position: fixed; inset: 0; pointer-events: none; padding: calc(env(safe-area-inset-top) + 12px) calc(env(safe-area-inset-right) + 14px) 0 calc(env(safe-area-inset-left) + 14px); text-shadow: 0 1px 3px rgba(0, 0, 0, .55); }
 #route { position: relative; height: 40px; max-width: 620px; margin: 0 64px 0 22px; }
-#route .ligne, #route .fait { position: absolute; left: 0; top: 18px; height: 5px; border-radius: 3px; background: rgba(20, 18, 16, .45); width: 100%; }
+#route .ligne, #route .fait { position: absolute; min-height: 0; padding: 0; left: 0; top: 18px; height: 5px; border-radius: 3px; background: rgba(20, 18, 16, .45); width: 100%; }
 #route .fait { background: var(--papier); width: 0; }
 #route i { position: absolute; top: 20px; width: 34px; height: 34px; margin: -17px 0 0 -17px; }
 #route img { width: 100%; display: block; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .4)); }
@@ -211,7 +211,7 @@ body::after { content: ''; position: fixed; inset: 0; z-index: 0; pointer-events
 .objectifs { margin: 0 0 12px; padding: 0; list-style: none; } .objectifs li { padding: 7px 12px; margin-bottom: 4px; background: #bdb39c; font-weight: 600; } .objectifs li::before { content: '☆ '; color: #8a3f14; } .objectifs .oui { background: #33502f; color: #fff; } .objectifs .oui::before { content: '★ '; color: #ffe08a; } .objectifs:empty { display: none; }
 #m-matos em { grid-column: 1 / 3; font-size: 14px; font-style: normal; font-weight: 700; color: #21482a; } #m-matos [aria-pressed=true] em { color: #17120e; } #m-matos button:disabled { opacity: .5; cursor: default; } #m-elan p { margin: 0 0 6px; } #m-but { margin: 0 0 10px; } #m-sacs h3, #m-elan h3 { margin: 14px 0 4px; }
 #defi.trois { display: grid; gap: 3px; padding: 6px 11px; } #defi.trois[hidden] { display: none; } #defi.trois::before { content: none; } #defi.trois span::before { content: '☆ '; } #defi.trois .oui::before { content: '★ '; color: #ffe08a; } #defi.trois .non { opacity: .6; text-decoration: line-through; }
-.gain-main { position: fixed; z-index: 6; display: flex; align-items: center; gap: 6px; padding: 3px 12px; transform: translate(-50%, -50%); pointer-events: none; background: #21482a; color: #fff; font-size: 20px; font-weight: 700; animation: monte .9s ease-out forwards; } .gain-main svg { width: 22px; height: 22px; } .gain-main small { font-size: 14px; font-weight: 500; } @keyframes monte { to { transform: translate(-50%, -230%); opacity: 0; } } @media (prefers-reduced-motion: reduce) { .gain-main { animation: none; } }
+.gain-main { position: fixed; z-index: 6; display: flex; align-items: center; gap: 6px; padding: 3px 12px; transform: translate(-50%, -50%); pointer-events: none; background: #21482a; color: #fff; font-size: 20px; font-weight: 700; animation: gagne .9s ease-out forwards; } .gain-main svg { width: 22px; height: 22px; } .gain-main small { font-size: 14px; font-weight: 500; } @keyframes gagne { to { transform: translate(-50%, -230%); opacity: 0; } } @media (prefers-reduced-motion: reduce) { .gain-main { animation: none; } }
 #g-energie { display: flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 8px 0 4px; border-radius: 2px; background: rgba(213, 204, 184, .16); color: inherit; } #g-energie:hover { background: rgba(213, 204, 184, .3); } #g-energie span { width: 64px; height: 9px; background: #17120e; } #g-energie span i { display: block; height: 100%; background: #e8b53c; transform-origin: left; transition: transform .2s; } #g-energie.bas span i { background: #d1552a; } @media (max-width: 700px) { #g-energie span { display: none; } }
 /* Le voyage : deux routes au choix, la malle et les élans pour la clairière */
 #m-deux, #m-reserve { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } #m-routes h3, #m-provisions h3, #s-malle h3 { margin: 14px 0 6px; } .cote #m-deux button, .cote #m-reserve button { display: grid; gap: 3px; align-content: start; margin: 0; padding: 10px 12px; text-align: left; font-weight: 500; } #m-deux span, #m-reserve span { font-size: 14px; line-height: 1.3; }
@@ -271,3 +271,7 @@ p.butin { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 4px 0 0; } .voi
 @media (max-height: 480px) { #m-accueil h2 { display: none; } }
 @media (prefers-reduced-motion: reduce) { #aide.la { transition: none; } }
 .entree { align-content: start; }
+/* Un conseil ne cache ni une fiche ni les compteurs */
+.boite button.lien { background: none; padding: 4px 0; } .boite button.lien:hover { color: #8a3f14; }
+@media (min-width: 701px) { body:has(.voile.cote:not([hidden])) #bulle { left: 32%; } }
+@media (max-width: 700px) { body:has(#hud:not([hidden])):not(.ecole) #bulle { top: 226px; } }

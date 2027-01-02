@@ -52,12 +52,14 @@ const AIDES = {
   '#etoiles': 'Les étoiles|Avant la nuit, avec tous les copains, sans une chute.'
 };
 const tout = Object.entries(AIDES).map(([s, t]) => [s, t]), SEL = tout.map(([s]) => s).join(',') + ',[data-aide],[title]';
+/* Au doigt, on ne parle pas de clic */
+export const geste = t => matchMedia('(pointer: coarse)').matches ? t.replace(/arde le clic/g, 'arde le doigt').replace(/Clique sur/g, 'Touche').replace(/Clique/g, 'Touche') : t;
 const texte = e => { if (e.title) { e.dataset.aide = e.title; e.removeAttribute('title'); } const a = tout.find(([s]) => e.matches(s)), d = e.dataset.aide; return d && a && !d.includes('|') ? `${a[1]}|${d}` : d || (a ? a[1] : ''); };
 export function bulles({ doigt }) {
   const B = document.createElement('div'); B.id = 'aide'; B.setAttribute('role', 'tooltip'); document.body.append(B); let sur = null, t = 0, vue = 0;
   const cacher = () => { clearTimeout(t); if (sur) sur.removeAttribute('aria-describedby'); sur = null; if (B.className) { B.className = ''; vue = performance.now(); } };
   const montrer = e => {
-    const T = texte(e).split('|'); if (!T[0] || !e.isConnected || sur !== e) return; const nom = T.length > 1; B.replaceChildren(...T.filter(Boolean).map((x, i) => { const p = document.createElement(nom && !i ? 'b' : 'span'); p.textContent = x.replace(/([^.!?…])$/, nom && !i ? '$1' : '$1.'); if (i > 1) p.className = 'comment'; return p; }));
+    const T = geste(texte(e)).split('|'); if (!T[0] || !e.isConnected || sur !== e) return; const nom = T.length > 1; B.replaceChildren(...T.filter(Boolean).map((x, i) => { const p = document.createElement(nom && !i ? 'b' : 'span'); p.textContent = x.replace(/([^.!?…])$/, nom && !i ? '$1' : '$1.'); if (i > 1) p.className = 'comment'; return p; }));
     const r = e.getBoundingClientRect(); B.className = 'pose'; const w = B.offsetWidth, h = B.offsetHeight, m = 10, x = Math.max(m, Math.min(innerWidth - w - m, r.left + r.width / 2 - w / 2)); let y = r.bottom + 9; if (y + h > innerHeight - m) y = r.top - h - 9; if (y < m) y = Math.min(innerHeight - h - m, r.bottom + 9);
     /* Dans une fiche, à côté plutôt que dessus : on continue à lire */
     const F = e.closest('#g-fiche, .boite, .volet'), f = F && F.getBoundingClientRect(); let X = x; if (f && innerWidth - f.right > w + 2 * m) { X = f.right + 9; y = r.top; } else if (f && f.left > w + 2 * m) { X = f.left - w - 9; y = r.top; }

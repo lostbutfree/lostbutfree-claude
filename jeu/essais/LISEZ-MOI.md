@@ -60,3 +60,4 @@
 - `ecole.js` : le terrain d'essai (`TERRAIN` dans `parcours.js`, hors de `LISTE`). Même physique que les courses, pas de chrono, pas de record, pas de classement. `robot.mjs` vérifie que chaque module se réussit.
 - `bulles.js` : les infobulles. Un texte par sélecteur (`AIDES`), ou `data-aide` sur l'élément : « Nom|quoi et pourquoi|comment ». Survol après une demi-seconde, touche Tab, ou doigt maintenu. Ne pas remettre de `title` dans les pages : ils sont repris tout seuls.
 - L'accueil met la course et le camp à égalité : les courses libres ne dépendent de rien.
+- v1.7.1 (v2.4.26.1) : deux `@keyframes monte` se marchaient dessus, les fenêtres s'ouvraient en filant hors de l'écran. Un nom d'animation ou une classe générale (`.ligne`) ne doit servir qu'une fois.
