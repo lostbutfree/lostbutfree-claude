@@ -8,7 +8,7 @@ export function etape(c, id) {
   const X = G.chantier(c, id); if (!X) return { t: 'c’est fait', par: null };
   if (X.palier > c.palier) return { t: `il faut d’abord atteindre le palier ${G.PALIERS[X.palier].nom}`, par: 'palier' }; if (X.outil && !G.a(c, 'atelier')) return { t: 'il faut d’abord l’atelier', par: 'faire:atelier' }; if (X.apres && !G.a(c, X.apres)) return { t: `il faut d’abord : ${G.BATIMENTS[X.apres].nom.toLowerCase()}`, par: 'faire:' + X.apres };
   for (const [k, n] of Object.entries(X.cout)) if (G.avoir(c, k) < n) return obtenir(c, k, n - G.avoir(c, k));
-  return { t: `tout est là, il reste ${X.h} h de travail`, par: 'faire:' + id };
+  return { t: X.h ? `tout est là, il reste à construire` : 'tout est là, tu peux construire', par: 'faire:' + id };
 }
 function obtenir(c, k, n, fond = 0) {
   const r = Object.keys(G.RECETTES).find(r => G.RECETTES[r].donne[k]), R = G.RECETTES[r], M = G.MATIERES[k]; if (k === 'bois' || k === 'vert' || k === 'sec') return { t: `coupe encore ${n} bois`, par: 'couper' };

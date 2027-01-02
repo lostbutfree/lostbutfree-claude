@@ -26,6 +26,8 @@ const J = {
   }
 };
 J.batisseur = c => J.malin(c, false, true);
+/* Celui qui dépense toute son énergie à récolter, en gardant de quoi travailler le lendemain. Il boit chaque jour. */
+const farme = f => c => { G.boire(c); const r = () => { while (c.energie > 32 && G.ramasser(c, c.pierre < 6 ? 'pierre' : 'vert')); }; f(c, false); r(); };
 let rate = 0; const M = {}, dit = (ok, t) => { if (!ok) { rate++; console.log('RATÉ : ' + t); } };
 const note = c => { H.suivre(c); if (c.h.lire !== null) H.lue(c); H.suivre(c); if (!H.valide(JSON.parse(JSON.stringify(c.h)))) { rate++; console.log('histoire invalide'); } };
 function jouer(nom, f, niveau, ans = 1) {
@@ -34,6 +36,11 @@ function jouer(nom, f, niveau, ans = 1) {
   console.log(`${`${nom} ${G.NIVEAUX[niveau].nom}${ans > 1 ? `, an ${ans}` : ''}`.padEnd(24)} bande ${o.bande.toFixed(1)} (au plus ${m(x => x.max).toFixed(1)}, 9 dans ${(m(x => +(x.c.bande.length === 9)) * 100).toFixed(0)} %) · partis ${m(x => x.c.partis).toFixed(1)} · bât. ${m(x => x.c.bat.length).toFixed(1)} · palier ${o.pal.toFixed(1)}, améliorations ${m(x => G.ameliorees(x.c)).toFixed(1)} · outils ${m(x => x.c.outils.length).toFixed(1)} · frais ${m(x => x.c.frais).toFixed(0)} · cons. ${m(x => x.c.conserves).toFixed(0)} · bois ${m(x => G.chaleur(x.c)).toFixed(0)} · pierre ${m(x => x.c.pierre).toFixed(0)} · forêt ${m(x => x.c.foret).toFixed(0)} · note ${o.note.toFixed(0)} · chapitre ${o.ch.toFixed(1)}, histoire finie ${(o.bout * 100).toFixed(0)} %`); return o;
 }
 for (const [nom, f] of Object.entries(J)) M[nom] = jouer(nom, f, 1); const doux = jouer('malin', J.malin, 0), rude = jouer('malin', J.malin, 2), an3 = jouer('malin', J.malin, 1, 3), an5 = jouer('malin', J.malin, 1, 5); const debDoux = jouer('debutant', J.debutant, 0);
+/* placée après an3 */
+const farm = jouer('malin qui farme', farme(J.malin), 1), farm3 = jouer('malin qui farme', farme(J.malin), 1, 3), farmDeb = jouer('debutant qui farme', farme(J.debutant), 1), farmSeul = jouer('farme sans rien faire d’autre', farme(() => {}), 1); dit(farmDeb.note > M.debutant.note, 'récolter à la main n’aide pas un débutant'); dit(farmSeul.note < M.malin.note / 2, 'récolter à la main suffit à tout'); dit(farm3.note < an3.note * 1.6, 'récolter à la main écrase le reste');
+/* Un beau voyage au début de chaque saison : ça aide, sans dispenser de jouer */
+const MALLE = { malle: { vert: 14, graines: 10, herbes: 4, conserves: 6, pierre: 12, argile: 4, minerai: 4, planches: 2, fer: 1 }, elans: { heures: 1, peche: 1, feu: 1, moral: 1 }, etoiles: 11, ecaille: true }, voyage = f => c => { if (c.jour % G.LONGUEUR === 1) G.accueillir(c, MALLE); f(c, false); };
+const voy = jouer('malin qui voyage', voyage(J.malin), 1), voyDeb = jouer('debutant qui voyage', voyage(J.debutant), 1); dit(voy.note > M.malin.note, 'le voyage n’aide pas'); dit(voy.note < M.malin.note * 1.6, 'le voyage écrase le reste'); dit(voyDeb.note < M.malin.note, 'le voyage dispense de gérer');
 const bat5 = jouer('batisseur', J.batisseur, 1, 5);
 const rase = jouer('malin qui rase', c => J.malin(c, true), 1, 3); dit(rase.note < an3.note, 'raser la forêt paie plus que la ménager');
 dit(M.malin.bande >= 5, 'bien jouer ne suffit pas'); dit(rude.bande < 8.5 && an3.bande < 8.6, 'même rude ou à la longue, aucun risque : trop facile'); dit(M.malin.note > 1.3 * Math.max(M.cycliste.note, M.jardinier.note, M.debutant.note), 'une seule activité vaut presque aussi bien'); dit(debDoux.bande >= 1.5, 'un débutant perd tout le monde, même en Tranquille'); dit(doux.bande >= M.malin.bande - .3 && M.malin.bande > rude.bande + .3, 'les difficultés ne se suivent pas'); dit(rude.bande >= 2.5, 'le niveau rude est injouable'); dit(an3.bande >= 3, 'la troisième année est injouable');

@@ -25,7 +25,8 @@ export function grener(s, { e, c, f, b, sol, gel }) {
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.33, .31, .28), smoothstep(.66, .74, gt.r) * .3 * piste);` : ''}
     diffuseColor.rgb *= max(.15, 1. + (gh - .5) * ${f.toFixed(2)} + (gt.b - .5) * ${(f * .5).toFixed(2)});${gel ? '\n diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.66, .7, .74), gel * smoothstep(.45, .8, normalize(vGn).y + (gt.r - .5) * .5) * .88 * step(.95, vColor.a));' : ''}`)
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-    { vec3 gx = dFdx(-vViewPosition), gy = dFdy(-vViewPosition), r1 = cross(gy, normal), r2 = cross(normal, gx); vec4 gs = (texture2D(pentes, gu) - .5) * 128.; vec2 gp = gs.xy * ${c[0].toFixed(2)} + gs.zw * ${c[1].toFixed(2)}; float gd = dot(gx, r1); normal = normalize(abs(gd) * normal + sign(gd) * ${b.toFixed(3)} * (dot(gp, dFdx(gu)) * r1 + dot(gp, dFdy(gu)) * r2)); }`);
+    { vec3 gx = dFdx(-vViewPosition), gy = dFdy(-vViewPosition), r1 = cross(gy, normal), r2 = cross(normal, gx); vec4 gs = (texture2D(pentes, gu) - .5) * 128.; vec2 gp = gs.xy * ${c[0].toFixed(2)} + gs.zw * ${c[1].toFixed(2)}; float gd = dot(gx, r1); vec2 gf = fwidth(gu); float gk = step(max(gf.x, gf.y), .35);      // là où la matière change de côté, pas de relief : il ferait une couture
+      normal = normalize(abs(gd) * normal + gk * sign(gd) * ${b.toFixed(4)} * (dot(gp, dFdx(gu)) * r1 + dot(gp, dFdy(gu)) * r2)); }`);
 }
 /* Le développement : contraste de pellicule, couleurs retenues, ombres froides et lumières chaudes */
 T.ShaderChunk.tonemapping_pars_fragment = T.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', `vec3 CustomToneMapping( vec3 color ) {
