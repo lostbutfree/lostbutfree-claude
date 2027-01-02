@@ -42,7 +42,7 @@ function saine() { if (!PERSOS[memo.perso]) memo.perso = 'tito'; if (!V.valide(m
 
 /* ---------- Image ---------- */
 let rendu;
-try { rendu = new T.WebGLRenderer({ canvas: $('#scene'), antialias: true, powerPreference: 'high-performance' }); } catch (e) { $('#attente p').textContent = 'Ton navigateur ne sait pas afficher la 3D, désolé.'; throw e; }
+try { rendu = new T.WebGLRenderer({ canvas: $('#scene'), antialias: true, powerPreference: 'high-performance' }); } catch (e) { $('#attente').classList.add('rate'); $('#attente p').textContent = 'Ton navigateur ne sait pas afficher la 3D, désolé.'; throw e; }
 const tactile = matchMedia('(pointer: coarse)').matches;
 rendu.shadowMap.enabled = true; rendu.shadowMap.type = T.PCFSoftShadowMap; rendu.autoClear = true; developper(rendu, 1.45);
 const scene = new T.Scene(), FOV = 32, cam = new T.PerspectiveCamera(FOV, 1, .5, 700); let ratio = 1, loin = 15, finesse = Math.min(devicePixelRatio || 1, tactile ? 1.75 : 2);
@@ -310,13 +310,16 @@ const panneaux = new Panneaux(); if (tactile) document.body.classList.add('doigt
 let jourN = .04, hv = 0, campN = 0, avant = 0, lent = 0, vues = 0, robot = null;
 /* Si la machine peine pendant qu'on joue, on coupe les ombres, puis on baisse la finesse, sans jamais descendre sous un point par point d'écran.
    Sur un écran posé (accueil, matin, soir), rien ne bouge vite : l'image y est toujours nette, quitte à ne la refaire qu'une fois sur deux. */
-const pleine = Math.min(devicePixelRatio || 1, 2); let jeuFin = finesse, pose = false, chauffe = 0, pair = false;
+const pleine = Math.min(devicePixelRatio || 1, 2); /* Ce que l'appareil supporte est retenu une semaine : la prochaine partie commence fluide, sans refaire l'essai */
+const FORCE = CLE + '_force', force = (() => { try { const x = JSON.parse(localStorage.getItem(FORCE) || 'null'); return x && Date.now() - x.q < 6048e5 ? x : null; } catch (e) { return null; } })(), retenir = () => { try { localStorage.setItem(FORCE, JSON.stringify({ f: jeuFin, o: rendu.shadowMap.enabled, q: Date.now() })); } catch (e) { /* stockage refusé */ } };
+if (force && !force.o) rendu.shadowMap.enabled = false;
+let jeuFin = force ? Math.min(finesse, force.f) : finesse, pose = false, chauffe = 0, pair = false;
 const regler = f => { if (Math.abs(f - finesse) > .01) { finesse = f; taille(); } };
 function alleger(ms) {
   if (document.hidden || etat === 'pause') return false; const p = etat === 'menu' && !clairiere.ouvert || etat === 'matin' || etat === 'camp' && !$('#soir').hidden;
   if (p !== pose) { pose = p; chauffe = 90; vues = lent = 0; regler(p ? pleine : jeuFin); } if (p) { pair = !pair; return pair && ms > 24; }
   if (chauffe > 0) { chauffe--; return false; } vues++; lent += ms; if (vues < 60) return false; const m = lent / vues; vues = lent = 0; if (m < 25) return false;
-  if (jeuFin > 1.4) regler(jeuFin = 1.4); else if (rendu.shadowMap.enabled) { rendu.shadowMap.enabled = false; decor.ombres(false); } else if (jeuFin > 1) regler(jeuFin = 1); return false;
+  if (jeuFin > 1.4) regler(jeuFin = 1.4); else if (rendu.shadowMap.enabled) { rendu.shadowMap.enabled = false; decor.ombres(false); } else if (jeuFin > 1) regler(jeuFin = 1); else return false; retenir(); return false;
 }
 function boucle(t) { requestAnimationFrame(boucle); const ms = t - avant; avant = t; if (ms > 250) return; if (alleger(ms)) return; if (couche(etat !== 'menu' || clairiere.ouvert)) return; if (etat !== 'pause') image1(Math.min(.05, ms / 1000)); }
 
@@ -368,10 +371,12 @@ $('#b-voyage').onclick = partirEnVoyage; $('#b-clairiere').onclick = allerClairi
 bulles({ doigt: () => doigt });
 surveiller(() => etat !== 'joue' && !(camp && camp.joue));
 
+dessinerMenu(); setTimeout(son);      // les textes de l'accueil n'attendent pas la 3D
 Promise.all([charger(), chargerObjets()]).then(() => {
   perso = new Cycliste(memo.perso); scene.add(perso.g); fantome = new Fantome(scene); meteo = new Meteo(scene); elfe = niamh(); elfe.g.scale.setScalar(1.08); scene.add(elfe.g); const nomRoute = id => id.startsWith('etape-') ? etape(id).nom : LISTE.find(p => p.id === id).nom; camp = new Camp({ scene, decor: () => decor, velo: () => velo, perso, memo, garder, sons, nomRoute, eau: () => ['foret', 'cote', 'col'].find(d => d === (parcours.eau || parcours.decor)) || null, menu, matin, nuit, partir: v => demarrer(V.route(v), null, v), rentrer: () => nuit('Retour à la clairière', allerClairiere), peche: () => { gagnes(verifier(memo, { poissons: memo.poissons })); garder(); } }); clairiere = new Clairiere({ scene, decor: () => decor, perso, memo, garder, sons, nomRoute, menu, sortir, loin: () => loin, fiche: () => { maFiche(memo); garder(); if (visible(memo) && connecte()) montrerMaFiche(memo).catch(() => {}); }, preparer: preparerClairiere, voyager: partirEnVoyage, nuit, camp, dire }); taille(); menu(); son();
   if (new URLSearchParams(location.search).has('essai')) window.essai = { image1, demarrer, rendu, scene, get velo() { return velo; }, get parcours() { return parcours; }, get etat() { return etat; }, camp, clairiere, memo, get decor() { return decor; }, meteo, set robot(f) { robot = f; }, aller(x) { velo.poser(x); cx = x; cy = velo.y; } }; else requestAnimationFrame(boucle);
   const q = new URLSearchParams(location.search), ici = parseFloat(q.get('ici')); if (LISTE.some(p => p.id === q.get('route')) && ici >= 0) { demarrer(q.get('route'), Math.min(ici, construire(q.get('route')).fin - 12)); }
   sauvegarde.ouvrir(() => recu ? sauvegarde.fondre(memo, recu) : memo, m => { recu = m; if (etat === 'menu') menu(); }).catch(() => {});
-  image1(.016); $('#attente').classList.add('parti');
-}).catch(e => { $('#attente p').textContent = 'Le jeu n’a pas pu se charger. Recharge la page pour réessayer.'; throw e; });
+  const calmes = () => etat !== 'joue' && etat !== 'pause' && !(camp && camp.joue), neufs = relever(memo); if (neufs.length) { annoncer(neufs, calmes); try { localStorage.setItem(CLE, JSON.stringify(memo)); } catch (e) { /* stockage refusé */ } }      // ce qui était déjà gagné avant les contours
+  decor.depuis = 9; image1(.016); $('#attente').classList.add('parti'); dispatchEvent(new Event('jeu:pret'));
+}).catch(e => { $('#attente').classList.add('rate'); $('#attente p').textContent = 'Le jeu n’a pas pu se charger. Recharge la page pour réessayer.'; throw e; });

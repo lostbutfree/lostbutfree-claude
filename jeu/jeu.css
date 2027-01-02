@@ -109,10 +109,13 @@ h2 { margin: 0 0 10px; font-size: 18px; font-weight: 600; }
 #c-etat { margin: 6px 0; } .petit { margin: 2px 0 4px; font-size: 14px; color: var(--doux); }
 #ecart { font-size: clamp(20px, 2.2vw, 26px); font-weight: 700; line-height: 1; padding: 3px 9px; border-radius: 6px; background: rgba(20, 18, 16, .6); } #ecart:empty { display: none; } #ecart.avance { color: #a9ee8a; } #ecart.retard { color: #ffb39a; }
 #gagnes { margin: 8px 0 0; padding: 0; list-style: none; } #gagnes li { display: inline-block; margin: 2px 3px; padding: 4px 14px; border-radius: 6px; background: var(--choix); font-weight: 600; }
-#attente { position: fixed; inset: 0; z-index: 5; display: grid; place-content: center; justify-items: center; background: #12100e; transition: opacity .5s; }
-#attente.parti { opacity: 0; pointer-events: none; }
-#attente img { animation: roule 1.1s ease-in-out infinite alternate; }
-@keyframes roule { from { transform: translateX(-16px) rotate(-5deg); } to { transform: translateX(16px) rotate(5deg); } }
+/* La photo de l'accueil, le temps que la 3D arrive (patience.js) */
+#attente { position: fixed; inset: 0; background: #12100e; transition: opacity .9s ease, visibility 0s .9s; } #attente img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 78% 70%; }
+#attente p { position: absolute; right: calc(env(safe-area-inset-right) + 24px); bottom: 76px; margin: 0; padding: 6px 16px; border-radius: 20px; background: rgba(18, 16, 14, .78); font-size: 15px; animation: patience 1.6s ease-in-out 1s infinite alternate backwards; }
+@keyframes patience { from { opacity: 0; } to { opacity: 1; } } #attente.parti { opacity: 0; visibility: hidden; pointer-events: none; } #attente.vite p { animation: none; } #attente.rate p { animation: none; max-width: 320px; } #menu .attend { opacity: .7; cursor: wait; }
+@media (max-aspect-ratio: 1/1) { #menu .pied:not(:has(.espaces)) { padding-bottom: 36px; } }
+@media (orientation: portrait) { #attente img { object-position: 50% 40%; } #attente p { right: auto; left: 50%; bottom: auto; top: 54%; transform: translateX(-50%); width: max-content; max-width: 86vw; text-align: center; } }
+@media (prefers-reduced-motion: reduce) { #attente p { animation: none; } }
 
 @media (max-height: 480px) {
   #menu { gap: 6px; } h1 { font-size: 30px; } .titre { margin-top: 2px; } .titre p { display: none; } .volet { gap: 6px; width: min(360px, 60vw); } .entree{ padding: 7px 14px; } .entree span, #parcours span { font-size: 14px; } .entree b { font-size: 18px; } #parcours button { padding: 6px 14px; }

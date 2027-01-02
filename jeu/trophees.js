@@ -18,6 +18,7 @@ const file = []; let la = false;
 function suivante(calme) {
   if (la || !file.length) return; if (!calme()) { setTimeout(suivante, 1500, calme); return; } la = true; const [f, n] = file.shift(), b = $('#trophee'), im = new Image(), t = document.createElement('span'), a = document.createElement('a'), e = (k, x) => { const q = document.createElement(k); q.textContent = x; return q; };
   im.src = `../parure/contours/${f}-${NIVEAUX[n]}-p.webp`; im.alt = ''; a.href = '../espace/'; a.textContent = connecte() ? 'Le porter dans Mon espace' : 'Ouvrir un compte pour le porter'; t.append(e('small', 'Contour d’avatar gagné'), e('b', `${NOMS[n][0].toUpperCase()}${NOMS[n].slice(1)}, ${FAMILLES[f]}`), a); b.replaceChildren(im, t); b.classList.add('la');
-  setTimeout(() => { b.classList.remove('la'); setTimeout(() => { la = false; suivante(calme); }, 600); }, 6500);
+  // elle s'en va au bout de quelques secondes, d'un toucher, ou dès qu'une course part
+  const debut = Date.now(), t2 = setInterval(() => { if (Date.now() - debut > 6500 || !calme()) partir(); }, 400), partir = () => { clearInterval(t2); b.onclick = null; b.classList.remove('la'); setTimeout(() => { la = false; suivante(calme); }, 600); }; b.onclick = partir;
 }
 export function annoncer(neufs, calme) { if (!neufs.length) return; file.push(...neufs); setTimeout(suivante, 4600, calme); }

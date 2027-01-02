@@ -153,6 +153,7 @@ Demandes de Tito : ne plus perdre de temps au départ, comprendre chaque petit j
 
 ## Les récompenses (v2.4.36)
 
+- `patience.js` (v2.4.37) : accueil visible tout de suite, sur une photo (`accueil-large.webp`, `accueil-haut.webp`, prises dans le jeu) ; un bouton touché avant la fin du chargement part dès que la 3D est là. À reprendre si la scène de l’accueil change.
 - `trophees.js` : deux niveaux de 0 à 4 dans la partie (`memo.trophees`), camp et vélo, relevés à chaque enregistrement. Ils ne redescendent jamais (`fondre` garde le plus haut, et « recommencer à zéro » les laisse). Le reste vit dans `parure/` : contours, insignes, pseudos, titres, décors, et leurs conditions, toutes dans `parure/parure.js`.
 - Décoratif seulement, aucun avantage en jeu. Mon espace nomme le jeu sans y mener : aucun lien depuis Lost but Free.
 - Ce que chacun porte est public dans `parures/<uid>` (règles : `firestore.rules`, essai : `tests/parures.emulator.test.js`). Tant que la règle n'est pas publiée, chacun voit seulement sa propre parure, dans Mon espace.
