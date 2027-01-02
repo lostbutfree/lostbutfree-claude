@@ -4,6 +4,7 @@ import { T } from './formes.js';
 import { Cycliste } from './cycliste.js';
 const CLE = (/^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lbf:') + 'jeu-fantome:', PAS = .1;
 const VOILE = new T.MeshLambertMaterial({ color: '#cfe8ff', emissive: '#5f8fc0', emissiveIntensity: .45, transparent: true, opacity: .36 });
+export const effacer = () => { try { for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k.startsWith(CLE)) localStorage.removeItem(k); } } catch (e) { /* rien à effacer */ } };
 export const lire = route => { try { const f = JSON.parse(localStorage.getItem(CLE + route)); return f && f.p.length > 6 ? f : null; } catch (e) { return null; } };
 export function garder(route, t, perso, p) {
   try { for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k.startsWith(CLE + 'jour-') && k !== CLE + route) localStorage.removeItem(k); } localStorage.setItem(CLE + route, JSON.stringify({ t, perso, p })); } catch (e) { /* plus de place : pas de fantôme */ }

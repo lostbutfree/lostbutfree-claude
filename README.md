@@ -34,7 +34,7 @@ un helper `visible(e)`/`premierAVenir` (stats.html) ou `estSecrete`
 |---|---|
 | `index.html` | Hub Lost but Free (racine du site) |
 | `radio/index.html` | Globe des radios du monde (rangé dans Mon espace, jamais sur le hub) |
-| `jeu/index.html` | « Avant la nuit », prototype de jeu de vélo en 3D (relié à aucune page pour l'instant, voir `jeu/essais/LISEZ-MOI.md`) |
+| `jeu/index.html` | « Lost in Game », prototype de jeu de gestion et de vélo en 3D (relié à aucune page pour l'instant, voir `jeu/essais/LISEZ-MOI.md`) |
 | `bivouac88/index.html` | Renvoie vers `bivouac88/resume.html` (adresse courte du projet) |
 | `bivouac88/resume.html` | Tableau de bord du voyage (carte, stats clés, journal résumé) |
 | `bivouac88/etapes.html` | Journal complet, étape par étape |

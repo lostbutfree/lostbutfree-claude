@@ -1,4 +1,4 @@
-# Avant la nuit : essais et modèles
+# Lost in Game : essais et modèles
 
 - `node jeu/essais/robot.mjs` : deux robots jouent chaque parcours (un débutant qui ne lâche jamais la pédale, un habitué qui saute). À relancer après tout changement de `physique.js` ou `parcours.js` : personne ne doit rester bloqué.
 - `elfes.js` : Niamh, Aidan et la bande (`GENS` : peau, cheveux, barbe, veste, coiffe). Plus aucun modèle à télécharger depuis la v0.9 ; les portraits sont photographiés au chargement par `portraits()` dans `jeu.js`. Les anciens avatars (`copains.bin`) sont dans l’historique, avant la v2.4.17.
@@ -32,3 +32,10 @@
 - Une malle de voyage par saison (`malleDe`) : un deuxième voyage dans la même saison attend dans `memo.retours`.
 - Les gens (depuis la v1.5) : `humain.js` lit `gens/gens.bin` (corps, 19 os, morceaux partagés entre les personnes) et une image par personne, tout avant le premier écran. `poser()` place bassin et dos, et les bras et jambes vont chercher un point (cinématique inverse) : `elfes.js` a les poses (`POSES`), le travail à deux mains (`manier`, k de 0 levé à 1 en bas) et Niamh et Aidan (`animer`) ; `cycliste.js` pose les pieds sur les pédales et les mains sur le guidon. `assis()` ressert les personnes déjà faites.
 - Ces fichiers sortent de la fabrique privée `/mnt/project-files/jeu-velo/gens/` : `python3 fabriquer_gens.py <jeu/gens>`, qui lit les données du paquet npm `ara3d-data` (MakeHuman, CC0 ; son outil n'est jamais lancé). Changer quelqu'un : `liste.py`.
+
+## Paliers et savoir-faire (v1.6)
+- Tout ce qui s'ouvre porte un `palier` dans `matieres.js`, `peche.js` et `gestion.js` (bâtiments, outils, cultures, métiers, routes, recettes). Sans `palier`, c'est là dès le premier jour. `G.admis(c, X)` répond, et les fiches ne montrent rien d'autre. `MARCHE`, `TROC`, `VOYAGE` et `ARGILE` disent quand ces endroits apparaissent.
+- Six paliers : Bivouac, Halte, Campement, Ferme, Hameau, Refuge. Repères (robots, niveau Normal) : Halte vers le jour 4, Campement vers le jour 8, Ferme entre les jours 10 et 16, Hameau vers le jour 20, Refuge les années suivantes.
+- Savoir-faire : `SAVOIRS` dans `matieres.js`, trois branches de trois, rang = prix = palier demandé. Un point par palier et par page du carnet.
+- Parties d'avant (v3) : `migrer` les monte d'un palier, elles ne perdent rien.
+

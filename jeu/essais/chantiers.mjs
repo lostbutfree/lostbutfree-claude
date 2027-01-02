@@ -9,12 +9,17 @@ export function choisir(c) {
   const B = G.besoins(c).filter(b => b.n < b.but), m = B.find(b => b.b), plus = B.some(b => /Amél/.test(b.texte)), l = possibles(c); if (m) { const X = l.find(X => X.id === m.b); if (X) return X.id; }
   const cher = X => Object.entries(X.cout).reduce((n, [k, q]) => n + q * (k === 'bois' ? 1.2 : G.VALEUR[k]), 0); return (l.sort((x, y) => val(y) - val(x))[0] || {}).id || null; function val(X) { return ((POIDS[X.id] || 2) + (plus && X.n > 1 ? 4 : 0)) / (8 + cher(X)) ** .6; }
 }
+/* Le savoir-faire, dans l'ordre le plus simple : le premier qu'on peut s'offrir */
+export const apprendre = c => { for (const k of ['geste', 'souffle', 'verte', 'marmite', 'sommeil', 'lames', 'mesure', 'meneur', 'jambes']) G.apprendre(c, k); };
+export const ouverte = (c, x) => G.routeOuverte(c, x) ? x : 'foret';
+/* De la pierre à la main, jusqu'à en avoir n, en gardant de quoi finir la journée */
+export const casser = (c, n) => { while (c.pierre < n && c.energie > 34 && G.ramasser(c, 'pierre')); return c.pierre >= n; };
 /* Rend la route à prendre si c'est la prochaine étape, sinon fait ce qu'il peut aujourd'hui */
 export function avancer(c, { garde = 30, h = 0 } = {}) {
-  let route = null; if (!c.projet || !G.chantier(c, c.projet)) c.projet = choisir(c);
+  apprendre(c); let route = null; if (!c.projet || !G.chantier(c, c.projet)) c.projet = choisir(c);
   for (let i = 0; c.projet && i < 30 && G.dispo(c) > h; i++) { let { par } = E.etape(c, c.projet); if (!par) break; const [quoi, x] = par.split(':');
-    if (quoi === 'faire') { if (x !== c.projet) { c.projet = x; continue; } if (!G.faire(c, x)) break; c.projet = choisir(c); } else if (quoi === 'fabriquer') { if (!G.fabriquer(c, x)) break; } else if (quoi === 'couper') { if (c.foret <= garde || !G.couper(c)) break; } else if (quoi === 'creuser') { if (!G.creuser(c)) break; }
-    else if (quoi === 'route') { route = x; break; } else if (quoi === 'plante') { c.semer = x; break; } else break; }
+    if (quoi === 'faire') { if (x !== c.projet) { c.projet = x; continue; } if (!G.faire(c, x)) break; c.projet = choisir(c); } else if (quoi === 'fabriquer') { if (!G.fabriquer(c, x)) break; } else if (quoi === 'couper') { if (c.foret <= garde || !G.couper(c)) break; } else if (quoi === 'main') { if (!casser(c, G.chantier(c, c.projet).cout.pierre)) break; } else if (quoi === 'creuser') { if (!G.creuser(c)) break; }
+    else if (quoi === 'route') { route = ouverte(c, x); break; } else if (quoi === 'plante') { c.semer = x; break; } else break; }
   return route;
 }
 /* Les commandes qui aident tout le temps, et de quoi planter pour elles */

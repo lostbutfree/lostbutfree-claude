@@ -18,6 +18,9 @@ export async function publier(cle, ligne) {
   return l.findIndex(x => x.uid === s.uid) + 1;
 }
 
+/* Tout recommencer : on retire aussi ses temps et sa fiche du serveur */
+export const effacerEnLigne = async () => LIFSync.deleteScores(await compte());
+
 /* La clairière : une fiche par personne, sans numéro de place. Un « oui » à part, car on y montre autre chose que des temps. */
 const CLAIRIERE = { id: 'clairiere', nom: 'Les clairières' }, FICHE = 'clairiere-1', CHAMPS = ['p', 'an', 'hi', 'c', 'fi', 'pe'], pl = (n, m) => `${n} ${m}${n > 1 ? 's' : ''}`;
 export const visible = memo => memo.montrerClairiere === true && !!pseudo();
