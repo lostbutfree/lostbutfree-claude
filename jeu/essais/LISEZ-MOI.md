@@ -39,3 +39,10 @@
 - Savoir-faire : `SAVOIRS` dans `matieres.js`, trois branches de trois, rang = prix = palier demandé. Un point par palier et par page du carnet.
 - Parties d'avant (v3) : `migrer` les monte d'un palier, elles ne perdent rien.
 
+
+## v1.6.1 : polir l'existant (v2.4.24.1)
+
+- `humain.js`, `alleger` : hors portraits et joueur au camp, un corps est simplifié (points réunis par cases de 18 mm). Les cheveux vus de loin ne font plus d'ombre.
+- `clairiere.js`, `dessiner` : seules les parcelles changées sont refaites, et la bande n'est replacée que si elle a changé.
+- Hiver : essai à 12, 14 et 16 % de froid en plus par an au lieu de 20 %, refusé par `clairiere.mjs` (plus aucun risque à la longue). Inchangé.
+- `index.html` : le zoom de la page n'est plus bloqué (accessibilité).

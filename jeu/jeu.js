@@ -243,7 +243,7 @@ function boucle(t) { requestAnimationFrame(boucle); const ms = t - avant; avant 
 /* Un portrait de chacun, en buste, pris avec le même moteur que le jeu */
 function portraits() {
   const s = new T.Scene(), c = new T.PerspectiveCamera(20, 1, .1, 9), l = new T.DirectionalLight('#ffdcb0', 3.2), fond = { tito: '#3c3226', hibou: '#2f352a', ours: '#2b3034', cerf: '#3b2f28', grenouille: '#2c3326' }; l.position.set(-1.6, 1.5, 2.2); s.add(l, new T.HemisphereLight('#8fa3b5', '#3a3026', 1.3)); rendu.setPixelRatio(1); rendu.setSize(168, 168, false);
-  for (const n of Object.keys(PERSOS)) { const { g, y } = assis(n, 'debout'); g.rotation.y = .38; s.add(g); s.background = new T.Color(fond[n] || '#35302a'); c.position.set(0, y + .02, 1.36); c.lookAt(0, y - .015, 0); rendu.render(s, c); PHOTOS[n] = rendu.domElement.toDataURL('image/webp', .86); s.remove(g); }
+  for (const n of Object.keys(PERSOS)) { const { g, y } = assis(n, 'debout', null, true); g.rotation.y = .38; s.add(g); s.background = new T.Color(fond[n] || '#35302a'); c.position.set(0, y + .02, 1.36); c.lookAt(0, y - .015, 0); rendu.render(s, c); PHOTOS[n] = rendu.domElement.toDataURL('image/webp', .86); s.remove(g); }
 }
 
 /* ---------- Menu ---------- */

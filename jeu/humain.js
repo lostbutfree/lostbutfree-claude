@@ -23,6 +23,14 @@ function forme(l) {
   }
   const g = new T.BufferGeometry(); g.dispose = () => {}; g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(N, 3)); g.setAttribute('uv', new T.BufferAttribute(U, 2, true)); g.setAttribute('skinIndex', new T.BufferAttribute(J, 4)); g.setAttribute('skinWeight', new T.BufferAttribute(W, 4, true)); g.setAttribute('color', new T.BufferAttribute(C, 4, true)); g.setIndex(new T.BufferAttribute(I, 1)); return g;
 }
+/* De loin, un corps de 26 000 triangles ne se voit pas mieux qu'un corps de quelques milliers : on réunit les points d'une même case.
+   Une case par zone de l'image aussi, pour que les vêtements ne bavent pas ; la position, elle, est commune : aucune couture ne s'ouvre. */
+function alleger(g, pas) {
+  const A = g.attributes, P = A.position.array, U = A.uv.array, I = g.index.array, n = P.length / 3, lieu = new Map(), cle = new Map(), de = new Uint32Array(n), garde = [], ou = [];
+  for (let i = 0; i < n; i++) { const c = ((Math.round(P[i * 3] / pas) + 512) * 1024 + Math.round(P[i * 3 + 1] / pas) + 512) * 1024 + Math.round(P[i * 3 + 2] / pas) + 512, k = c * 256 + (U[i * 2] >> 12) * 16 + (U[i * 2 + 1] >> 12); if (!lieu.has(c)) lieu.set(c, i); let j = cle.get(k); if (j === undefined) { j = garde.length; cle.set(k, j); garde.push(i); ou.push(lieu.get(c)); } de[i] = j; }
+  const T3 = []; for (let i = 0; i < I.length; i += 3) { const a = de[I[i]], b = de[I[i + 1]], c = de[I[i + 2]], x = ou[a], y = ou[b], z = ou[c]; if (x !== y && y !== z && z !== x) T3.push(a, b, c); }
+  const q = new T.BufferGeometry(); q.dispose = () => {}; for (const [k, a] of Object.entries(A)) { const s = a.itemSize, L = new a.array.constructor(garde.length * s); garde.forEach((i, j) => { const d = k === 'position' ? ou[j] : i; for (let c = 0; c < s; c++) L[j * s + c] = a.array[d * s + c]; }); q.setAttribute(k, new T.BufferAttribute(L, s, a.normalized)); } q.setIndex(T3); return q;
+}
 /* Les teintes sont rangées sur une demi-échelle : 127 vaut 1 */
 const matiere = (k, map) => MAT.set(k, new T.MeshStandardMaterial({ map, vertexColors: true, color: new T.Color(255 / 127, 255 / 127, 255 / 127), roughness: k === 'poils' ? .62 : .82, metalness: 0, ...(k === 'poils' ? { alphaTest: .22, side: T.DoubleSide } : {}) }));
 const pieces = nom => { if (!FAITS.has(nom)) { const g = D.gens[nom], R = {}, v = n => V(...g.os[NOS[n]]).multiplyScalar(TAILLE); for (const [k] of D.os) R[k] = v(k); const membre = (a, b, c) => { const u = V().subVectors(R[b], R[a]), w = V().subVectors(R[c], R[b]), n = V().crossVectors(u, w).normalize(); return { l1: u.length(), l2: w.length(), u: u.normalize(), w: w.normalize(), n }; }; FAITS.set(nom, { corps: forme(g.corps), poils: forme(g.poils), R, haut: g.haut * TAILLE, bg: membre('bras_g', 'avant_g', 'main_g'), bd: membre('bras_d', 'avant_d', 'main_d'), jg: membre('cuisse_g', 'tibia_g', 'pied_g'), jd: membre('cuisse_d', 'tibia_d', 'pied_d') }); } return FAITS.get(nom); };
@@ -31,10 +39,10 @@ const m1 = new T.Matrix4(), m2 = new T.Matrix4(), a = V(), b = V(), c = V(), d =
 /* La rotation qui amène (direction u, charnière n) sur (direction x, charnière y) */
 const repere = (u, n, m) => { e.crossVectors(u, n); return m.makeBasis(u, n, e); }, tourner = (u, n, x, y, q) => { repere(u, n, m1); repere(x, y, m2); return q.setFromRotationMatrix(m2.multiply(m1.transpose())); };
 export class Humain {
-  constructor(nom) {
+  constructor(nom, loin = false) {
     const F = this.f = pieces(D.gens[nom] ? nom : 'tito'), os = D.os.map(([k]) => { const o = new T.Bone(); o.name = k; return o; }); this.o = {}; D.os.forEach(([k, p], i) => { this.o[k] = os[i]; os[i].position.copy(F.R[k]); if (p >= 0) { os[i].position.sub(F.R[D.os[p][0]]); os[p].add(os[i]); } });
     this.g = new T.Group(); this.g.add(os[0]); this.g.updateMatrixWorld(true); const S = new T.Skeleton(os); this.squelette = S;
-    for (const [k, poil] of [['corps', false], ['poils', true]]) { const m = new T.SkinnedMesh(F[k], MAT.get(poil ? 'poils' : D.gens[nom] ? nom : 'tito')); m.bind(S, new T.Matrix4()); m.frustumCulled = false; m.castShadow = true; m.receiveShadow = !poil; m.userData.partage = true; this.g.add(m); this[k] = m; } this.R = F.R; this.haut = F.haut; this.Q = {}; for (const [k] of D.os) this.Q[k] = new T.Quaternion();
+    for (const [k, poil] of [['corps', false], ['poils', true]]) { const m = new T.SkinnedMesh(loin && !poil ? F.loin || (F.loin = alleger(F.corps, .018)) : F[k], MAT.get(poil ? 'poils' : D.gens[nom] ? nom : 'tito')); m.bind(S, new T.Matrix4()); m.frustumCulled = false; m.castShadow = !(loin && poil); m.receiveShadow = !poil; m.userData.partage = true; this.g.add(m); this[k] = m; } this.R = F.R; this.haut = F.haut; this.Q = {}; for (const [k] of D.os) this.Q[k] = new T.Quaternion();
   }
   /* Rotation dans le repère de la personne : x à sa gauche, y en haut, z devant */
   plier(k, x, y = 0, z = 0) { const p = D.os[NOS[k]][1], Q = this.Q[k]; Q.setFromEuler(EU.set(x, y, z, 'YXZ')); if (p >= 0) Q.premultiply(this.Q[D.os[p][0]]); this.local(k); }
