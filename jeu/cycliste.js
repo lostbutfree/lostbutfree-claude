@@ -1,8 +1,8 @@
 /* Le vélo chargé et celui qui pédale. L'origine est le centre de gravité du vélo dans physique.js. */
-import { T, Pate, ARGILE } from './formes.js';
+import { T, Pate, ARGILE, PEAU } from './formes.js';
 import { COULEURS } from './exploits.js';
 import { ROUE } from './physique.js';
-import { GENS } from './elfes.js';
+import { GENS, main, buste } from './elfes.js';
 const NOIR = '#1c1a19', ACIER = '#85898b', CUIR = '#4a3122', SAC = '#34373a', ORANGE = '#8a5226', TOILE = '#3a352f';
 const FORMES = new Map(), garde = (k, f) => { if (!FORMES.has(k)) FORMES.set(k, f()); return FORMES.get(k); };      // tous les vélos partagent leurs formes
 const SEL = [-.2, .36], PED = [-.05, -.24], GUI = [.4, .47], MANIV = .15;
@@ -44,11 +44,11 @@ export class Cycliste {
   repeindre(couleur) { if (couleur === this.couleur) return; this.couleur = couleur; this.cadre.geometry = garde('c' + couleur, () => cadre(COULEURS[couleur])); }
   choisir(nom) {
     this.nom = nom; this.corps.clear(); const { p: peau, v: habit, f, l } = GENS[nom] || GENS.tito, mesh = (k, faire, ombre = true) => { const m = new T.Mesh(garde(k, () => { const p = new Pate(); faire(p); return p.fin(); }), ARGILE); m.castShadow = ombre; this.corps.add(m); return m; };
-    const membre = (c, r, r2) => mesh(['m', c, r, r2].join(), p => p.poser(new T.CylinderGeometry(r2, r, 1, 9), c)), bout = (c, e) => mesh(['b', c, e].join(), p => p.poser(bou, c, [0, 0, 0], [0, 0, 0], e), false);
-    this.torse = mesh('t' + nom, p => { p.poser(new T.CylinderGeometry(.16, .135, .44, 12), habit, [0, 0, 0], [0, 0, 0], [.8, 1, 1.08 * l]).poser(bou, habit, [0, .21, 0], [0, 0, 0], [.125, .09, .19 * l]).poser(new T.CylinderGeometry(.145, .15, .06, 12), CUIR, [0, -.2, 0], [0, 0, 0], [.85, 1, 1.1 * l]); p.poser(new T.TorusGeometry(.1, .05, 7, 14), f, [0, .26, 0], [Math.PI / 2, 0, 0], [1, 1.1, 1]); for (let i = 0; i < 24; i++) { const a = i * 2.4; p.poser(new T.ConeGeometry(.026, .08, 5), new T.Color(f).multiplyScalar(.75 + (i * 7 % 5) * .11).getStyle(), [Math.cos(a) * .13, .25 + (i % 3 - 1) * .025, Math.sin(a) * .14], [Math.sin(a) * 2.3, 0, -Math.cos(a) * 2.3]); } });
+    const membre = (c, r, r2) => mesh(['m', c, r, r2].join(), p => p.poser(new T.LatheGeometry([[0, -.5], [r * .96, -.5], [r * 1.06, -.3], [r * 1.02, -.12], [(r + r2) / 2 * 1.04, .08], [r2 * 1.05, .28], [r2, .5], [0, .5]].map(q => new T.Vector2(...q)), 12), c)), bout = (c, e) => mesh(['b', c, e].join(), p => p.poser(bou, c, [0, 0, 0], [0, 0, 0], e), false);
+    this.torse = mesh('t' + nom, p => buste(p, habit, f, l));
     this.jambes = [0, 1].map(() => ({ cuisse: membre(TOILE, .078, .09), tibia: membre(TOILE, .052, .07), genou: bout(TOILE, .072), pied: mesh('pied', p => p.poser(bou, CUIR, [0, 0, 0], [0, 0, 0], [.125, .05, .05]).barre([-.05, 0, 0], [-.07, .11, 0], .055, CUIR, .06, 8), false) }));
-    this.bras = [0, 1].map(() => ({ haut: membre(habit, .06, .052), bas: membre(habit, .044, .052), coude: bout(habit, .054), main: bout(peau, .05) }));
-    this.tete = new T.Mesh(this.tetes[nom] || this.tetes.tito, ARGILE); this.tete.castShadow = true; this.tete.scale.setScalar(.43); this.corps.add(this.tete);
+    this.bras = [0, 1].map(() => ({ haut: membre(habit, .06, .052), bas: membre(habit, .044, .052), coude: bout(habit, .054), main: mesh('main' + peau, p => main(p, [0, -.01, 0], peau, [1, -.25, 0]), false) }));
+    this.tete = new T.Mesh(this.tetes[nom] || this.tetes.tito, PEAU); this.tete.castShadow = true; this.tete.scale.setScalar(.43); this.corps.add(this.tete);
   }
   /* Un copain de plus : il enfourche son vélo et suit dans la trace, à sa place dans la file. x : là où il attend */
   charger(nom, x = -1e9, part = null) {

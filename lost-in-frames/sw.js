@@ -2,7 +2,7 @@
    Met l'app entière en cache (versionnée) pour qu'elle s'ouvre sans réseau.
    Une nouvelle version s'installe en attente : la page affiche « Nouvelle version · Recharger »,
    et elle ne prend la main qu'après ce clic (jamais de rechargement forcé). */
-const VERSION = 'aced89ebea3c';
+const VERSION = 'c14e59351d7e';
 const SCOPE = self.registration.scope;               // …/lost-in-frames/, vrai site ou site de test
 const CACHE = 'lif-app-' + SCOPE + '-' + VERSION;
 const FILES = ['./', 'index.html', 'manifest.webmanifest',

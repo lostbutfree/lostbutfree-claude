@@ -21,6 +21,8 @@ export class Pate {
     const m = new T.Matrix4().compose(A.clone().add(B).multiplyScalar(.5), new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), D.normalize()), new T.Vector3(1, 1, 1));
     return this.brut(new T.CylinderGeometry(r2, r, L, seg), couleur, m);
   }
+  /* Poser une pièce déjà peinte : elle garde ses couleurs */
+  joindre(q, rot = [0, 0, 0], ech = [1, 1, 1]) { const d = this.p.length / 3, g = q.fin(); this.poser(g, 0, [0, 0, 0], rot, ech); for (let k = 0; k < q.c.length; k++) this.c[d * 4 + k] = q.c[k]; return this; }
   fin() { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(this.n, 3)); g.setAttribute('color', new T.Float32BufferAttribute(this.c, 4)); g.setIndex(this.i); return g; }
 }
 export const TEMPS = { value: 0 }, VENT = { value: 1 };      // VENT : force du vent dans les arbres et l'herbe
@@ -37,6 +39,8 @@ export function lueur(m, vent, droit, grain) {
   m.customProgramCacheKey = () => 'l' + vent + !!droit + JSON.stringify(grain || 0); return m;
 }
 export const ARGILE = lueur(new T.MeshStandardMaterial({ vertexColors: true, roughness: .88, metalness: 0 }), '0.', false, { e: [3.4, 3.4, 3.4], c: [.8, .2, 0], f: .34, b: .0035 });
+/* La peau et les cheveux : un grain bien plus fin que la laine */
+export const PEAU = lueur(new T.MeshStandardMaterial({ vertexColors: true, roughness: .7, metalness: 0 }), '0.', false, { e: [7, 7, 7], c: [1, 0, 0], f: .14, b: .0004 });
 export const MAT = lueur(new T.MeshLambertMaterial({ vertexColors: true }), '0.', false, { e: [.8, .8, .8], c: [1, 0, 0], f: .8, b: .05, gel: true });
 export const SOL = lueur(new T.MeshLambertMaterial({ vertexColors: true }), '0.', false, { e: [.55, .55, .55], c: [.8, .2, 0], f: 1.1, b: .05, sol: true });
 export const BOIS = lueur(new T.MeshLambertMaterial({ vertexColors: true }), '0.', false, { e: [.9, .22, .9], c: [.3, .7, 0], f: 1, b: .035, gel: true });      // planches et rondins debout

@@ -111,4 +111,4 @@ export function construire(id) {
     copains: c.copains.map(q => ({ x: q.x, y: sol(q.x) + q.haut })) };
 }
 const fiche = ({ id, edition, nom, sous, niveau, duree, decor }) => ({ id, edition, nom, sous, niveau, duree, decor });
-export const LISTE = PARCOURS.map(fiche), routeDuJour = id => fiche(duJour(id, hasard));
+export const LISTE = PARCOURS.map(fiche), routeDuJour = id => fiche(duJour(id, hasard)), etape = routeDuJour;
