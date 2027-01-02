@@ -58,19 +58,23 @@ const roc = (r, c, plat = 1) => { const g = new T.IcosahedronGeometry(1, 2), P =
 
 /* Ce que chaque course folle pose derrière le chemin. [nom, taille en mètres, distance du chemin, lueur, hauteur (au-dessus du sol), penché vers nous] */
 const TRESORS = {
-  volcan: { pas: 62, l: [['coffre', 4.2, 7, .12], ['squelette', 7, 9, .05]] },
-  champi: { pas: 30, l: [['escargot', 6.5, 9, .12], ['champignonniere', 10, 13, .12], ['bonsai', 7.5, 11, .1], ['chalet', 11, 16, .14]] },
-  rouages: { pas: 27, l: [['rouille', 7, 9, .06], ['disc', 6, 8, .06], ['tele', 4.6, 8, .1], ['vert', 8, 12, .06], ['cassette', 4.6, 7, .1, 1.2]] },
-  terre: { pas: 44, l: [['jaune', 3.6, 6, .2], ['tele', 2.6, 6, .2], ['vert', 5.5, 10, .1], ['rouille', 6, 12, .08]], ciel: [['terre', 30, .96, 22, 22], ['saturne', 26, .985, -46, 34], ['jupiter', 13, .99, 74, 46]] },
-  cirque: { pas: 21, l: [['popcorn', 8, 10, .12], ['burger', 7, 9, .12], ['cadeau', 4.5, 7, .1], ['taco', 7, 9, .12], ['vaudou', 7, 10, .08], ['gateau', 7, 9, .12], ['flechettes', 5, 8, .1, 1], ['pizza', 6, 8, .12, 1.5, 1.1]] },
+  volcan: { pas: 42, l: [['coffre', 4.2, 7, .12], ['medieval', 6, 7, .25], ['squelette', 7, 9, .05], ['marmite', 5, 8, .15], ['pioche', 4.5, 7, .1]] },
+  champi: { pas: 30, l: [['escargot', 6.5, 9, .12], ['champignonniere', 10, 13, .12], ['bonsai', 7.5, 11, .1], ['chalet', 11, 16, .14], ['marmite', 5, 8, .2]] },
+  rouages: { pas: 27, l: [['rouille', 7, 9, .06], ['disc', 6, 8, .06], ['tele', 4.6, 8, .1], ['vert', 8, 12, .06], ['cassette', 4.6, 7, .1, 1.2], ['boussole', 6, 9, .14]] },
+  terre: { pas: 44, l: [['jaune', 3.6, 6, .2], ['tele', 2.6, 6, .2], ['vert', 5.5, 10, .1], ['rouille', 6, 12, .08], ['pioche', 3.4, 6, .12], ['boussole', 3.6, 7, .14]], ciel: [['terre', 30, .96, 22, 22], ['saturne', 26, .985, -46, 34], ['jupiter', 13, .99, 74, 46]] },
+  cirque: { pas: 21, l: [['popcorn', 8, 10, .12], ['burger', 7, 9, .12], ['cadeau', 4.5, 7, .1], ['taco', 7, 9, .12], ['vaudou', 7, 10, .08], ['gateau', 7, 9, .12], ['flechettes', 5, 8, .1, 1], ['pizza', 6, 8, .12, 1.5, 1.1], ['cible', 6, 9, .1]] },
   envers: { pas: 25, l: [['piano', 17, 11, .12, 7], ['yinyang', 4.5, 9, .12, 4], ['tele', 4.5, 8, .1, 3.5], ['disc', 6, 9, .08], ['cassette', 5, 8, .1, 4], ['jaune', 5, 9, .12], ['flechettes', 4.6, 9, .1, 4]] },
-  debris: { pas: 26, l: [['rip', 6, 8, .06], ['squelette', 11, 11, .08], ['immeuble', 17, 19, .04], ['coffre', 5, 7, .08], ['vaudou', 8, 11, .05]], ciel: [['nebuleuse', 34, .97, 34, 34]] },
+  debris: { pas: 26, l: [['rip', 6, 8, .06], ['squelette', 11, 11, .08], ['immeuble', 17, 19, .04], ['coffre', 5, 7, .08], ['vaudou', 8, 11, .05], ['tour', 18, 17, .1]], ciel: [['nebuleuse', 34, .97, 34, 34]] },
+  forge: { pas: 24, l: [['medieval', 7, 7, .35], ['marmite', 6, 9, .22], ['pioche', 6, 8, .1], ['rouille', 7, 10, .06], ['bois', 3.4, 6, .08], ['disc', 6, 9, .06]] },
+  banquise: { pas: 30, l: [['rochers', 6, 9, .06], ['coffre', 3.4, 6, .1], ['tour', 15, 17, .12], ['bois', 2.4, 5, .1], ['squelette', 8, 9, .08], ['maison', 9, 13, .12]] },
+  cyclone: { pas: 25, l: [['maison', 9, 14, .1, 7], ['bois', 3, 7, .08, 5], ['moulin', 13, 17, .1, 9], ['cible', 4, 8, .08, 4], ['piano', 8, 11, .1, 8], ['chalet', 9, 15, .12, 6], ['coffre', 3.6, 8, .1, 5]] },
+  neant: { pas: 24, l: [['tour', 20, 17, .12], ['squelette', 11, 11, .08], ['boussole', 8, 10, .14, 4], ['immeuble', 17, 19, .04], ['medieval', 9, 9, .35, 2], ['rip', 6, 8, .06], ['maison', 12, 15, .1, 6], ['vaudou', 8, 11, .05]], ciel: [['nebuleuse', 34, .97, 34, 34]] },
 };
 const ILES = ['chalet', 'bonsai', 'tour', 'moulin'];
 
 export class Delires {
   constructor(D) {      // D : le décor (decor.js)
-    this.D = D; this.p = D.p; this.d = D.d; this.g = new T.Group(); D.g.add(this.g); this.mob = []; this.tourne = []; this.flotte = []; this.r = D.r; this.mats = []; this.sols(); this.pieges(); this.dangers(); this.cieux = []; if (this.d.geants) this[this.d.geants](); this.tresors(this.d.geants || (this.p.id === 'volcan' ? 'volcan' : ''));
+    this.D = D; this.p = D.p; this.d = D.d; this.g = new T.Group(); D.g.add(this.g); this.mob = []; this.tourne = []; this.flotte = []; this.r = D.r; this.mats = []; this.sols(); this.pieges(); this.dangers(); this.cieux = []; if (this.d.geants) this[this.d.geants](); this.tresors(TRESORS[this.p.id] ? this.p.id : this.d.geants);
   }
   mesh(p, mat = MAT, ombre = true) { const m = new T.Mesh(p instanceof Pate ? p.fin() : p, mat); m.castShadow = ombre; m.receiveShadow = ombre; this.g.add(m); return m; }
   sols() {
