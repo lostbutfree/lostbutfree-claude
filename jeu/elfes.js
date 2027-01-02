@@ -1,100 +1,43 @@
-/* Niamh, Aidan et la bande : des corps d'adulte, des habits de laine et de toile usée.
-   Visages, habits, cols et mains sont sculptés (sculpture.js) : les volumes fondent ensemble, sans joint apparent. */
-import { T, Pate, ARGILE, PEAU } from './formes.js';
-import { Statue } from './sculpture.js';
-const bou = new T.SphereGeometry(1, 14, 10), cone = new T.ConeGeometry(1, 1, 7), FIN = matchMedia('(pointer: coarse)').matches ? 1.45 : 1;
-/* La bande : des gens. L'animal est un surnom, qu'on reconnaît à la fourrure, aux couleurs et à la coiffe.
-   p : peau, c : cheveux, b : barbe (0 à 1), v : veste, f : fourrure du col, k : coiffe et sa couleur, l : carrure */
-export const GENS = {
-  tito: { p: '#b98a68', c: '#2b201a', b: .55, v: '#23504a', f: '#4a4136', k: ['casque', '#9a5420'], l: 1 }, renard: { p: '#c29672', c: '#6e3016', b: .8, v: '#39434a', f: '#9a4a22', k: null, l: .97 },
-  hibou: { p: '#a47a5a', c: '#57504a', b: 0, v: '#4b4a36', f: '#6a4f38', k: ['capuche', '#54432f'], l: .94 }, ours: { p: '#ab7f60', c: '#2e1f16', b: 1, v: '#4e2b23', f: '#3f2b1e', k: ['bonnet', '#4a4a3c'], l: 1.16 },
-  cerf: { p: '#b58662', c: '#5a3b24', b: .35, v: '#3e4a3f', f: '#80583a', k: ['chapeau', '#4a3422'], l: 1.04 }, grenouille: { p: '#8f6446', c: '#1d1613', b: 0, v: '#4c5a2e', f: '#3b4426', k: ['capuche', '#4c5a2e'], l: .92 },
-  raton: { p: '#bd9274', c: '#3b3c40', b: .45, v: '#55544f', f: '#6a6b70', k: ['bonnet', '#33343a'], l: .98 }, herisson: { p: '#9a6f50', c: '#44301f', b: .7, v: '#3d4656', f: '#5b4632', k: null, l: 1.02 },
-  loutre: { p: '#7c543a', c: '#1b1411', b: 0, v: '#5c4634', f: '#4a3628', k: null, l: .93 }, abeille: { p: '#b88c6a', c: '#7a5a30', b: 0, v: '#7a6430', f: '#36302a', k: ['chapeau', '#9a8350'], l: .92 }
-};
-const TOILE = '#3a352f', CUIR = '#3d2a1e', ACIER = '#6d7376';
-const mesh = (p, m = ARGILE) => { const o = new T.Mesh(p.isBufferGeometry ? p : p.fin(), m); o.castShadow = o.receiveShadow = true; return o; };
-const c1 = new T.Color(), c2 = new T.Color(), ton = (c, k, vers = '#000000') => c1.set(c).lerp(c2.set(vers), k).getStyle(), entre = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-const GARDE = new Map(), garder = (k, f) => { if (!GARDE.has(k)) GARDE.set(k, f()); return GARDE.get(k); };
-const PLI = (x, y, z) => .0026 * Math.sin(y * 58 + Math.sin(x * 19 + z * 14) * 2.4) + .002 * Math.sin(x * 47 + y * 23 + z * 31), POIL = (x, y, z) => .011 * Math.sin(x * 71 + y * 33) * Math.sin(z * 67 - y * 41) + .006 * Math.sin(x * 133 + z * 121 + y * 90);
-/* L'étoffe : plus claire sur les plis, salie vers le bas */
-const etoffe = (c, bas = 0, haut = 1) => { const a = new T.Color(c), b = new T.Color(), s = new T.Color('#3b3024'); return (x, y, z) => { const n = .5 + .5 * Math.sin(x * 19 + y * 31) * Math.sin(z * 23 - y * 13); b.copy(a).multiplyScalar(.86 + n * .24); return b.lerp(s, .45 * (1 - entre(bas, bas + .35 * (haut - bas), y))); }; };
-/* Le bas d'une veste : un pan ouvert, à plis, sous la ceinture */
-function pan(p, y, bas, r1, r2, c, z = .76) { const g = new T.LatheGeometry([1, .8, .5, .15, 0].map(t => new T.Vector2(r1 + (r2 - r1) * t ** .7, y + (bas - y) * t)), 40), q = g.attributes.position; for (let i = 0; i < q.count; i++) { const x = q.getX(i), a = Math.atan2(q.getZ(i), x), t = (y - q.getY(i)) / (y - bas), k = 1 + (.035 * Math.sin(a * 9 + 1) + .02 * Math.sin(a * 17)) * t; q.setXYZ(i, x * k, q.getY(i) - Math.sin(a * 5) * .008 * t, q.getZ(i) * k * z); } g.computeVertexNormals(); p.poser(g, 0, undefined, undefined, 1, 0, etoffe(c, bas - .1, y + .2)); }
-/* Une main à demi fermée. d : vers où vont les doigts */
-export function main(p, c, peau, d = [0, -.3, 1], s = 1) {
-  const q = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 0, 1), new T.Vector3(...d).normalize()), v = new T.Vector3(), au = (x, y, z) => { v.set(x * s, y, z).applyQuaternion(q); return [c[0] + v.x, c[1] + v.y, c[2] + v.z]; }, f = ton(peau, .14, '#6b3020');
-  p.barre(au(0, 0, -.045), au(0, 0, .01), .03, peau, .036, 8).poser(bou, peau, au(0, 0, .008), [0, 0, 0], .037); for (let i = 0; i < 4; i++) { const x = (i - 1.5) * .0185, l = .034 - Math.abs(i - 1.3) * .004; p.barre(au(x, .006, .025), au(x, .002, .03 + l), .0115, peau, .0105, 6).poser(bou, f, au(x, .003, .03 + l), [0, 0, 0], .0115).barre(au(x, .002, .03 + l), au(x, -.026, .034 + l * .8), .0105, peau, .009, 6).poser(bou, peau, au(x, -.027, .034 + l * .8), [0, 0, 0], .0092); } p.barre(au(-.03, -.006, -.005), au(-.034, -.024, .036), .0135, peau, .0105, 6).poser(bou, peau, au(-.034, -.024, .037), [0, 0, 0], .0108); return p;
-}
+/* Niamh, Aidan et la bande : de vrais corps humains (humain.js), posés assis, debout ou un outil en main. */
+import { T, Pate, ARGILE } from './formes.js';
+import { Humain } from './humain.js';
+const ACIER = '#6d7376', GRAND = 1.06;
+const mesh = p => { const o = new T.Mesh(p.fin(), ARGILE); o.castShadow = o.receiveShadow = true; return o; };
 const OUTILS = {
-  hache: p => p.barre([.3, .05, .34], [.3, .95, .24], .022, '#6b4f37', .02, 6).poser(new T.BoxGeometry(.03, .13, .2), ACIER, [.3, .9, .32]),
-  beche: p => p.barre([.3, .2, .34], [.3, 1.15, .2], .02, '#6b4f37', .02, 6).poser(new T.BoxGeometry(.17, .24, .02), ACIER, [.3, .12, .36], [-.14, 0, 0]),
+  /* Les deux qui se manient à deux mains : l'origine est au bout du manche, la tête tout en haut */
+  hache: p => p.barre([0, 0, 0], [0, .78, 0], .017, '#6b4f37', .015, 7).poser(new T.BoxGeometry(.026, .1, .17), ACIER, [0, .73, .05]).poser(new T.BoxGeometry(.012, .13, .03), '#9aa0a2', [0, .73, .145]),
+  beche: p => p.barre([0, 0, 0], [0, 1.0, 0], .016, '#6b4f37', .016, 7).barre([-.05, 0, 0], [.05, 0, 0], .014, '#6b4f37', .014, 6).poser(new T.BoxGeometry(.16, .25, .016), ACIER, [0, 1.1, 0], [.06, 0, 0]),
   baton: p => p.barre([.32, 0, .3], [.3, 1.6, .2], .024, '#5b4632', .016, 6),
   lanterne: p => p.barre([.3, .82, .28], [.3, .72, .28], .005, ACIER, .005, 4).poser(new T.CylinderGeometry(.05, .05, .14, 9), '#d9802c', [.3, .63, .28], [0, 0, 0], 1, .75).poser(new T.CylinderGeometry(.075, .08, .04, 9), '#2c2a28', [.3, .54, .28]).poser(new T.CylinderGeometry(.03, .08, .05, 9), '#2c2a28', [.3, .725, .28]),
   panier: p => p.poser(new T.CylinderGeometry(.19, .14, .2, 10), '#6e5639', [0, .62, .36])
 };
-/* Le corps : des jambes, une veste, des manches et un col, chacun d'un seul tenant */
-function botte(p, P, h, tourne = 0) { const [x, y, z] = P, b = new Statue().tige([x, y + .02, z - .015], [x, y + h, z + tourne], .058, .068, .03).tige([x, y - .012, z - .03], [x, y - .018, z + .1], .046, .043, .05).boule([x, y - .012, z + .1], [.049, .038, .06], .03); p.poser(b.peau(.024 * FIN), 0, undefined, undefined, 1, 0, etoffe(CUIR, y - .05, y + .3)); p.poser(new T.CapsuleGeometry(.05, .13, 3, 8).rotateX(Math.PI / 2), '#17120e', [x, y - .05, z + .035], [0, 0, 0], [1, .3, 1]).poser(new T.TorusGeometry(.066, .011, 5, 14), ton(CUIR, .3), [x, y + h - .01, z + tourne], [Math.PI / 2, 0, 0]); for (let i = 0; i < 3; i++) p.barre([x - .025, y + .045 + i * .03, z + .05 - i * .008], [x + .025, y + .05 + i * .03, z + .05 - i * .008], .005, '#8d8266', .005, 4); }
-function jambe(p, H, G, P, c) { const s = new Statue().tige(H, G, .098, .07, .05).tige(G, [P[0], P[1] + .09, P[2] - .01], .07, .062, .05).relief((x, y, z) => PLI(x, y, z) * 1.2, .007); p.poser(s.peau(.03 * FIN), 0, undefined, undefined, 1, 0, etoffe(c, P[1], H[1])); }
-function manche(s, E, C, M) { s.tige(E, C, .06, .046, .035).tige(C, M, .05, .041, .035); }
-function torse(s, h, cou, av) { s.boule([0, h + .05, 0], [.158, .13, .118], .06).boule([0, h + .2, av * .4], [.148, .17, .108], .06).boule([0, h + .33, av * .8], [.17, .14, .116], .05).tige([-.135, cou - .07, av], [.135, cou - .07, av], .062, .062, .05).tige([0, cou - .05, av], [0, cou + .03, av], .07, .062, .05);  }
-function col(p, y, av, f) { const s = new Statue(); for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; s.boule([Math.cos(a) * .108, y + .018 - Math.sin(a) * .022, av + Math.sin(a) * .1], [.05, .044, .05], .04); } s.relief(POIL, .017); const a = new T.Color(f), b = new T.Color(); p.poser(s.peau(.021 * FIN), 0, undefined, undefined, 1, 0, (x, y, z) => b.copy(a).multiplyScalar(.8 + .5 * (.5 + .5 * Math.sin(x * 90 + y * 47) * Math.sin(z * 83)))); for (let i = 0; i < 90; i++) { const a = i * 2.4, r = .126 + (i % 4) * .008, c = Math.cos(a), q = Math.sin(a); p.barre([c * r, y + .03 - i % 5 * .012, av + q * r * .95], [c * (r + .026), y - .006 - i % 5 * .014, av + q * (r + .024) * .95], .01, ton(f, i % 3 * .12), .002, 4); } }
-function ceinture(p, y, rx, rz) { p.poser(new T.TorusGeometry(1, .07, 6, 26), CUIR, [0, y, 0], [Math.PI / 2, 0, 0], [rx, rz, .3]).poser(new T.TorusGeometry(.022, .006, 5, 4), '#a08a50', [0, y, rz + .012], [0, 0, Math.PI / 4]); }
-/* pose : « sol » assis par terre, « banc » assis sur un tronc, « debout » au travail. t : la tête, y : sa hauteur. */
-function corps(n, pose, outil) {
-  const { p: peau, v, f } = GENS[n] || GENS.tito, D = pose === 'debout', h = D ? .68 : .13, cou = h + .47, av = D ? .02 : .06, p = new Pate(), V = new Statue();
-  torse(V, h, cou, av, D); for (const s of [-1, 1]) {
-    const [G, P] = { sol: [[s * .15, .42, .24], [s * .15, .07, .44]], banc: [[s * .13, .15, .34], [s * .14, -.24, .4]], debout: [[s * .1, .38, .035], [s * .115, .07, -.01]] }[pose]; jambe(p, [s * .082, h, 0], G, P, TOILE); botte(p, P, D ? .17 : .14, D ? 0 : -.03);
-    const tient = D && outil && (outil === 'panier' || s > 0), M = tient ? outil === 'panier' ? [s * .17, .6, .29] : [.3, .82, .28] : D ? [s * .235, h - .02, .1] : [s * .15, h + .33, .29], C = D && !tient ? [s * .25, h + .2, -.02] : [s * .25, h + .22, .05 + av]; manche(V, [s * .165, cou - .075, av], C, M); const d = tient ? [0, -.1, 1] : D ? [-s * .1, -1, .25] : [0, -.45, 1], u = new T.Vector3(...d).normalize().multiplyScalar(.045); main(p, [M[0] + u.x, M[1] + u.y, M[2] + u.z], peau, d, s); p.barre([M[0] - u.x * .5, M[1] - u.y * .5, M[2] - u.z * .5], [M[0] + u.x * .25, M[1] + u.y * .25, M[2] + u.z * .25], .046, ton(v, .35), .046, 9);
-  }
-  p.poser(V.relief(PLI, .008).peau(.027 * FIN), 0, undefined, undefined, 1, 0, etoffe(v, h - .12, cou)); if (D) pan(p, h + .11, h - .13, .155, .2, v); ceinture(p, h + .1, .166, .124); col(p, cou, av, f);
-  for (let i = 0; i < 9; i++) { const t = i / 9, q = (i + 1) / 9, X = k => -.13 + .29 * k, Z = k => av * .7 + .1 + Math.sin(k * Math.PI) * .032; p.barre([X(t), cou - .03 - t * .36, Z(t)], [X(q), cou - .03 - q * .36, Z(q)], .015, CUIR, .015, 5); } if (outil) OUTILS[outil](p); return p.fin();
+/* Les poses. s vaut 1 à gauche de la personne, -1 à droite ; R : où sont ses os quand elle se tient droite */
+const deux = f => ({ g: f(1), d: f(-1) });
+export const POSES = {
+  debout: (R, outil) => { const H = R.bassin.y, p = deux(s => [s * R.pied_g.x * .62, R.pied_g.y, s > 0 ? .03 : -.03]), m = deux(s => outil === 'panier' ? [s * .17, .7, .22] : outil && s > 0 && outil !== 'hache' && outil !== 'beche' ? [.28, .84, .2] : [s * (R.bras_g.x + .085), H - .03, .05]); return { bassin: [0, H - .012, 0], penche: .02, dos: .02, cou: -.04, pg: p.g, pd: p.d, g: m.g, d: m.d, gg: [.1, 0, 1], gd: [-.1, 0, 1] }; },
+  sol: R => { const p = deux(s => [s * .15, R.pied_g.y, .47]), m = deux(s => [s * .17, .385, .35]); return { bassin: [0, .1, -.02], penche: -.1, dos: .2, torse: .16, cou: -.2, pg: p.g, pd: p.d, g: m.g, d: m.d, gg: [.25, 1, .3], gd: [-.25, 1, .3], cg: [.8, -.6, -.2], cd: [-.8, -.6, -.2] }; },
+  banc: R => { const p = deux(s => [s * .13, R.pied_g.y - .3, s > 0 ? .36 : .3]), m = deux(s => [s * .1, .2, .33]); return { bassin: [0, .1, 0], penche: .05, dos: .2, torse: .18, cou: -.3, pg: p.g, pd: p.d, g: m.g, d: m.d, gg: [.2, 1, .6], gd: [-.2, 1, .6], cg: [.8, -.5, -.3], cd: [-.8, -.5, -.3] }; }
+};
+/* Une personne déjà prête et rangée sert à nouveau : la clairière se redessine souvent */
+const REMISE = new Map();
+export function assis(n, pose = 'sol', outil = null) {
+  const k = [n, pose, outil].join(); if (!REMISE.has(k)) REMISE.set(k, []); const l = REMISE.get(k); let q = l.find(q => { let r = q.g; while (r.parent) r = r.parent; return !r.isScene; });
+  if (!q) { const h = new Humain(n), g = new T.Group(); h.g.scale.setScalar(GRAND); g.add(h.g); const o = outil && mesh(OUTILS[outil](new Pate())); if (o) g.add(o); q = { g, h, o, outil, t: h.o.tete, y: 0 }; l.push(q); }
+  q.h.poser(POSES[pose](q.h.R, outil)); q.y = q.h.ou('tete', new T.Vector3()).y * GRAND + .085; q.g.position.set(0, 0, 0); q.g.rotation.set(0, 0, 0); q.g.scale.setScalar(1); q.g.visible = true; if (outil === 'hache' || outil === 'beche') manier(q, .3); return q;
 }
-/* Le haut du corps d'un cycliste : centré, l'avant vers x */
-export function buste(p, v, f, l) { const V = new Statue(), q = new Pate(); torse(V, -.22, .25, 0, false); for (const s of [-1, 1]) V.tige([s * .12, .18, 0], [s * .172, .165, .01], .07, .066, .06); q.poser(V.relief(PLI, .008).peau(.027 * FIN), 0, undefined, undefined, 1, 0, etoffe(v, -.5, .25)); ceinture(q, -.16, .165, .126); col(q, .26, 0, f); return p.joindre(q, [0, Math.PI / 2, 0], [l, 1, 1]); }
-export function assis(modeles, n, pose = 'sol', outil = null) {
-  const g = new T.Group(), t = mesh(modeles[n], PEAU), l = (GENS[n] || GENS.tito).l, c = mesh(garder([n, pose, outil].join(), () => corps(n, pose, outil))), D = pose === 'debout', y = (D ? .68 : .13) + .47 + .165; g.add(c, t); t.scale.setScalar(.4); t.position.set(0, y, (D ? .02 : .06) + .015); c.scale.set(l, 1, l); return { g, t, y };
+/* Un coup de hache ou de bêche. k : 0 levé, 1 en bas. Les deux mains suivent le manche. */
+const HAUT = new T.Vector3(0, 1, 0), u = new T.Vector3(), lerp = (a, b, k) => a + (b - a) * k;
+export function manier(q, k) {
+  const R = q.h.R, H = R.bassin.y, pelle = q.outil === 'beche', f = pelle ? -1.2 : lerp(1.95, -.42, k), y = pelle ? lerp(1.13, .95, k) : lerp(1.02, .8, k), z = pelle ? lerp(.17, .2, k) : lerp(.16, .34, k), x = pelle ? 0 : lerp(-.1, -.02, k), b = [x, y, z]; u.set(pelle ? 0 : lerp(.12, 0, k), Math.sin(f), Math.cos(f)).normalize();
+  const main = (d, s) => [b[0] + u.x * d + s * .012, b[1] + u.y * d - .02, b[2] + u.z * d - .05], p = pelle ? .1 + .25 * k : -.04 + .34 * k;
+  q.h.poser({ bassin: [0, H - .02 - .05 * k, -.02 * k], penche: p * .5, dos: p * .8, torse: p * 1.1, cou: p * .6, tete: [pelle ? .3 : .12, 0, 0], pg: [.15, R.pied_g.y, .17], pd: [-.13, R.pied_g.y, -.1], gg: [.25, 0, 1], gd: [-.25, 0, 1], g: main(pelle ? .4 : .34, 1), d: main(.05, -1), cg: [1, -.5, -.3], cd: [-1, -.4, -.3] });
+  q.o.position.set(...b).multiplyScalar(GRAND); q.o.scale.setScalar(GRAND); q.o.quaternion.setFromUnitVectors(HAUT, u);
 }
-/* Un visage d'adulte. Les oreilles en pointe sont pour les elfes ; doux : des traits plus fins. */
-function tete({ p: peau, c: ch, b: barbe = 0, k, oeil = '#4a3220', elfe, nattes, doux = !barbe }) {
-  const p = new Pate(), m = doux ? .9 : 1, S = new Statue(), pas = .0185 * FIN;
-  S.boule([0, .07, -.035], [.188, .212, .222]).boule([0, -.035, .05], [.15 * (doux ? .97 : 1), .225, .158], .07).boule([0, -.165, .055], [.118 * m, .088, .118], .06).boule([0, -.222, .122], [.046 * m, .034, .04], .05).tige([0, -.14, -.03], [0, -.43, -.05], .088 * m, .1 * m, .06);
-  for (const s of [-1, 1]) S.boule([s * .094, -.035, .135], [.048, .034, .042], .05).tige([s * .022, .055, .188], [s * .115, .062, .14], doux ? .014 : .021, .016, .035).boule([s * .188, -.005, -.02], [.018, .05, .033], .018).creux([s * .078, .01, .222], [.046, .027, .04], .03);
-  S.tige([0, .045, .185], [0, -.055, .246], .015, .022, .03).boule([0, -.066, .248], [.024 * m, .021, .023], .02); for (const s of [-1, 1]) S.boule([s * .025, -.074, .225], [.017, .014, .02], .014).tige([0, -.1405, .185], [s * .048, -.146, .167], .0088, .005, .016).tige([0, -.1605, .183], [s * .038, -.155, .169], .0098, .006, .016); if (elfe) for (const s of [-1, 1]) S.tige([s * .185, 0, -.03], [s * .335, .105, -.1], .034, .006, .03);
-  const P = new T.Color(peau), R = new T.Color('#9c3f2c'), O = new T.Color('#2b2018'), L = new T.Color(doux ? '#8f4238' : '#84443a'), B = new T.Color(ch), C = new T.Color();
-  p.poser(S.peau(pas), 0, undefined, undefined, 1, 0, (x, y, z) => { const a = Math.abs(x); C.copy(P); const joue = Math.exp(-((a - .1) ** 2 + (y + .065) ** 2 + (z - .15) ** 2) * 190), nez = Math.exp(-(x * x + (y + .07) ** 2 + (z - .25) ** 2) * 900), oreille = entre(.18, .21, a) * .5; C.lerp(R, Math.min(.5, joue * .2 + nez * .24 + oreille * .5)); C.lerp(O, Math.exp(-((a - .078) ** 2 * 420 + (y - .012) ** 2 * 1100)) * (z > .1 ? .38 : 0)); if (!doux && z > 0) C.lerp(B, .3 * entre(-.08, -.15, y) * entre(-.34, -.25, y)); if (z > .16 && a < .055) C.lerp(L, entre(.024, .012, Math.abs(y + .151) + a * .2) * .6); if (y < -.27) C.multiplyScalar(.8); return C; });
-  for (const s of [-1, 1]) {
-    const e = [s * .078, .008, .158], r = .034, cil = ton(ch, .55); p.poser(bou, '#bdb5a6', e, [0, 0, 0], r).poser(bou, oeil, [e[0] - s * .001, e[1], e[2] + .0245], [0, 0, 0], [.0155, .0155, .0112]).poser(bou, '#0b0908', [e[0] - s * .001, e[1], e[2] + .034], [0, 0, 0], [.0075, .0075, .0035]).poser(bou, '#ffffff', [e[0] + .005, e[1] + .006, e[2] + .034], [0, 0, 0], .0026, .5);
-    p.poser(new T.SphereGeometry(r * 1.09, 14, 7, 0, 6.2832, 0, 1.27), ton(peau, .2, '#6b3a28'), e, [.06, 0, -s * .06]).poser(new T.SphereGeometry(r * 1.07, 14, 5, 0, 6.2832, 0, 1.13), ton(peau, .14, '#6b3a28'), e, [Math.PI - .05, 0, 0]).poser(new T.TorusGeometry(r * 1.045, .0026, 4, 16, Math.PI), cil, [e[0], e[1] + .0095, e[2] + .0], [Math.PI / 2 + .06, 0, 0]);
-    for (let i = 0; i < 7; i++) { const t = i / 6, x = .032 + t * .095; p.barre([s * x, .053 + Math.sin(t * 2.4) * .013, .207 - t * t * .05], [s * (x + .024), .062 + Math.sin(t * 2.4 + .3) * .011 - t * .008, .203 - t * t * .058], doux ? .0075 : .0115, ton(ch, .25), .003, 4); }
-  }
-  p.barre([-.05, -.1485, .166], [0, -.151, .1895], .0026, '#3a1a14', .0034, 5).barre([0, -.151, .1895], [.05, -.1485, .166], .0034, '#3a1a14', .0026, 5);
-  const meche = (x, y, z) => { const a = Math.atan2(x, z + .05); return .006 * Math.sin(a * 34 + y * 16 + Math.sin(y * 21) * 1.3) + .004 * Math.sin(a * 71 - y * 27); }, H = new T.Color(ch), T1 = (x, y, z) => C.copy(H).multiplyScalar(.72 + .5 * (.5 + .5 * Math.sin(Math.atan2(x, z + .05) * 52 + y * 18)) + .18 * entre(.05, .32, y));
-  const nu = k && ['bonnet', 'casque', 'capuche'].includes(k[0]), A = new Statue().boule([0, .095, -.05], [.207, nu ? .2 : .226, .228]).boule([0, -.05, -.1], [.185, .19, .15], .08); if (doux && !nattes) for (const s of [-1, 1]) A.tige([s * .18, .05, -.03], [s * .19, -.3, -.03], .06, .045, .06); if (doux) A.boule([0, -.25, -.13], [.16, .17, .09], .1); A.creux([0, -.06, .2], [.172, .2, .15], .045).relief(meche, .01); p.poser(A.peau(pas * 1.1), 0, undefined, undefined, 1, 0, T1);
-  if (!nu) for (let i = 0; i < 15; i++) { const a = (i - 7) / 7, x = a * .165; p.barre([x * .8 - .02, .25 - a * a * .07, .115 - a * a * .06], [x * 1.04 + .03, .168 + (i * 5 % 4) * .008 - a * a * .07, .188 - a * a * .1], .024, i % 2 ? ch : ton(ch, .15), .008, 5); }
-  if (barbe) {
-    const N = new Statue().boule([0, -.17 - barbe * .035, .075], [.142, .085 + barbe * .07, .125]); for (const s of [-1, 1]) N.tige([s * .165, .0, .0], [s * .135, -.16, .07], .024, .04 + barbe * .014, .05); N.creux([0, -.02, .18], [.16, .09, .12], .03).creux([0, -.153, .225], [.058, .013, .055], .01); for (const s of [-1, 1]) N.tige([s * .005, -.121, .196], [s * .074, -.146, .16], .0135, .01, .014); N.relief((x, y, z) => .0055 * Math.sin(x * 120 + Math.sin(y * 30) * 1.5) + .004 * Math.sin(z * 110 + y * 40), .01); p.poser(N.peau(pas), 0, undefined, undefined, 1, 0, (x, y, z) => C.copy(H).multiplyScalar(.7 + .55 * (.5 + .5 * Math.sin(x * 135 + y * 22 + z * 70))));
-    for (let i = 0; i < 20 * barbe; i++) { const a = i * 2.4, r = .1 * Math.sqrt(i / 20); p.barre([Math.cos(a) * r, -.2 - barbe * .07, .085 + Math.sin(a) * r * .7], [Math.cos(a) * r * .75, -.255 - barbe * .13, .09 + Math.sin(a) * r * .6], .02, i % 2 ? ch : ton(ch, .25), .003, 5); }
-  }
-  const [coiffe, K] = k || [];
-  if (coiffe === 'capuche') p.poser(new T.SphereGeometry(1, 16, 12, Math.PI * .8, Math.PI * 1.4), K, [0, .05, -.04], [-.15, 0, 0], [.285, .345, .315]).poser(bou, K, [0, -.27, -.06], [0, 0, 0], [.24, .13, .21]);
-  if (coiffe === 'bonnet') p.poser(new T.SphereGeometry(1, 14, 8, 0, 6.2832, 0, Math.PI / 2), K, [0, .11, -.02], [-.12, 0, 0], [.25, .27, .265]).poser(new T.TorusGeometry(.235, .036, 7, 18), K, [0, .115, -.02], [Math.PI / 2 - .12, 0, 0], [1, 1.07, 1.3]);
-  if (coiffe === 'chapeau') p.poser(new T.CylinderGeometry(.43, .45, .018, 18), K, [0, .15, -.02], [-.06, 0, .03], [1, 1, .95]).poser(new T.CylinderGeometry(.18, .235, .21, 14), K, [0, .25, -.02], [-.06, 0, 0], [1, 1, 1.08]).poser(new T.CylinderGeometry(.238, .24, .04, 14), '#2a1f17', [0, .175, -.02], [-.06, 0, 0], [1, 1, 1.08]);
-  if (coiffe === 'casque') { p.poser(new T.SphereGeometry(1, 16, 8, 0, 6.2832, 0, Math.PI / 2), K, [0, .1, -.03], [-.1, 0, 0], [.255, .255, .3]).poser(new T.TorusGeometry(.245, .02, 6, 20), '#1d1b19', [0, .105, -.03], [Math.PI / 2 - .1, 0, 0], [1, 1.17, 1]); for (const x of [-.11, 0, .11]) p.poser(new T.BoxGeometry(.035, .03, .34), '#1d1b19', [x, .335 - Math.abs(x) * .35, -.03], [-.1, 0, 0]); for (const s of [-1, 1]) p.barre([s * .225, .08, 0], [s * .08, -.27, .08], .01, '#1d1b19', .01, 4); }
-  if (nattes) for (const s of [-1, 1]) { const X = i => s * (.2 - i * .004), Y = i => -.14 - i * .05, Z = i => .03 + i * .01; for (let i = 0; i < 11; i++) for (const q of [-1, 1]) p.barre([X(i) + q * .024, Y(i), Z(i)], [X(i) - q * .012, Y(i) - .07, Z(i) + .014], .027, (i + (q > 0)) % 2 ? ch : ton(ch, .28), .02, 6); p.poser(new T.CylinderGeometry(.027, .03, .035, 8), '#6b5636', [X(11), Y(11) - .02, Z(11)]).poser(cone, ch, [X(12), Y(12) - .03, Z(12)], [Math.PI, 0, 0], [.028, .1, .028]); }
-  return p;
-}
-export const visages = () => Object.fromEntries(Object.entries(GENS).map(([n, q]) => [n, tete({ ...q, nattes: n === 'loutre' }).fin()]));
-function elfe(o, debout) {
-  const g = new T.Group(), c = new Pate(), h = debout ? .84 : .14, cou = h + .52, V = new Statue(); torse(V, h + .03, cou, 0, debout);
-  for (const s of [-1, 1]) { const G = debout ? [s * .1, .46, .03] : [s * .17, .47, .27], P = debout ? [s * .115, .07, 0] : [s * .17, .07, .48]; jambe(c, [s * .09, h, 0], G, P, o.jambe); botte(c, P, .24, debout ? 0 : -.05); }
-  c.poser(V.relief(PLI, .008).peau(.027 * FIN), 0, undefined, undefined, 1, 0, etoffe(o.habit, debout ? h - .5 : h - .1, cou)); if (debout) pan(c, h + .11, h - .34, .16, .235, o.habit); ceinture(c, h + .1, .17, .128); col(c, cou, 0, o.bord);
-  /* La cape : un seul pan qui tombe des épaules, à larges plis */
-  const L = 26, R = 9, K = new T.PlaneGeometry(1, 1, L, R), q = K.attributes.position, bas = debout ? .2 : h - .1, de = Math.PI * (debout ? 1.0 : .98), ang = Math.PI * (debout ? 1.0 : 1.04); for (let i = 0; i < q.count; i++) { const u = (i % (L + 1)) / L, t = (i / (L + 1) | 0) / R, a = de + u * ang, pli = Math.sin(u * 31) * .026 * t, r = .15 + .17 * t ** .8 + pli; q.setXYZ(i, Math.cos(a) * r * (1.12 - .1 * t), cou - .01 - (cou - bas) * t + Math.sin(u * 13) * .02 * t, Math.sin(a) * r * .95 - .01); } K.computeVertexNormals(); const K2 = K.clone(), I = K2.index, A = K2.attributes.normal; for (let i = 0; i < I.count; i += 3) { const x = I.getX(i); I.setX(i, I.getX(i + 2)); I.setX(i + 2, x); } for (let i = 0; i < A.count; i++) A.setXYZ(i, -A.getX(i), -A.getY(i), -A.getZ(i)); const E = etoffe(o.cape, bas, cou); c.poser(K, 0, undefined, undefined, 1, 0, E).poser(K2, 0, undefined, undefined, 1, 0, E);
-  const t = mesh(tete(o), PEAU), bras = s => { const b = new T.Group(), q = new Pate(), M = new Statue(); M.boule([s * -.03, -.005, 0], [.07, .065, .07], .05); manche(M, [0, -.01, 0], [s * .03, -.26, -.02], [s * .02, -.46, .06]); q.poser(M.relief(PLI, .008).peau(.027 * FIN), 0, undefined, undefined, 1, 0, etoffe(o.habit, -.6, 0)); main(q, [s * .02, -.525, .085], o.peau, [0, -1, .3], s); q.barre([s * .022, -.4, .035], [s * .02, -.48, .068], .05, CUIR, .047, 9); b.add(mesh(q)); b.position.set(s * .175, cou - .07, 0); g.add(b); return b; };
-  const y = cou + .19; t.position.set(0, y, .02); t.scale.setScalar(.47); g.add(mesh(c), t); return { g, t, y, d: bras(1), b: bras(-1), phase: debout ? 0 : 2, debout };
-}
-export const niamh = () => elfe({ p: '#b9a68a', peau: '#b9a68a', c: '#26452f', oeil: '#b5802a', elfe: true, nattes: true, habit: '#4b3a2b', bord: '#57513a', cape: '#39402c', jambe: '#33352a' }, true);
-export const aidan = () => elfe({ p: '#b58a68', peau: '#b58a68', c: '#5f2a18', b: .3, oeil: '#7a5426', elfe: true, k: ['capuche', '#7a5026'], cape: '#694521', habit: '#5b4028', bord: '#7a5026', jambe: '#2e3134' }, false);
+/* Le rythme : on lève sans se presser, ça tombe d'un coup */
+export const coup = t => { const s = t - Math.floor(t), d = x => x * x * (3 - 2 * x); return s < .62 ? 1 - d(s / .62) : s < .76 ? ((s - .62) / .14) ** 2 : 1; };
+function elfe(n, debout) { const h = new Humain(n), p = POSES[debout ? 'debout' : 'sol'](h.R); h.poser(p); return { g: h.g, h, p, phase: debout ? 0 : 2, debout }; }
+export const niamh = () => elfe('niamh', true), aidan = () => elfe('aidan', false);
 /* salut : 1 quand elle fait signe */
-export function animer(e, t, salut = 0) { const u = t + e.phase; e.t.rotation.z = Math.sin(u * .9) * .03; e.t.rotation.y = Math.sin(u * .45) * .22; e.t.position.y = e.y + Math.sin(u * 1.6) * .005; e.d.rotation.z = .1 + salut * (2.35 + Math.sin(u * 6) * .18); e.b.rotation.z = -.1; e.b.rotation.x = e.debout ? Math.sin(u * .8) * .05 : -.75; if (!e.debout) e.d.rotation.x = -.75 * (1 - salut); }
+export function animer(e, t, salut = 0) {
+  const u = t + e.phase, p = e.p, r = Math.sin(u * 1.5) * .012, k = salut * salut * (3 - 2 * salut), R = e.h.R, l = (a, b) => a + (b - a) * k; e.h.poser({ ...p, torse: (p.torse ?? p.dos) + r, tete: [Math.sin(u * .7) * .03, Math.sin(u * .45) * .3, Math.sin(u * .9) * .03], g: [l(p.g[0], R.bras_g.x + .17 + Math.sin(u * 6) * .05 * k), l(p.g[1], e.h.ou('bras_g', new T.Vector3()).y + .33), l(p.g[2], .1)], cg: [l((p.cg || [.6])[0], 1), l((p.cg || [0, -.5])[1], -.5), l((p.cg || [0, 0, -.6])[2], -.1)] });
+}

@@ -1,0 +1,5 @@
+Les corps, visages, peaux, cheveux et vêtements viennent de MakeHuman (http://www.makehumancommunity.org),
+placés dans le domaine public sous CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) par
+Data Collection AB, Joel Palmius et Jonas Hauquier ; la coiffure à deux nattes vient du lot « hair01 »
+de la communauté MakeHuman (Elvaerwyn), elle aussi en CC0. Teintes, coiffes, barbes, écharpes, squelette
+réduit et animations : faits pour ce jeu.
