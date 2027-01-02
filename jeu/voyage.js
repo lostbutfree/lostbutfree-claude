@@ -46,7 +46,7 @@ export const REPAS = {
   tablee: { nom: 'La grande tablée', prix: 4, texte: 'Beaucoup de souffle, et deux boosts au départ', effort: .26, boosts: 2 }
 };
 const TOUS = Object.keys(PERSOS).filter(n => n !== 'tito');
-const VIDE = { j: 0, etape: 'matin', bande: [], matos: [], routes: [], meteos: [], offres: null, sens: 0, sac: [], parti: false, plus: [], charge: CHARGE, repas: null, sardines: 0, panier: 0, lancers: 0, t: 0, chutes: 0, points: 0, poissons: 0, nuits: 0, defi: false, etoiles: [], mission: null, faites: [], peche: 0, tombes: 0, heure: false, tous: false, malle: {}, luc: 0, lucioles: 0, assez: 0, amis: 0, parts: 0, clous: 0, ecaille: false };
+const VIDE = { j: 0, etape: 'matin', bande: [], matos: [], routes: [], meteos: [], offres: null, sens: 0, sac: [], parti: false, plus: [], charge: CHARGE, repas: null, sardines: 0, panier: 0, lancers: 0, t: 0, chutes: 0, points: 0, poissons: 0, nuits: 0, defi: false, etoiles: [], mission: null, faites: [], peche: 0, tombes: 0, heure: false, tous: false, malle: {}, luc: 0, usure: null, lucioles: 0, assez: 0, amis: 0, parts: 0, clous: 0, ecaille: false };
 export const nouveau = () => ({ v: 2, ...JSON.parse(JSON.stringify(VIDE)) });
 /* Un voyage d'une ancienne version (trois jours) continue avec ces règles : ses étoiles comptent, le dragon reste au bout */
 export const completer = v => {
@@ -74,7 +74,8 @@ export function partir(v, c) { if (v.parti) return; v.parti = true; v.sac = v.sa
 /* Ce que la journée change pour le vélo */
 export function conditions(v) {
   const D = dragon(v), m = METEOS[ciel(v)], sac = v.sac || [], r = REPAS[v.repas] || {}, crampons = a(v, 'crampons');
-  return { adherence: crampons ? 1 : m.adherence || 1, frein: crampons ? 1 : m.frein || 1, vent: (m.vent || 0) * (a(v, 'veste') ? .5 : 1), kg: poids(v), effort: 1 - Math.min(.5, (r.effort || 0) * (v.popote ? 2 : 1) + (v.forme || 0) * .25 + (sac.includes('pain') ? .1 : 0)), reveil: a(v, 'trousse') && !D ? .5 : 1, boosts: (r.boosts || 0) + (v.sardines === 4 ? 1 : 0) + (sac.includes('miel') ? 1 : 0) + (D ? elan(v) : 0), jour: 1 + .04 * v.sardines + (sac.includes('bougies') ? .06 : 0) };
+  const U = v.usure || { adherence: 1, frein: 1, effort: 1 };      // l'état du vélo (gestion.js)
+  return { adherence: (crampons ? 1 : m.adherence || 1) * U.adherence, frein: (crampons ? 1 : m.frein || 1) * U.frein, vent: (m.vent || 0) * (a(v, 'veste') ? .5 : 1), kg: poids(v), effort: (1 - Math.min(.5, (r.effort || 0) * (v.popote ? 2 : 1) + (v.forme || 0) * .25 + (sac.includes('pain') ? .1 : 0))) * U.effort, reveil: a(v, 'trousse') && !D ? .5 : 1, boosts: (r.boosts || 0) + (v.sardines === 4 ? 1 : 0) + (sac.includes('miel') ? 1 : 0) + (D ? elan(v) : 0), jour: 1 + .04 * v.sardines + (sac.includes('bougies') ? .06 : 0) };
 }
 /* Qui attend sur la route aujourd'hui : un ou deux nouveaux, plus ceux qu'on a laissés derrière, tant qu'il y a des places */
 export const attendus = (v, places) => TOUS.filter(n => !v.bande.includes(n)).slice(0, Math.min(places, Math.max(0, Math.round(1.5 * (v.j + 1) + .1) - v.bande.length)));

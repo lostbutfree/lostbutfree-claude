@@ -227,5 +227,10 @@ p.butin { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 4px 0 0; } .voi
 /* Le marché */
 .bourse { display: flex; align-items: center; gap: 8px; } .bourse .ico { width: 32px; height: 32px; } .bourse b { font-size: 26px; } .rayon { min-height: 54px; } .rayon > .ico { flex: none; width: 30px; height: 30px; } #g-liste .rayon:hover { background: #bdb39c; } .rayon .go { display: inline-flex; align-items: center; justify-content: center; gap: 4px; flex: none; min-width: 62px; min-height: 42px; padding: 0 10px; font-weight: 700; } .rayon .go .ico { width: 18px; height: 18px; } .rayon .go:disabled { opacity: .55; }
 @media (min-width: 701px) { #g-stock { gap: 15px; padding: 8px 14px; } }
-@media (max-width: 1440px) { #g-stock > span:nth-child(4) { display: none; } #g-stock #g-tout { display: none; } }
+@media (max-width: 1440px) { #g-stock > span:nth-child(5), #g-stock > span:nth-child(n + 3) small { display: none; } #g-stock #g-tout { display: none; } }
 @media (min-width: 1181px) and (max-width: 1440px) { #g-haut { grid-template-columns: auto auto minmax(190px, 1fr); } }
+/* L'établi du vélo */
+.piece .jauge { margin: 5px 0; } #m-pieces button b, #m-pieces button span { display: block; }
+#g-velo.soin::after { content: ''; display: inline-block; width: 9px; height: 9px; margin-left: 8px; border-radius: 50%; background: #b8451e; vertical-align: 1px; }
+.jauge .moyen { background: #b9761f; }
+@media (max-width: 700px) { #g-stock { gap: 4px; padding: 6px 8px; } #g-stock .ico { width: 20px; height: 20px; } #g-stock b { font-size: 18px; } #g-stock small { font-size: 12.5px; } body:has(#gestion:not([hidden])) #bulle { top: calc(env(safe-area-inset-top) + 246px); } #g-bas { justify-content: stretch; } }
