@@ -5,6 +5,7 @@ import { RAMURE, sapin, feuillu, fougere, buisson } from './foret.js';
 import { objet, ajouter } from './objets.js';
 import { assis, aidan, animer } from './elfes.js';
 import { PAYSAGES, Delires, fond } from './delires.js';
+import { choisir, gene, poser, habiller } from './sites.js';
 const C = c => new T.Color(c);
 export const DECALE = .62;                 // décalage d'un looping en profondeur, à l'entrée et à la sortie
 /* Quatre moments : fin d'après-midi, heure dorée, crépuscule, nuit */
@@ -55,7 +56,7 @@ export class Decor {
     const { h } = parcours, N = h.length, doux = l => { const s = new Float64Array(N + 1), o = new Float32Array(N); for (let i = 0; i < N; i++) s[i + 1] = s[i] + h[i]; for (let i = 0; i < N; i++) { const a = Math.max(0, i - l), b = Math.min(N, i + l + 1); o[i] = (s[b] - s[a]) / (b - a); } return o; };
     this.h1 = doux(45); this.h2 = doux(190); this.mini = Math.min(...this.h2);
     if (!this.d.feu && !this.d.sec) { const x = parcours.fin + 20.5; this.etang = { x, z: -5, rx: 5.6, rz: 3.1, y: parcours.vu(x - 6) - .22 }; }      // l'étang du camp
-    this.ciel(); this.soleils(); this.terrain(); this.plantes(); this.objets(); this.delires = parcours.effets.length || parcours.dangers.length || this.d.geants || parcours.objets.some(o => o.type === 'botte') ? new Delires(this) : null; this.loin(); this.camp(); this.particules(); this.heure(0);
+    this.sites = choisir(this); this.ciel(); this.soleils(); this.terrain(); this.plantes(); this.lieux = poser(this); this.objets(); this.delires = parcours.effets.length || parcours.dangers.length || this.d.geants || parcours.objets.some(o => o.type === 'botte') ? new Delires(this) : null; this.loin(); this.camp(); this.particules(); this.heure(0);
   }
   liss(t, x) { const u = Math.max(0, Math.min(t.length - 1.01, (x - this.p.debut) * 10)), i = u | 0; return t[i] + (t[i + 1] - t[i]) * (u - i); }
   /* Hauteur du sol à n'importe quelle profondeur z (0 = le chemin, négatif = derrière) */
@@ -75,6 +76,12 @@ export class Decor {
     if (z > 0) return y - .05 * (a - 1.1) - Math.max(0, a - 2.2) ** 1.25 * .27 + b * .16 * k1;
     if (this.d.mer) return z < -11 ? y - (Math.min(1, (a - 11) / 9) ** .7) * (y - this.mini + 11) : y + b * .22 * k1 * (1 - camp) + Math.max(0, a - 4) * .03;
     return y + b * .28 * k1 * (1 - camp) + Math.max(0, a - 5 - camp * 5) ** 1.1 * (.055 + .05 * Math.sin(x * .035 + 1)) * (1 + b * .25);
+  }
+  /* La lave (ou le vide) d'un trou : à plat derrière, puis elle descend avec le talus devant le chemin, sans déborder de ses berges */
+  coulee(e) {
+    const P = [], I = [], Z = [-64, 1.5, 2.2, 2.8, 3.6, 4.4, 5.7, 7, 9, 11, 14, 16], m = (e.x0 + e.x1) / 2;
+    Z.forEach((z, i) => { const y = z < 2 ? e.y : Math.min(e.y, this.sol(m, z) + .45), marge = z < 2 ? .5 : .12; P.push(e.x0 - marge, y, z, e.x1 + marge, y, z); if (i) { const q = i * 2; I.push(q - 2, q, q - 1, q - 1, q, q + 1); } });
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); return g;
   }
   terrain() {
     const Z = [-64, -46, -33, -24, -18, -13.5, -10, -7, -4.6, -2.9, -1.7, -1.12, -.45, .45, 1.12, 1.7, 2.8, 4.4, 7, 11, 17], dx = .25, { debut, bout } = this.p, LONG = 40, { herbe, terre, roche, neige, mer } = this.d;
@@ -102,9 +109,9 @@ export class Decor {
   }
   libre(x, z) { if (this.d.champ && x > this.p.fin - 9.5 && x < this.p.fin + 12 && z > -9.6 && z < 3.5) return false; if (Math.abs(x - 11) < 1.6 && z < 0 && z > -3.2 || Math.abs(x - 11) < .9 && z > 0) return false; const e = this.etang; if (e && z < 1 && (Math.hypot((x - e.x) / (e.rx + .5), (z - e.z) / (e.rz + .4)) < 1 || Math.abs(x - e.x + e.rx + .9) < 1.5 && z > -7 || (Math.abs(x - e.x) < e.rx && z > e.z))) return false; return !this.p.gouffres.some(g => x > g.x0 - 1.5 && x < g.x1 + 1.5) && !this.p.objets.some(o => o.type === 'boucle' && Math.abs(x - o.x) < o.R + 1.5 && z > -5) && !(Math.abs(x - this.p.fin - 7) < 9 && z > -8 && z < 4) && !this.p.eaux.some(e => x > e.x0 - .6 && x < e.x1 + .6) && !this.p.objets.some(o => o.type === 'pont' && x > o.x - 1 && x < o.x + o.L + 1); }
   plantes() {
-    const r = this.r, { debut, bout } = this.p, d = this.d, L = bout - debut, X = () => debut + 2 + r() * (L - 4), A = [[], [], [], []], lieu = (z, t) => { const x = X(); return this.libre(x, z) ? [x, this.sol(x, z) - .06 * t, z, t, r() * 6.3, .82 + r() * .32] : null; }, mets = (l, q) => q && l.push(q);
-    if (d.arbres === 'aucun') ; else if (d.arbres !== 'genets') for (let i = 0; i < L * 1.5 * d.densite; i++) { const u = r(), z = -3.6 - u * u * 42; mets(A[d.arbres === 'sapins' ? (r() < .12 ? 3 : i % 2) : (d.feu || d.mort) ? i % 2 : r() < .58 ? i % 2 : r() < .7 ? 2 : 3], lieu(z, (.8 + r() * .7) * (z < -10 ? 1.25 : 1))); }
-    else for (let i = 0; i < L * .07; i++) mets(A[2 + i % 2], lieu(-4 - r() * 6, .55 + r() * .35));
+    const r = this.r, { debut, bout } = this.p, d = this.d, L = bout - debut, X = () => debut + 2 + r() * (L - 4), A = [[], [], [], []], lieu = (z, t, haut) => { const x = X(), q = this.libre(x, z) ? [x, this.sol(x, z) - .06 * t, z, t, r() * 6.3, .82 + r() * .32] : null; return q && gene(this.sites, x, z, haut) ? null : q; }, mets = (l, q) => q && l.push(q);
+    if (d.arbres === 'aucun') ; else if (d.arbres !== 'genets') for (let i = 0; i < L * 1.5 * d.densite; i++) { const u = r(), z = -3.6 - u * u * 42; mets(A[d.arbres === 'sapins' ? (r() < .12 ? 3 : i % 2) : (d.feu || d.mort) ? i % 2 : r() < .58 ? i % 2 : r() < .7 ? 2 : 3], lieu(z, (.8 + r() * .7) * (z < -10 ? 1.25 : 1), true)); }
+    else for (let i = 0; i < L * .07; i++) mets(A[2 + i % 2], lieu(-4 - r() * 6, .55 + r() * .35, true));
     if (d.pele) { const R = [[], []]; for (let i = 0; i < L * .6; i++) { const av = r() < .35; mets(R[i % 2], lieu(av ? 1.9 + r() * 5 : -1.9 - r() * 14, .15 + r() * r() * .9)); } R.forEach(l => this.semer(caillou(r, d.roche), MAT, l, true)); return; }
     const neige = d.neige, t1 = d.t1 || ['#39452a', '#727a48'], t2 = d.t2 || ['#4a4a2a', '#837c4a'], sap = neige ? ['#232e2c', '#4b5a54'] : ['#1a2620', '#445236'];
     // Chaque essence : [forme de près, forme de loin]. De loin, moins de branches, mais plus grandes.
@@ -113,11 +120,11 @@ export class Decor {
     if (d.parasols) ESS[2][0] = objet('arbre');
     A.forEach((l, i) => { if (!l.length) return; this.semer(ESS[i][0], RAMURE, l.filter(q => q[2] > -13), true); this.semer(ESS[i][1], RAMURE, l.filter(q => q[2] <= -13), true); });
     // Sous-bois : fougères roussies, ronces, bois mort et souches
-    const seme = (g, parM, z0, z1, t0, t1b, ombre = false, mat = RAMURE) => { const l = []; for (let i = 0; i < L * parM; i++) { const s = r() < .35 ? 1 : -1; mets(l, lieu(s * (z0 + r() * (s > 0 ? Math.min(3.2, z1 - z0) : z1 - z0)), t0 + r() * (t1b - t0))); } this.semer(g, mat, l, ombre); };
+    const seme = (g, parM, z0, z1, t0, t1b, ombre = false, mat = RAMURE) => { const l = []; for (let i = 0; i < L * parM; i++) { const s = r() < .35 ? 1 : -1; mets(l, lieu(s * (z0 + r() * (s > 0 ? Math.min(3.2, z1 - z0) : z1 - z0)), t0 + r() * (t1b - t0), ombre)); } this.semer(g, mat, l, ombre); };
     if (!(d.feu || d.mort)) { seme(buisson(r, { teintes: neige ? sap : t1, neige }), neige ? .08 : .16, 2.8, 13, .7, 1.5, true); seme(buisson(r, { teintes: ['#3a3128', '#5b4a38'], neige, nu: true }), .14, 2.2, 12, .6, 1.3, true); }
     if (d.arbres === 'mixte') { seme(fougere(r, '#4b5a2c', '#6f7238'), .3, 1.8, 10, .7, 1.4); seme(fougere(r, '#6b4a26', '#8a6a3a'), .26, 1.7, 10, .6, 1.3); }
     { const p = new Pate(), q = new Pate(), E1 = (d.feu || d.mort) ? '#2b2526' : '#4d4239'; p.barre([-1.3, .12, 0], [1.2, .17, .15], .17, E1, .12, 9).barre([.5, .2, .1], [.95, .62, -.2], .05, E1, .02, 5).barre([-.3, .2, .05], [-.1, .55, .35], .04, E1, .015, 5); q.poser(new T.CylinderGeometry(.2, .3, .42, 9), E1, [0, .16, 0], [.05, 0, .06]).poser(new T.CylinderGeometry(.18, .19, .03, 9), '#7d6a50', [0, .375, 0], [.12, 0, .1]); for (let i = 0; i < 5; i++) { const a = i * 1.3; q.barre([Math.cos(a) * .18, .12, Math.sin(a) * .18], [Math.cos(a) * .55, -.06, Math.sin(a) * .55], .07, E1, .03, 5); } const g1 = p.fin(), g2 = q.fin(); seme(g1, .07, 2.6, 11, .7, 1.3, true, ARBRE); seme(g2, .07, 2, 9, .7, 1.3, true, ARBRE); }
-    if (d.arbres === 'genets') { const G = []; for (let i = 0; i < L * .95; i++) { const av = r() < .25; mets(G, lieu(av ? 2.2 + r() * 2.5 : -2.1 - r() * 8.5, (av ? .6 : 1) + r() * .7)); } for (const [k, t] of [[0, ['#4b5630', '#b39a3a']], [1, ['#4b5630', '#8f8440']], [2, ['#3e4a2c', '#666f42']]]) this.semer(buisson(r, { teintes: t }), RAMURE, G.filter((_, i) => i % 3 === k), true); }
+    if (d.arbres === 'genets') { const G = []; for (let i = 0; i < L * .95; i++) { const av = r() < .25; mets(G, lieu(av ? 2.2 + r() * 2.5 : -2.1 - r() * 8.5, (av ? .6 : 1) + r() * .7, true)); } for (const [k, t] of [[0, ['#4b5630', '#b39a3a']], [1, ['#4b5630', '#8f8440']], [2, ['#3e4a2c', '#666f42']]]) this.semer(buisson(r, { teintes: t }), RAMURE, G.filter((_, i) => i % 3 === k), true); }
     const R = [[], []]; for (let i = 0; i < L * .5; i++) { const av = r() < .35; mets(R[i % 2], lieu(av ? 1.9 + r() * 5 : -1.9 - r() * 14, .2 + r() * r() * 1.1)); } R.forEach((l, i) => this.semer(caillou(r, d.roche, neige), MAT, l, true));
     const H = [[], [], []]; for (let i = 0; i < L * (neige ? 1.6 : d.feu || d.mort ? 2 : d.epis ? 15 : 7); i++) { const s = r() < .5 ? -1 : 1; mets(H[i % 3], lieu(s * (1.12 + r() * r() * (s > 0 ? 3.4 : d.epis ? 11 : 6)), (.8 + r() * .8) * (d.epis || 1))); } H.forEach((l, i) => this.semer(touffe(r, neige ? '#5e5a42' : (d.feu || d.mort) ? '#2c2524' : d.herbe[1], (d.feu || d.mort) ? '#6e4a36' : neige ? '#a59c78' : [d.herbe[0], d.herbe[2], '#a3946a'][i]), HERBE, l, false));
   }
@@ -141,7 +148,7 @@ export class Decor {
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
       }` });
-    for (const e of eaux) if (e.lave) { const g = new T.PlaneGeometry(e.x1 - e.x0 + 1, 80).rotateX(-Math.PI / 2).translate((e.x0 + e.x1) / 2, e.y, -24); this.g.add(new T.Mesh(g, (e.genre || 'lave') === 'lave' ? this.laveMat : this.fonds || (this.fonds = fond(e.genre, d)))); } else { const g = new T.PlaneGeometry(e.x1 - e.x0 + .5, 17).rotateX(-Math.PI / 2).translate((e.x0 + e.x1) / 2, e.y - .06, -3.2); this.g.add(new T.Mesh(g, this.eauMat)); const p = new Pate(); for (let i = 0; i < 9; i++) p.poser(new T.IcosahedronGeometry(1, 1), d.roche, [(i % 2 ? e.x0 - .1 : e.x1 + .1) + (r() - .5) * .3, e.y - .02, -6 + i * 1.15 + (Math.abs(-6 + i * 1.15) < 1.3 ? 2.6 : 0)], [r(), r(), 0], [.2 + r() * .2, .13 + r() * .1, .2]); mesh(p); }
+    for (const e of eaux) if (e.lave) { const g = this.coulee(e); this.g.add(new T.Mesh(g, (e.genre || 'lave') === 'lave' ? this.laveMat : this.fonds || (this.fonds = fond(e.genre, d)))); } else { const g = new T.PlaneGeometry(e.x1 - e.x0 + .5, 17).rotateX(-Math.PI / 2).translate((e.x0 + e.x1) / 2, e.y - .06, -3.2); this.g.add(new T.Mesh(g, this.eauMat)); const p = new Pate(); for (let i = 0; i < 9; i++) p.poser(new T.IcosahedronGeometry(1, 1), d.roche, [(i % 2 ? e.x0 - .1 : e.x1 + .1) + (r() - .5) * .3, e.y - .02, -6 + i * 1.15 + (Math.abs(-6 + i * 1.15) < 1.3 ? 2.6 : 0)], [r(), r(), 0], [.2 + r() * .2, .13 + r() * .1, .2]); mesh(p); }
   }
   /* Un anneau de planches qui se décale en profondeur, pour que l'entrée et la sortie ne se touchent pas */
   looping(o, mesh) {
@@ -197,7 +204,7 @@ export class Decor {
       }` })); this.voute.frustumCulled = false; this.voute.renderOrder = -10; this.s.add(this.voute); this.jete.push(this.voute);
   }
   soleils() {
-    this.sol1 = new T.DirectionalLight('#fff', 2); this.sol1.castShadow = true; this.sol1.shadow.mapSize.set(1024, 1024); const c = this.sol1.shadow.camera; c.left = -17; c.right = 17; c.top = 15; c.bottom = -12; c.near = 1; c.far = 70; this.sol1.shadow.bias = -.0012; this.sol1.shadow.normalBias = .03;
+    this.sol1 = new T.DirectionalLight('#fff', 2); this.sol1.castShadow = true; this.sol1.shadow.mapSize.set(1024, 1024); const c = this.sol1.shadow.camera; const large = /^clairiere/.test(this.p.id); if (large) this.sol1.shadow.mapSize.set(2048, 2048); c.left = large ? -24 : -17; c.right = large ? 24 : 17; c.top = large ? 30 : 15; c.bottom = large ? -14 : -12; c.near = 1; c.far = large ? 110 : 70; this.sol1.shadow.bias = -.0012; this.sol1.shadow.normalBias = .03;
     this.hemi = new T.HemisphereLight('#fff', '#fff', 1); this.s.fog = new T.Fog('#fff', 30, 130); this.s.add(this.sol1, this.sol1.target, this.hemi); this.jete.push(this.sol1, this.sol1.target, this.hemi);
   }
   camp() {
@@ -206,8 +213,10 @@ export class Decor {
     const p = new Pate(); for (let i = 0; i < 9; i++) { const a = i / 9 * 6.28; p.poser(new T.IcosahedronGeometry(1, 1), '#55524e', [x + Math.cos(a) * .56, this.sol(x, -.55) + .05, -.55 + Math.sin(a) * .5], [a, a, 0], [.14, .1, .12]); }
     p.barre([x - 2.6, this.sol(x - 2, -2.4) + .2, -2.3], [x - .9, this.sol(x - 1, -2.4) + .2, -2.75], .2, '#4d4036').barre([x + .9, this.sol(x + 1, -.6) + .16, -2.4], [x + 1.7, this.sol(x + 1.6, -.6) + .16, -1.5], .17, '#4d4036'); const m = new T.Mesh(p.fin(), PLANCHE); m.castShadow = m.receiveShadow = true; this.g.add(m);
     if (!this.d.neige && !this.d.feu) { const a = new T.Mesh(feuillu(this.r, { h: 7.5, teintes: this.d.t2 || ['#4a4a2a', '#837c4a'], tordu: .55 }), RAMURE); a.position.set(x + 7.4, this.sol(x + 7.4, -6.5) - .15, -6.5); a.rotation.y = 2.4; a.castShadow = true; this.g.add(a); }      // le grand arbre qui veille sur le bivouac
-    for (const [X, z, h] of [[x - 3.4, -1.9, 0], [x + 5.4, -1.8, 0]]) pose(lanterne(), X, z, 1, -.3, h - .04);
+    for (const [X, z, h] of [[x - 3.4, -1.9, 0], [x + 4.2, -1.5, 0]]) pose(lanterne(), X, z, 1, -.3, h - .04);
     this.aidan = aidan(); this.aidan.g.position.set(x + 2.35, this.sol(x + 2.35, -.35), -.35); this.aidan.g.rotation.y = -.8; this.g.add(this.aidan.g);
+    // Les affaires du bivouac : la clairière, elle, a les siennes
+    this.affaires = new T.Group(); this.g.add(this.affaires); for (const [n, X, z, t, a] of [['coffre', x - 1.35, 1.95, 1, .3], ['bois', x + 3.3, 1.95, .75, .6], ['rochers', x - 6, -4.6, 2, 2.2]]) habiller(this.affaires, n, t, { x: X, y: this.sol(X, z) - .02, z, a, c: n === 'rochers' ? '#a09a8e' : undefined });
     if (this.etang) this.bord(pose);
     this.flamme = new T.PointLight('#ff9a3c', 0, 17, 1.3); this.flamme.position.set(x, this.sol(x, -.5) + 1.1, .5); this.s.add(this.flamme); this.jete.push(this.flamme); this.places = [[-1.9, -2.2, .5], [-1.15, -2.45, .3], [1.0, -2.3, -.35], [1.75, -1.35, -.9], [-.1, -3.1, 0], [-2.7, -1.5, .8], [-3.25, -2.5, .6], [-1, -3.5, .2], [.8, -3.5, -.1]].map(([a, z, r]) => [x + a, z, r]); this.xfeu = x;
   }
@@ -238,7 +247,7 @@ export class Decor {
   heure(n) {
     const K = this.d.heures; let i = 0; while (i < K.length - 2 && n > K[i + 1].t) i++; const a = K[i], b = K[i + 1], t = Math.max(0, Math.min(1, (n - a.t) / (b.t - a.t))), m = (c, k) => c.copy(a[k]).lerp(b[k], t), nuit = this.nuit = Math.max(0, Math.min(1, (n - .78) / .22)), etoiles = Math.max(nuit, this.d.etoiles || 0);
     m(this.u.haut.value, 'haut'); m(this.u.milieu.value, 'milieu'); m(this.u.bas.value, 'bas'); m(this.sol1.color, 'soleil'); this.sol1.intensity = a.force + (b.force - a.force) * t; m(this.hemi.color, 'ambiance'); m(this.hemi.groundColor, 'sol'); this.hemi.intensity = (a.fa + (b.fa - a.fa) * t) * 1.15 * (this.d.clair || 1); m(this.s.fog.color, 'brume');
-    this.u.feu.value.copy(this.sol1.color); this.u.nuit.value = etoiles; this.u.soleil.value.set(.68 + n * .06, .93 - n * .36, Math.max(0, 1 - Math.max(0, n - .86) / .12)); this.hauteur = Math.max(.34, 1 - n * .62);
+    this.lieux.nuit(nuit); this.u.feu.value.copy(this.sol1.color); this.u.nuit.value = etoiles; this.u.soleil.value.set(.68 + n * .06, .93 - n * .36, Math.max(0, 1 - Math.max(0, n - .86) / .12)); this.hauteur = Math.max(.34, 1 - n * .62);
     const { gris = 0, brume = 0 } = this.temps, E = this.eclair; if (gris || E) {      // temps couvert : tout tire vers le gris, et un éclair blanchit la scène
       const G = C(this.d.neige ? '#c3ccd8' : '#98a5ac').lerp(C('#1c2536'), nuit * .85), k = gris * .88; this.u.haut.value.lerp(G.clone().multiplyScalar(.72), k); this.u.milieu.value.lerp(G, k); this.u.bas.value.lerp(G.clone().multiplyScalar(1.12), k); this.s.fog.color.lerp(G, k); this.sol1.intensity *= 1 - gris * .62; this.hemi.intensity *= 1 - gris * .12; this.u.soleil.value.z *= 1 - Math.min(1, gris * 1.5); this.u.nuit.value *= 1 - gris;
       if (E) { const B = C('#dfe8ff'); for (const c of [this.u.haut.value, this.u.milieu.value, this.u.bas.value]) c.lerp(B, E * .6); this.hemi.intensity += E * 2.2; }
@@ -258,5 +267,5 @@ export class Decor {
   /* t : le temps de la course. roulis : de combien l'image est penchée */
   bouger(t, x, dt, cam, roulis) { this.u.roulis.value = roulis; if (this.delires) { this.delires.bouger(t, x, dt); this.delires.suivre(cam); } }
   ombres(oui) { this.sol1.castShadow = oui; }
-  fermer() { if (this.delires) this.delires.fermer(); if (this.fonds) this.fonds.dispose(); this.s.remove(this.g, ...this.jete); this.g.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry) o.geometry.dispose(); }); this.jete.forEach(o => { if (o.geometry && !o.isSprite) o.geometry.dispose(); if (o.material) o.material.dispose(); if (o.shadow && o.shadow.map) o.shadow.map.dispose(); }); }
+  fermer() { this.lieux.fermer(); if (this.delires) this.delires.fermer(); if (this.fonds) this.fonds.dispose(); this.s.remove(this.g, ...this.jete); this.g.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry) o.geometry.dispose(); }); this.jete.forEach(o => { if (o.geometry && !o.isSprite) o.geometry.dispose(); if (o.material) o.material.dispose(); if (o.shadow && o.shadow.map) o.shadow.map.dispose(); }); }
 }
