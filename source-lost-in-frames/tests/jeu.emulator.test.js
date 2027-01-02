@@ -26,7 +26,7 @@ const denied = e => e.code === 'PERMISSION_DENIED';
   await assert.rejects(S.setScore(n, 'foret-1', P()), denied);
   await assert.rejects(S.setDoc(b, 'jeu/foret-1/scores/' + a.uid, P({t: 60000})), denied);
   for (const o of [{t: 1000}, {t: 60000.5}, {email: 'a@b.c'}, {pseudo: ''}, {pseudo: 'x'.repeat(31)}, {perso: 'x'.repeat(13)}, {c: 10}]) await assert.rejects(S.setScore(a, 'cote-1', P(o)), denied);
-  await assert.rejects(S.setScore(a, 'nulle-1', P()), denied); await S.setScore(a, 'lune-1', P());
+  await assert.rejects(S.setScore(a, 'nulle-1', P()), denied); await S.setScore(a, 'lune-1', P()); await S.setScore(a, 'neant-1', P());
   // sans compte : une identité anonyme entre aussi au classement, à découvert (inv), et nulle part ailleurs
   const i = await S.signUpAnonyme(), G = o => P(Object.assign({t: 72000, pseudo: 'Passant', inv: true}, o));
   await S.setScore(i, 'pre-1', G()); await S.setScore(i, 'pre-1', G({t: 71000})); assert.deepStrictEqual((await S.listScores('pre-1')).map(x => [x.pseudo, x.inv]), [['Passant', true]]);

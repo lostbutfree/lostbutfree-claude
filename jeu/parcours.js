@@ -9,7 +9,7 @@ export const PAS = 0.1;
 function hasard(graine) { let s = graine >>> 0; return () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
 class Chantier {
-  constructor() { this.h = [0]; this.y = 0; this.lucioles = []; this.copains = []; this.eaux = []; this.objets = []; this.gouffres = []; this.points = []; this.plan = []; this.zones = []; this.bois = []; this.effets = []; this.dangers = []; this.gouffre = 'lave'; this.g = 1; }
+  constructor() { this.h = [0]; this.y = 0; this.lucioles = []; this.copains = []; this.eaux = []; this.objets = []; this.gouffres = []; this.points = []; this.plan = []; this.zones = []; this.bois = []; this.effets = []; this.dangers = []; this.fuites = []; this.gouffre = 'lave'; this.g = 1; }
   /* Ce qui compte sur le plan (cartes.html) : un nom, un début, une longueur */
   noter(nom, genre, f) { const x = this.x, n = this.plan.length; f(); this.plan.length = n; this.plan.push({ nom, genre, x, L: this.x - x }); return this; }
   get x() { return (this.h.length - 1) * PAS; }
@@ -76,6 +76,9 @@ class Chantier {
   /* Ce qui bouge, toujours au même rythme pour tout le monde (ou() dans physique.js) */
   danger(d, nom) { return this.noter(nom, 'obstacle', () => { this.dangers.push({ x: this.x, y: this.y, ...d }); }); }
   pendule(L, A, w, f = 0, r = .55) { return this.danger({ type: 'pendule', L, A: Math.max(A, 1.25), w: Math.min(w * .7, L > 5 ? 1.08 : 1.35), f, r, h: L + r + .5 }, r > 1 ? 'Boulet géant' : 'Balancier'); }
+  presse(T = 2.6, f = 0, r = .8) { return this.danger({ type: 'presse', T, f, r, H: 2.9 }, 'Presse'); }
+  /* Quelque chose arrive par derrière, à k mètres par seconde. Mettre un point() juste avant. */
+  fuite(genre, k, f) { const x0 = this.x + 2; f(this); this.fuites.push({ genre, k, x0, x1: this.x }); return this; }
   eboulis(T, f = 0, r = .5) { return this.danger({ type: 'chute', T, f, r, H: 9 + r * 4 }, 'Chute de pierres'); }
   boule(w, d, f = 0) { this.plat(d); this.danger({ type: 'boule', w: w * .55, d: d * .8, f, r: .42 }, 'Boule qui roule'); return this.plat(d); }
   /* Le terrain d'essai : chaque leçon a son coin (ecole.js), et ses modules de bois */
@@ -152,7 +155,7 @@ export function construire(id) {
   const sol = x => { const u = Math.min(h.length - 1.001, Math.max(0, (x + AVANT) / PAS)), i = u | 0; return h[i] + (h[i + 1] - h[i]) * (u - i); };
   // Le sol qu'on dessine : sans les troncs et rochers (ils ont leur propre forme), et creusé sous les ponts
   const vu = x => { for (const b of c.bois) if (x > b.x0 && x < b.x1) return Math.min(sol(x) - .1, sol(b.x0) + (sol(b.x1) - sol(b.x0)) * (x - b.x0) / (b.x1 - b.x0)); for (const o of c.objets) { if (o.type === 'boucle') continue; else if (o.type === 'pont') { const t = (x - o.x) / o.L; if (t > 0 && t < 1) return sol(x) - .12 - 2.6 * Math.sin(t * Math.PI) ** .5; } else if (Math.abs(x - o.x) < o.l / 2 + .06) return (sol(o.x - o.l / 2 - .1) + sol(o.x + o.l / 2 + .1)) / 2; } return sol(x); };
-  return { ...p, faire: undefined, h, sol, vu, debut: -AVANT, bout: h.length * PAS - AVANT, depart: 2, fin, hasard: r, eaux: c.eaux, plan: c.plan, gouffres: c.gouffres, points: c.points, zones: c.zones, bois: c.bois, effets: c.effets, dangers: c.dangers, objets: c.objets,
+  return { ...p, faire: undefined, h, sol, vu, debut: -AVANT, bout: h.length * PAS - AVANT, depart: 2, fin, hasard: r, eaux: c.eaux, plan: c.plan, gouffres: c.gouffres, points: c.points, zones: c.zones, bois: c.bois, effets: c.effets, dangers: c.dangers, fuites: c.fuites.length ? c.fuites : null, objets: c.objets,
     lucioles: c.lucioles.map(l => ({ x: l.x, y: l.y === undefined ? sol(l.x) + l.haut : l.y })),
     copains: c.copains.map(q => ({ x: q.x, y: sol(q.x) + q.haut })) };
 }
