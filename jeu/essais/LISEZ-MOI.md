@@ -68,3 +68,7 @@
 - `node jeu/essais/courses.mjs [id] [n]` : un robot prévoyant (`prevoyant.mjs`) doit finir chaque nouvelle course ; n : autant de parties avec des gestes en retard. À relancer après tout changement de route ou de physique.
 - Un nom suffit pour entrer au classement : identité anonyme Firebase, ligne marquée `inv`. Il faut le fournisseur « Anonyme » activé et les règles à jour (`source-lost-in-frames/firestore.rules`) ; sinon le temps reste dans le navigateur et repart plus tard.
 - `sauvegarde.js` : avec un compte, la partie entière est sauvegardée, chiffrée (boîte « jeu » de `compte/perso.js`).
+
+## v1.8.1 (v2.4.27.1) : des objets de la bibliothèque de Tito
+- `objets.js` lit `objets.bin` avant le premier écran : banc, lanterne, balance, nénuphar, arbre d'automne (route du ravin, drapeau `parasols`). Ils sont allégés, repeints aux couleurs du jeu, et passent par les mêmes matières que le reste.
+- Le fichier sort de la fabrique privée `/mnt/project-files/jeu-velo/objets/fabriquer.mjs` (taille, nombre de triangles et teintes par objet dans `LISTE`). Les `.glb` d'origine restent là-bas, jamais dans le dépôt : beaucoup de licences gratuites interdisent de redonner les fichiers tels quels.

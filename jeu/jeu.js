@@ -26,6 +26,7 @@ import { Ecole, LECONS } from './ecole.js';
 import { bulles, geste } from './bulles.js';
 import { niamh, animer, assis } from './elfes.js';
 import { charger } from './humain.js';
+import { chargerObjets } from './objets.js';
 
 const $ = s => document.querySelector(s), montre = (e, oui) => { e.hidden = !oui; };
 const MOTS = { renard: 'Le Renard. J’ai un vélo, des collets, et pas de questions.', hibou: 'Le Hibou. Je dors mal, autant que ça serve : je prends le guet.', ours: 'L’Ours. Je porte ce que tu ne portes plus.', cerf: 'Le Cerf. Je connais ces bois. Enfin, je les connaissais.', grenouille: 'La Grenouille. Il y a des truites plus bas, j’ai vu les ronds.', raton: 'Le Raton. Je récupère, je répare, je ne vole pas.', herisson: 'Le Hérisson. Je roule derrière, et je parle peu.', loutre: 'La Loutre. Pose le camp près de l’eau, je fais le reste.', abeille: 'L’Abeille. J’ai perdu mes ruches, pas la main.', tito: 'Lost, but free !' };
@@ -307,7 +308,7 @@ $('#b-voyage').onclick = partirEnVoyage; $('#b-clairiere').onclick = allerClairi
 bulles({ doigt: () => doigt });
 surveiller(() => etat !== 'joue' && !(camp && camp.joue));
 
-charger().then(() => {
+Promise.all([charger(), chargerObjets()]).then(() => {
   perso = new Cycliste(memo.perso); scene.add(perso.g); fantome = new Fantome(scene); meteo = new Meteo(scene); elfe = niamh(); elfe.g.scale.setScalar(1.08); scene.add(elfe.g); const nomRoute = id => id.startsWith('etape-') ? etape(id).nom : LISTE.find(p => p.id === id).nom; camp = new Camp({ scene, decor: () => decor, velo: () => velo, perso, memo, garder, sons, nomRoute, eau: () => ['foret', 'cote', 'col'].find(d => d === (parcours.eau || parcours.decor)) || null, menu, matin, nuit, partir: v => demarrer(V.route(v), null, v), rentrer: () => nuit('Retour à la clairière', allerClairiere), peche: () => { gagnes(verifier(memo, { poissons: memo.poissons })); garder(); } }); clairiere = new Clairiere({ scene, decor: () => decor, perso, memo, garder, sons, nomRoute, menu, sortir, loin: () => loin, fiche: () => { maFiche(memo); garder(); if (visible(memo) && connecte()) montrerMaFiche(memo).catch(() => {}); }, preparer: preparerClairiere, voyager: partirEnVoyage, nuit, camp, dire }); taille(); menu(); son();
   if (new URLSearchParams(location.search).has('essai')) window.essai = { image1, demarrer, rendu, scene, get velo() { return velo; }, get parcours() { return parcours; }, get etat() { return etat; }, camp, clairiere, memo, get decor() { return decor; }, meteo, set robot(f) { robot = f; }, aller(x) { velo.poser(x); cx = x; cy = velo.y; } }; else requestAnimationFrame(boucle);
   const q = new URLSearchParams(location.search), ici = parseFloat(q.get('ici')); if (LISTE.some(p => p.id === q.get('route')) && ici >= 0) { demarrer(q.get('route'), Math.min(ici, construire(q.get('route')).fin - 12)); }
