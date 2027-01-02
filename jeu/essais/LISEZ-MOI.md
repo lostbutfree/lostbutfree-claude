@@ -46,6 +46,6 @@
 - Chargement : `gens.bin` est préchargé, les images partent en même temps, et les portraits sont des fichiers (`gens/portraits/`). Si un personnage change, il faut les refaire : l'ancien code de prise de vue est rangé hors du site, avec la fabrique des personnages.
 - `clairiere.js`, `dessiner` : seules les parcelles changées sont refaites, et la bande n'est replacée que si elle a changé.
 - `clairiere.js`, `cadrer` : debout sur un téléphone, la vue est plus proche et se glisse au doigt.
-- Progression : le Refuge demande 8 améliorations au lieu de 10. Avec les robots soigneux, il est atteint par 57 à 88 % en trois ans, contre 25 à 61 % avant.
+- Progression : le Refuge demande 8 améliorations au lieu de 10. Avec les robots soigneux, il est atteint dans 58 à 91 % des parties en trois ans, contre 25 à 61 % avant.
 - Essais refusés : hiver à 12, 14 ou 16 % de froid en plus par an au lieu de 20 % (plus aucun risque à la longue) ; faim plus forte (la bande s'effondre au deuxième hiver). À la place, Aidan conseille de vendre le surplus.
 - `index.html` : le zoom de la page n'est plus bloqué (accessibilité).
