@@ -202,7 +202,7 @@ body::after { content: ''; position: fixed; inset: 0; z-index: 0; pointer-events
 
 /* Petits jeux v2 : pêche complète, cuisine, chantier */
 #j-barres.simple .complet { display: none; } #j-forme { background: #6c8fa8 !important; transform: scaleX(1) !important; } #j-cotes { display: flex; justify-content: center; gap: 12px; margin-bottom: 12px; } #j-cotes[hidden] { display: none; } #j-cotes button { flex: 1; max-width: 200px; min-height: 44px; border-radius: 2px; border: 2px solid transparent; background: #bdb39c; font-weight: 600; } #j-cotes .bon { border-color: #8a3f14; background: #d0b06c; } #j-cotes .appui { background: #33502f; color: #fff; } #jeu-camp.alerte { background: #e0a070; }
-#j-piste .marque { background: #f8f0c4; } #j-piste .marque.oui { background: #8fb35f; } #j-piste .marque.non { background: #c98a6a; } #j-curseur { z-index: 1; } #j-temps { height: 6px; margin: -6px 0 12px; background: #a69b83; } #j-temps[hidden] { display: none; } #j-temps i { display: block; height: 100%; background: #8a3f14; } #j-clous .la { border-color: #8a3f14; } #j-clous .bof { background: #d19a45; border-color: #d19a45; }
+#j-feu { position: relative; height: 112px; margin-bottom: 12px; border-radius: 2px; overflow: hidden; } #j-feu[hidden], #j-piste[hidden] { display: none; } #j-feu canvas { width: 100%; height: 100%; } #j-feu span { position: absolute; left: 0; top: 0; width: 30px; height: 30px; padding: 4px; border-radius: 50%; background: #f8f0c4; } #j-feu .ico { display: block; width: 22px; height: 22px; } #j-curseur { z-index: 1; } #j-temps { height: 6px; margin: -6px 0 12px; background: #a69b83; } #j-temps[hidden] { display: none; } #j-temps i { display: block; height: 100%; background: #8a3f14; } #j-clous .la { border-color: #8a3f14; } #j-clous .bof { background: #d19a45; border-color: #d19a45; }
 .coins { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; } .coins button { min-height: 44px; padding: 4px; border-radius: 2px; background: #bdb39c; font-weight: 600; } .coins button:hover { background: #d0b06c; } .coins [aria-pressed=true] { background: #33502f; color: #fff; } .stock { flex: none; font-style: normal; font-weight: 600; } .tuile[aria-pressed=true] { border-color: #33502f; background: #a9bd8c; } .tuile:disabled { opacity: .5; cursor: default; } .reserve .tuile b { font-size: 17px; } .etoiles { color: #6b2f08; letter-spacing: 1px; } .confort { margin-left: auto; color: #21482a; } .inconnu { opacity: .75; } .ligne.fiche-p:hover { background: #bdb39c; }
 #etiquettes .decor:not(.vu) { display: none; }
 /* Jauge du wheeling */
@@ -251,3 +251,23 @@ p.butin { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 4px 0 0; } .voi
 .onglets .points { display: inline-block; min-width: 19px; margin-left: 6px; padding: 0 5px; border-radius: 10px; background: #8a3f14; color: #fff; font-style: normal; font-size: 13px; line-height: 19px; }
 @media (max-width: 460px) { .arbre { grid-template-columns: 1fr; } .branche { grid-auto-rows: auto; } }
 #z-ligne { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 12px; border-radius: 2px; background: rgba(20, 18, 16, .84); font-size: 15px; } #z-ligne input { width: 20px; height: 20px; accent-color: #b8451e; } #z-etat { margin: 0; min-height: 1.4em; text-shadow: 0 1px 4px #000; }
+/* L'accueil : deux façons de jouer, à égalité */
+#m-accueil h2, .mot { text-shadow: 0 1px 4px #000; } #m-accueil h2 { margin: 6px 0 -4px; font-size: 16px; font-weight: 600; color: #e9dcc0; } #m-accueil h2:first-child { margin-top: 0; } .mot { margin: -4px 0 2px; }
+#b-routes { border-left-color: #b5502c; } #b-terrain.neuf small { display: block; }
+/* Le terrain d'essai */
+#terrain { display: none; } .ecole #terrain { display: block; max-width: min(620px, 74vw); } .ecole :is(#route, #chrono, #ecart, #lucioles, #defi, #amis) { display: none; }
+#lecons { display: flex; flex-wrap: wrap; gap: 4px; } #lecons button { min-height: 34px; padding: 3px 11px; border: 1px solid rgba(213, 204, 184, .2); border-radius: 2px; background: rgba(20, 18, 16, .68); color: var(--papier); font-size: 14px; font-weight: 600; pointer-events: auto; } #lecons button:hover { background: rgba(20, 18, 16, .92); } #lecons .su { color: #c9d59a; } #lecons .ici { background: var(--papier); color: var(--encre); }
+#lecon { margin: 6px 0 0; padding: 8px 14px; border-radius: 2px; background: rgba(20, 18, 16, .68); text-shadow: none; line-height: 1.35; } #lecon b { display: block; font-size: 18px; } #lecon span { font-size: 15px; color: #cfc5ae; }
+.ecole #bulle { top: auto; bottom: 9%; } #bulle { width: max-content; }
+.duo { display: grid; gap: 10px; width: 100%; } .duo .lien { justify-self: start; } @media (min-width: 900px) { #m-accueil { width: min(640px, 100%); } .duo { grid-template-columns: 1fr 1fr; } .duo .lien { grid-column: 2; } .duo .entree:hover { transform: translateY(-3px); } }
+/* Les infobulles */
+#hud :is(#compteurs > div, #jauge, #route, #amis, #defi) { pointer-events: auto; }
+#aide { position: fixed; z-index: 20; display: none; width: max-content; max-width: min(310px, calc(100vw - 20px)); padding: 9px 13px 10px; border: 1px solid rgba(209, 154, 69, .5); border-radius: 2px; background: rgba(20, 18, 16, .95); color: var(--papier); font-size: 14.5px; line-height: 1.38; pointer-events: none; opacity: 0; box-shadow: 0 6px 22px rgba(0, 0, 0, .4); }
+#aide.pose { display: grid; gap: 3px; } #aide.la { opacity: 1; transition: opacity .14s; } #aide b { font-size: 15.5px; color: #e9c98a; } #aide .comment { color: #b9c48f; }
+#etiquettes small { max-width: 250px; white-space: normal; text-align: center; }
+.pourquoi { display: block; margin-top: 2px; font-style: italic; opacity: .85; }
+@media (max-width: 700px), (max-height: 480px) { .ecole #terrain { max-width: calc(100vw - 92px); } .ecole :is(#boost, #points) { display: none; } #lecons button { min-height: 30px; padding: 2px 8px; font-size: 12.5px; } #lecon { padding: 6px 10px; } #lecon b { font-size: 15.5px; } #lecon span { font-size: 13.5px; } }
+@media (max-width: 700px) { .ecole #bulle { top: 232px; bottom: auto; } }
+@media (max-height: 480px) { #m-accueil h2 { display: none; } }
+@media (prefers-reduced-motion: reduce) { #aide.la { transition: none; } }
+.entree { align-content: start; }

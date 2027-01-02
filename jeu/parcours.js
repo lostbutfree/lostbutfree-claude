@@ -7,7 +7,7 @@ export const PAS = 0.1;
 function hasard(graine) { let s = graine >>> 0; return () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
 class Chantier {
-  constructor() { this.h = [0]; this.y = 0; this.lucioles = []; this.copains = []; this.eaux = []; this.objets = []; this.gouffres = []; this.points = []; this.plan = []; }
+  constructor() { this.h = [0]; this.y = 0; this.lucioles = []; this.copains = []; this.eaux = []; this.objets = []; this.gouffres = []; this.points = []; this.plan = []; this.zones = []; this.bois = []; }
   /* Ce qui compte sur le plan (cartes.html) : un nom, un début, une longueur */
   noter(nom, genre, f) { const x = this.x, n = this.plan.length; f(); this.plan.length = n; this.plan.push({ nom, genre, x, L: this.x - x }); return this; }
   get x() { return (this.h.length - 1) * PAS; }
@@ -46,6 +46,9 @@ class Chantier {
   }
   lave(L) { return this.noter('Petite coulée de lave', 'eau', () => this._lave(L)); }
   _lave(L) { const x0 = this.x; this.eaux.push({ x0: x0 + .15, x1: x0 + L - .15, y: this.y - .22, lave: true }); this.gouffres.push({ x0, x1: x0 + L }); return this.trace(L, t => -.8 * Math.pow(Math.sin(t * Math.PI), .35)); }
+  /* Le terrain d'essai : chaque leçon a son coin (ecole.js), et ses modules de bois */
+  zone(id) { this.zones.push({ id, x: this.x }); return this.point(); }
+  planches(f) { const x0 = this.x; f(this); this.bois.push({ x0, x1: this.x }); return this; }
   point() { this.points.push(this.x + 1); return this; }          // ici, on est sûr de pouvoir reprendre son élan
   /* Lucioles : un rang au ras du sol derrière nous (dx < 0) ou devant, ou un arc au-dessus d'un saut */
   rang(n, dx = 0, haut = .9, ecart = 1.3) { for (let i = 0; i < n; i++) this.lucioles.push({ x: this.x + dx + i * ecart, haut }); return this; }
@@ -89,10 +92,18 @@ const PARCOURS = [
   }
 ];
 
+/* Pas une route non plus : le terrain d'essai. Pas de chrono, pas de classement, rien à gagner : on y apprend les touches et les figures. */
+export const TERRAIN = { id: 'terrain', edition: 0, nom: 'Le terrain d’essai', sous: 'Des rampes, des bosses, un looping : apprends les touches, rate autant que tu veux', niveau: 'Pour apprendre', duree: 1e5, graine: 19, decor: 'foret',
+  faire: c => c.plat(6).zone('rouler').plat(34)
+    .zone('sauter').plat(12).tronc(.17).plat(11).tronc(.17).plat(11).tronc(.19).plat(8)
+    .zone('roue').plat(78)
+    .zone('tremplin').plat(12).planches(c => c.trace(3.6, t => 1.3 * t * t * (1.6 - .6 * t)).plat(3).pente(5.5, -1.3)).plat(15).planches(c => c.trace(3.8, t => 1.6 * t * t * (1.6 - .6 * t)).plat(3.4).pente(6.5, -1.6)).plat(16)
+    .zone('salto').plat(8).pente(30, -9).plat(3).planches(c => c.trace(7.5, t => 3.5 * t * t * (1.5 - .5 * t)).trace(.4, t => -2 * t)).pente(34, -10).plat(20)
+    .zone('boucle').plat(6).pente(22, -6).plat(3).boucle(2.6).plat(30) };
 /* Pas une route : le terrain plat où la bande s'installe (clairiere.js). Son décor change avec la saison. */
 const CLAIRIERE = { edition: 0, nom: 'La clairière', duree: 100, graine: 5, faire: c => c.plat(66) };
 export function construire(id) {
-  const p = /^clairiere-\d$/.test(id) ? { ...CLAIRIERE, id, decor: id } : PARCOURS.find(q => q.id === id) || duJour(id, hasard) || PARCOURS[0], c = new Chantier(), r = hasard(p.graine);
+  const p = /^clairiere-\d$/.test(id) ? { ...CLAIRIERE, id, decor: id } : (id === 'terrain' ? TERRAIN : PARCOURS.find(q => q.id === id)) || duJour(id, hasard) || PARCOURS[0], c = new Chantier(), r = hasard(p.graine);
   p.faire(c); if (!p.duree) { let haut = 0; for (let i = 1; i < c.h.length; i++) haut += Math.max(0, c.h[i] - c.h[i - 1]); p.duree = Math.round((c.x + 6) / 7 + haut * .75); }   // route du jour : la nuit tombe selon la longueur et la grimpette
   const fin = c.x + 6;            // la tente
   c.plat(70);
@@ -105,8 +116,8 @@ export function construire(id) {
   for (let i = 0; i < h.length; i++) { const x = i * PAS - AVANT; h[i] += .022 * Math.sin(x * 2.3 + a) + .016 * Math.sin(x * 4.1 + b); }
   const sol = x => { const u = Math.min(h.length - 1.001, Math.max(0, (x + AVANT) / PAS)), i = u | 0; return h[i] + (h[i + 1] - h[i]) * (u - i); };
   // Le sol qu'on dessine : sans les troncs et rochers (ils ont leur propre forme), et creusé sous les ponts
-  const vu = x => { for (const o of c.objets) { if (o.type === 'boucle') continue; else if (o.type === 'pont') { const t = (x - o.x) / o.L; if (t > 0 && t < 1) return sol(x) - .12 - 2.6 * Math.sin(t * Math.PI) ** .5; } else if (Math.abs(x - o.x) < o.l / 2 + .06) return (sol(o.x - o.l / 2 - .1) + sol(o.x + o.l / 2 + .1)) / 2; } return sol(x); };
-  return { ...p, faire: undefined, h, sol, vu, debut: -AVANT, bout: h.length * PAS - AVANT, depart: 2, fin, hasard: r, eaux: c.eaux, plan: c.plan, gouffres: c.gouffres, points: c.points, objets: c.objets,
+  const vu = x => { for (const b of c.bois) if (x > b.x0 && x < b.x1) return Math.min(sol(x) - .1, sol(b.x0) + (sol(b.x1) - sol(b.x0)) * (x - b.x0) / (b.x1 - b.x0)); for (const o of c.objets) { if (o.type === 'boucle') continue; else if (o.type === 'pont') { const t = (x - o.x) / o.L; if (t > 0 && t < 1) return sol(x) - .12 - 2.6 * Math.sin(t * Math.PI) ** .5; } else if (Math.abs(x - o.x) < o.l / 2 + .06) return (sol(o.x - o.l / 2 - .1) + sol(o.x + o.l / 2 + .1)) / 2; } return sol(x); };
+  return { ...p, faire: undefined, h, sol, vu, debut: -AVANT, bout: h.length * PAS - AVANT, depart: 2, fin, hasard: r, eaux: c.eaux, plan: c.plan, gouffres: c.gouffres, points: c.points, zones: c.zones, bois: c.bois, objets: c.objets,
     lucioles: c.lucioles.map(l => ({ x: l.x, y: l.y === undefined ? sol(l.x) + l.haut : l.y })),
     copains: c.copains.map(q => ({ x: q.x, y: sol(q.x) + q.haut })) };
 }
