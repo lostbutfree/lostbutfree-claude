@@ -3,7 +3,7 @@
 import { T, Pate, MAT, BOIS, TEMPS, lueur } from './formes.js';
 import { sapin, RAMURE } from './foret.js';
 import { tresor } from './tresors.js';
-import { ou } from './physique.js';
+import { ou, leve } from './physique.js';
 const C = c => new T.Color(c);
 /* heures : mêmes colonnes que cle() dans decor.js. base : le paysage dont on garde tout le reste */
 export const PAYSAGES = {
@@ -91,7 +91,8 @@ export class Delires {
     const r = this.r; for (const o of this.p.dangers) {
       const g = new T.Group(), p = new Pate();
       if (o.type === 'pendule') { p.barre([0, -.1, 0], [0, -o.L + .3, 0], .05, FER, .05, 6).poser(new T.SphereGeometry(o.r, 16, 12), this.d.geants === 'cirque' ? ROUGE : FER, [0, -o.L, 0]); for (let i = 0; i < 12; i++) { const a = i * 2.4, y = 1 - (i + .5) / 6, k = Math.sqrt(1 - y * y); p.poser(new T.ConeGeometry(.08, .24, 6), CUIVRE, [Math.cos(a) * k * o.r * 1.1, -o.L + y * o.r * 1.1, Math.sin(a) * k * o.r * 1.1], [Math.sin(a) * k * 1.57, 0, -Math.cos(a) * k * 1.57 + (y < 0 ? 3.14 : 0)]); }
-        const q = new Pate(), h = o.y + o.h, b = this.D.sol(o.x, -2.2); for (const s of [-1, 1]) q.barre([o.x + s * 1.5, b - .3, -2.4], [o.x + s * .25, h + .3, -2.1], .13, '#4b3d32', .1); q.barre([o.x, h, -2.3], [o.x, h, .25], .09, '#4b3d32').barre([o.x - .9, b + 2, -2.3], [o.x + .9, b + 2, -2.3], .07, '#4b3d32'); this.mesh(q, BOIS); }
+        const q = new Pate(), h = o.y + o.h, b = this.D.sol(o.x, -2.2); for (const s of [-1, 1]) q.barre([o.x + s * 1.5, b - .3, -2.4], [o.x + s * .25, h + .3, -2.1], .13, '#4b3d32', .1); q.barre([o.x, h, -2.3], [o.x, h, .25], .09, '#4b3d32').barre([o.x - .9, b + 2, -2.3], [o.x + .9, b + 2, -2.3], .07, '#4b3d32'); this.mesh(q, BOIS);
+        const X = o.x - 1.9, Y = o.y + 3.5; o.lampe = new T.MeshBasicMaterial({ color: '#ff3a20', fog: false }); this.mats.push(o.lampe); const l = new T.Mesh(new T.SphereGeometry(.24, 14, 10), o.lampe); l.position.set(X, Y, -1.9); this.g.add(l); const cage = new Pate(); cage.poser(new T.TorusGeometry(.28, .035, 6, 20), FER, [X, Y, -1.9]).barre([X, this.D.sol(X, -2) - .3, -2], [X, Y - .28, -1.95], .06, FER); this.mesh(cage); }
       else if (o.type === 'boule') { const q = roc(r, this.d.neige ? '#b8c4cc' : this.d.geants === 'cirque' ? ROUGE : this.d.roche); q.poser(new T.TorusGeometry(.99, .07, 5, 20), this.d.neige ? '#d8e0e4' : CUIVRE); p.joindre(q, [0, 0, 0], [o.r, o.r, o.r]); }
       else p.joindre(roc(r, this.d.feu || this.d.geants === 'terre' ? '#4c3430' : this.d.neige ? '#a8bccb' : this.d.roche), [0, 0, 0], [o.r, o.r, o.r]);
       const m = new T.Mesh(p.fin(), MAT); m.castShadow = true; g.add(m); this.g.add(g);
@@ -104,7 +105,7 @@ export class Delires {
   bouger(t, x, dt) {
     for (const q of this.mob) { const o = q.d || q.o; if (Math.abs(o.x - x) > 45) continue;
       if (q.o) { q.t = Math.max(0, q.t - dt * 2.4); const k = Math.sin(q.t * 14) * q.t * .45; q.m.scale.set(1 + k * .4, 1 - k, 1 + k * .4); continue; }
-      const w = ou(o, t); q.m.visible = !!w; if (w) { if (o.type === 'pendule') { q.m.position.set(o.x, o.y + o.h, 0); q.m.rotation.z = w[2]; } else { q.m.position.set(w[0], o.type === 'boule' ? this.p.sol(w[0]) + o.r : w[1], 0); q.m.rotation.z = w[2]; } }
+      const w = ou(o, t); q.m.visible = !!w; if (w) { if (o.type === 'pendule') { o.lampe.color.set(leve(o, t) ? '#5dff7a' : '#ff3a20'); q.m.position.set(o.x, o.y + o.h, 0); q.m.rotation.z = w[2]; } else { q.m.position.set(w[0], o.type === 'boule' ? this.p.sol(w[0]) + o.r : w[1], 0); q.m.rotation.z = w[2]; } }
       if (q.cible) { const u = (t / o.T + o.f) % 1, v = u < .42 ? 1 - u / .42 : (u - .42) / .58 * .6; q.cible.material.opacity = u < .42 ? .95 : v * .5; q.cible.scale.setScalar(u < .42 ? .7 + v * .9 : 1.6); } }
     for (const [m, v] of this.tourne) m.rotation.z += v * dt;
     for (const [m, y, e, a] of this.flotte) if (Math.abs(m.position.x - x) < 60) { m.position.y = y + Math.sin(TEMPS.value * .8 + e) * .35; m.rotation.y = a + Math.sin(TEMPS.value * .5 + e) * .45; }

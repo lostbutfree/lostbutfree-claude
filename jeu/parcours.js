@@ -75,7 +75,7 @@ class Chantier {
   canon(vx, vy, kg = this.g) { return this.noter('Canon', 'saut', () => { this.plat(3); this.objets.push({ type: 'canon', x: this.x, y: this.y, l: 0, vx, vy }); this.plat(2.5); const D = this.vol(vx, vy, kg); this.envol(9, vx, vy, -2.5, 1.5, kg); this.trou(D * .74 - 2.5); this.plat(D * .26 + 12); }); }
   /* Ce qui bouge, toujours au même rythme pour tout le monde (ou() dans physique.js) */
   danger(d, nom) { return this.noter(nom, 'obstacle', () => { this.dangers.push({ x: this.x, y: this.y, ...d }); }); }
-  pendule(L, A, w, f = 0, r = .55) { return this.danger({ type: 'pendule', L, A, w, f, r, h: L + r + .5 }, r > 1 ? 'Boulet géant' : 'Balancier'); }
+  pendule(L, A, w, f = 0, r = .55) { return this.danger({ type: 'pendule', L, A: Math.max(A, 1.25), w: Math.min(w * .7, L > 5 ? 1.08 : 1.35), f, r, h: L + r + .5 }, r > 1 ? 'Boulet géant' : 'Balancier'); }
   eboulis(T, f = 0, r = .5) { return this.danger({ type: 'chute', T, f, r, H: 9 + r * 4 }, 'Chute de pierres'); }
   boule(w, d, f = 0) { this.plat(d); this.danger({ type: 'boule', w: w * .55, d: d * .8, f, r: .42 }, 'Boule qui roule'); return this.plat(d); }
   /* Le terrain d'essai : chaque leçon a son coin (ecole.js), et ses modules de bois */
