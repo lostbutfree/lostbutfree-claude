@@ -14,8 +14,10 @@ export const NORMAL = { adherence: 1, frein: 1, vent: 0, kg: 0, effort: 1, revei
 /* Jusqu'où la roue avant peut monter : bien, attention, chute (en radians), et le temps qu'on a encore pour se rattraper (un creux dans le sol ne fait pas tomber d'un coup) */
 export const EQUILIBRE = { bas: .3, haut: .95, chute: 1.22, sursis: .3 };
 /* Ce qui bouge sur la route : toujours au même endroit au même instant, pour que chacun ait la même course */
+/* Le balancier s'attarde en haut, traverse vite, et laisse passer dessous tant qu'il est levé */
+export function leve(o, t) { for (let k = 0; k <= .84 + o.r * .34; k += .1) { const q = ou(o, t + k); if (q[1] - o.y - o.r < 1.75) return false; } return true; }
 export function ou(o, t) {
-  if (o.type === 'pendule') { const a = o.A * Math.sin(o.w * t + o.f); return [o.x + o.L * Math.sin(a), o.y + o.h - o.L * Math.cos(a), a]; }
+  if (o.type === 'pendule') { const s = Math.sin(o.w * t + o.f), a = o.A * s * 1.18 / Math.sqrt(s * s + .39); return [o.x + o.L * Math.sin(a), o.y + o.h - o.L * Math.cos(a), a]; }
   if (o.type === 'boule') { const s = Math.sin(o.w * t + o.f); return [o.x + o.d * s, o.y + o.r, -o.d * s / o.r]; }
   const u = (t / o.T + o.f) % 1, s = u / .42; return u < .42 ? [o.x, o.y + o.r + o.H * (1 - s * s), t * 4] : null;      // la pierre tombe, puis plus rien jusqu'à la suivante
 }
@@ -139,7 +141,7 @@ export class Velo {
     // Un petit saut à l'entrée ne fait plus passer au travers : l'anneau rattrape le vélo, en douceur
     if (this.vx > 0) for (const o of this.p.objets) if (o.type === 'boucle' && o !== this.sorti && xAvant < o.x && this.x >= o.x && (this.air < .15 || this.y < o.y + Math.min(3.2, o.R * .8))) { const haut = this.air >= .15; this.boucle = { o, t: 0, v: this.vx, u: 0, dy: haut ? this.y - o.y - .62 : 0, da: haut ? droit(this.a) : 0 }; this.cabre = 0; this.figure = false; this.tour = this.tours = 0; this.decroche = false; return; }
     if (this.vx > 0) for (const o of this.p.objets) if (o.type === 'canon' && xAvant < o.x && this.x >= o.x && this.y < o.y + 3) { this.canon = o; this.attente = .55; this.x = o.x; this.y = o.y + .8; this.turbo = 0; this.evt.push(['charge']); return; }
-    for (const o of this.p.dangers) if (Math.abs(o.x - this.x) < 7) { const q = ou(o, this.temps); if (q && Math.hypot(q[0] - this.x + .25 * Math.sin(this.a), q[1] - this.y - .25 * Math.cos(this.a)) < o.r + .42) { this.chuter('choc', v, o.type); return; } }
+    for (const o of this.p.dangers) if (Math.abs(o.x - this.x) < 7) { const q = ou(o, this.temps); if (q && Math.hypot(q[0] - this.x + .25 * Math.sin(this.a), q[1] - this.y - .25 * Math.cos(this.a)) < o.r + (o.type === 'pendule' ? .32 : .42)) { this.chuter('choc', v, o.type); return; } }
     if (this.x < -20) { this.x = -20; this.vx = Math.max(0, this.vx); }
 
     const t = this.monde(TETE);
