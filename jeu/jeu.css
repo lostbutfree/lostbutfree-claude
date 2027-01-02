@@ -99,11 +99,11 @@ h2 { margin: 0 0 10px; font-size: 18px; font-weight: 600; }
 #rang { margin: 0 0 6px; font-size: 16px; font-weight: 600; } #rang:empty { display: none; }
 #classement { z-index: 4; } #classement .boite { width: min(720px, 100%); display: flex; flex-direction: column; align-items: center; }
 #classement .boite > * { flex: none; }
-#c-routes { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; margin-bottom: 8px; } #c-routes button { padding: 6px 12px; min-height: 44px; margin: 0; background: none; font-size: 15px; } #c-routes [aria-selected=true] { background: #bdb39c; }
-#c-liste { width: 100%; max-height: 46vh; overflow-y: auto; touch-action: pan-y; margin: 0; padding: 0; list-style: none; } #classement #c-liste { flex: 0 1 auto; }
-#c-liste li { display: grid; grid-template-columns: 2em 36px 1fr auto 4.6em; align-items: center; gap: 10px; padding: 5px 8px; border-radius: 2px; text-align: left; font-variant-numeric: tabular-nums; }
-#c-liste li.moi { background: #c8ae73; } #c-liste img { width: 36px; height: 36px; border-radius: 50%; display: block; }
-#c-liste .place { text-align: right; font-weight: 700; } #c-liste .nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; } #c-liste .detail { font-size: 14px; color: #40342a; } #c-liste .temps { text-align: right; font-weight: 700; }
+#c-routes { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 15px; } #c-choix { min-height: 44px; padding: 6px 12px; border: 0; border-radius: 2px; background: #bdb39c; color: var(--encre); font: 600 16px inherit; font-family: inherit; }
+.tableau { width: 100%; max-height: 46vh; overflow-y: auto; touch-action: pan-y; margin: 0; padding: 0; list-style: none; } #classement #c-liste { flex: 0 1 auto; }
+.tableau li { display: grid; grid-template-columns: 2em 36px 1fr auto 4.6em; align-items: center; gap: 10px; padding: 5px 8px; border-radius: 2px; text-align: left; font-variant-numeric: tabular-nums; }
+.tableau li.moi { background: #c8ae73; } .tableau img { width: 36px; height: 36px; border-radius: 50%; display: block; }
+.tableau .place { text-align: right; font-weight: 700; } .tableau .nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; } .tableau .detail { font-size: 14px; color: #40342a; } .tableau .temps { text-align: right; font-weight: 700; }
 #c-etat { margin: 6px 0; } .petit { margin: 2px 0 4px; font-size: 14px; color: #40342a; }
 #ecart { font-size: clamp(20px, 2.2vw, 26px); font-weight: 700; line-height: 1; padding: 3px 9px; border-radius: 2px; background: rgba(20, 18, 16, .6); } #ecart:empty { display: none; } #ecart.avance { color: #a9ee8a; } #ecart.retard { color: #ffb39a; }
 #gagnes { margin: 8px 0 0; padding: 0; list-style: none; } #gagnes li { display: inline-block; margin: 2px 3px; padding: 4px 14px; border-radius: 2px; background: #c8ae73; font-weight: 600; }
@@ -146,7 +146,7 @@ h2 { margin: 0 0 10px; font-size: 18px; font-weight: 600; }
 @media (max-height: 480px) { .cote .boite { max-height: 94vh; } #defi { margin-top: 4px; } #jeu-camp { bottom: 8px; padding: 8px 14px; } #j-dit { margin-bottom: 4px; font-size: 17px; } }
 
 /* ---------- La clairière ---------- */
-#c-liste li.fiche { grid-template-columns: 40px 1fr auto; } #c-liste .fiche .nom b, #c-liste .fiche .nom small { display: block; overflow: hidden; text-overflow: ellipsis; } #c-liste .fiche small { font-weight: 400; font-size: 14px; color: #40342a; white-space: normal; } #c-liste .fiche .temps { white-space: nowrap; } #c-liste li.honneurs { display: grid; grid-template-columns: 1fr; gap: 2px; padding: 10px 14px; margin-bottom: 8px; background: #bdb39c; }
+.tableau li.fiche { grid-template-columns: 40px 1fr auto; } .tableau .fiche .nom b, .tableau .fiche .nom small { display: block; overflow: hidden; text-overflow: ellipsis; } .tableau .fiche small { font-weight: 400; font-size: 14px; color: #40342a; white-space: normal; } .tableau .fiche .temps { white-space: nowrap; } .tableau li.honneurs { display: grid; grid-template-columns: 1fr; gap: 2px; padding: 10px 14px; margin-bottom: 8px; background: #bdb39c; }
 
 /* ---------- Brut : angles nets, filets clairs, bord d'image assombri ---------- */
 body::after { content: ''; position: fixed; inset: 0; z-index: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, rgba(0, 0, 0, 0) 58%, rgba(0, 0, 0, .34)); } #hud, #menu, #gestion { z-index: 1; }
@@ -275,3 +275,10 @@ p.butin { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 4px 0 0; } .voi
 .boite button.lien { background: none; padding: 4px 0; } .boite button.lien:hover { color: #8a3f14; }
 @media (min-width: 701px) { body:has(.voile.cote:not([hidden])) #bulle { left: 32%; } }
 @media (max-width: 700px) { body:has(#hud:not([hidden])):not(.ecole) #bulle { top: 226px; } }
+/* Les courses par chapitres */
+#m-routes { width: min(430px, 100%); } #parcours { gap: 12px; } .chapitre { display: grid; gap: 6px; } .chapitre h3 { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 6px 0 0; font-size: 19px; text-shadow: 0 1px 4px #000; } .chapitre h3 small { font-size: 14px; font-weight: 600; color: #e6c48c; text-align: right; } #parcours .chapitre h3 small { color: #e6c48c; } .chapitre p { margin: 0; font-size: 15px; opacity: .9; text-shadow: 0 1px 4px #000; } .grille { display: grid; gap: 8px; }
+#parcours button.ferme { background: rgba(30, 27, 24, .78); color: #b9ae98; border-left-color: #4a4238; cursor: default; transform: none; } #parcours button.ferme span, #parcours button.ferme small { color: #a3987f; }
+@media (min-width: 900px) { #m-routes { width: min(760px, 100%); } .grille { grid-template-columns: 1fr 1fr; } #menu[data-volet=m-routes] { background: linear-gradient(90deg, rgba(12, 11, 10, .88), rgba(12, 11, 10, .7) 55%, rgba(12, 11, 10, .2) 90%); } #parcours .grille button:hover:not(:disabled) { transform: translateY(-2px); } }
+/* Un nom suffit pour entrer au classement */
+#podium { max-height: none; margin: 8px 0 4px; } #podium:empty { display: none; } .inscrire { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: 100%; margin: 4px 0 8px; } .inscrire input { flex: 0 1 220px; min-width: 0; min-height: 48px; padding: 8px 14px; border: 1px solid #7d705a; border-radius: 2px; background: #f1eadb; color: var(--encre); font: inherit; font-size: 16px; } .inscrire button { margin: 0; } .inscrire small { flex: 1 1 100%; font-size: 14px; line-height: 1.35; color: #40342a; } .inscrire a { color: #6b2f08; }
+@media (max-width: 700px) { .tableau li:not(.fiche) { grid-template-columns: 2em 36px 1fr 4.6em; } .tableau li:not(.fiche) .detail { display: none; } }

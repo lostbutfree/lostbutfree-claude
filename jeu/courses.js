@@ -1,0 +1,76 @@
+/* Les courses au-delà des quatre premières, rangées par chapitres. D'abord les saisons et des lieux qui pourraient exister,
+   ensuite plus rien n'est raisonnable. Mêmes morceaux et même vélo que parcours.js ; les pièges en plus (effets, ressorts, canons,
+   dangers) sont décrits dans physique.js et dessinés dans delires.js. Un `point()` avant chaque gros piège : on y repart avec un boost.
+   edition : à augmenter quand une route change vraiment (voir parcours.js). */
+export const OUVRE = 3;      // routes finies dans un chapitre pour ouvrir le suivant
+export const CHAPITRES = [
+  { nom: 'Prendre la route', sous: 'De la terre, de l’eau, du soleil. Pour l’instant.', routes: ['foret', 'pre', 'cote', 'bles'] },
+  { nom: 'Les saisons mordent', sous: 'L’orage, les feuilles mouillées, la neige, la glace', routes: ['orage', 'ravin', 'col', 'lac'] },
+  { nom: 'Ça dérape', sous: 'Le dragon n’était que le portier', routes: ['volcan', 'champi', 'nuages', 'horloge'] },
+  { nom: 'N’importe quoi', sous: 'Niamh jure qu’elle n’y est pour rien', routes: ['lune', 'cirque', 'envers', 'fin'] }
+];
+const saute = (c, L, H, trou, arr, desc, n = 7) => c.arc(n, L, trou + 3, H + .9, Math.max(1, trou * .14)).saut(L, H, trou, arr, desc);
+
+export const COURSES = [
+  { id: 'pre', edition: 1, nom: 'Le pré inondé', sous: 'Printemps : de la boue, des flaques et des ponts pas très droits', niveau: 'Facile', duree: 80, graine: 23, decor: 'pre', eau: 'foret',
+    faire: c => c.plat(20).rang(5, -3).pente(18, -2).plat(6).arc(5, -.5, 5, 1.1, .8).ruisseau(3).plat(12).boue(7).plat(9).copain(-2).bosse(11, 1.1).plat(6).tronc(.17).plat(10).pont(13).plat(7).rang(5, -6)
+      .boue(6).plat(5).pente(24, 4).plat(7).pente(24, -5).arc(6, 5, 7, 1.5, .9).tremplin(6, 1.2, 3, .6).plat(11).copain(-3).ruisseau(3.2).plat(9).ruisseau(3.2).plat(13).boue(9).plat(8).rang(6, -5)
+      .vagues(4, 8, .9).plat(9).tronc(.18).plat(11).pont(17).copain(3).plat(8).pente(26, 5).plat(7).rocher(.9, .28).plat(10).pente(28, -5.5).rang(6, 1).plat(8).arc(6, 5, 7, 1.6, 1).tremplin(6.5, 1.3, 3.4, .8).plat(12)
+      .boue(6).plat(9).boue(6).plat(9).copain(-2).ruisseau(3.4).plat(12).bosse(11, 1.2).rang(6, -4).pont(12).plat(18) },
+  { id: 'bles', edition: 1, nom: 'Les blés d’août', sous: 'Été : vent dans le dos, bottes de paille, et pas une ombre', niveau: 'Moyen', duree: 95, graine: 31, decor: 'bles', eau: 'foret',
+    faire: c => c.plat(16).rang(5, -3).vagues(3, 10, 1.3).plat(8).botte().plat(10).botte().plat(9).copain(-3).brise(c => c.plat(18).arc(8, 6, 10, 1.7, 1.4).tremplin(7, 1.7, 5, 1).plat(8)).pente(28, 6).plat(7).rang(5, -4)
+      .pente(34, -9).arc(8, 5, 11, 2, 1.7).tremplin(7.5, 1.9, 5.4, 1.5).plat(13).copain(-2).botte().plat(7).botte().plat(7).botte(.46).plat(10).vagues(5, 8.5, 1.35).rang(6, -6).plat(10).ruisseau(4).plat(11)
+      .pente(26, 6.5).plat(5).tronc(.2).plat(9).pente(20, -3).brise(c => c.plat(14).arc(8, 7, 11, 2.2, 1.6).tremplin(7.5, 2, 6, 1.2).plat(7).vagues(3, 11, 1.7)).copain(6).plat(12).botte(.46).plat(9).botte(.46).plat(11)
+      .pente(30, 7).plat(6).rang(6, -4).pente(40, -11).arc(9, 5, 14, 2.3, 2.1).copain(12, 4.6).tremplin(8, 2.1, 6.2, 1.9).plat(14).tronc(.2).plat(8).botte().plat(10).vagues(3, 8, 1.1).copain(0).plat(18) },
+
+  { id: 'orage', edition: 1, nom: 'La crête aux orages', sous: 'Rafales de face, pierres qui dégringolent, et ça glisse', niveau: 'Costaud', duree: 105, graine: 37, decor: 'orage', eau: 'col', ciel: 'orage',
+    faire: c => c.plat(18).rang(4, -3).pente(28, 7).plat(8).rocher(1, .34).plat(9).marches(4, 2.7, .25).plat(8).copain(-3).eboulis(3.1).plat(12).pente(26, 7).plat(7).pente(20, -4).arc(6, 5, 9, 1.8, 1.3).tremplin(7, 1.7, 4.6, 1).plat(12)
+      .ruisseau(4).plat(10).eboulis(2.7).plat(8).eboulis(3.3, .4).plat(11).rang(5, -6).pente(32, 9).plat(8).copain(-2).rocher(1, .36).plat(8).rocher(1, .36).plat(9).pont(16).plat(8).pente(36, -12).arc(8, 5, 13, 2.2, 2).tremplin(8, 2.1, 6, 2).plat(13)
+      .boue(7).plat(8).copain(-2).pente(28, 7).marches(5, 2.5, .27).plat(8).eboulis(2.5).plat(7).eboulis(2.5, .5).plat(11).rang(6, -6).tronc(.22).plat(9).pente(38, -13).arc(9, 5, 14, 2.3, 2.2).copain(12, 4.9).tremplin(8, 2.2, 6.2, 2.2).plat(12)
+      .vagues(4, 8, 1.3).plat(8).ruisseau(4.2).plat(10).eboulis(2.4).plat(9).pente(22, 4).plat(6).pente(24, -5).copain(3).plat(20) },
+  { id: 'ravin', edition: 1, nom: 'Le ravin roux', sous: 'Automne : des feuilles mouillées, et de vrais trous entre les rives', niveau: 'Costaud', duree: 108, graine: 53, decor: 'ravin', eau: 'foret', gouffre: 'eau', ciel: 'pluie',
+    faire: c => { const f = g => c.nappe('feuilles', g); c.plat(18).rang(5, -3).pente(18, 3).plat(5).copain(-1).point(); f(c => c.pente(22, -6)); saute(c, 7, 1.6, 5, .1, 3).plat(9).tronc(.2).plat(9); f(c => c.vagues(3, 8, 1.2)); c.plat(8).pente(26, 7).plat(6).rang(5, -5).copain(-2).point();
+      f(c => c.pente(26, -8)); saute(c, 7.5, 1.8, 6.4, -.2, 4).plat(10).rocher(1, .34).plat(9).ruisseau(4).plat(10).pont(18).plat(8).copain(-2).tronc(.22).plat(7).tronc(.22).plat(10).pente(30, 9).plat(6).point().rang(5, -5);
+      f(c => c.pente(28, -9)); saute(c, 7.5, 1.9, 6.8, 0, 2.5).plat(13).point(); f(c => c.pente(20, -4)); saute(c, 7, 1.8, 6, 0, 4).copain(0).plat(8); f(c => c.plat(16)); c.marches(4, 2.6, .25).plat(8).boue(7).plat(8).pente(30, 9).plat(6).rang(6, -5).point();
+      f(c => c.pente(32, -12)); saute(c, 8, 2.1, 8, -.5, 5).plat(10).copain(-2).vagues(4, 8, 1.3).plat(8).tronc(.22).plat(10).pont(13).plat(18); } },
+  { id: 'lac', edition: 1, nom: 'Le lac gelé', sous: 'Hiver : les freins ne servent plus à rien, et la glace craque', niveau: 'Très dur', duree: 112, graine: 61, decor: 'lac', eau: 'col', gouffre: 'eau',
+    faire: c => { const g = f => c.nappe('glace', f); c.plat(16).rang(4, -3).pente(24, 6).plat(6).pente(30, -8).copain(0).point(); g(c => c.plat(26).rang(6, -18).tronc(.16).plat(12)); c.plat(6).pente(20, 4).plat(5).point(); g(c => c.pente(22, -6)); saute(c, 6.5, 1.4, 5, 0, 2); g(c => c.plat(18)); c.plat(6).copain(-2)
+      .rocher(1, .34).plat(8).pente(26, 8).plat(6).point().rang(5, -4); g(c => c.pente(28, -9).plat(4)); saute(c, 7, 1.7, 6.6, -.1, 3); g(c => c.plat(12).rocher(.9, .28).plat(13).rocher(.9, .28).plat(12)); c.plat(6).copain(-2).point().boule(2.2, 5).plat(12).pente(28, 9).plat(7).rang(5, -5).point();
+      g(c => c.pente(30, -11).plat(3)); saute(c, 7.5, 1.9, 7.6, -.2, 1.5); g(c => c.plat(22)); c.point().plat(4).pente(16, -3); saute(c, 6.5, 1.5, 5, 0, 2).copain(0).plat(8).pente(30, 9).plat(5).eboulis(2.6).plat(7).eboulis(2.6, .5).plat(8).point().rang(6, -4);
+      g(c => c.pente(36, -14).plat(3)); saute(c, 8, 2.2, 9.4, -.6, 5); g(c => c.plat(20).vagues(3, 10, .9).plat(10)); c.copain(-2).plat(20); } },
+
+  { id: 'champi', edition: 1, nom: 'La forêt qui rebondit', sous: 'Des champignons géants. Saute juste en touchant le chapeau : tu pars plus haut', niveau: 'Dingue', duree: 115, graine: 71, decor: 'champi', gouffre: 'spores', eau: null,
+    faire: c => { c.plat(18).rang(5, -4).champi(6.5).plat(14).champi(7.5).plat(18).copain(-4).tronc(.2).plat(9).point().plat(7).relais(1, 8, 6).plat(12).pente(22, 5).plat(5).pente(24, -7).boucle(2.7).plat(8).point().rang(5, -6)
+      .plat(8).relais(2, 8, 6).copain(1).plat(10).vagues(3, 8, 1.3).plat(6).point().pente(20, 5).plat(4).pente(26, -8); saute(c, 8, 2.1, 8, 0, 4).plat(8).champi(7).plat(12).champi(8.5).copain(5, 4.1).plat(18).point()
+      .plat(8).relais(3, 8.2, 6.2).plat(12).copain(-4).boule(2, 4).plat(12).pente(28, 9).plat(5).point().rang(5, -5).pente(30, -12).boucle(3.1).plat(6); saute(c, 8, 2, 8.4, 0, 2).plat(9).point()
+      .plat(8).relais(4, 8.4, 6.2).copain(2).plat(12).champi(10).plat(24); } },
+  { id: 'nuages', edition: 1, nom: 'La route des nuages', sous: 'Des îles, des courants d’air, et beaucoup de vide entre les deux', niveau: 'Dingue', duree: 135, graine: 79, decor: 'nuages', gouffre: 'vide', eau: null, gravite: .62,
+    faire: c => { c.plat(18).rang(5, -4).pente(18, -3).plat(3).point(); saute(c, 7, 1.7, 9, 0, 3).plat(10).copain(-2).souffle(13, 2).plat(13).rang(5, -6).pente(20, 5).plat(5).point().pente(22, -7); saute(c, 7.5, 2, 13, -.3, 4).plat(12).rocher(1, .36).plat(10)
+      .point().plat(6).souffle(18, 5).plat(12).copain(-3).point().pente(20, -5).boucle(2.8).plat(8); saute(c, 7, 1.8, 10, 0, 2).plat(6).tronc(.22).plat(12).rang(5, -6).point().pente(24, -8); saute(c, 8, 2.3, 17, -.5, 2).copain(0).plat(14)
+      .point().plat(7).souffle(26, 8).plat(15).rang(5, -6).pendule(4.2, .9, 1.7).plat(12).copain(-3).point().pente(18, -4).plat(2); saute(c, 7, 1.9, 11, .3, .5).plat(9).point(); saute(c, 7, 1.9, 10, .2, .5).plat(12).copain(-3).point()
+      .pente(30, 9).plat(5).pente(38, -12).tapis(8); saute(c, 9, 2.7, 21, -1, 7).plat(26); } },
+  { id: 'horloge', edition: 1, nom: 'L’horloge des géants', sous: 'Ça balance, ça roule, ça tombe. Regarde, attends, fonce', niveau: 'Dingue', duree: 95, graine: 83, decor: 'horloge', gouffre: 'vide', eau: null,
+    faire: c => { c.plat(20).rang(5, -6).pendule(4, .8, 1.5).plat(14).pendule(4, .9, 1.8).plat(13).copain(-3).marches(5, 2.4, .27).plat(8).point().plat(6).boule(2.4, 4).plat(12).tapis(12).plat(2); saute(c, 7.5, 1.9, 9, 0, 3).plat(10).rang(5, -6).point()
+      .plat(5).pendule(4, 1, 1.9).plat(8).pendule(4, 1, 1.9, 1.6).plat(12).copain(-2).pente(26, 8).plat(6).point().pente(28, -11).boucle(3).plat(7).eboulis(2.2).plat(7).eboulis(2.2, .5).plat(10).point().tapis(14).plat(2); saute(c, 8, 2.3, 12, 0, 2).copain(0).plat(12).marches(6, 2.2, .28).plat(8).point()
+      .plat(4).boule(2.1, 4).plat(7).boule(2.1, 4, 2).plat(12).rang(5, -6).pente(20, -4).plat(4).pendule(4.4, 1.1, 2.1).plat(10).copain(-4).point().tapis(14).boucle(3.6).plat(6).boucle(2.7).plat(10).point()
+      .plat(4).plat(4).pendule(4, 1, 1.9).plat(9).pendule(4, 1, 1.9, 1.2).plat(9).pendule(4, 1, 1.9, 2.4).plat(14).copain(-4).point().tapis(16).plat(2); saute(c, 8.5, 2.7, 16, -.4, 6).plat(24); } },
+
+  { id: 'lune', edition: 1, nom: 'La face cachée', sous: 'Trois fois moins lourd, dix fois plus loin, et des étoiles qui tombent', niveau: 'Absurde', duree: 145, graine: 97, decor: 'lune', gouffre: 'vide', eau: null, gravite: .32,
+    faire: c => { c.plat(18).rang(5, -4).bosse(14, 1.6).plat(12).copain(-3, 1.1).point().pente(20, -4); saute(c, 7, 1.5, 15, 0, 2).plat(16).vagues(3, 14, 1.8).plat(12).eboulis(2.8).plat(10).eboulis(2.8, .5).plat(14).copain(-4).point().rang(5, -4)
+      .pente(24, -6); saute(c, 7.5, 1.9, 24, -.5, 4).plat(18).champi(6).plat(34).copain(-4).point().pente(26, 7).plat(5).pente(28, -9).boucle(2.9).plat(8); saute(c, 7.5, 1.8, 20, 0, 1).plat(20).point()
+      .plat(8).canon(13, 8, .32).copain(3).plat(14).eboulis(2.2).plat(8).eboulis(2.2, .3).plat(8).eboulis(2.2, .6).plat(16).copain(-4).rang(5, -6).point().pente(42, -10).tapis(10).plat(2); saute(c, 9, 2.6, 34, -1, 7).plat(34); } },
+  { id: 'cirque', edition: 1, nom: 'Le cirque du dragon', sous: 'Des canons, des loopings à la chaîne. Tu entres dans le tube, et tu verras', niveau: 'Absurde', duree: 105, graine: 101, decor: 'cirque', gouffre: 'lave', eau: null,
+    faire: c => { c.plat(18).rang(5, -6).canon(11, 8).plat(12).copain(-3).point().tapis(12).boucle(2.6).plat(4).boucle(2.9).plat(4).boucle(3.2).plat(10).point().rang(5, -6).plat(5).relais(2, 8.2, 6.2).plat(12).copain(-3).point().plat(6).canon(14, 10).plat(12)
+      .pendule(4, 1, 2).plat(12).lave(3).plat(10).lave(3.2).plat(12).copain(-5).point().tapis(14).plat(2); saute(c, 8, 2.4, 13, 0, 1).plat(8).champi(8.4).plat(20).point().rang(5, -6).tapis(14).boucle(4).plat(8).boule(2, 4).plat(12).point()
+      .plat(4).canon(12, 12).plat(8).copain(-2).point().plat(5).relais(3, 8.4, 6.2).plat(12).point().pente(26, 9).plat(5).pente(32, -14).boucle(3.4).tapis(8); saute(c, 8.5, 2.5, 13, -.3, 4).plat(8).copain(-2).point().plat(5).canon(17, 12).plat(28); } },
+  { id: 'envers', edition: 1, nom: 'Le monde à l’envers', sous: 'Le ciel passe dessous, ton poids change d’avis. Ne regarde pas tes pieds', niveau: 'Absurde', duree: 130, graine: 103, decor: 'envers', gouffre: 'vide', eau: null,
+    faire: c => { const R = (a, f) => c.nappe('roulis', f, a), G = (k, f) => c.nappe('gravite', f, k); c.plat(20).rang(5, -6); R(.35, c => c.plat(14).tronc(.2).plat(12).vagues(3, 8, 1.2).plat(8)); c.copain(-3).point(); R(Math.PI, c => { c.plat(16).tronc(.2).plat(12).pente(20, 4).plat(5).pente(22, -5).plat(8); }); c.plat(10).point();
+      G(.35, c => { c.plat(4).pente(18, -4); saute(c, 7, 1.7, 18, 0, 2).plat(18).copain(-4); }); G(1.5, c => c.plat(12).tronc(.16).plat(10).pente(18, 3).plat(6)); c.point().rang(5, -6); R(-.6, c => { c.pente(24, -8).boucle(2.8).plat(8).pendule(4, .9, 1.7).plat(12); }); c.copain(-3).point();
+      R(Math.PI, c => { c.plat(8).relais(2, 8, 6).plat(12).eboulis(2.6).plat(12); }); c.copain(-2).point(); G(.35, c => R(Math.PI, c => { c.pente(20, -5); saute(c, 7.5, 1.9, 23, -.3, 3).plat(22); })); c.plat(6).point().rang(5, -6); R(.8, c => c.nappe('glace', c => c.plat(26))); c.plat(8).point();
+      R(Math.PI, c => { c.pente(28, -10).boucle(3.2).plat(6); saute(c, 8, 2.1, 8.6, 0, 3).plat(10); }); c.copain(-3).plat(6).point(); R(-Math.PI, c => { c.tapis(14).plat(2); saute(c, 8.5, 2.6, 15, -.3, 5).plat(10); }); c.plat(22); } },
+  { id: 'fin', edition: 1, nom: 'La fin du monde', sous: 'Tout ce qui précède. En même temps', niveau: 'Cauchemar', duree: 155, graine: 127, decor: 'fin', gouffre: 'lave', eau: null,
+    faire: c => { const R = (a, f) => c.nappe('roulis', f, a), G = (k, f) => c.nappe('gravite', f, k); c.plat(18).rang(5, -6).eboulis(2).plat(6).eboulis(2, .5).plat(8).copain(-2).point().plat(4).canon(14, 9).plat(10).pendule(4, 1.1, 2).plat(8.5).pendule(4, 1.1, 2, 1.3).plat(12).point().rang(5, -6)
+      .tapis(14).boucle(3.4).plat(4).boucle(2.6).plat(6); saute(c, 8, 2.1, 9, 0, 1).plat(8).point(); G(.35, c => { c.pente(22, -6); saute(c, 7.5, 2, 26, -.3, 2).plat(20).copain(-5); }); c.plat(6).point().plat(4).relais(4, 8.4, 6.2).plat(12).point().rang(5, -6); R(Math.PI, c => { c.plat(8).boule(2, 4).plat(10).eboulis(2.1).plat(12); }); c.copain(-2).point()
+      .nappe('glace', c => c.pente(28, -10).plat(3)); saute(c, 8, 2, 9.5, -.3, 3).plat(8).point().plat(5).canon(16, 13).plat(8).copain(-2).lave(3).plat(9).lave(3.4).plat(12).point().tapis(15).plat(2); saute(c, 8.5, 2.6, 16, 0, 1).plat(9).point()
+      .plat(4).pendule(4, 1.1, 2.4).plat(5).champi(8.5).plat(16).pendule(4, 1.1, 2.4, .7).plat(12).copain(-3).point().rang(5, -6).tapis(16).boucle(4.4).plat(10).point().plat(4).canon(20, 14).plat(14).point().pente(34, 13).plat(5); R(.5, c => { c.pente(42, -17).tapis(6).plat(2); saute(c, 9, 2.9, 14.5, -1, 8); }); c.plat(28); } }
+];

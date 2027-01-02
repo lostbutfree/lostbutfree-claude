@@ -67,6 +67,8 @@ function sessionFrom(j, prev){
   return s;
 }
 const signUp = async (email, password) => sessionFrom(await call(authUrl('signUp'), {email, password, returnSecureToken: true}));
+// Jouer sans compte : une identité anonyme, sans adresse, propre à l'appareil (classement du jeu seulement)
+const signUpAnonyme = async () => sessionFrom(await call(authUrl('signUp'), {returnSecureToken: true}));
 const signIn = async (email, password) => sessionFrom(await call(authUrl('signInWithPassword'), {email, password, returnSecureToken: true}));
 async function refresh(s){
   const j = await call(tokenUrl(), {grant_type: 'refresh_token', refresh_token: s.refreshToken});
@@ -359,9 +361,9 @@ async function listRecettes(max){
 const setRecette = (s, id, data) => setCounted(s, 'recettes/' + s.uid + '-' + id, Object.assign({}, data, {uid: s.uid}), 'recettes');
 const deleteRecette = (s, id) => deleteDoc(s, 'recettes/' + s.uid + '-' + id);
 
-// ----- jeu de vélo : jeu/<route>-<édition>/scores/<uid> = {t, c, l, ch, perso, pseudo, at} -----
+// ----- jeu de vélo : jeu/<route>-<édition>/scores/<uid> = {t, c, l, ch, perso, pseudo, at}, plus inv: true pour qui joue sans compte -----
 // Le meilleur temps de chacun, une ligne par route, lisible par tous, même sans compte. t : millisecondes, pénalités comprises.
-const JEU = ['foret-1', 'cote-1', 'col-1', 'volcan-1', 'clairiere-1'];   // toutes les éditions, même anciennes : c'est aussi la liste à effacer avec le compte
+const JEU = ['foret-1', 'cote-1', 'col-1', 'volcan-1', 'pre-1', 'bles-1', 'orage-1', 'ravin-1', 'lac-1', 'champi-1', 'nuages-1', 'horloge-1', 'lune-1', 'cirque-1', 'envers-1', 'fin-1', 'clairiere-1'];   // toutes les éditions, même anciennes : c'est aussi la liste à effacer avec le compte
 async function listScores(route, max, champ){
   const r = await call(docsBase() + '/jeu/' + route + ':runQuery?key=' + CONFIG.apiKey, {structuredQuery: {from: [{collectionId: 'scores'}],
     orderBy: [{field: {fieldPath: champ || 't'}, direction: champ ? 'DESCENDING' : 'ASCENDING'}], limit: max || 50}});
@@ -389,7 +391,7 @@ async function deleteMine(s, coll){
   for (const d of (r || []).map(x => x.document).filter(Boolean)) await deleteDoc(s, coll + '/' + d.name.split('/').pop());
 }
 
-const API = {name: 'firebase', CONFIG, SyncError, signUp, signIn, refresh, fresh, sendVerifyEmail, applyVerifyCode,
+const API = {name: 'firebase', CONFIG, SyncError, signUp, signUpAnonyme, signIn, refresh, fresh, sendVerifyEmail, applyVerifyCode,
   sendPasswordReset, confirmPasswordReset, changePassword, getDoc, setDoc, setCounted, deleteDoc, listDocs, deleteAccount, getKeyring, createKeyring, updateKeyring,
   getManifest, getPacks, commitPacks, pushVotes, pushFollows, getRating,
   pushSeen, scanGroup, communityTop, getQuotes, setQuote, setHeart, reportQuote, allQuotes, deletePublic,

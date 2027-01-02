@@ -138,4 +138,5 @@ export const DEFIS = [
   ['vol', 'Reste une seconde et demie en l’air. Les ailes ne sont pas fournies.', 'Un saut d’une seconde et demie', c => c.vol >= 1.5]
 ].map(([id, dit, texte, ok]) => ({ id, dit, texte, ok }));
 /* amis : combien de copains attendent sur la route. Sans personne à ramener, pas de défi « copains ». */
-export const defi = (route, amis, r = Math.random) => { const l = DEFIS.filter(d => !(route === 'volcan' && ['propre', 'salto'].includes(d.id)) && !(route === 'foret' && d.id === 'vol') && !(d.id === 'copains' && !amis)); return l[r() * l.length | 0]; };
+/* dur : dans les chapitres fous, arriver sans tomber n'est plus un petit défi */
+export const defi = (route, amis, r = Math.random, dur = false) => { const l = DEFIS.filter(d => !((route === 'volcan' || dur) && ['propre', 'salto'].includes(d.id)) && !(['foret', 'pre'].includes(route) && d.id === 'vol') && !(d.id === 'copains' && !amis)); return l[r() * l.length | 0]; };
