@@ -104,3 +104,13 @@ Demande de Tito après essai sur son téléphone : commandes impossibles d'une m
 - Classement commun, avec `ap: 't'` ou `'o'` sur chaque temps (règles Firestore à jour dans source-lost-in-frames/firestore.rules). Tant qu'elles ne sont pas publiées, le temps part sans le logo.
 - Application à part : `site.webmanifest` et `sw.js` dans ce dossier (réseau d'abord, copie hors ligne). Aucun lien vers le jeu depuis le reste du site.
 - `menu.js` : le burger de l'accueil, dans l'esprit de Lost but Free. Les autres espaces y sont nommés, sans lien, exprès.
+
+## v2.3 (v2.4.32) : l'accueil, et une repasse complète
+
+Demande de Tito : « les 4 gros boutons, c'est pas très joli », puis tout revoir avant les bêta-testeurs, sans contenu en plus.
+
+- Accueil (fin de `jeu.css`) : deux portes (`.porte`, la clairière en orange) et une barre de cinq icônes (`.dock`), la même famille que Lost but Free et Lost in Waves. La pastille d'une icône dit ce qui attend (jour du voyage, terrain jamais essayé). Les remises à zéro sont dans le burger. Dans les sous-écrans, le lien du haut ramène à l'accueil.
+- Téléphone couché : dans une fiche de chantier, le prix et le bouton se voient sans défiler (`#g-liste.lieu`).
+- Mémoire : le squelette des personnages assis garde une texture ; `fermer()` et `aller()` la rendent. Le nombre de textures ne doit pas monter d'une route à l'autre (`essai.rendu.info.memory`).
+- Hors ligne dès la première visite : `mobile.js` repasse au gardien les fichiers déjà chargés. Les modèles d'un chapitre jamais ouvert manquent, la route se joue quand même.
+- Mesuré au robot : avec `doux`, les 20 courses se finissent dans des temps voisins de ceux du clavier.

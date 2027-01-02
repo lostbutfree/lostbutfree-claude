@@ -72,4 +72,9 @@ export function couche(joue) {
   const e = $('#tourne'), la = joue && !debout && innerHeight > innerWidth && innerWidth < 600 && matchMedia('(pointer: coarse)').matches; if (e.hidden === la) e.hidden = !la; return la;
 }
 $('#t-couche').onclick = () => enGrand(true); $('#t-debout').onclick = () => { debout = true; couche(false); };
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { /* sans : le jeu marche quand même */ });
+/* Première visite : le gardien arrive après les fichiers. On les lui repasse (ils sont déjà dans le navigateur), et le jeu s'ouvre sans réseau dès la fois d'après. */
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  const neuf = !navigator.serviceWorker.controller, G = navigator.serviceWorker;
+  if (neuf) G.addEventListener('controllerchange', () => setTimeout(() => { for (const u of new Set([location.href.split(/[?#]/)[0], ...performance.getEntriesByType('resource').map(e => e.name)])) if (u.startsWith(location.origin)) fetch(u).catch(() => {}); }, 4000), { once: true });
+  G.register('sw.js').catch(() => { /* sans : le jeu marche quand même */ });
+}
