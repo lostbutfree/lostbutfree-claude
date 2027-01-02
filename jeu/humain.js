@@ -4,11 +4,13 @@ import { T } from './formes.js';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), ICI = new URL('gens/', import.meta.url);
 export const TAILLE = .083;                       // du décimètre de la source aux mètres du jeu
 let D = null, BIN = null; const FAITS = new Map(), MAT = new Map(), NOS = {};
-/* Tout est lu une fois, avant le premier écran */
+const QUI = ['tito', 'renard', 'hibou', 'ours', 'cerf', 'grenouille', 'raton', 'loutre', 'herisson', 'abeille', 'niamh', 'aidan'];
+/* Tout est lu une fois, avant le premier écran ; les images partent en même temps que les corps */
 export async function charger() {
+  const images = Promise.all(['poils', ...QUI].map(async n => matiere(n, await image(n + '.webp'))));
   const r = await fetch(new URL('gens.bin', ICI)); if (!r.ok) throw new Error('gens'); const b = await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), n = new DataView(b).getUint32(0, true);
   D = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))); BIN = new Uint8Array(b, 4 + n); D.os.forEach(([k], i) => { NOS[k] = i; });
-  await Promise.all(['poils', ...Object.keys(D.gens)].map(async n => matiere(n, await image(n + '.webp'))));
+  await images;
 }
 const image = async nom => { const t = await new T.TextureLoader().loadAsync(new URL(nom, ICI).href); t.colorSpace = T.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; return t; };
 const plans = (o, n, k) => { const q = new Int16Array(n * k), m = n * k; for (let c = 0; c < k; c++) { let s = 0; for (let i = 0; i < n; i++) { const j = c * n + i; s = s + (BIN[o + j] | BIN[o + m + j] << 8) & 65535; q[i * k + c] = s; } } return q; };
@@ -21,7 +23,15 @@ function forme(l) {
     for (let i = 0; i < m.t; i += 3) { const A = s[x[i]] * 3, B = s[x[i + 1]] * 3, E = s[x[i + 2]] * 3, ux = p[B] - p[A], uy = p[B + 1] - p[A + 1], uz = p[B + 2] - p[A + 2], vx = p[E] - p[A], vy = p[E + 1] - p[A + 1], vz = p[E + 2] - p[A + 2], nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; for (const k of [A, B, E]) { q[k] += nx; q[k + 1] += ny; q[k + 2] += nz; } I[b + i] = x[i] + a; I[b + i + 1] = x[i + 1] + a; I[b + i + 2] = x[i + 2] + a; }
     for (let i = 0; i < m.k; i++) { const k = s[i], j = a + i, L = Math.hypot(q[k * 3], q[k * 3 + 1], q[k * 3 + 2]) || 1; for (let c = 0; c < 3; c++) { P[j * 3 + c] = p[k * 3 + c] / 500 * TAILLE; N[j * 3 + c] = q[k * 3 + c] / L; } U[j * 2] = u[i * 2]; U[j * 2 + 1] = u[i * 2 + 1]; for (let c = 0; c < 4; c++) { J[j * 4 + c] = BIN[m.J + c * m.n + k]; W[j * 4 + c] = BIN[m.W + c * m.n + k]; C[j * 4 + c] = BIN[m.C + c * m.n + k]; } } a += m.k; b += m.t;
   }
-  const g = new T.BufferGeometry(); g.dispose = () => {}; g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(N, 3)); g.setAttribute('uv', new T.BufferAttribute(U, 2, true)); g.setAttribute('skinIndex', new T.BufferAttribute(J, 4)); g.setAttribute('skinWeight', new T.BufferAttribute(W, 4, true)); g.setAttribute('color', new T.BufferAttribute(C, 4, true)); g.setIndex(new T.BufferAttribute(I, 1)); return g;
+  const g = new T.BufferGeometry(); g.bouts = l.map(m => m.k); g.dispose = () => {}; g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(N, 3)); g.setAttribute('uv', new T.BufferAttribute(U, 2, true)); g.setAttribute('skinIndex', new T.BufferAttribute(J, 4)); g.setAttribute('skinWeight', new T.BufferAttribute(W, 4, true)); g.setAttribute('color', new T.BufferAttribute(C, 4, true)); g.setIndex(new T.BufferAttribute(I, 1)); return g;
+}
+/* De loin, un corps de 26 000 triangles ne se voit pas mieux qu'un corps de quelques milliers : on réunit les points d'une même case.
+   Le visage et les mains gardent des cases trois fois plus fines. Chaque vêtement est traité à part, sinon la chemise traverse la veste. Une case par zone de l'image aussi, pour que les vêtements ne bavent pas ; la position, elle, est commune : aucune couture ne s'ouvre. */
+function alleger(g, pas) {
+  const A = g.attributes, B = A.skinIndex.array, F = [NOS.tete, NOS.main_g, NOS.main_d], P = A.position.array, U = A.uv.array, I = g.index.array, n = P.length / 3, lieu = new Map(), cle = new Map(), de = new Uint32Array(n), garde = [], ou = [];
+  let bout = 0, fond = g.bouts[0]; for (let i = 0; i < n; i++) { if (i === fond) { fond += g.bouts[++bout]; lieu.clear(); cle.clear(); } const fin = F.includes(B[i * 4]), q = fin ? pas * .45 : pas, c = (((Math.round(P[i * 3] / q) + 512) * 1024 + Math.round(P[i * 3 + 1] / q) + 512) * 1024 + Math.round(P[i * 3 + 2] / q) + 512) * 2 + fin, k = c * 256 + (U[i * 2] >> 12) * 16 + (U[i * 2 + 1] >> 12); if (!lieu.has(c)) lieu.set(c, i); let j = cle.get(k); if (j === undefined) { j = garde.length; cle.set(k, j); garde.push(i); ou.push(lieu.get(c)); } de[i] = j; }
+  const T3 = []; for (let i = 0; i < I.length; i += 3) { const a = de[I[i]], b = de[I[i + 1]], c = de[I[i + 2]], x = ou[a], y = ou[b], z = ou[c]; if (x !== y && y !== z && z !== x) T3.push(a, b, c); }
+  const q = new T.BufferGeometry(); q.dispose = () => {}; for (const [k, a] of Object.entries(A)) { const s = a.itemSize, L = new a.array.constructor(garde.length * s); garde.forEach((i, j) => { const d = k === 'position' ? ou[j] : i; for (let c = 0; c < s; c++) L[j * s + c] = a.array[d * s + c]; }); q.setAttribute(k, new T.BufferAttribute(L, s, a.normalized)); } q.setIndex(T3); return q;
 }
 /* Les teintes sont rangées sur une demi-échelle : 127 vaut 1 */
 const matiere = (k, map) => MAT.set(k, new T.MeshStandardMaterial({ map, vertexColors: true, color: new T.Color(255 / 127, 255 / 127, 255 / 127), roughness: k === 'poils' ? .62 : .82, metalness: 0, ...(k === 'poils' ? { alphaTest: .22, side: T.DoubleSide } : {}) }));
@@ -31,10 +41,10 @@ const m1 = new T.Matrix4(), m2 = new T.Matrix4(), a = V(), b = V(), c = V(), d =
 /* La rotation qui amène (direction u, charnière n) sur (direction x, charnière y) */
 const repere = (u, n, m) => { e.crossVectors(u, n); return m.makeBasis(u, n, e); }, tourner = (u, n, x, y, q) => { repere(u, n, m1); repere(x, y, m2); return q.setFromRotationMatrix(m2.multiply(m1.transpose())); };
 export class Humain {
-  constructor(nom) {
+  constructor(nom, loin = false) {
     const F = this.f = pieces(D.gens[nom] ? nom : 'tito'), os = D.os.map(([k]) => { const o = new T.Bone(); o.name = k; return o; }); this.o = {}; D.os.forEach(([k, p], i) => { this.o[k] = os[i]; os[i].position.copy(F.R[k]); if (p >= 0) { os[i].position.sub(F.R[D.os[p][0]]); os[p].add(os[i]); } });
     this.g = new T.Group(); this.g.add(os[0]); this.g.updateMatrixWorld(true); const S = new T.Skeleton(os); this.squelette = S;
-    for (const [k, poil] of [['corps', false], ['poils', true]]) { const m = new T.SkinnedMesh(F[k], MAT.get(poil ? 'poils' : D.gens[nom] ? nom : 'tito')); m.bind(S, new T.Matrix4()); m.frustumCulled = false; m.castShadow = true; m.receiveShadow = !poil; m.userData.partage = true; this.g.add(m); this[k] = m; } this.R = F.R; this.haut = F.haut; this.Q = {}; for (const [k] of D.os) this.Q[k] = new T.Quaternion();
+    for (const [k, poil] of [['corps', false], ['poils', true]]) { const m = new T.SkinnedMesh(loin ? F['loin_' + k] || (F['loin_' + k] = alleger(F[k], .014)) : F[k], MAT.get(poil ? 'poils' : D.gens[nom] ? nom : 'tito')); m.bind(S, new T.Matrix4()); m.frustumCulled = false; m.boundingSphere = new T.Sphere(V(0, 1, 0), 2); m.castShadow = !(loin && poil); m.receiveShadow = !poil; m.userData.partage = true; this.g.add(m); this[k] = m; } this.R = F.R; this.haut = F.haut; this.Q = {}; for (const [k] of D.os) this.Q[k] = new T.Quaternion();
   }
   /* Rotation dans le repère de la personne : x à sa gauche, y en haut, z devant */
   plier(k, x, y = 0, z = 0) { const p = D.os[NOS[k]][1], Q = this.Q[k]; Q.setFromEuler(EU.set(x, y, z, 'YXZ')); if (p >= 0) Q.premultiply(this.Q[D.os[p][0]]); this.local(k); }

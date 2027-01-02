@@ -20,7 +20,7 @@ export const Recolte = {
     for (const q of this.sources) { const S = SOURCES[q.s], dit = 'garde le clic pour récolter'; zone(q.id, q.x, q.z, q.s === 'arbre' ? .75 : 1, .7, 0, q.s === 'arbre' ? 3.6 : .9); plus(q.id, S.nom, [q.x, q.z], q.s === 'arbre' ? 2.3 : 1.25, { dit, k: 'decor' }); }
   },
   /* Montrer où se trouve une matière */
-  montrerSource(k) { const q = this.sources.find(q => SOURCES[q.s].k === k); if (!q) return; this.fermerFiche(); this.survoler(q.id); this.mot(k === 'pierre' ? 'Garde le clic sur un rocher. Il y en a toujours d’autres dessous.' : k === 'argile' ? 'Garde le clic sur la berge, au bord de l’étang.' : 'Garde le clic sur un arbre. Tant que tu as de l’énergie, la forêt est grande.'); },
+  montrerSource(k) { const q = this.sources.find(q => SOURCES[q.s].k === k); if (!q) return; this.fermerFiche(); this.regarder(q.x); this.survoler(q.id); this.mot(k === 'pierre' ? 'Garde le clic sur un rocher. Il y en a toujours d’autres dessous.' : k === 'argile' ? 'Garde le clic sur la berge, au bord de l’étang.' : 'Garde le clic sur un arbre. Tant que tu as de l’énergie, la forêt est grande.'); },
   commencer(id) {
     const q = this.sources.find(q => q.id === id); if (!q || q.attend || this.c.fini) return; if (this.c.energie < G.effort(this.c, SOURCES[q.s].k)) { this.epuise(); return; } if (this.main && this.main.q !== q) this.arreter(); const n = performance.now();
     if (!this.main) {

@@ -20,9 +20,10 @@ export const POSES = {
 };
 /* Une personne déjà prête et rangée sert à nouveau : la clairière se redessine souvent */
 const REMISE = new Map();
-export function assis(n, pose = 'sol', outil = null) {
-  const k = [n, pose, outil].join(); if (!REMISE.has(k)) REMISE.set(k, []); const l = REMISE.get(k); let q = l.find(q => { let r = q.g; while (r.parent) r = r.parent; return !r.isScene; });
-  if (!q) { const h = new Humain(n), g = new T.Group(); h.g.scale.setScalar(GRAND); g.add(h.g); const o = outil && mesh(OUTILS[outil](new Pate())); if (o) g.add(o); q = { g, h, o, outil, t: h.o.tete, y: 0 }; l.push(q); }
+/* pres : tout le détail, pour les portraits et le camp vu de près */
+export function assis(n, pose = 'sol', outil = null, pres = false) {
+  const k = [n, pose, outil, pres].join(); if (!REMISE.has(k)) REMISE.set(k, []); const l = REMISE.get(k); let q = l.find(q => { let r = q.g; while (r.parent) r = r.parent; return !r.isScene; });
+  if (!q) { const h = new Humain(n, !pres), g = new T.Group(); h.g.scale.setScalar(GRAND); g.add(h.g); const o = outil && mesh(OUTILS[outil](new Pate())); if (o) g.add(o); q = { g, h, o, outil, t: h.o.tete, y: 0 }; l.push(q); }
   q.h.poser(POSES[pose](q.h.R, outil)); q.y = q.h.ou('tete', new T.Vector3()).y * GRAND + .085; q.g.position.set(0, 0, 0); q.g.rotation.set(0, 0, 0); q.g.scale.setScalar(1); q.g.visible = true; if (outil === 'hache' || outil === 'beche') manier(q, .3); return q;
 }
 /* Un coup de hache ou de bêche. k : 0 levé, 1 en bas. Les deux mains suivent le manche. */
@@ -35,7 +36,7 @@ export function manier(q, k) {
 }
 /* Le rythme : on lève sans se presser, ça tombe d'un coup */
 export const coup = t => { const s = t - Math.floor(t), d = x => x * x * (3 - 2 * x); return s < .62 ? 1 - d(s / .62) : s < .76 ? ((s - .62) / .14) ** 2 : 1; };
-function elfe(n, debout) { const h = new Humain(n), p = POSES[debout ? 'debout' : 'sol'](h.R); h.poser(p); return { g: h.g, h, p, phase: debout ? 0 : 2, debout }; }
+function elfe(n, debout) { const h = new Humain(n, true), p = POSES[debout ? 'debout' : 'sol'](h.R); h.poser(p); return { g: h.g, h, p, phase: debout ? 0 : 2, debout }; }
 export const niamh = () => elfe('niamh', true), aidan = () => elfe('aidan', false);
 /* salut : 1 quand elle fait signe */
 export function animer(e, t, salut = 0) {
