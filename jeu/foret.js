@@ -1,7 +1,7 @@
 /* Arbres, fougères et buissons : des branches dessinées aiguille par aiguille au chargement, posées sur de vrais troncs. */
 import { T, lueur } from './formes.js';
 const C = c => new T.Color(c), N = 1024, M = N / 2;
-export const RAMURE = lueur(new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide, alphaTest: .38 }), '.0022', true, { e: [1.6, .45, 1.6], c: [.25, .75, 0], f: .9, b: .05 });
+export const RAMURE = lueur(new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide, alphaTest: .38, alphaToCoverage: true, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.ZeroFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor }), '.0022', true, { e: [1.6, .45, 1.6], c: [.25, .75, 0], f: .9, b: .05 });
 /* Quatre dessins : branche de sapin, rameau de feuilles, fougère, brindilles nues. Un carré blanc dans le coin sert à l'écorce. */
 function planche() {
   const k = document.createElement('canvas'); k.width = k.height = N; const x = k.getContext('2d', { willReadFrequently: true }); let g = 7; const r = () => (g = g * 16807 % 2147483647) / 2147483647, gris = (a, b) => { const v = a + r() * (b - a) | 0; return `rgb(${v},${v},${v})`; }; x.lineCap = 'round';

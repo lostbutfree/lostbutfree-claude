@@ -48,6 +48,7 @@ export class Cycliste {
     this.maniv = mesh(garde('maniv', () => new Pate().barre([0, 0, .07], [0, -MANIV, .09], .014, ACIER).barre([0, 0, -.07], [0, MANIV, -.09], .014, ACIER).fin())); this.maniv.position.set(...PED, 0); this.velo.add(this.maniv);
     this.choisir(nom);
   }
+  eclairer(c) { if (!this.feu) { this.feu = new T.Mesh(garde('feu', () => new T.SphereGeometry(.062, 12, 9)), new T.MeshBasicMaterial({ toneMapped: false })); this.feu.position.set(.575, .28, 0); this.velo.add(this.feu); } this.feu.material.color.set(c); }
   repeindre(couleur) { if (couleur === this.couleur) return; this.couleur = couleur; this.cadre.geometry = garde('c' + couleur, () => cadre(COULEURS[couleur])); }
   choisir(nom) { if (this.h) { this.h.squelette.dispose(); this.corps.clear(); } this.nom = nom; this.h = new Humain(nom); this.h.g.rotation.y = Math.PI / 2; this.h.g.scale.setScalar(GRAND); this.corps.add(this.h.g); }
   /* Un copain de plus : il enfourche son vélo et suit dans la trace, à sa place dans la file. x : là où il attend */

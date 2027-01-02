@@ -35,6 +35,7 @@ export function lueur(m, vent, droit, grain) {
         float souf = position.y * position.y * ${vent}; transformed.x -= souf * (vent - 1.) * .8; transformed.x += souf * vent * sin(temps * 1.7 + instanceMatrix[3].x * .45 + instanceMatrix[3].z) ;
       #endif`);
     if (grain) grener(s, grain);
+    if (m.alphaToCoverage) s.fragmentShader = s.fragmentShader.replace('#include <alphatest_fragment>', 'diffuseColor.a = smoothstep(alphaTest - .5 * fwidth(diffuseColor.a), alphaTest + .5 * fwidth(diffuseColor.a) + .001, diffuseColor.a); if (diffuseColor.a < .02) discard;');      // le bord du feuillage se fond, au lieu de faire des marches
   };
   m.customProgramCacheKey = () => 'l' + vent + !!droit + JSON.stringify(grain || 0); return m;
 }

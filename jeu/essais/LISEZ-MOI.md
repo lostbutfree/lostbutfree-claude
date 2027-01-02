@@ -114,3 +114,14 @@ Demande de Tito : « les 4 gros boutons, c'est pas très joli », puis tout revo
 - Mémoire : le squelette des personnages assis garde une texture ; `fermer()` et `aller()` la rendent. Le nombre de textures ne doit pas monter d'une route à l'autre (`essai.rendu.info.memory`).
 - Hors ligne dès la première visite : `mobile.js` repasse au gardien les fichiers déjà chargés. Les modèles d'un chapitre jamais ouvert manquent, la route se joue quand même.
 - Mesuré au robot : avec `doux`, les 20 courses se finissent dans des temps voisins de ceux du clavier.
+
+## v2.4 (v2.4.33) : les écrans à lire, au téléphone
+
+Demandes de Tito, captures à l'appui : le matin du voyage trop long, des exploits et des couleurs qu'on ne comprend pas, une pause sans sortie, un cycliste qu'on ne voit pas, une image qui pixellise.
+
+- Une seule famille de couleurs : `--fond`, `--case`, `--choix`, `--doux`, `--clair`, `--ambre`, `--vert`, `--alerte` (début de `jeu.css`). Rien de beige, sauf la bulle qui parle et les noms au survol.
+- `.pile` : un écran avec un `.haut` et un `.pied-boite` qui ne bougent pas, seul `.corps` défile. Le matin a trois onglets (`camp.js`, `pages`), « En route ! » est toujours visible.
+- Exploits (`exploits.js`) : le garage montre le vélo, dit comment le gagner et emmène au bon endroit (`OU`, `essayer` dans `jeu.js`). À l'arrivée : le vélo gagné se prend tout de suite, sinon le prochain à tenter.
+- Ton cycliste (`tenue()`, `#m-qui`) : la caméra s'approche, trois rangées de pastilles. `memo.lampe` : la couleur de la lampe, pour le plaisir, sans effet sur la vue de la route.
+- `alleger()` : sur un écran posé, l'image est toujours nette ; en course, on coupe les ombres avant la finesse, jamais sous 1. Le bord du feuillage est fondu (`alphaToCoverage`, `foret.js` et `formes.js`).
+- Chaque bouton d'un écran doit avoir un texte ou un nom : un `$('.classe')` ne touche que le premier, c'est ce qui laissait un bouton vide dans la pause.
