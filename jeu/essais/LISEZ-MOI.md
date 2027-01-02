@@ -1,4 +1,4 @@
-# Lost in Game : essais et modèles
+# Lost in Games : essais et modèles
 
 - `node jeu/essais/robot.mjs` : deux robots jouent chaque parcours (un débutant qui ne lâche jamais la pédale, un habitué qui saute). À relancer après tout changement de `physique.js` ou `parcours.js` : personne ne doit rester bloqué.
 - `elfes.js` : Niamh, Aidan et la bande (`GENS` : peau, cheveux, barbe, veste, coiffe). Plus aucun modèle à télécharger depuis la v0.9 ; les portraits sont photographiés au chargement par `portraits()` dans `jeu.js`. Les anciens avatars (`copains.bin`) sont dans l’historique, avant la v2.4.17.
@@ -11,7 +11,7 @@
 - Classement : `jeu/<route>-<edition>/scores/<uid>` dans Firestore (règles : `source-lost-in-frames/firestore.rules`, essai : `tests/jeu.emulator.test.js`). Une route qui change vraiment prend une nouvelle `edition` dans `parcours.js`, à ajouter aussi dans `JEU` (`compte/sync_firebase.js`). Les temps viennent du navigateur : un tricheur motivé peut en inventer un.
 - `foret.js` : arbres, fougères et buissons calculés (branches dessinées sur un canevas, posées sur de vrais troncs).
 - `brut.js` : grain et relief des matières, neige sur les toits (`GEL`), développement des couleurs.
-- `jour.js` : la route du jour, tirée de la date. Le robot vérifie les 400 premières de 2027 ; changer `jour.js` change la route en cours de journée.
+- `jour.js` : la course de la semaine, tirée de la date du lundi (heure universelle). Le robot vérifie les 200 prochaines semaines ; changer `jour.js` change la course en cours de semaine, donc jamais sans l'avoir prévu : son classement tourne déjà.
 - `fantome.js` : la meilleure course de chaque route, dans le navigateur. `exploits.js` : les exploits et les couleurs de vélo.
 - Règle : tous les lieux sont inventés, jamais une vraie étape.
 - `node jeu/essais/mesures.mjs [parties] [années] [niveau]` : sept bots de styles différents (hasard, curieux, expert, bûcheron…) et tout ce qui se passe : bande par saison, nuits de faim et de froid, chantiers, cultures, chapitres. Pour régler, pas pour valider.
@@ -25,7 +25,7 @@
 - Wheeling : les seuils sont dans `EQUILIBRE` (`physique.js`), la jauge de `jeu.js` les lit.
 - `sculpture.js` : les têtes et les vêtements sont sculptés (volumes fondus, puis une peau). `elfes.js` s'en sert et garde chaque corps en mémoire : ne pas sculpter pendant une course.
 - `recolte.js` : couper, casser et creuser à la main, clic maintenu. Aucune heure, seulement de l'énergie. Les heures, l'entrain et l'énergie sont trois choses séparées (demande de Tito) : `temps()` et `dispo()` dans `gestion.js`.
-- Le grand voyage (`voyage.js`) : six étapes et le dragon, deux routes au choix chaque matin. Les étapes `etape-<paysage>-<jour>-<graine>` viennent du même chantier que la route du jour (`jour.js`). La clairière allège le matériel et donne les provisions ; le voyage rend une malle et des élans d'une semaine (`retour()`, puis `accueillir()` dans `gestion.js`). `memo.retours` attend que la clairière soit ouverte.
+- Le grand voyage (`voyage.js`) : six étapes et le dragon, deux routes au choix chaque matin. Les étapes `etape-<paysage>-<jour>-<graine>` viennent du même chantier que la course de la semaine (`jour.js`). La clairière allège le matériel et donne les provisions ; le voyage rend une malle et des élans d'une semaine (`retour()`, puis `accueillir()` dans `gestion.js`). `memo.retours` attend que la clairière soit ouverte.
 - Le marché (depuis la v1.3) : `FRAIS`, `ETAL` et `ARRIVAGES` dans `matieres.js`, `vendre`, `acheter`, `garnir` dans `gestion.js`, la fiche dans `lieux.js`. `c.frais` reste le total qui se mange, `c.panier` dit de quoi il est fait (`caler()` les accorde). Acheter coûte toujours plus que revendre, et chaque vente fait baisser le prix. `clairiere.mjs` joue un marchand, un débutant qui vend et un vendeur de bois : aucun ne doit écraser les autres.
 - Les eaux (`EAUX` dans `peche.js`) : chaque espèce a ses étangs, ceux de la clairière et ceux des paysages du voyage. Des eaux inventées, sans aucun lien avec un vrai trajet.
 - L'usure (depuis la v1.4), tout dans `gestion.js` : `VELO` (pneus, freins, chaîne ; `userVelo` après chaque route, `usure` dit ce que le vélo sent, `voyage.js` l'ajoute à `conditions`), `LAMES` (le fil de la hache et de la pioche), `EAU`. Une course libre ne connaît rien de tout ça. Réviser est toujours possible : un vélo cassé ne bloque jamais la partie. `entretien()` dans `chantiers.mjs` le fait pour les robots.
@@ -87,7 +87,7 @@
 - Nouvelles routes : ajouter leur nom dans `firestore.rules` et dans `JEU` (`compte/sync_firebase.js`), sinon le temps reste dans le navigateur.
 
 ## v2.1 (v2.4.30 et v2.4.30.1) : les modèles de Tito partout
-- `sites.js` : les lieux au bord des routes réalistes (`LIEUX`, `ROUTES`). Ils sont choisis avant les arbres, qui leur laissent la place (`gene`), sans toucher au hasard du décor ni au tracé. Les routes du jour et les étapes du voyage en profitent, avec un ordre différent selon leur graine.
+- `sites.js` : les lieux au bord des routes réalistes (`LIEUX`, `ROUTES`). Ils sont choisis avant les arbres, qui leur laissent la place (`gene`), sans toucher au hasard du décor ni au tracé. Les courses de la semaine et les étapes du voyage en profitent, avec un ordre différent selon leur graine.
 - `habiller()` pose un modèle dans une scène déjà prête. Avec `remplace`, la forme calculée s'efface quand il arrive ; si le chargement rate, elle reste.
 - Clairière : `HABITS` (moulin, cabane au niveau 3, forge au niveau 2) et `MEUBLES` (selon le palier). Chapitres 3 à 5 : `TRESORS`, par nom de route d'abord, puis par genre.
 - Textures qui bavaient : les modèles dont l'image est en mille morceaux (`FIN` dans la fabrique `tresors.mjs`, hors du site) gardent leurs coutures et plus de triangles. Toujours regarder un nouveau modèle de près avant de le poser.
@@ -135,3 +135,18 @@ Demandes de Tito : ne plus perdre de temps au départ, comprendre chaque petit j
 - Étoiles d'un ouvrage : `soin()` (`gestion.js`). Bâtiment : 2 étoiles +1 confort, 3 étoiles +2 confort et +1 entrain. Outil et aménagement : +1 puis +2 entrain. Cuisine : `repas()`. Les fenêtres lisent ces fonctions, rien n'est recopié.
 - Outils : `frapper()` (`epreuves.js`), garder appuyé et lâcher à la bonne force. Un appui trop bref ne compte pas.
 - Étoiles des courses (`medailles.js`) : bronze avant la nuit, argent, or. Toutes les conditions dans la même course. Gardées dans `records[id].m` ; `e` est l'ancien compte, il ne sert plus. Une course finie avant la v2.5 garde le bronze. L'or est réglé à 15 à 25 % au-dessus du meilleur robot. Là où un robot qui vise les lucioles ne les a jamais toutes eues en une fois, l'or en demande moins. `courses.mjs` vérifie le temps de l'or, `jeux.mjs` la cohérence des paliers.
+
+## v2.6 (v2.4.35)
+
+- La course de la semaine remplace la route du jour. Identifiant `semaine-AAAAMMJJ` (un lundi), classement `semaine-AAAAMMJJ-1`. Les règles Firestore n'acceptent que la semaine en cours ; lire les anciennes reste possible. `LIFSync.semaines()` donne toutes les clés depuis la première, pour pouvoir effacer quelqu'un partout.
+- La dédicace (`feter`, `dedicace` dans `jeu.js`) : le premier de la semaine finie, seulement s'ils étaient au moins `ASSEZ` (3, dans `classement.js`). Dans le jeu seulement, rien ailleurs sur le site.
+- Les temps partent tout seuls (demande de Tito) : `entrer()` inscrit à la première arrivée, avec le pseudo du compte ou « ??? ». `memo.classement === false` (« Me retirer ») arrête tout. `memo.envoyes` retient ce qui est en ligne ; le reste repart à l'arrivée suivante ou en ouvrant les courses.
+- Sur localhost ou avec `?essai`, rien ne part dans le vrai classement (`BANC`), sauf avec `LIF_FIREBASE_EMULATOR`.
+
+### Le grand tour (même version)
+
+- Nom : « Lost in Games ». L'en-tête `#tete` (logo, onglets, son, compte, réglages, menu) et le bas de page sont ceux de Lost but Free ; au téléphone debout, les onglets passent en barre du bas. `theme.js` et `themes.css` sont partagés : `<html data-nuit>` dit qu'une page n'existe que la nuit, les réglages n'y montrent que les cinq palettes sombres.
+- Couleurs : plus aucun or écrit en dur dans `jeu.css`, tout passe par les variables du haut du fichier, que les thèmes changent. En ajouter une là, jamais un code couleur dans une règle.
+- `decor.js` : `clair` règle la lumière de chaque route ; `libre()` garde l'herbe loin des obstacles. `delires.js` : `nappe()` dessine boue, glace et feuilles avec un bord doux. `brut.js` : les falaises sont projetées sur trois axes, plus de texture étirée.
+- Téléphone couché : tout ce qui se lit en roulant va en haut au milieu ou en bas entre les boutons, jamais au-dessus du cycliste.
+- Capuches du hibou et de la grenouille : ouvertes sur les tempes (fabrique des personnages, dans les fichiers du projet).

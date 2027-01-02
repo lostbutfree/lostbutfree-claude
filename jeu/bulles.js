@@ -8,7 +8,7 @@ const AIDES = {
   '#b-routes': 'La course|Seulement le vélo. Aucun lien avec le camp : même vélo et mêmes chances pour tout le monde, à tout moment.|Ton meilleur temps se garde, et ton fantôme roule avec toi',
   '#b-terrain': 'Le terrain d’essai|Un petit skatepark pour apprendre les touches, la roue levée, le salto et le looping.|Sans chrono, sans classement',
   '#b-qui': 'Ton cycliste|Celui qui pédale et qui vit au camp. Ça ne change que l’allure, jamais la vitesse.',
-  '#b-classements': 'Les classements|Les temps de chaque route, et les clairières des autres.|Tu n’y apparais que si tu le demandes',
+  '#b-classements': 'Les classements|Les temps de chaque route, et les clairières des autres.|Tes temps y partent tout seuls. Ta clairière, seulement si tu le demandes',
   '#b-exploits': 'Les exploits|De petits défis qui débloquent des couleurs de vélo.',
   '#b-zero': 'Recommencer à zéro|Efface la clairière seule, ou tout.|On te demande deux fois avant',
   /* La course */

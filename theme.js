@@ -16,7 +16,7 @@
   function lire(cle) { try { return localStorage.getItem(cle); } catch (e) { return null; } }
   function ecrire(cle, v) { try { localStorage.setItem(cle, v); } catch (e) {} }
   function parmi(liste, id) { return liste.filter(function (t) { return t[0] === id; })[0] || liste[0]; }
-  function mode() { return lire('theme') === 'light' ? 'light' : 'dark'; }       // sombre par défaut pour tout le monde
+  function mode() { return racine.hasAttribute('data-nuit') ? 'dark' : lire('theme') === 'light' ? 'light' : 'dark'; }       // sombre par défaut pour tout le monde ; <html data-nuit> : une page qui ne connaît que la nuit (le jeu)
   function ton(m) { return m === 'light' ? parmi(CLAIRS, lire('theme-jour')) : parmi(SOMBRES, lire('theme-nuit')); }
 
   var barre = null;
@@ -30,7 +30,7 @@
     window.dispatchEvent(new CustomEvent('lbf:theme', { detail: { mode: m, ton: t[0] } }));
   }
   function choisirMode(m) { ecrire('theme', m); appliquer(); }
-  function choisirTon(m, id) { ecrire(m === 'light' ? 'theme-jour' : 'theme-nuit', id); choisirMode(m); }
+  function choisirTon(m, id) { ecrire(m === 'light' ? 'theme-jour' : 'theme-nuit', id); if (racine.hasAttribute('data-nuit')) appliquer(); else choisirMode(m); }
 
   /* ---------- Petites aides ---------- */
   function el(nom, classe, texte) { var e = document.createElement(nom); if (classe) e.className = classe; if (texte) e.textContent = texte; return e; }
@@ -161,7 +161,7 @@
   // Le bouton « Installer » des menus disparaît (classe appli-installee, themes.css) quand l'appli de la page est installée :
   // Chrome vient de l'installer, ou elle s'est déjà ouverte toute seule. Si Chrome la propose à nouveau, c'est qu'elle a été retirée.
   var FAITES = 'lbf-installees:' + new URL(BASE).pathname, SEULE = matchMedia('(display-mode: standalone)').matches;
-  var APPLI = (location.pathname.slice(new URL(BASE).pathname.length).match(/^(bivouac88|radio|popote)\//) || [''])[0];
+  var APPLI = (location.pathname.slice(new URL(BASE).pathname.length).match(/^(bivouac88|radio|popote|jeu)\//) || [''])[0];
   function installee(oui) {
     var l = [];
     try { l = JSON.parse(localStorage.getItem(FAITES)) || []; } catch (e) { /* rien de noté */ }
@@ -195,9 +195,9 @@
       [['light', 'Jour'], ['dark', 'Nuit']].forEach(function (c) {
         var b = el('button', '', c[1]); b.type = 'button'; b.dataset.mode = c[0]; b.onclick = function () { choisirMode(c[0]); }; moment.appendChild(b);
       });
-      boite.appendChild(moment);
-      boite.appendChild(palette('Couleurs du jour', 'light', CLAIRS));
-      boite.appendChild(palette('Couleurs de la nuit', 'dark', SOMBRES));
+      var nuit = racine.hasAttribute('data-nuit');
+      if (!nuit) { boite.appendChild(moment); boite.appendChild(palette('Couleurs du jour', 'light', CLAIRS)); }
+      boite.appendChild(palette(nuit ? 'Couleurs' : 'Couleurs de la nuit', 'dark', SOMBRES));
       boite.appendChild(el('h3', 'rg-t', 'Mon compte'));
       var s = session(), compte = ligne('Mon espace', s ? s.email : 'Facultatif : tes films, radios, recettes, spots et prises.', { href: BASE + 'espace/' });
       boite.appendChild(compte);

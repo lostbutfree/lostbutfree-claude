@@ -39,7 +39,7 @@ export class Camp {
 
   /* ---------- Le soir ---------- */
   soir(v, mot) {
-    this.v = v; this.mode = 'soir'; this.asseoir('feu'); $('#jeu-camp').hidden = true; const d = this.h.decor(), fin = V.fini(v); this.vue = innerWidth > 900 ? { x: d.xfeu + 3.3, y: d.sol(d.xfeu, 0) + 1.5, h: .1, d: .84 } : { x: d.xfeu + .6, y: d.sol(d.xfeu, 0) - 3.6, h: 0, d: 1 }; d.monter(v.tente ? Math.max(1, v.sardines) : 0);
+    this.v = v; this.mode = 'soir'; this.asseoir('feu'); $('#jeu-camp').hidden = true; const d = this.h.decor(), fin = V.fini(v); this.vue = innerHeight <= 480 && innerWidth > innerHeight ? { x: d.xfeu + 4.3, y: d.sol(d.xfeu, 0) + 1.1, h: .1, d: .76 } : innerWidth > 900 ? { x: d.xfeu + 3.3, y: d.sol(d.xfeu, 0) + 1.5, h: .1, d: .84 } : { x: d.xfeu + .6, y: d.sol(d.xfeu, 0) - 3.6, h: 0, d: 1 }; d.monter(v.tente ? Math.max(1, v.sardines) : 0);
     $('#s-titre').textContent = fin ? 'Le voyage est fini' : `Soir du jour ${v.j + 1}`; $('#s-aidan').textContent = mot || (fin ? AIDAN.fin : v.j === V.AVANT_DRAGON - 1 ? AIDAN.dragon : au(v.lancers < 3 ? AIDAN.nuit : AIDAN.arrivee));
     $('#s-bilan').textContent = `${pluriel(v.bande.length, 'copain')} sur 9 · ${temps(v.t * 1000)} de route · ${v.points.toLocaleString('fr-FR')} points de figures`;
     this.etoiles('#s-objectifs', v); this.malle(v, fin);

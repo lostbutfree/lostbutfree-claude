@@ -18,9 +18,9 @@ export function grener(s, { e, c, f, b, sol, gel }) {
   const v = l => `vec3(${l.map(x => x.toFixed(3)).join()})`; s.uniforms.grain = GRAIN; s.uniforms.pentes = PENTES; s.uniforms.gel = GEL;
   s.vertexShader = 'varying vec3 vGp, vGn;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vGp = position; vGn = normal;');
   s.fragmentShader = 'varying vec3 vGp, vGn; uniform sampler2D grain, pentes; uniform float gel;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-    vec3 gq = vGp * ${v(e)}, gw = abs(vGn); vec2 gu = ${sol ? 'gq.xz' : 'gw.x > gw.y && gw.x > gw.z ? gq.zy : gw.y > gw.z ? gq.xz : gq.xy'};      // un seul côté suffit, et c'est trois fois moins de travail
+    vec3 gq = vGp * ${v(e)}, gw = abs(vGn); vec2 gu = ${sol ? 'gw.y > .55 ? gq.xz : gw.x > gw.z ? gq.zy : gq.xy' : 'gw.x > gw.y && gw.x > gw.z ? gq.zy : gw.y > gw.z ? gq.xz : gq.xy'};      // un seul côté suffit, et c'est trois fois moins de travail
     vec3 gt = texture2D(grain, gu).rgb; float gh = dot(gt, ${v(c)});
-    ${sol ? `vec3 g2 = texture2D(grain, vGp.xz * .071).rgb; float piste = smoothstep(1.25, .8, abs(vGp.z)); gh = gh * .7 + g2.r * .3;
+    ${sol ? `vec3 g2 = texture2D(grain, vGp.xz * .071).rgb; float raide = smoothstep(.62, .4, gw.y), piste = smoothstep(1.25, .8, abs(vGp.z)) * (1. - raide); float lit = texture2D(grain, vec2((vGp.x + vGp.z) * .035, vGp.y * .42)).b; diffuseColor.rgb *= 1. + raide * (lit - .55) * 1.1;      // une paroi se voit par ses couches, pas par des traits étirés gh = gh * .7 + g2.r * .3;
       diffuseColor.rgb *= mix(vec3(1.), vec3(.62, .52, .42), smoothstep(.45, .75, g2.b) * .75 * (1. - piste)); diffuseColor.rgb *= 1. - .34 * piste * smoothstep(.2, .02, abs(abs(vGp.z + (g2.r - .5) * .3) - .4));
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.33, .31, .28), smoothstep(.66, .74, gt.r) * .3 * piste);` : ''}
     diffuseColor.rgb *= max(.15, 1. + (gh - .5) * ${f.toFixed(2)} + (gt.b - .5) * ${(f * .5).toFixed(2)});${gel ? '\n diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.66, .7, .74), gel * smoothstep(.45, .8, normalize(vGn).y + (gt.r - .5) * .5) * .88 * step(.95, vColor.a));' : ''}`)
