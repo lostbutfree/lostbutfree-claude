@@ -49,3 +49,14 @@
 - Progression : le Refuge demande 8 améliorations au lieu de 10. Avec les robots soigneux, il est atteint dans 58 à 91 % des parties en trois ans, contre 25 à 61 % avant.
 - Essais refusés : hiver à 12, 14 ou 16 % de froid en plus par an au lieu de 20 % (plus aucun risque à la longue) ; faim plus forte (la bande s'effondre au deuxième hiver). À la place, Aidan conseille de vendre le surplus.
 - `index.html` : le zoom de la page n'est plus bloqué (accessibilité).
+
+## v1.7 : le camp vit, et le vélo a son coin (v2.4.26)
+
+- `vie.js` : la bande marche pour de vrai (chemins calculés sur une grille, trajets par métier), et rentre au feu quand il ne reste plus d'heure. Les gestes (`marche`, `remue`, `martele`, `peche`…) sont dans `elfes.js`, `bouger`.
+- `epreuves.js` : cuisiner = tenir un feu (`mijoter`), bâtir = empiler des pièces (`empiler`). `camp.js` les montre, `clairiere.js` dessine la marmite et la pile.
+- 20 recettes, chacune avec un `pour` et au plus deux effets (`nourrit`, `force`, `moral`, `chaud`, `vif`).
+- Faim : 1,5 vivre par personne et par soir, 2,6 l'hiver ; les conserves perdent 3 % par nuit (1,2 % avec la cave, 0,4 % voûtée). Essayé et refusé : 1,6 et plus (troisième année injouable en Rude).
+- Paliers : ce qui s'ouvre est étalé jusqu'au Hameau et au Refuge, qui demandent aussi des vivres de côté et un hiver passé.
+- `ecole.js` : le terrain d'essai (`TERRAIN` dans `parcours.js`, hors de `LISTE`). Même physique que les courses, pas de chrono, pas de record, pas de classement. `robot.mjs` vérifie que chaque module se réussit.
+- `bulles.js` : les infobulles. Un texte par sélecteur (`AIDES`), ou `data-aide` sur l'élément : « Nom|quoi et pourquoi|comment ». Survol après une demi-seconde, touche Tab, ou doigt maintenu. Ne pas remettre de `title` dans les pages : ils sont repris tout seuls.
+- L'accueil met la course et le camp à égalité : les courses libres ne dépendent de rien.

@@ -6,11 +6,10 @@ import * as G from '../gestion.js';
 const DT = 1 / 60; let rate = 0; const faux = t => { rate++; console.log('RATÉ :', t); };
 /* Un joueur : adroit, ou qui appuie n'importe quand */
 function jouer(E, adroit) {
-  let n = 0, tenu = false, i = -1; while (!E.finie && n++ < 20000) { const e = E.etape, x = e.curseur; if (i !== E.i) { i = E.i; tenu = false; }
+  let n = 0, tenu = false; while (!E.finie && n++ < 20000) { const e = E.etape, x = e.curseur;
     if (!adroit) { if (Math.random() < .04) { tenu = !tenu; E.appui(tenu); } }
-    else if (e.bouton === 'Souffler') { const v = x < e.zones[0].x; if (v !== tenu) E.appui(tenu = v); }
-    else if (e.bouton === 'Frapper') { if (!tenu) E.appui(tenu = true); else if (Math.abs(e.zones[0].x - x) < .02) { E.appui(false); tenu = false; } }
-    else { const z = e.zones.find(z => !z.e && Math.abs(z.x - x) < z.l * .5); if (z) { E.appui(true); E.appui(false); } }
+    else if (e.dessin === 'feu') { const v = x < e.centre(e.t + .25); if (v !== tenu) E.appui(tenu = v); }
+    else if (Math.abs(x) < .07 && !e.chute) E.appui(true);
     E.avancer(DT); }
   if (!E.finie) faux('une épreuve ne finit pas'); return [E.note, n * DT];
 }

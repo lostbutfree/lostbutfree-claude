@@ -44,6 +44,9 @@
 <link rel="modulepreload" href="meteo.js">
 <link rel="modulepreload" href="figures.js">
 <link rel="modulepreload" href="elfes.js">
+<link rel="modulepreload" href="vie.js">
+<link rel="modulepreload" href="ecole.js">
+<link rel="modulepreload" href="bulles.js">
 </head>
 <body>
 <canvas id="scene" aria-label="Le jeu"></canvas>
@@ -57,6 +60,7 @@
   <div id="jauge"><span>Souffle</span><div><b></b></div></div>
   <div id="amis"></div>
   <p id="defi" hidden></p>
+  <div id="terrain"><div id="lecons"></div><p id="lecon"><b></b><span></span></p></div>
   <div id="compteurs">
     <div id="chrono" role="timer" aria-label="Chrono"><b>0:00</b><small>,0</small></div>
     <div id="ecart"></div>
@@ -81,11 +85,14 @@
 <main id="menu" hidden>
   <a class="retour" href="../">← Lost but Free</a>
   <button type="button" class="rond b-son" aria-label="Couper ou remettre le son"></button>
-  <div class="titre"><h1>Lost in Game</h1><p>Une clairière, une bande de copains, un hiver à passer.</p></div>
+  <div class="titre"><h1>Lost in Game</h1><p>Tiens un camp tout l’hiver, ou roule le plus vite possible. Ou les deux.</p></div>
   <div id="m-accueil" class="volet">
+    <h2>Vivre au camp</h2><div class="duo">
     <button type="button" id="b-clairiere" class="entree"><b></b><span></span><small></small></button>
-    <button type="button" id="b-voyage" class="entree"><b></b><span></span><small></small></button><button type="button" id="b-nouveau" class="lien" hidden>Recommencer le voyage à zéro</button>
-    <button type="button" id="b-routes" class="entree"><b>Une course à vélo</b><span></span></button>
+    <button type="button" id="b-voyage" class="entree"><b></b><span></span><small></small></button><button type="button" id="b-nouveau" class="lien" hidden>Recommencer le voyage à zéro</button></div>
+    <h2>Juste rouler</h2><div class="duo">
+    <button type="button" id="b-routes" class="entree"><b>La course</b><span></span><small></small></button>
+    <button type="button" id="b-terrain" class="entree"><b>Le terrain d’essai</b><span></span></button></div>
     <div class="rangee"><button type="button" id="b-qui"><img alt=""><span></span></button><button type="button" id="b-classements">Classements</button><button type="button" id="b-exploits">Exploits</button></div>
     <button type="button" id="b-zero" class="lien" hidden>Recommencer à zéro</button>
   </div>
@@ -94,9 +101,9 @@
     <button type="button" id="z-tout" class="entree"><b>Tout, depuis le début</b><span>Clairière, voyages, recettes, poissons, temps, exploits et couleurs : tout s’efface, pour de bon.</span></button>
     <label id="z-ligne" hidden><input type="checkbox" checked> Retirer aussi mes temps et ma fiche des classements</label>
     <p id="z-etat" role="status"></p><button type="button" class="lien revenir">Revenir à l’accueil</button></div>
-  <div id="m-routes" class="volet" hidden><h2>Une course à vélo</h2><div id="parcours"></div><button type="button" class="lien revenir">Revenir à l’accueil</button></div>
+  <div id="m-routes" class="volet" hidden><h2>La course</h2><p class="mot">Toutes les routes sont ouvertes, quand tu veux. Le même vélo pour tout le monde, et le meilleur temps gagne.</p><div id="parcours"></div><button type="button" class="lien" id="b-temps">Voir les meilleurs temps</button><button type="button" class="lien revenir">Revenir à l’accueil</button></div>
   <div id="m-qui" class="volet" hidden><h2>Qui pédale ?</h2><div id="persos" role="radiogroup" aria-label="Choisir son cycliste"></div><button type="button" class="lien" id="b-couleur">Changer la couleur du vélo</button><button type="button" class="lien revenir">Revenir à l’accueil</button></div>
-  <p class="pied">Made with ♥ by Tito <span class="pied-version" title="Version du site">(v2.4.25)</span></p>
+  <p class="pied">Made with ♥ by Tito <span class="pied-version" title="Version du site">(v2.4.26)</span></p>
 </main>
 
 <section id="pause" class="voile" hidden><div class="boite"><h2>Petite pause</h2><p class="rappel"></p>
@@ -121,13 +128,13 @@
 
 <section id="jeu-camp" hidden><p id="j-dit" role="status"></p><div id="j-barres" hidden><span>Tension du fil</span><div><b id="j-tension"></b></div><span>Poisson ramené</span><div><b id="j-fil"></b></div><span class="complet">Ses forces</span><div class="complet"><b id="j-forme"></b></div></div>
   <div id="j-cotes" hidden><button type="button" id="j-gauche" aria-label="Pencher la canne à gauche">◀ Gauche</button><button type="button" id="j-droite" aria-label="Pencher la canne à droite">Droite ▶</button></div>
-  <div id="j-sardines" hidden><div id="j-piste"><i id="j-zone"></i><i id="j-curseur"></i></div><div id="j-temps" hidden><i></i></div><div id="j-clous"></div></div><div class="bas-jeu"><button type="button" id="j-action"></button><button type="button" id="j-stop"></button><span id="j-reste"></span></div></section>
+  <div id="j-sardines" hidden><div id="j-feu" hidden></div><div id="j-piste"><i id="j-zone"></i><i id="j-curseur"></i></div><div id="j-temps" hidden><i></i></div><div id="j-clous"></div></div><div class="bas-jeu"><button type="button" id="j-action"></button><button type="button" id="j-stop"></button><span id="j-reste"></span></div></section>
 <div id="etiquettes"></div>
 <section id="gestion" hidden aria-label="La clairière">
   <div id="g-haut">
-    <button type="button" id="g-stock" aria-label="Voir toutes les réserves"><span title="Vivres"><b id="g-frais"></b><small><em>Vivres</em><i id="g-frais-j"></i></small></span><span title="Bois"><b id="g-bois"></b><small><em>Bois</em><i id="g-bois-j"></i></small></span><span title="Eau"><b id="g-eau"></b><small><em>Eau</em></small></span><span title="Pierre"><b id="g-pierre"></b><small><em>Pierre</em></small></span><span title="Graines"><b id="g-graines"></b><small><em>Graines</em></small></span><span title="Sous"><b id="g-sous"></b><small><em>Sous</em></small></span></button>
+    <button type="button" id="g-stock" aria-label="Voir toutes les réserves"><span><b id="g-frais"></b><small><em>Vivres</em><i id="g-frais-j"></i></small></span><span><b id="g-bois"></b><small><em>Bois</em><i id="g-bois-j"></i></small></span><span><b id="g-eau"></b><small><em>Eau</em></small></span><span><b id="g-pierre"></b><small><em>Pierre</em></small></span><span><b id="g-graines"></b><small><em>Graines</em></small></span><span><b id="g-sous"></b><small><em>Sous</em></small></span></button>
     <div id="g-temps"><b id="g-jour"></b><span id="g-ciel"></span></div>
-    <div id="g-etat"><div id="g-gestes" role="img"></div><span id="g-cout"></span><button type="button" id="g-entrain" title="L’entrain : des heures en plus"><b></b></button><button type="button" id="g-energie" title="Ton énergie : d’où elle vient, ce qu’elle permet"><span><i></i></span><b></b></button><button type="button" id="g-elan" title="Ce que ton voyage apporte ici" hidden><b></b></button></div>
+    <div id="g-etat"><div id="g-gestes" role="img"></div><span id="g-cout"></span><button type="button" id="g-entrain"><b></b></button><button type="button" id="g-energie"><span><i></i></span><b></b></button><button type="button" id="g-elan" hidden><b></b></button></div>
   </div>
   <div id="g-suivi"><span id="g-alerte" hidden>Sangliers cette nuit : mets quelqu’un au guet</span><button type="button" id="g-quetes"></button><button type="button" id="g-envie" hidden></button><button type="button" id="g-projet" hidden></button></div>
   <div id="g-bas"><button type="button" id="g-bande"></button><button type="button" id="g-batir">Le camp</button><button type="button" id="g-velo">Partir à vélo</button><button type="button" id="g-soir">Finir la journée</button><button type="button" id="g-menu">Menu</button></div>
