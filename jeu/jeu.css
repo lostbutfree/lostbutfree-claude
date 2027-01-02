@@ -48,14 +48,20 @@ svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width:
 #b-pause { top: calc(env(safe-area-inset-top) + 10px); right: calc(env(safe-area-inset-right) + 12px); }
 #bulle { position: fixed; left: 50%; top: max(84px, 13%); z-index: 2; max-width: min(86vw, 460px); margin: 0; padding: 10px 20px; border-radius: 2px; background: var(--papier); color: var(--encre); font-size: 18px; font-weight: 600; line-height: 1.3; text-align: center; transform: translate(-50%, 10px); opacity: 0; transition: opacity .25s, transform .25s; pointer-events: none; }
 #bulle.la { opacity: 1; transform: translate(-50%, 0); }
-#touches button { position: fixed; bottom: calc(env(safe-area-inset-bottom) + 20px); display: grid; place-items: center; align-content: center; width: 84px; height: 84px; border-radius: 50%; background: var(--nuit); border: 2px solid rgba(247, 236, 214, .45); font-size: 13px; line-height: 1.1; touch-action: none; }
+/* À droite l'allure, à gauche les figures : chaque pouce a son côté (mobile.js) */
+#touches { --bas: calc(env(safe-area-inset-bottom) + 14px); --g: calc(env(safe-area-inset-left) + 16px); --d: calc(env(safe-area-inset-right) + 16px); }
+#touches button { position: fixed; bottom: var(--bas); display: grid; place-items: center; align-content: center; width: 66px; height: 66px; padding: 0; border-radius: 50%; background: rgba(20, 18, 16, .56); border: 2px solid rgba(247, 236, 214, .5); font-size: 13px; line-height: 1.1; text-shadow: 0 1px 3px #000; touch-action: none; }
 #touches button.appui { background: var(--orange); border-color: var(--papier); transform: scale(.94); }
-#t-frein { left: calc(env(safe-area-inset-left) + 20px); }
-#touches #t-pedale { right: calc(env(safe-area-inset-right) + 20px); width: 104px; height: 104px; }
-#touches #t-boost, #touches #t-cabre { width: 64px; height: 64px; bottom: calc(env(safe-area-inset-bottom) + 134px); right: calc(env(safe-area-inset-right) + 40px); }
-#touches #t-cabre { right: calc(env(safe-area-inset-right) + 120px); bottom: calc(env(safe-area-inset-bottom) + 108px); }
-#touches #t-boost.pret { background: #8a3a10; border-color: #ffe08a; }
-#touches #t-saut { right: calc(env(safe-area-inset-right) + 134px); width: 76px; height: 76px; }
+#touches #t-pedale, #touches #t-saut { width: 98px; height: 98px; font-size: 14.5px; }
+#touches #t-pedale { right: var(--d); } #touches #t-saut { left: var(--g); }
+#touches #t-frein { right: calc(var(--d) + 108px); } #touches #t-cabre { left: calc(var(--g) + 108px); }
+#touches #t-boost { left: calc(var(--g) + 16px); bottom: calc(var(--bas) + 106px); }
+#touches #t-boost.pret { background: #8a3a10; border-color: #ffe08a; box-shadow: 0 0 0 3px rgba(255, 224, 138, .35); } #touches #t-boost:not(.pret, .feu, .appui) { opacity: .5; } #touches #t-boost.feu { background: #c43a12; }
+@media (max-aspect-ratio: 1/1) { #touches { --bas: calc(env(safe-area-inset-bottom) + 30px); } #touches #t-frein { right: calc(var(--d) + 16px); bottom: calc(var(--bas) + 108px); } #touches #t-boost { bottom: calc(var(--bas) + 108px); } #touches #t-cabre { left: calc(var(--g) + 100px); bottom: calc(var(--bas) + 58px); } }
+/* Les panneaux qui annoncent les dangers au doigt */
+#panneaux div { position: fixed; left: 0; top: 0; z-index: 1; display: flex; align-items: center; gap: 5px; padding: 3px 10px 3px 7px; border-radius: 3px; white-space: nowrap; font-size: 15px; font-weight: 700; color: #fff; background: rgba(20, 18, 16, .82); border: 1.5px solid rgba(247, 236, 214, .55); visibility: hidden; pointer-events: none; }
+#panneaux svg { width: 18px; height: 18px; } #panneaux .la { visibility: visible; } #panneaux .bord::after { content: '›'; margin-left: 2px; font-size: 20px; line-height: 1; }
+#panneaux .top { background: #d2540e; border-color: #fff; font-size: 18px; } #panneaux .non { background: #8e1f16; } #panneaux .libre { background: #2f6b2c; }
 
 /* ---------- Menu ---------- */
 #menu { position: fixed; inset: 0; overflow-y: auto; touch-action: pan-y; display: flex; flex-direction: column; gap: 14px; padding: calc(env(safe-area-inset-top) + 14px) calc(env(safe-area-inset-right) + clamp(16px, 4vw, 64px)) calc(env(safe-area-inset-bottom) + 14px) calc(env(safe-area-inset-left) + clamp(16px, 4vw, 64px)); background: linear-gradient(90deg, rgba(12, 11, 10, .82), rgba(12, 11, 10, .55) 30%, rgba(12, 11, 10, 0) 56%); }
@@ -101,7 +107,7 @@ h2 { margin: 0 0 10px; font-size: 18px; font-weight: 600; }
 #classement .boite > * { flex: none; }
 #c-routes { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 15px; } #c-choix { min-height: 44px; padding: 6px 12px; border: 0; border-radius: 2px; background: #bdb39c; color: var(--encre); font: 600 16px inherit; font-family: inherit; }
 .tableau { width: 100%; max-height: 46vh; overflow-y: auto; touch-action: pan-y; margin: 0; padding: 0; list-style: none; } #classement #c-liste { flex: 0 1 auto; }
-.tableau li { display: grid; grid-template-columns: 2em 36px 1fr auto 4.6em; align-items: center; gap: 10px; padding: 5px 8px; border-radius: 2px; text-align: left; font-variant-numeric: tabular-nums; }
+.tableau li { display: grid; grid-template-columns: 2em 36px 1fr auto 20px 4.6em; align-items: center; gap: 10px; padding: 5px 8px; border-radius: 2px; text-align: left; font-variant-numeric: tabular-nums; }
 .tableau li.moi { background: #c8ae73; } .tableau img { width: 36px; height: 36px; border-radius: 50%; display: block; }
 .tableau .place { text-align: right; font-weight: 700; } .tableau .nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; } .tableau .detail { font-size: 14px; color: #40342a; } .tableau .temps { text-align: right; font-weight: 700; }
 #c-etat { margin: 6px 0; } .petit { margin: 2px 0 4px; font-size: 14px; color: #40342a; }
@@ -281,4 +287,60 @@ p.butin { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 4px 0 0; } .voi
 @media (min-width: 900px) { #m-routes { width: min(760px, 100%); } .grille { grid-template-columns: 1fr 1fr; } #menu[data-volet=m-routes] { background: linear-gradient(90deg, rgba(12, 11, 10, .88), rgba(12, 11, 10, .7) 55%, rgba(12, 11, 10, .2) 90%); } #parcours .grille button:hover:not(:disabled) { transform: translateY(-2px); } }
 /* Un nom suffit pour entrer au classement */
 #podium { max-height: none; margin: 8px 0 4px; } #podium:empty { display: none; } .inscrire { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: 100%; margin: 4px 0 8px; } .inscrire input { flex: 0 1 220px; min-width: 0; min-height: 48px; padding: 8px 14px; border: 1px solid #7d705a; border-radius: 2px; background: #f1eadb; color: var(--encre); font: inherit; font-size: 16px; } .inscrire button { margin: 0; } .inscrire small { flex: 1 1 100%; font-size: 14px; line-height: 1.35; color: #40342a; } .inscrire a { color: #6b2f08; }
-@media (max-width: 700px) { .tableau li:not(.fiche) { grid-template-columns: 2em 36px 1fr 4.6em; } .tableau li:not(.fiche) .detail { display: none; } }
+@media (max-width: 700px) { .tableau li:not(.fiche) { grid-template-columns: 2em 36px 1fr 20px 4.6em; } .tableau li:not(.fiche) .detail { display: none; } }
+
+/* ---------- Rouler au doigt : l'image d'abord, les compteurs se font petits ---------- */
+.doigts #boost { display: none; } .doigts #compteurs { gap: 4px; top: calc(env(safe-area-inset-top) + 62px); } .doigts #chrono { font-size: 25px; padding: 1px 9px 3px; } .doigts #lucioles { font-size: 18px; padding: 2px 9px; }
+.doigts #jauge { font-size: 13px; margin-top: 4px; } .doigts #jauge div { width: min(150px, 34vw); } .doigts #amis { margin-top: 6px; } .doigts #amis img { width: 25px; height: 25px; }
+body.doigts:has(#hud:not([hidden])):not(.ecole) #bulle { top: calc(env(safe-area-inset-top) + 56px); max-width: min(46vw, 400px); padding: 6px 14px; font-size: 14.5px; }
+@media (max-aspect-ratio: 1/1) { body.doigts:has(#hud:not([hidden])):not(.ecole) #bulle { top: calc(env(safe-area-inset-top) + 150px); max-width: 88vw; font-size: 15.5px; } }
+
+#touches #t-cabre.salto { width: 76px; height: 76px; background: #8a3a10; border-color: #ffe08a; font-size: 15px; font-weight: 700; }
+/* Tourne ton téléphone */
+#tourne { position: fixed; inset: 0; z-index: 30; display: grid; align-content: center; justify-items: center; gap: 12px; padding: 24px; text-align: center; background: #14120f; }
+#tourne svg { width: 84px; height: 84px; stroke-width: 1.3; color: var(--or); animation: couche 2.6s ease-in-out infinite; } @keyframes couche { 0%, 25% { transform: rotate(-90deg); } 60%, 100% { transform: none; } }
+#tourne b { font-size: 25px; } #tourne p { max-width: 290px; margin: 0 0 10px; } #tourne button { min-height: 50px; padding: 8px 26px; border-radius: 2px; background: var(--papier); color: var(--encre); font-weight: 600; } #tourne #t-debout { background: none; color: inherit; text-decoration: underline; text-underline-offset: 4px; }
+/* ---------- La clairière sur un téléphone couché : un bandeau fin, les boutons au pouce droit, rien en bas ---------- */
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  #g-haut { height: calc(env(safe-area-inset-top) + 42px); padding-inline: calc(env(safe-area-inset-left) + 10px) calc(env(safe-area-inset-right) + 10px); } #g-haut::after { display: none; }
+  #g-stock .ico { width: 26px; height: 26px; padding: 3px; } #g-stock b { font-size: 16px; } #g-stock, #g-entrain, #g-energie { min-height: 40px; }
+  #g-temps { align-self: center; min-width: 0; height: auto; padding: 0 10px; filter: none; } #g-temps::before, #g-temps::after { display: none; } #g-jour { font-size: 14.5px; line-height: 1.15; } #g-ciel { font-size: 12.5px; line-height: 1.15; }
+  #g-bas { left: auto; right: calc(env(safe-area-inset-right) + 8px); top: calc(env(safe-area-inset-top) + 54px); bottom: calc(env(safe-area-inset-bottom) + 8px); flex-direction: column; width: 104px; padding: 6px; gap: 6px; transform: none; } #g-bas button { flex: 1 1 0; min-height: 44px; padding: 4px 6px; font-size: 14.5px; line-height: 1.15; } #g-bas #g-menu { flex: 0 0 44px; }
+  #g-suivi { top: calc(env(safe-area-inset-top) + 50px); left: calc(env(safe-area-inset-left) + 8px); right: auto; width: auto; max-width: 300px; gap: 5px; } #g-suivi button, #g-alerte { min-height: 40px; padding: 4px 11px; } #g-suivi b { font-size: 14px; } #g-suivi button span { margin: 0; font-size: 12.5px; } #gestion #g-projet, #gestion #g-envie { display: none; }
+  #g-fiche.cote, #g-fiche.large { top: calc(env(safe-area-inset-top) + 48px); bottom: calc(env(safe-area-inset-bottom) + 6px); max-height: none; padding: 10px 16px 14px; z-index: 5; } #g-fiche.cote { right: calc(env(safe-area-inset-right) + 8px); width: min(390px, 50vw); } #g-fiche.cote.gauche { right: auto; left: calc(env(safe-area-inset-left) + 8px); } #g-fiche.large { width: min(820px, calc(100vw - 16px)); }
+  #g-entete { position: sticky; top: -10px; z-index: 1; margin: -10px -16px 0; padding: 8px 16px 6px; background: var(--papier); } #g-fiche h2 { font-size: 21px; } #g-note { margin-bottom: 8px; font-size: 15px; } #g-fermer { min-height: 44px; }
+  body:has(#gestion:not([hidden])) #bulle { top: calc(env(safe-area-inset-top) + 52px); left: calc(50% - 52px); font-size: 15px; padding: 7px 14px; }
+}
+@media (pointer: coarse) { #etiquettes button { min-width: 42px; height: 42px; } #etiquettes i { width: 13px; height: 13px; } }
+
+/* Le reste du jeu sur un téléphone couché : la grosse action toujours visible, et les petits jeux tenus à deux pouces */
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  #g-entrain, #g-energie, #g-elan { min-height: 40px; }
+  #g-fiche .acte.grand:not(:disabled) { position: sticky; bottom: 0; z-index: 1; min-height: 48px; padding-block: 6px; box-shadow: 0 0 0 5px var(--papier); } #g-fiche .acte.grand b { font-size: 18px; }
+  body:has(#gestion:not([hidden])) #bulle { top: auto; bottom: calc(env(safe-area-inset-bottom) + 12px); max-width: 52vw; }
+  body:has(#g-fiche:not([hidden])) #bulle { left: 24vw; max-width: 42vw; } body:has(#g-fiche.gauche:not([hidden])) #bulle { left: 68vw; max-width: 32vw; }
+  #menu:not([data-volet=m-accueil]) h1 { display: none; } #menu:not([data-volet=m-accueil]) .titre { margin: 0; }
+  #jeu-camp { left: 0; right: 0; margin: 0 auto; transform: none; width: calc(100vw - 440px); min-width: 320px; } #j-dit { font-size: 15.5px; line-height: 1.25; } #j-barres { gap: 4px 10px; margin-bottom: 4px; font-size: 13.5px; } #j-barres div { height: 13px; } #j-feu { height: 92px; margin-bottom: 6px; } #j-clous { margin-bottom: 6px; } #j-piste { margin-bottom: 8px; }
+  #jeu-camp #j-action { position: fixed; right: calc(env(safe-area-inset-right) + 18px); bottom: calc(env(safe-area-inset-bottom) + 18px); width: 116px; height: 116px; padding: 8px; border-radius: 50%; border: 2px solid rgba(247, 236, 214, .6); font-size: 16px; line-height: 1.15; }
+  #j-cotes { position: fixed; left: calc(env(safe-area-inset-left) + 14px); bottom: calc(env(safe-area-inset-bottom) + 24px); margin: 0; gap: 8px; } #j-cotes button { flex: none; width: 88px; min-height: 88px; border-radius: 12px; font-size: 14.5px; }
+  .bas-jeu button { min-height: 42px; padding: 5px 18px; }
+}
+.appareil { display: grid; width: 20px; min-height: 20px; opacity: .75; } .appareil svg { width: 20px; height: 20px; stroke-width: 1.8; }
+
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  #m-accueil { width: min(640px, 70vw); } .duo { grid-template-columns: 1fr 1fr; gap: 6px; } .duo .lien { grid-column: 2; } .entree, #b-clairiere { padding: 6px 12px; } .entree span { font-size: 13.5px; line-height: 1.3; } .entree small { font-size: 12.5px; }
+  .volet#m-routes { width: min(700px, 78vw); } .grille { grid-template-columns: 1fr 1fr; } #menu[data-volet=m-routes] { background: linear-gradient(90deg, rgba(12, 11, 10, .88), rgba(12, 11, 10, .7) 60%, rgba(12, 11, 10, .2) 92%); } .volet#m-routes > p { margin: 0; font-size: 14px; line-height: 1.3; }
+  .ecole #bulle, body:has(#hud:not([hidden])).ecole #bulle { top: calc(env(safe-area-inset-top) + 132px); bottom: auto; max-width: 52vw; padding: 5px 12px; font-size: 14.5px; }
+}
+
+/* ---------- Le burger : un volet lisse, la page assombrie et floue derrière, comme sur Lost but Free ---------- */
+#menu .b-son { right: calc(env(safe-area-inset-right) + clamp(14px, 4vw, 64px) + 58px); }
+#b-burger { z-index: 9; } #b-burger span { grid-area: 1 / 1; width: 20px; height: 2px; border-radius: 1px; background: currentColor; transition: transform .2s, opacity .2s; } #b-burger span:nth-child(1) { transform: translateY(-7px); } #b-burger span:nth-child(3) { transform: translateY(7px); }
+#b-burger.ouvert span { background: var(--or); } #b-burger.ouvert span:nth-child(1) { transform: rotate(45deg); } #b-burger.ouvert span:nth-child(2) { opacity: 0; } #b-burger.ouvert span:nth-child(3) { transform: rotate(-45deg); }
+#menu:has(#b-burger.ouvert) { z-index: 9; background: none; pointer-events: none; } #menu:has(#b-burger.ouvert) > :not(#b-burger) { visibility: hidden; }
+#univers { position: fixed; inset: 0; z-index: 8; background: rgba(10, 9, 8, .55); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+#univers > div { position: absolute; top: 0; right: 0; bottom: 0; width: min(320px, 84vw); overflow-y: auto; touch-action: pan-y; padding: calc(env(safe-area-inset-top) + 70px) calc(env(safe-area-inset-right) + 26px) calc(env(safe-area-inset-bottom) + 20px) 26px; background: #191613; }
+#univers button { display: block; width: 100%; min-height: 44px; padding: 6px 0; text-align: left; font-size: 17px; font-weight: 600; } #univers button:hover { color: var(--or); } #univers [hidden] { display: none; }
+#univers p { margin: 14px 0 2px; padding-top: 12px; border-top: 1px solid rgba(213, 204, 184, .16); color: var(--or); font: 600 14px/1.3 Cinzel, var(--serif); } #univers .marque { display: flex; align-items: center; gap: 10px; }
+#univers ul { margin: 0; padding: 0; list-style: none; } #univers li { padding: 7px 0; opacity: .5; } #univers small { opacity: .75; font-size: 13.5px; }
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) { #univers > div { width: min(520px, 74vw); padding-top: calc(env(safe-area-inset-top) + 16px); padding-right: calc(env(safe-area-inset-right) + 100px); display: grid; grid-template-columns: 1fr 1fr; column-gap: 20px; align-content: start; } #univers p, #univers ul, #univers small { grid-column: 1 / 3; } #univers ul { display: flex; gap: 20px; } #univers p { margin-top: 8px; padding-top: 8px; } }

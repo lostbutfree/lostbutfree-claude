@@ -30,7 +30,8 @@ const denied = e => e.code === 'PERMISSION_DENIED';
   // sans compte : une identité anonyme entre aussi au classement, à découvert (inv), et nulle part ailleurs
   const i = await S.signUpAnonyme(), G = o => P(Object.assign({t: 72000, pseudo: 'Passant', inv: true}, o));
   await S.setScore(i, 'pre-1', G()); await S.setScore(i, 'pre-1', G({t: 71000})); assert.deepStrictEqual((await S.listScores('pre-1')).map(x => [x.pseudo, x.inv]), [['Passant', true]]);
-  for (const o of [{t: 90000}, {inv: false}, {pseudo: 'x'.repeat(21)}]) await assert.rejects(S.setScore(i, 'pre-1', G(o)), denied);
+  await S.setScore(i, 'pre-1', G({t: 70500, ap: 't'})); assert.strictEqual((await S.listScores('pre-1'))[0].ap, 't');      // l'appareil, pour rester honnête
+  for (const o of [{t: 90000}, {t: 70000, ap: 'x'}, {inv: false}, {pseudo: 'x'.repeat(21)}]) await assert.rejects(S.setScore(i, 'pre-1', G(o)), denied);
   await assert.rejects(S.setScore(i, 'pre-1', P({t: 60000})), denied); await assert.rejects(S.setScore(a, 'pre-1', G()), denied); await assert.rejects(S.setDoc(i, 'jeu/lune-1/scores/' + a.uid, G({t: 60000})), denied);
   await assert.rejects(S.setDoc(i, 'users/' + i.uid + '/lbf/jeu', {ver: 1, iv: 'x', ct: 'y'}), denied); await S.setDoc(a, 'users/' + a.uid + '/lbf/jeu', {ver: 1, iv: 'x', ct: 'y'}); await assert.rejects(S.getDoc(b, 'users/' + a.uid + '/lbf/jeu'), denied);
   await S.deleteScores(i, ['pre-1']); assert.deepStrictEqual(await S.listScores('pre-1'), []); await S.deleteAccount(i);

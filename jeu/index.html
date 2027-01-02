@@ -7,9 +7,15 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#12100e">
-<title>Lost in Game · Lost but Free</title>
+<title>Lost in Game</title>
 <meta name="description" content="Un petit jeu de vélo : rejoins le bivouac avant que la nuit tombe, et ramène les copains.">
 <link rel="icon" href="../images/lbf-favicon.ico" sizes="any">
+<link rel="manifest" href="site.webmanifest">
+<link rel="apple-touch-icon" href="icone-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Lost in Game">
 <link rel="stylesheet" href="jeu.css">
 <link rel="modulepreload" href="../assistant-bivouac88/lib/three-0.160.0.module.min.js">
 <link rel="modulepreload" href="jeu.js">
@@ -25,6 +31,7 @@
 <link rel="modulepreload" href="courses.js">
 <link rel="modulepreload" href="delires.js">
 <link rel="modulepreload" href="physique.js">
+<link rel="modulepreload" href="mobile.js">
 <link rel="modulepreload" href="cycliste.js">
 <link rel="modulepreload" href="decor.js">
 <link rel="modulepreload" href="sons.js">
@@ -78,6 +85,7 @@
 <div id="equilibre" aria-hidden="true"><div><i></i><b></b></div><span></span></div>
 <p id="bulle" role="status"></p>
 <div id="maj" role="status" hidden><span>Une nouvelle version du jeu est prête.</span> <button type="button">Recharger</button></div>
+<div id="panneaux" aria-hidden="true"></div>
 <div id="touches" hidden>
   <button type="button" id="t-frein" aria-label="Freiner"><svg viewBox="0 0 24 24"><path d="M14 6l-6 6 6 6"/></svg><span>Frein</span></button>
   <button type="button" id="t-cabre" aria-label="Wheeling"><span>Roue</span></button>
@@ -89,6 +97,7 @@
 <main id="menu" hidden>
   <a class="retour" href="../">← Lost but Free</a>
   <button type="button" class="rond b-son" aria-label="Couper ou remettre le son"></button>
+  <button type="button" class="rond" id="b-burger" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="univers"><span></span><span></span><span></span></button>
   <div class="titre"><h1>Lost in Game</h1><p>Tiens un camp tout l’hiver, ou roule le plus vite possible. Ou les deux.</p></div>
   <div id="m-accueil" class="volet">
     <h2>Vivre au camp</h2><div class="duo">
@@ -107,8 +116,15 @@
     <p id="z-etat" role="status"></p><button type="button" class="lien revenir">Revenir à l’accueil</button></div>
   <div id="m-routes" class="volet" hidden><h2>La course</h2><p class="mot">Le même vélo pour tout le monde, et le meilleur temps gagne. Trois routes finies ouvrent le chapitre suivant. Les deux premiers sont réalistes. Après…</p><div id="parcours"></div><button type="button" class="lien" id="b-temps">Voir les meilleurs temps</button><button type="button" class="lien revenir">Revenir à l’accueil</button></div>
   <div id="m-qui" class="volet" hidden><h2>Qui pédale ?</h2><div id="persos" role="radiogroup" aria-label="Choisir son cycliste"></div><button type="button" class="lien" id="b-couleur">Changer la couleur du vélo</button><button type="button" class="lien revenir">Revenir à l’accueil</button></div>
-  <p class="pied">Made with ♥ by Tito <span class="pied-version" title="Version du site">(v2.4.30.1)</span></p>
+  <p class="pied">Made with ♥ by Tito <span class="pied-version" title="Version du site">(v2.4.31)</span></p>
 </main>
+
+<nav id="univers" aria-label="Menu" hidden><div>
+  <button type="button" data-vers="#b-clairiere">La clairière</button><button type="button" data-vers="#b-voyage">Partir en voyage</button><button type="button" data-vers="#b-routes">La course</button><button type="button" data-vers="#b-terrain">Le terrain d’essai</button>
+  <p>Toi</p><button type="button" data-vers="#b-qui">Ton cycliste</button><button type="button" data-vers="#b-classements">Classements</button><button type="button" data-vers="#b-exploits">Exploits</button>
+  <p>Le jeu</p><button type="button" class="b-son-texte"></button><button type="button" id="u-grand">Plein écran</button><button type="button" id="u-installer" hidden>Installer le jeu</button>
+  <p class="marque"><img src="../images/lost_but_free-40.webp" alt="" width="30" height="30"> Lost but Free</p><ul><li>Bivouac88</li><li>Lost in Frames</li><li>Lost in Waves</li></ul><small>Les portes s’ouvriront plus tard.</small>
+</div></nav>
 
 <section id="pause" class="voile" hidden><div class="boite"><h2>Petite pause</h2><p class="rappel"></p>
   <button type="button" class="grand" id="b-reprendre">Reprendre</button><button type="button" id="b-recommencer">Recommencer</button><button type="button" id="b-fantome"></button><button type="button" class="b-son-texte"></button><button type="button" id="b-quitter">Changer de route</button></div></section>
@@ -146,8 +162,10 @@
 </section>
 <div id="nuit" role="status"></div>
 
+<div id="tourne" role="dialog" aria-label="Tourne ton téléphone" hidden><svg viewBox="0 0 24 24"><rect x="2.5" y="7" width="19" height="10" rx="2"/><path d="M5.5 11v2"/></svg><b>Tourne ton téléphone</b><p>Couché, tu vois venir la route, et toute la clairière tient sur l’écran.</p><button type="button" id="t-couche">Passer en grand</button><button type="button" id="t-debout">Rester debout</button></div>
 <div id="attente"><img src="../images/avatars/velo-feu.png" alt="" width="96" height="96"><p>On gonfle les pneus…</p></div>
 <noscript><p>Ce jeu a besoin de JavaScript.</p></noscript>
 <script type="module" src="jeu.js"></script>
+<script type="module" src="menu.js"></script>
 </body>
 </html>

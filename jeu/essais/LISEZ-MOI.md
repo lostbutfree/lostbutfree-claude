@@ -93,3 +93,14 @@
 - Textures qui bavaient : les modèles dont l'image est en mille morceaux (`FIN` dans la fabrique `tresors.mjs`, hors du site) gardent leurs coutures et plus de triangles. Toujours regarder un nouveau modèle de près avant de le poser.
 - Clairière allégée : plus de bûches ni de tonneau devant chaque bâtiment, une seule guirlande, bâtiments écartés. Ne rien y ajouter sans enlever autre chose (Tito : « beaucoup trop chargée »).
 - `coulee()` : la lave descend avec le talus devant le chemin, elle ne déborde plus.
+
+## v2.2 (v2.4.31) : le téléphone
+
+Demande de Tito après essai sur son téléphone : commandes impossibles d'une main, salto parti tout seul en pédalant, dangers invisibles, clairière à faire glisser.
+
+- `mobile.js` : les deux pouces (droite = Pédaler ou Frein, gauche = Saut, Roue, Boost, sans viser), les panneaux qui annoncent les dangers, le recul de la caméra, le plein écran couché et « Tourne ton téléphone ».
+- Le tracé et la vitesse sont les mêmes que sur ordinateur. `cmd.doux` (au doigt) ne change que trois choses dans `physique.js` : un saut demandé un peu tôt compte (0,2 s), Pédaler et Frein ne font jamais tourner en l'air, et le salto a son bouton (Roue, quand on a le temps de faire un tour). Sans `cmd.doux`, robot.mjs et courses.mjs donnent exactement les mêmes sorties qu'avant.
+- Clairière couchée (hauteur de 480 px au plus) : bandeau fin, boutons à droite, tout tient sans glisser.
+- Classement commun, avec `ap: 't'` ou `'o'` sur chaque temps (règles Firestore à jour dans source-lost-in-frames/firestore.rules). Tant qu'elles ne sont pas publiées, le temps part sans le logo.
+- Application à part : `site.webmanifest` et `sw.js` dans ce dossier (réseau d'abord, copie hors ligne). Aucun lien vers le jeu depuis le reste du site.
+- `menu.js` : le burger de l'accueil, dans l'esprit de Lost but Free. Les autres espaces y sont nommés, sans lien, exprès.
