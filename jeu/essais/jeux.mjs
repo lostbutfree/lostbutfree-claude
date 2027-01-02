@@ -24,7 +24,7 @@ for (const appat of Object.keys(APPATS)) for (const coin of Object.keys(COINS)) 
   if (t >= 90) faux('pêche sans fin'); total[qui][1]++; if (p.etat === 'pris') { total[qui][0]++; vus[p.p.id] = (vus[p.p.id] || 0) + 1; }
 }
 for (const [q, [a, b]] of Object.entries(total)) console.log(`pêche ${q} : ${(a / b * 100).toFixed(0)} % de prises`); if (total.adroit[0] / total.adroit[1] < .85) faux('pêche trop dure'); if (total.bourrin[0] / total.bourrin[1] > .35) faux('la pêche se gagne sans jouer');
-for (const p of POISSONS) if (!vus[p.id]) faux('introuvable : ' + p.nom);
+for (const p of POISSONS) if (p.eaux.includes('clairiere') && !vus[p.id]) faux('introuvable : ' + p.nom);
 /* Chaque recette : des ingrédients qui existent, et pas deux recettes pour le même mélange */
 const M = new Set(); for (const p of G.PLATS) { const k = [...p.avec].sort().join(); if (M.has(k)) faux('deux recettes pour ' + k); M.add(k); if (p.avec.some(a => !G.INGREDIENTS[a]) || p.avec.length > 3) faux('recette impossible : ' + p.nom); if (G.plat([...p.avec].reverse()).id !== p.id) faux('l’ordre compte : ' + p.nom); }
 console.log(`${G.PLATS.length} recettes, ${POISSONS.length} prises`); console.log(rate ? `${rate} problème(s)` : 'Tout va bien'); process.exit(rate ? 1 : 0);

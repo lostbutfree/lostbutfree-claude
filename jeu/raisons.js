@@ -11,7 +11,7 @@ export function etape(c, id) {
   return { t: X.h ? `tout est là, il reste à construire` : 'tout est là, tu peux construire', par: 'faire:' + id };
 }
 function obtenir(c, k, n, fond = 0) {
-  const r = Object.keys(G.RECETTES).find(r => G.RECETTES[r].donne[k]), R = G.RECETTES[r], M = G.MATIERES[k]; if (k === 'bois' || k === 'vert' || k === 'sec') return { t: `coupe encore ${n} bois`, par: 'couper' };
+  const r = Object.keys(G.RECETTES).find(r => G.RECETTES[r].donne[k]), R = G.RECETTES[r], M = G.quoi(k); if (k === 'bois' || k === 'vert' || k === 'sec') return { t: `coupe encore ${n} bois`, par: 'couper' };
   if (!R) { const b = G.BATIMENTS[M.par]; return b && !G.a(c, M.par) ? { t: `il faut ${compte(n, k)}, et pour ça : ${b.nom.toLowerCase()}`, par: 'faire:' + M.par } : { t: `il manque ${compte(n, k)}. ${M.ou || ''}`.trim(), par: M.par || null }; }
   if (!G.connue(c, r)) return { t: `il manque ${compte(n, k)}. Il faut d’abord : ${(G.a(c, R.lieu) ? G.AMELIORATIONS[R.lieu][0] : G.BATIMENTS[R.lieu]).nom.toLowerCase()}`, par: 'faire:' + R.lieu };
   if (fond < 4) for (const [m, q] of Object.entries(R.prend)) if (G.avoir(c, m) < q) { const o = obtenir(c, m, q - G.avoir(c, m), fond + 1); return { t: fond ? o.t : `il manque ${compte(n, k)} (${prix(R.prend)} chaque fois). Pour commencer, ${o.t.replace(/^il manque/, 'il te manque')}`, par: o.par }; }
@@ -23,7 +23,7 @@ export function gain(c, id) {
   if (bois > 0) l.push(`${bois} bois de moins à trouver pour l’hiver`); if (A.gate > B.gate) l.push(`cette nuit, ${A.gate - B.gate} vivres sauvés`); if (B.seche > A.seche) l.push(`cette nuit, ${B.seche - A.seche} bois séchés en plus`); if (B.frais > A.frais) l.push(`${B.frais - A.frais} vivres de plus par nuit`); if (G.places(d) > G.places(c)) l.push(`${G.places(d) - G.places(c)} places de plus`); return l.join(', ');
 }
 /* À quoi sert une matière : les fabrications et les chantiers ouverts qui en demandent */
-export const sert = (c, k) => { const l = Object.values(G.RECETTES).filter(R => R.prend[k] && (R.palier || 0) <= c.palier).map(R => R.nom.toLowerCase()); for (const b of [...Object.keys(G.BATIMENTS), ...Object.keys(G.OUTILS)]) { const X = G.chantier(c, b); if (X && X.palier <= c.palier && (X.cout[k] || X.cout.bois && (k === 'sec' || k === 'vert'))) l.push(X.nom.toLowerCase()); } return l; };
+export const sert = (c, k) => { const l = Object.values(G.RECETTES).filter(R => (R.prend[k] || R.prend.poisson && G.FRAIS[k] && G.FRAIS[k].p) && (R.palier || 0) <= c.palier).map(R => R.nom.toLowerCase()); for (const b of [...Object.keys(G.BATIMENTS), ...Object.keys(G.OUTILS)]) { const X = G.chantier(c, b); if (X && X.palier <= c.palier && (X.cout[k] || X.cout.bois && (k === 'sec' || k === 'vert'))) l.push(X.nom.toLowerCase()); } const p = G.FRAIS[k] && G.FRAIS[k].p ? 'poisson' : k, n = G.INGREDIENTS[p] && (G.INGREDIENTS[p].palier || 0) <= c.palier ? G.PLATS.filter(P => P.avec.includes(p)).length : 0; if (n) l.push(n > 1 ? `${n} recettes à la marmite` : 'une recette à la marmite'); const x = { cafe: 'boire un café (+35 d’énergie)', tarte: 'le goûter (+30 d’énergie)', pommes: 'le goûter (+12 d’énergie)', cidre: 'la veillée', bougies: 'le voyage', fumes: 'le voyage' }[k]; if (x) l.push(x); return l; };
 
 /* Le conseil du matin : la chose la plus utile à savoir aujourd'hui, ou rien. « nom|texte » quand il parle d'un copain. */
 export function conseil(c) {

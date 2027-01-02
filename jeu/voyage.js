@@ -18,7 +18,7 @@ export const MATOS = {
 /* Ce qu'on prend le matin dans la réserve de la clairière, pour la journée */
 export const PROVISIONS = {
   conserves: { n: 2, nom: '2 conserves', texte: '2 parts au panier ce soir' }, pain: { n: 2, nom: '2 pains', texte: 'Un peu de souffle en plus' },
-  miel: { n: 1, nom: '1 pot de miel', texte: '1 boost au départ' }, remedes: { n: 1, nom: '1 remède', texte: 'Une chute ne compte pas' }
+  miel: { n: 1, nom: '1 pot de miel', texte: '1 boost au départ' }, remedes: { n: 1, nom: '1 remède', texte: 'Une chute ne compte pas' }, bougies: { n: 1, nom: '1 bougie', texte: 'La nuit tombe un peu plus tard' }, fumes: { n: 2, nom: '2 poissons fumés', texte: '3 parts au panier ce soir' }
 };
 /* Ce qu'on trouve sur chaque paysage, pour une journée à trois étoiles */
 export const BUTIN = { foret: { vert: 6, graines: 3, herbes: 2 }, cote: { conserves: 4, argile: 4, graines: 2 }, col: { pierre: 7, minerai: 2, sec: 3 } };
@@ -74,14 +74,14 @@ export function partir(v, c) { if (v.parti) return; v.parti = true; v.sac = v.sa
 /* Ce que la journée change pour le vélo */
 export function conditions(v) {
   const D = dragon(v), m = METEOS[ciel(v)], sac = v.sac || [], r = REPAS[v.repas] || {}, crampons = a(v, 'crampons');
-  return { adherence: crampons ? 1 : m.adherence || 1, frein: crampons ? 1 : m.frein || 1, vent: (m.vent || 0) * (a(v, 'veste') ? .5 : 1), kg: poids(v), effort: 1 - Math.min(.5, (r.effort || 0) * (v.popote ? 2 : 1) + (v.forme || 0) * .25 + (sac.includes('pain') ? .1 : 0)), reveil: a(v, 'trousse') && !D ? .5 : 1, boosts: (r.boosts || 0) + (v.sardines === 4 ? 1 : 0) + (sac.includes('miel') ? 1 : 0) + (D ? elan(v) : 0), jour: 1 + .04 * v.sardines };
+  return { adherence: crampons ? 1 : m.adherence || 1, frein: crampons ? 1 : m.frein || 1, vent: (m.vent || 0) * (a(v, 'veste') ? .5 : 1), kg: poids(v), effort: 1 - Math.min(.5, (r.effort || 0) * (v.popote ? 2 : 1) + (v.forme || 0) * .25 + (sac.includes('pain') ? .1 : 0)), reveil: a(v, 'trousse') && !D ? .5 : 1, boosts: (r.boosts || 0) + (v.sardines === 4 ? 1 : 0) + (sac.includes('miel') ? 1 : 0) + (D ? elan(v) : 0), jour: 1 + .04 * v.sardines + (sac.includes('bougies') ? .06 : 0) };
 }
 /* Qui attend sur la route aujourd'hui : un ou deux nouveaux, plus ceux qu'on a laissés derrière, tant qu'il y a des places */
 export const attendus = (v, places) => TOUS.filter(n => !v.bande.includes(n)).slice(0, Math.min(places, Math.max(0, Math.round(1.5 * (v.j + 1) + .1) - v.bande.length)));
 /* c : la course du jour { t, duree, copains: [noms], amis, lucioles, total, chutes, points, defi }. Sans copain à ramener, ce sont les lucioles qui comptent. */
 export const assez = n => Math.round((n || 0) * .6);
 export function arriver(v, c) {
-  Object.assign(v, { etape: 'soir', bande: [...v.bande, ...c.copains], t: v.t + c.t, chutes: v.chutes + c.chutes, points: v.points + c.points, nuits: v.nuits + (c.t > c.duree ? 1 : 0), defi: c.defi, heure: c.t <= c.duree, amis: c.amis || 0, tous: c.amis ? c.copains.length >= c.amis : (c.lucioles || 0) >= assez(c.total), lucioles: c.lucioles || 0, assez: assez(c.total), luc: v.luc + (c.lucioles || 0), tombes: c.chutes, peche: 0, repas: null, sardines: 0, tente: false, panier: v.sac.includes('conserves') ? 2 : 0, ecaille: dragon(v) });
+  Object.assign(v, { etape: 'soir', bande: [...v.bande, ...c.copains], t: v.t + c.t, chutes: v.chutes + c.chutes, points: v.points + c.points, nuits: v.nuits + (c.t > c.duree ? 1 : 0), defi: c.defi, heure: c.t <= c.duree, amis: c.amis || 0, tous: c.amis ? c.copains.length >= c.amis : (c.lucioles || 0) >= assez(c.total), lucioles: c.lucioles || 0, assez: assez(c.total), luc: v.luc + (c.lucioles || 0), tombes: c.chutes, peche: 0, repas: null, sardines: 0, tente: false, panier: (v.sac.includes('conserves') ? 2 : 0) + (v.sac.includes('fumes') ? 3 : 0), ecaille: dragon(v) });
   v.lancers = (c.t > c.duree ? 2 : 3) + (a(v, 'canne') ? 1 : 0) + (c.defi ? 1 : 0); return v;
 }
 export const prix = (v, r) => Math.max(0, REPAS[r].prix - (a(v, 'popote') ? 1 : 0));
@@ -110,7 +110,7 @@ export function recolte(v, n = duJour(v)) {
   if (n > 1) for (const m of v.matos) { const [k, q] = MATOS[m].ramene; B[k] = (B[k] || 0) + q; } return B;
 }
 /* On compte en quittant le camp : la pêche, le repas et la tente ont eu leur chance */
-export function compter(v) { if (v.etape !== 'soir' || compte(v)) return v; const n = duJour(v), B = recolte(v, n); while (v.etoiles.length < v.j) v.etoiles.push(0); v.etoiles.push(n); for (const [k, q] of Object.entries(B)) v.malle[k] = (v.malle[k] || 0) + q; v.parts += v.peche; v.clous += v.sardines; if (v.mission) v.faites.push(v.mission); return v; }
+export function compter(v) { if (v.etape !== 'soir' || compte(v)) return v; const n = duJour(v), B = recolte(v, n); while (v.etoiles.length < v.j) v.etoiles.push(0); v.etoiles.push(n); for (const [k, q] of Object.entries(B)) v.malle[k] = (v.malle[k] || 0) + q; if (v.peche > 1) v.malle.fumes = (v.malle.fumes || 0) + (v.peche >> 1); v.parts += v.peche; v.clous += v.sardines; if (v.mission) v.faites.push(v.mission); return v; }
 /* Où on en est ce soir, journée comprise */
 export const bilan = v => compter(JSON.parse(JSON.stringify(v)));
 export const avancee = (v, k) => { const E = ELANS[k], n = E.de === 'toiles' ? total(v) : v[E.de] || 0, p = E.paliers.filter(x => n >= x).length; return { n, palier: p, but: E.paliers[p] || 0 }; };
