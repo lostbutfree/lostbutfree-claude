@@ -2,6 +2,7 @@
 import { T, Pate, ARGILE, MAT, SOL, BOIS, PLANCHE, TOILE, ARBRE, HERBE, TEMPS } from './formes.js';
 import { GEL } from './brut.js';
 import { RAMURE, sapin, feuillu, fougere, buisson } from './foret.js';
+import { objet, ajouter } from './objets.js';
 import { assis, aidan, animer } from './elfes.js';
 import { PAYSAGES, Delires, fond } from './delires.js';
 const C = c => new T.Color(c);
@@ -35,7 +36,7 @@ function tente() {
   p.poser(new T.PlaneGeometry(.2, .16), '#7a6a4a', [W * .52, b + .4, .2], [-.3, Math.PI / 2 - .1, 0]); for (const z of [-L, L]) { p.barre([0, b, z], [0, b + H + .07, z], .016, '#3a2e24', .014, 6).barre([0, b + H + .03, z], [0, b, z * 1.95], .005, '#8d8266', .005, 4); for (const s of [-1, 1]) p.barre([s * W * .5, b + H * .5, z], [s * W * 1.45, b, z * 1.2], .005, '#8d8266', .005, 4); } return p.fin();
 }
 /* Une lampe-tempête */
-function lanterne() { const p = new Pate(), F = '#3a3836'; p.poser(new T.CylinderGeometry(.1, .11, .09, 10), F, [0, .05, 0]).poser(new T.CylinderGeometry(.055, .07, .15, 10), '#d9802c', [0, .17, 0], [0, 0, 0], 1, .75).poser(new T.CylinderGeometry(.035, .085, .07, 10), F, [0, .285, 0]).poser(new T.TorusGeometry(.13, .006, 4, 16, Math.PI), F, [0, .27, 0]); for (const s of [-1, 1]) p.barre([s * .1, .08, 0], [s * .1, .28, 0], .009, F, .009, 4); return p.fin(); }
+const lanterne = () => objet('lanterne');
 /* Le feu : des bûches noircies, et deux nappes de flammes calculées */
 function feu() {
   const g = new T.Group(), p = new Pate(); for (let i = 0; i < 6; i++) { const a = i * 1.05 + .2; p.barre([Math.cos(a) * .42, .05, Math.sin(a) * .36], [Math.cos(a + 3) * .06, .3, Math.sin(a + 3) * .06], .055, i % 2 ? '#1c1714' : '#2e231b', .04, 7); } p.poser(new T.SphereGeometry(1, 10, 6), '#ff5a14', [0, .03, 0], [0, 0, 0], [.27, .07, .24], .75); g.add(new T.Mesh(p.fin(), BOIS));
@@ -109,6 +110,7 @@ export class Decor {
     // Chaque essence : [forme de près, forme de loin]. De loin, moins de branches, mais plus grandes.
     const k = (f, o) => [f(r, o), f(r, { ...o, loin: true })], S = { teintes: sap, neige }, nu = { nu: true, neige, ecorce: (d.feu || d.mort) ? '#2b2526' : '#625a51' };
     const ESS = (d.feu || d.mort) ? [k(feuillu, { h: 5, ...nu, tordu: .5 }), k(feuillu, { h: 3.6, ...nu, tordu: .8 })] : [k(sapin, { h: 7.4, ...S }), k(sapin, { h: 5.6, ...S }), k(feuillu, { h: 6.6, teintes: r() < .5 ? t1 : t2, neige }), k(feuillu, { h: 5.8, ...nu, tordu: .25 })];
+    if (d.parasols) ESS[2][0] = objet('arbre');
     A.forEach((l, i) => { if (!l.length) return; this.semer(ESS[i][0], RAMURE, l.filter(q => q[2] > -13), true); this.semer(ESS[i][1], RAMURE, l.filter(q => q[2] <= -13), true); });
     // Sous-bois : fougères roussies, ronces, bois mort et souches
     const seme = (g, parM, z0, z1, t0, t1b, ombre = false, mat = RAMURE) => { const l = []; for (let i = 0; i < L * parM; i++) { const s = r() < .35 ? 1 : -1; mets(l, lieu(s * (z0 + r() * (s > 0 ? Math.min(3.2, z1 - z0) : z1 - z0)), t0 + r() * (t1b - t0))); } this.semer(g, mat, l, ombre); };
@@ -201,7 +203,7 @@ export class Decor {
     const p = new Pate(); for (let i = 0; i < 9; i++) { const a = i / 9 * 6.28; p.poser(new T.IcosahedronGeometry(1, 1), '#55524e', [x + Math.cos(a) * .56, this.sol(x, -.55) + .05, -.55 + Math.sin(a) * .5], [a, a, 0], [.14, .1, .12]); }
     p.barre([x - 2.6, this.sol(x - 2, -2.4) + .2, -2.3], [x - .9, this.sol(x - 1, -2.4) + .2, -2.75], .2, '#4d4036').barre([x + .9, this.sol(x + 1, -.6) + .16, -2.4], [x + 1.7, this.sol(x + 1.6, -.6) + .16, -1.5], .17, '#4d4036'); const m = new T.Mesh(p.fin(), PLANCHE); m.castShadow = m.receiveShadow = true; this.g.add(m);
     if (!this.d.neige && !this.d.feu) { const a = new T.Mesh(feuillu(this.r, { h: 7.5, teintes: this.d.t2 || ['#4a4a2a', '#837c4a'], tordu: .55 }), RAMURE); a.position.set(x + 7.4, this.sol(x + 7.4, -6.5) - .15, -6.5); a.rotation.y = 2.4; a.castShadow = true; this.g.add(a); }      // le grand arbre qui veille sur le bivouac
-    for (const [X, z, h] of [[x - 3.4, -1.9, 0], [x + 5.4, -1.8, 0]]) pose(lanterne(), X, z, 1, -.3, h);
+    for (const [X, z, h] of [[x - 3.4, -1.9, 0], [x + 5.4, -1.8, 0]]) pose(lanterne(), X, z, 1, -.3, h - .04);
     this.aidan = aidan(); this.aidan.g.position.set(x + 2.35, this.sol(x + 2.35, -.35), -.35); this.aidan.g.rotation.y = -.8; this.g.add(this.aidan.g);
     if (this.etang) this.bord(pose);
     this.flamme = new T.PointLight('#ff9a3c', 0, 17, 1.3); this.flamme.position.set(x, this.sol(x, -.5) + 1.1, .5); this.s.add(this.flamme); this.jete.push(this.flamme); this.places = [[-1.9, -2.2, .5], [-1.15, -2.45, .3], [1.0, -2.3, -.35], [1.75, -1.35, -.9], [-.1, -3.1, 0], [-2.7, -1.5, .8], [-3.25, -2.5, .6], [-1, -3.5, .2], [.8, -3.5, -.1]].map(([a, z, r]) => [x + a, z, r]); this.xfeu = x;
@@ -210,9 +212,9 @@ export class Decor {
   bord(pose) {
     const e = this.etang, r = this.r, p = new Pate(), m = new T.Mesh(new T.CircleGeometry(1, 40).rotateX(-Math.PI / 2), new T.MeshLambertMaterial({ color: this.d.neige ? '#64747c' : '#27322f', emissive: '#1a2429', emissiveIntensity: .5, transparent: true, opacity: .93 })); m.scale.set(e.rx * 1.06, 1, e.rz * 1.06); m.position.set(e.x, e.y, e.z); this.g.add(m); this.eauEtang = m.material;
     for (let i = 0; i < 46; i++) { const a = .5 + r() * 2.9 + Math.PI, k = .97 + r() * .12, x = e.x + Math.cos(a) * e.rx * k, z = e.z + Math.sin(a) * e.rz * k, h = .5 + r() * .7, w = (r() - .5) * .25; p.barre([x, e.y - .2, z], [x + w, e.y + h, z], .016, '#6a6a3c', .008, 4); if (i % 3 === 0) p.barre([x + w, e.y + h - .05, z], [x + w * 1.15, e.y + h + .17, z], .035, '#4b3322', .03, 6); }
-    if (!this.d.neige) for (let i = 0; i < 9; i++) { const a = r() * 6.3, k = .45 + r() * .4, x = e.x + 1 + Math.cos(a) * e.rx * k * .8, z = e.z - Math.abs(Math.sin(a)) * e.rz * k; p.poser(new T.CylinderGeometry(1, 1, .03, 12), '#444e2c', [x, e.y + .03, z], [0, 0, 0], [.24 + r() * .14, 1, .2 + r() * .1]); }
+    if (!this.d.neige) for (let i = 0; i < 9; i++) { const a = r() * 6.3, k = .45 + r() * .4, x = e.x + 1 + Math.cos(a) * e.rx * k * .8, z = e.z - Math.abs(Math.sin(a)) * e.rz * k; if (i % 3) p.poser(new T.CylinderGeometry(1, 1, .03, 12), '#444e2c', [x, e.y + .03, z], [0, 0, 0], [.24 + r() * .14, 1, .2 + r() * .1]); else ajouter(p, 'nenuphar', [x, e.y + .01, z], [0, r() * 6.3, 0], .9 + r() * .4); }
     for (let i = 0; i < 12; i++) { const a = Math.PI * (.1 + i / 14), x = e.x + Math.cos(a) * e.rx * 1.1, z = e.z + Math.sin(a) * e.rz * 1.1; p.poser(new T.IcosahedronGeometry(1, 1), this.d.roche, [x, e.y + .02, z], [r() * 3, r() * 3, 0], [.16 + r() * .2, .1 + r() * .08, .16]); }
-    const o = new T.Mesh(p.fin(), MAT); o.castShadow = true; this.g.add(o); pose(lanterne(), e.x - e.rx - 1.7, -5, 1.1, -.3);
+    const o = new T.Mesh(p.fin(), MAT); o.castShadow = true; this.g.add(o); pose(lanterne(), e.x - e.rx - 1.7, -5, 1.1, -.3, -.04);
   }
   /* n : sardines plantées sur 4. Sans tente montée, la toile reste par terre. */
   monter(n) { const k = .12 + .22 * n; this.tente.scale.y = 1.75 * k; this.tente.position.y = this.tente0 - 1.15 * (1 - k); }
