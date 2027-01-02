@@ -21,6 +21,8 @@
 <link rel="modulepreload" href="icones.js">
 <link rel="modulepreload" href="parcours.js">
 <link rel="modulepreload" href="jour.js">
+<link rel="modulepreload" href="courses.js">
+<link rel="modulepreload" href="delires.js">
 <link rel="modulepreload" href="physique.js">
 <link rel="modulepreload" href="cycliste.js">
 <link rel="modulepreload" href="decor.js">
@@ -28,6 +30,7 @@
 <link rel="modulepreload" href="persos.js">
 <link rel="modulepreload" href="classement.js">
 <link rel="modulepreload" href="maj.js">
+<link rel="modulepreload" href="sauvegarde.js">
 <link rel="modulepreload" href="fantome.js">
 <link rel="modulepreload" href="exploits.js">
 <link rel="modulepreload" href="voyage.js">
@@ -101,20 +104,20 @@
     <button type="button" id="z-tout" class="entree"><b>Tout, depuis le début</b><span>Clairière, voyages, recettes, poissons, temps, exploits et couleurs : tout s’efface, pour de bon.</span></button>
     <label id="z-ligne" hidden><input type="checkbox" checked> Retirer aussi mes temps et ma fiche des classements</label>
     <p id="z-etat" role="status"></p><button type="button" class="lien revenir">Revenir à l’accueil</button></div>
-  <div id="m-routes" class="volet" hidden><h2>La course</h2><p class="mot">Toutes les routes sont ouvertes, quand tu veux. Le même vélo pour tout le monde, et le meilleur temps gagne.</p><div id="parcours"></div><button type="button" class="lien" id="b-temps">Voir les meilleurs temps</button><button type="button" class="lien revenir">Revenir à l’accueil</button></div>
+  <div id="m-routes" class="volet" hidden><h2>La course</h2><p class="mot">Le même vélo pour tout le monde, et le meilleur temps gagne. Trois routes finies ouvrent le chapitre suivant. Les deux premiers sont réalistes. Après…</p><div id="parcours"></div><button type="button" class="lien" id="b-temps">Voir les meilleurs temps</button><button type="button" class="lien revenir">Revenir à l’accueil</button></div>
   <div id="m-qui" class="volet" hidden><h2>Qui pédale ?</h2><div id="persos" role="radiogroup" aria-label="Choisir son cycliste"></div><button type="button" class="lien" id="b-couleur">Changer la couleur du vélo</button><button type="button" class="lien revenir">Revenir à l’accueil</button></div>
-  <p class="pied">Made with ♥ by Tito <span class="pied-version" title="Version du site">(v2.4.26.1)</span></p>
+  <p class="pied">Made with ♥ by Tito <span class="pied-version" title="Version du site">(v2.4.27)</span></p>
 </main>
 
 <section id="pause" class="voile" hidden><div class="boite"><h2>Petite pause</h2><p class="rappel"></p>
   <button type="button" class="grand" id="b-reprendre">Reprendre</button><button type="button" id="b-recommencer">Recommencer</button><button type="button" id="b-fantome"></button><button type="button" class="b-son-texte"></button><button type="button" id="b-quitter">Changer de route</button></div></section>
 
-<section id="fin" class="voile bas" hidden><div class="boite" tabindex="-1"><h2></h2><ul id="etoiles"></ul><ul id="gagnes"></ul><p id="chiffres"></p><p id="r-defi"></p><p id="rang" role="status"></p>
+<section id="fin" class="voile bas" hidden><div class="boite" tabindex="-1"><h2></h2><ul id="etoiles"></ul><ul id="gagnes"></ul><p id="chiffres"></p><p id="r-defi"></p><ol id="podium" class="tableau"></ol><p id="rang" role="status"></p><form id="f-form" class="inscrire" hidden><input type="text" maxlength="20" autocomplete="nickname" aria-label="Ton nom au classement" placeholder="Ton nom"><button type="submit">Garder mon temps</button><small>Visible de tous, sans compte. <a href="../espace/">Avec un compte gratuit</a>, ta partie te suit partout.</small></form>
   <button type="button" class="grand" id="b-suite">Route suivante</button><button type="button" id="b-rejouer" data-aide="Repartir tout de suite, avec la touche R">Rejouer</button><button type="button" id="b-pecher">Pêcher au camp</button><button type="button" id="b-classement">Classement</button><button type="button" id="b-menu">Menu</button></div></section>
 
-<section id="classement" class="voile" role="dialog" aria-modal="true" aria-labelledby="c-titre" hidden><div class="boite"><h2 id="c-titre">Classement</h2><div id="c-routes" role="tablist"></div>
-  <ol id="c-liste"></ol><p id="c-etat" role="status"></p><p class="petit" id="c-regle">Temps de course, plus 10 secondes par copain oublié.</p>
-  <button type="button" class="grand" id="c-entrer">Entrer au classement</button><button type="button" id="c-retirer">Me retirer du classement</button><button type="button" id="c-fermer">Fermer</button></div></section>
+<section id="classement" class="voile" role="dialog" aria-modal="true" aria-labelledby="c-titre" hidden><div class="boite"><h2 id="c-titre">Classement</h2><label id="c-routes"><span>Route</span><select id="c-choix"></select></label>
+  <ol id="c-liste" class="tableau"></ol><p id="c-etat" role="status"></p><p class="petit" id="c-regle">Temps de course, plus 10 secondes par copain oublié.</p>
+  <form id="c-form" class="inscrire" hidden><input type="text" maxlength="20" autocomplete="nickname" aria-label="Ton nom au classement" placeholder="Ton nom"><button type="submit">Garder mon temps</button><small>Visible de tous, sans compte. <a href="../espace/">Avec un compte gratuit</a>, ta partie te suit partout.</small></form><button type="button" class="grand" id="c-entrer">Entrer au classement</button><button type="button" id="c-retirer">Me retirer du classement</button><button type="button" id="c-fermer">Fermer</button></div></section>
 
 <section id="exploits" class="voile" role="dialog" aria-modal="true" aria-labelledby="e-titre" hidden><div class="boite"><h2 id="e-titre">Exploits</h2><p id="e-compte"></p>
   <div id="e-couleurs" role="radiogroup" aria-label="Couleur du vélo"></div><ul id="e-liste"></ul><button type="button" class="grand" id="e-fermer">Fermer</button></div></section>

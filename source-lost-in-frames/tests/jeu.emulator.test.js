@@ -26,7 +26,14 @@ const denied = e => e.code === 'PERMISSION_DENIED';
   await assert.rejects(S.setScore(n, 'foret-1', P()), denied);
   await assert.rejects(S.setDoc(b, 'jeu/foret-1/scores/' + a.uid, P({t: 60000})), denied);
   for (const o of [{t: 1000}, {t: 60000.5}, {email: 'a@b.c'}, {pseudo: ''}, {pseudo: 'x'.repeat(31)}, {perso: 'x'.repeat(13)}, {c: 10}]) await assert.rejects(S.setScore(a, 'cote-1', P(o)), denied);
-  await assert.rejects(S.setScore(a, 'lune-1', P()), denied);
+  await assert.rejects(S.setScore(a, 'nulle-1', P()), denied); await S.setScore(a, 'lune-1', P());
+  // sans compte : une identité anonyme entre aussi au classement, à découvert (inv), et nulle part ailleurs
+  const i = await S.signUpAnonyme(), G = o => P(Object.assign({t: 72000, pseudo: 'Passant', inv: true}, o));
+  await S.setScore(i, 'pre-1', G()); await S.setScore(i, 'pre-1', G({t: 71000})); assert.deepStrictEqual((await S.listScores('pre-1')).map(x => [x.pseudo, x.inv]), [['Passant', true]]);
+  for (const o of [{t: 90000}, {inv: false}, {pseudo: 'x'.repeat(21)}]) await assert.rejects(S.setScore(i, 'pre-1', G(o)), denied);
+  await assert.rejects(S.setScore(i, 'pre-1', P({t: 60000})), denied); await assert.rejects(S.setScore(a, 'pre-1', G()), denied); await assert.rejects(S.setDoc(i, 'jeu/lune-1/scores/' + a.uid, G({t: 60000})), denied);
+  await assert.rejects(S.setDoc(i, 'users/' + i.uid + '/lbf/jeu', {ver: 1, iv: 'x', ct: 'y'}), denied); await S.setDoc(a, 'users/' + a.uid + '/lbf/jeu', {ver: 1, iv: 'x', ct: 'y'}); await assert.rejects(S.getDoc(b, 'users/' + a.uid + '/lbf/jeu'), denied);
+  await S.deleteScores(i, ['pre-1']); assert.deepStrictEqual(await S.listScores('pre-1'), []); await S.deleteAccount(i);
   // la clairière : une fiche par personne, qui ne redescend pas, sur ses propres règles
   const F = o => Object.assign({p: 900, an: 1, hi: 2, c: 6, fi: 4000, pe: 58, perso: 'tito', pseudo: 'Alice', at: 1}, o);
   await S.setScore(a, 'clairiere-1', F()); await S.setScore(b, 'clairiere-1', F({p: 1200, pseudo: 'Bob'}));

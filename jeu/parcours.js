@@ -2,12 +2,14 @@
    Un parcours = une suite de morceaux posés bout à bout, qui donne une ligne de sol
    (une hauteur tous les PAS mètres), plus ce qu'on y croise. Aucun dessin ici. */
 import { duJour } from './jour.js';
+import { COURSES, CHAPITRES } from './courses.js';
+import { METEOS } from './voyage.js';
 export const PAS = 0.1;
 
 function hasard(graine) { let s = graine >>> 0; return () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
 class Chantier {
-  constructor() { this.h = [0]; this.y = 0; this.lucioles = []; this.copains = []; this.eaux = []; this.objets = []; this.gouffres = []; this.points = []; this.plan = []; this.zones = []; this.bois = []; }
+  constructor() { this.h = [0]; this.y = 0; this.lucioles = []; this.copains = []; this.eaux = []; this.objets = []; this.gouffres = []; this.points = []; this.plan = []; this.zones = []; this.bois = []; this.effets = []; this.dangers = []; this.gouffre = 'lave'; this.g = 1; }
   /* Ce qui compte sur le plan (cartes.html) : un nom, un début, une longueur */
   noter(nom, genre, f) { const x = this.x, n = this.plan.length; f(); this.plan.length = n; this.plan.push({ nom, genre, x, L: this.x - x }); return this; }
   get x() { return (this.h.length - 1) * PAS; }
@@ -41,11 +43,32 @@ class Chantier {
   saut(L, H, trou, arrivee, descente = 4) { return this.noter(`Grand saut de ${trou.toFixed(0)} m`, 'saut', () => this._saut(L, H, trou, arrivee, descente)); }
   _saut(L, H, trou, arrivee, descente = 4) {
     const x = this.x, P = 7; this.trace(L, t => H * t * t * (1.6 - .6 * t)); const bord = this.y, x0 = this.x; this.trace(.4, t => -P * t); this.plat(trou - .8); const haut = bord + arrivee;
-    this.trace(.4, t => (haut - bord + P) * t); this.gouffres.push({ x0, x1: this.x }); this.eaux.push({ x0: x0 + .2, x1: this.x - .2, y: bord - P + 2.6, lave: true }); this.plat(.6);
+    this.trace(.4, t => (haut - bord + P) * t); this.gouffres.push({ x0, x1: this.x }); this.eaux.push({ x0: x0 + .2, x1: this.x - .2, y: bord - P + 2.6, lave: true, genre: this.gouffre }); this.plat(.6);
     return this.pente(9 + descente * 2.2, -descente);
   }
   lave(L) { return this.noter('Petite coulée de lave', 'eau', () => this._lave(L)); }
   _lave(L) { const x0 = this.x; this.eaux.push({ x0: x0 + .15, x1: x0 + L - .15, y: this.y - .22, lave: true }); this.gouffres.push({ x0, x1: x0 + L }); return this.trace(L, t => -.8 * Math.pow(Math.sin(t * Math.PI), .35)); }
+  /* Ce qu'on ne trouve que dans courses.js. Une nappe change le sol ou l'air sur une longueur : glace, feuilles, boue, brise, souffle, tapis, gravite, roulis */
+  nappe(genre, f, k = 0) { const x0 = this.x; f(this); this.effets.push({ genre, x0, x1: this.x, k }); return this; }
+  boue(L) { return this.noter('Boue', 'eau', () => this.nappe('boue', c => c.plat(L))); }
+  tapis(L) { return this.noter('Tapis lance-vélo', 'boucle', () => this.nappe('tapis', c => c.plat(L))); }
+  brise(f) { return this.nappe('brise', f, 2.2); }
+  botte(H = .4) { return this.noter('Botte de paille', 'obstacle', () => { this.objets.push({ type: 'botte', x: this.x + .6, y: this.y, l: 1.2, H }); this.trace(1.2, t => H * Math.pow(Math.sin(t * Math.PI), .5)); }); }
+  /* Où retombe-t-on ? Le vol du vélo, sans personne dessus pour se pencher */
+  vol(vx, vy, kg = this.g, bas = 0) { let x = 0, y = 0; const d = 1 / 300; while (vy > 0 || y > bas) { const v = Math.hypot(vx, vy); vx -= .016 * v * vx * d; vy -= (11 * kg + .016 * v * vy) * d; x += vx * d; y += vy * d; } return x; }
+  /* Des lucioles posées sur la vraie trajectoire d'un envol */
+  envol(n, vx, vy, dx = 0, h0 = .9, kg = this.g) { const y0 = this.y; let x = 0, y = 0, i = 1; const D = this.vol(vx, vy, kg) * .92, d = 1 / 300; while (i <= n) { const v = Math.hypot(vx, vy); vx -= .016 * v * vx * d; vy -= (11 * kg + .016 * v * vy) * d; x += vx * d; y += vy * d; if (x >= D * i / n) { this.lucioles.push({ x: this.x + dx + x, y: y0 + h0 + y }); i++; } } return this; }
+  trou(L) { const x0 = this.x, y = this.y; this.trace(.3, t => -7 * t); this.plat(Math.max(.2, L - .6)); this.trace(.3, t => 7 * t); this.y = this.h[this.h.length - 1] = y; this.gouffres.push({ x0, x1: this.x }); this.eaux.push({ x0: x0 + .2, x1: this.x - .2, y: y - 4.4, lave: true, genre: this.gouffre }); return this; }
+  champi(k, l = 2.6, n = 6) { return this.noter('Champignon', 'saut', () => { this.envol(n, 9.5, k, l / 2); this.objets.push({ type: 'champi', x: this.x + l / 2, y: this.y, l, k }); this.trace(l, t => .3 * Math.sin(t * Math.PI) ** .6); }); }
+  /* n trous à passer de chapeau en chapeau */
+  relais(n, k, L) { return this.noter(`${n} trou${n > 1 ? 's' : ''}, de chapeau en chapeau`, 'saut', () => { for (let i = 0; i < n; i++) this.champi(k, 3.4, 4).trou(L); this.plat(7); }); }
+  souffle(L, H) { return this.noter('Courant d’air', 'saut', () => { this.trace(3, t => .5 * t * t); this.nappe('souffle', c => c.arc(7, 1, L - 2, 1.6, H * .2).trou(L), 1); this.plat(8); }); }
+  canon(vx, vy, kg = this.g) { return this.noter('Canon', 'saut', () => { this.plat(3); this.objets.push({ type: 'canon', x: this.x, y: this.y, l: 0, vx, vy }); this.plat(2.5); const D = this.vol(vx, vy, kg); this.envol(9, vx, vy, -2.5, 1.5, kg); this.trou(D * .74 - 2.5); this.plat(D * .26 + 12); }); }
+  /* Ce qui bouge, toujours au même rythme pour tout le monde (ou() dans physique.js) */
+  danger(d, nom) { return this.noter(nom, 'obstacle', () => { this.dangers.push({ x: this.x, y: this.y, ...d }); }); }
+  pendule(L, A, w, f = 0) { return this.danger({ type: 'pendule', L, A, w, f, r: .55, h: L + 1.05 }, 'Balancier'); }
+  eboulis(T, f = 0) { return this.danger({ type: 'chute', T, f, r: .5, H: 9 }, 'Chute de pierres'); }
+  boule(w, d, f = 0) { this.plat(d); this.danger({ type: 'boule', w: w * .55, d: d * .8, f, r: .42 }, 'Boule qui roule'); return this.plat(d); }
   /* Le terrain d'essai : chaque leçon a son coin (ecole.js), et ses modules de bois */
   zone(id) { this.zones.push({ id, x: this.x }); return this.point(); }
   planches(f) { const x0 = this.x; f(this); this.bois.push({ x0, x1: this.x }); return this; }
@@ -91,6 +114,8 @@ const PARCOURS = [
       .arc(7, 7, 11, 2.9, 1.6).saut(8, 2, 8.4, -.3, 5).plat(24)
   }
 ];
+/* Toutes les courses, dans l'ordre des chapitres */
+const COURSE = CHAPITRES.flatMap((ch, i) => ch.routes.map(id => ({ ...[...PARCOURS, ...COURSES].find(p => p.id === id), chapitre: i })));
 
 /* Pas une route non plus : le terrain d'essai. Pas de chrono, pas de classement, rien à gagner : on y apprend les touches et les figures. */
 export const TERRAIN = { id: 'terrain', edition: 0, nom: 'Le terrain d’essai', sous: 'Des rampes, des bosses, un looping : apprends les touches, rate autant que tu veux', niveau: 'Pour apprendre', duree: 1e5, graine: 19, decor: 'foret',
@@ -103,8 +128,9 @@ export const TERRAIN = { id: 'terrain', edition: 0, nom: 'Le terrain d’essai',
 /* Pas une route : le terrain plat où la bande s'installe (clairiere.js). Son décor change avec la saison. */
 const CLAIRIERE = { edition: 0, nom: 'La clairière', duree: 100, graine: 5, faire: c => c.plat(66) };
 export function construire(id) {
-  const p = /^clairiere-\d$/.test(id) ? { ...CLAIRIERE, id, decor: id } : (id === 'terrain' ? TERRAIN : PARCOURS.find(q => q.id === id)) || duJour(id, hasard) || PARCOURS[0], c = new Chantier(), r = hasard(p.graine);
-  p.faire(c); if (!p.duree) { let haut = 0; for (let i = 1; i < c.h.length; i++) haut += Math.max(0, c.h[i] - c.h[i - 1]); p.duree = Math.round((c.x + 6) / 7 + haut * .75); }   // route du jour : la nuit tombe selon la longueur et la grimpette
+  const p = /^clairiere-\d$/.test(id) ? { ...CLAIRIERE, id, decor: id } : (id === 'terrain' ? TERRAIN : COURSE.find(q => q.id === id)) || duJour(id, hasard) || PARCOURS[0], c = new Chantier(), r = hasard(p.graine);
+  c.gouffre = p.gouffre || 'lave'; c.g = p.gravite || 1; p.faire(c); if (!p.duree) { let haut = 0; for (let i = 1; i < c.h.length; i++) haut += Math.max(0, c.h[i] - c.h[i - 1]); p.duree = Math.round((c.x + 6) / 7 + haut * .75); }   // route du jour : la nuit tombe selon la longueur et la grimpette
+  const m = METEOS[p.ciel]; if (m) p.cond = { adherence: m.adherence || 1, frein: m.frein || 1, vent: m.vent || 0, kg: 0, effort: 1, reveil: 1, boosts: 0 };      // le temps qu'il fait, toujours le même sur cette route
   const fin = c.x + 6;            // la tente
   c.plat(70);
   // Derrière le départ : une clairière, pour ne jamais voir le bout du monde
@@ -117,9 +143,9 @@ export function construire(id) {
   const sol = x => { const u = Math.min(h.length - 1.001, Math.max(0, (x + AVANT) / PAS)), i = u | 0; return h[i] + (h[i + 1] - h[i]) * (u - i); };
   // Le sol qu'on dessine : sans les troncs et rochers (ils ont leur propre forme), et creusé sous les ponts
   const vu = x => { for (const b of c.bois) if (x > b.x0 && x < b.x1) return Math.min(sol(x) - .1, sol(b.x0) + (sol(b.x1) - sol(b.x0)) * (x - b.x0) / (b.x1 - b.x0)); for (const o of c.objets) { if (o.type === 'boucle') continue; else if (o.type === 'pont') { const t = (x - o.x) / o.L; if (t > 0 && t < 1) return sol(x) - .12 - 2.6 * Math.sin(t * Math.PI) ** .5; } else if (Math.abs(x - o.x) < o.l / 2 + .06) return (sol(o.x - o.l / 2 - .1) + sol(o.x + o.l / 2 + .1)) / 2; } return sol(x); };
-  return { ...p, faire: undefined, h, sol, vu, debut: -AVANT, bout: h.length * PAS - AVANT, depart: 2, fin, hasard: r, eaux: c.eaux, plan: c.plan, gouffres: c.gouffres, points: c.points, zones: c.zones, bois: c.bois, objets: c.objets,
+  return { ...p, faire: undefined, h, sol, vu, debut: -AVANT, bout: h.length * PAS - AVANT, depart: 2, fin, hasard: r, eaux: c.eaux, plan: c.plan, gouffres: c.gouffres, points: c.points, zones: c.zones, bois: c.bois, effets: c.effets, dangers: c.dangers, objets: c.objets,
     lucioles: c.lucioles.map(l => ({ x: l.x, y: l.y === undefined ? sol(l.x) + l.haut : l.y })),
     copains: c.copains.map(q => ({ x: q.x, y: sol(q.x) + q.haut })) };
 }
-const fiche = ({ id, edition, nom, sous, niveau, duree, decor }) => ({ id, edition, nom, sous, niveau, duree, decor });
-export const LISTE = PARCOURS.map(fiche), routeDuJour = id => fiche(duJour(id, hasard)), etape = routeDuJour;
+const fiche = ({ id, edition, nom, sous, niveau, duree, decor, chapitre }) => ({ id, edition, nom, sous, niveau, duree, decor, chapitre });
+export const LISTE = COURSE.map(fiche), routeDuJour = id => fiche(duJour(id, hasard)), etape = routeDuJour;

@@ -1,25 +1,46 @@
 /* Le classement : le meilleur temps de chacun sur chaque route. Le lire ne demande rien ; y entrer demande un compte
    Lost but Free et un vrai « oui ». Le module du compte n'est chargé que quand on en a besoin. */
 import { image } from './persos.js';
+import { CHAPITRES } from './courses.js';
 const $ = s => document.querySelector(s), LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lbf:';
 const lire = k => { try { return localStorage.getItem(LBFP + k); } catch (e) { return null; } };
 const session = () => { try { return JSON.parse(lire('lif_session') || 'null'); } catch (e) { return null; } };
 export const connecte = () => { const s = session(); return !!(s && s.emailVerified); };
 const pseudo = () => (lire('pseudo') || '').trim().slice(0, 30);
-export const inscrit = memo => memo.classement === true && !!pseudo();
+/* Sans compte, un nom suffit : memo.nom, et une identité anonyme gardée dans ce navigateur (INVITE) */
+export const nomPropre = t => String(t || '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u2069<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 20);
+export const inscrit = memo => memo.classement === true && !!(connecte() ? pseudo() : memo.nom);
 export const temps = ms => { const d = Math.floor(ms / 100); return `${d / 600 | 0}:${String((d / 10 | 0) % 60).padStart(2, '0')},${d % 10}`; };
 const deja = {}, script = src => deja[src] || (deja[src] = new Promise((ok, ko) => { const s = document.createElement('script'); s.src = '../compte/' + src; s.onload = ok; s.onerror = () => { delete deja[src]; ko(new Error(src)); }; document.head.append(s); }));
 const base = () => script('sync_firebase.js'), compte = async () => { for (const f of ['kv.js', 'crypto.js', 'sync_firebase.js', 'account.js']) await script(f); return LIFAccount.freshSession(); };
+const INVITE = LBFP + 'jeu_invite', lireInvite = () => { try { return JSON.parse(localStorage.getItem(INVITE) || 'null'); } catch (e) { return null; } }, poserInvite = s => { try { s ? localStorage.setItem(INVITE, JSON.stringify(s)) : localStorage.removeItem(INVITE); } catch (e) { /* stockage refusé */ } };
+async function invite() { await base(); const a = lireInvite(); let s = null; if (a) try { s = await LIFSync.fresh(a); } catch (e) { if (!['USER_NOT_FOUND', 'TOKEN_EXPIRED', 'INVALID_REFRESH_TOKEN', 'USER_DISABLED'].includes(e.code)) throw e; } if (!s) s = await LIFSync.signUpAnonyme(); if (s !== a) poserInvite(s); return s; }
+/* Un compte vient d'être ouvert : la ligne sans compte laisse sa place, pour ne pas être deux fois au classement */
+async function quitterInvite() { const a = lireInvite(); if (!a) return; await base(); const s = await LIFSync.fresh(a); await LIFSync.deleteScores(s); await LIFSync.deleteAccount(s); poserInvite(null); }
+const moiMeme = () => (connecte() ? session() : lireInvite() || {}).uid;
 
 /* Envoie un temps s'il améliore celui qui est en ligne. Rend la place obtenue, ou 0 au-delà des 50 premiers. */
-export async function publier(cle, ligne) {
-  const s = await compte(); let l = await LIFSync.listScores(cle, 50); const moi = l.find(x => x.uid === s.uid) || ((await LIFSync.getDoc(s, `jeu/${cle}/scores/${s.uid}`)) || {}).data;
-  if (!moi || ligne.t < moi.t || pseudo() !== moi.pseudo) { const d = moi && moi.t < ligne.t ? { t: moi.t, c: moi.c, l: moi.l, ch: moi.ch, perso: moi.perso } : ligne; await LIFSync.setScore(s, cle, { ...d, pseudo: pseudo(), at: Date.now() }); l = await LIFSync.listScores(cle, 50); }
-  return l.findIndex(x => x.uid === s.uid) + 1;
+export async function publier(cle, ligne, memo) {
+  const la = connecte(), s = la ? await compte() : await invite(), nom = la ? pseudo() : memo.nom, plus = la ? {} : { inv: true }; let l = await LIFSync.listScores(cle, 50); const moi = l.find(x => x.uid === s.uid) || ((await LIFSync.getDoc(s, `jeu/${cle}/scores/${s.uid}`)) || {}).data;
+  if (!moi || ligne.t < moi.t || nom !== moi.pseudo) { const d = moi && moi.t < ligne.t ? { t: moi.t, c: moi.c, l: moi.l, ch: moi.ch, perso: moi.perso } : ligne; await LIFSync.setScore(s, cle, { ...d, ...plus, pseudo: nom, at: Date.now() }); l = await LIFSync.listScores(cle, 50); }
+  if (la) quitterInvite().catch(() => {}); return l.findIndex(x => x.uid === s.uid) + 1;
+}
+/* Tous les meilleurs temps déjà faits partent d'un coup */
+async function publierTout(LISTE, memo) { const s = memo.scores || {}; let n = 0; for (const p of LISTE) { const k = `${p.id}-${p.edition}`; if (s[k]) { await publier(k, s[k], memo); n++; } } return n; }
+const REFUS = e => ['ADMIN_ONLY_OPERATION', 'OPERATION_NOT_ALLOWED', 'PERMISSION_DENIED'].includes(e.code) ? 'Ce classement n’accepte pas encore les nouveaux noms. Ton temps est gardé ici, il partira plus tard.' : 'L’envoi n’a pas marché. Ton temps est gardé ici, il partira à la prochaine arrivée.';
+const ligneDe = (x, i, moi) => { const li = document.createElement('li'), im = new Image(), c = (k, t) => { const e = document.createElement('span'); e.className = k; e.textContent = t; return e; }; im.src = image(x.perso); im.alt = ''; if (x.uid && x.uid === moi || x.moi) li.className = 'moi'; li.append(c('place', i), im, c('nom', x.pseudo), c('detail', x.inv ? 'sans compte' : `${x.c} copain${x.c > 1 ? 's' : ''}`), c('temps', temps(x.t))); return li; };
+/* À l'arrivée : les cinq premiers et soi, pour tout le monde. Qui n'y est pas encore voit la place qu'il aurait. */
+export async function podium(cle, ligne, memo) {
+  await base(); const l = await LIFSync.listScores(cle, 50), moi = moiMeme(), i = l.findIndex(x => x.uid === moi), dedans = inscrit(memo) && i >= 0, place = dedans ? i + 1 : l.filter(x => x.t < ligne.t).length + 1, tous = dedans ? l : [...l.slice(0, place - 1), { ...ligne, pseudo: memo.nom || 'Toi', moi: true }, ...l.slice(place - 1)], top = tous.slice(0, 5).map((x, k) => ligneDe(x, k + 1, moi)); if (place > 5 && tous[place - 1]) top.push(ligneDe(tous[place - 1], place > 50 ? '50+' : place, moi)); return { lignes: top, place, dedans };
+}
+/* Le petit formulaire « ton nom », à l'arrivée et dans le classement. fini : ce qu'on fait quand c'est envoyé */
+export function formulaire(f, LISTE, memo, garder, dire, fini) {
+  const nom = f.querySelector('input'), bt = f.querySelector('button'), la = connecte() && !!pseudo(); nom.hidden = la; nom.required = !la; if (!nom.value) nom.value = memo.nom || nomPropre(pseudo()); bt.textContent = la ? `Entrer avec ${pseudo()}` : 'Garder mon temps'; bt.disabled = false; f.querySelector('a').hidden = connecte();
+  f.onsubmit = async e => { e.preventDefault(); if (!la) { const n = nomPropre(nom.value); if (n.length < 2) { dire('Écris un nom d’au moins deux lettres.'); nom.focus(); return; } memo.nom = n; nom.value = n; } memo.classement = true; garder(); bt.disabled = true; dire('On envoie ton temps…'); try { await publierTout(LISTE, memo); dire(''); await fini(); } catch (x) { dire(REFUS(x)); } bt.disabled = false; };
 }
 
 /* Tout recommencer : on retire aussi ses temps et sa fiche du serveur */
-export const effacerEnLigne = async () => LIFSync.deleteScores(await compte());
+export const effacerEnLigne = async () => { if (connecte()) await LIFSync.deleteScores(await compte()); await quitterInvite(); };
 
 /* La clairière : une fiche par personne, sans numéro de place. Un « oui » à part, car on y montre autre chose que des temps. */
 const CLAIRIERE = { id: 'clairiere', nom: 'Les clairières' }, FICHE = 'clairiere-1', CHAMPS = ['p', 'an', 'hi', 'c', 'fi', 'pe'], pl = (n, m) => `${n} ${m}${n > 1 ? 's' : ''}`;
@@ -41,19 +62,17 @@ export function ouvrir(LISTE, id, memo, garder) {
   const boite = $('#classement'), avant = document.activeElement, cle = p => `${p.id}-${p.edition}`, TOUT = [...LISTE, CLAIRIERE], chez = () => id === 'clairiere'; boite.hidden = false;
   const dire = t => { $('#c-etat').textContent = t; }, fermer = () => { boite.hidden = true; removeEventListener('keydown', touche, true); if (avant && avant.focus) avant.focus({ preventScroll: true }); };
   const touche = e => { if (e.key === 'Escape') { e.stopPropagation(); fermer(); } };
-  function boutons() { const oui = (chez() ? visible : inscrit)(memo) && connecte(); $('#c-titre').textContent = chez() ? 'Les clairières' : 'Classement'; $('#c-regle').textContent = chez() ? 'Une fiche par joueur, pour voir comment vivent les autres. Ta fiche montre ton pseudo, ton cycliste, tes copains, tes années, tes pages, tes points, ta plus grosse prise et tes meilleures figures.' : 'Temps de course, plus 10 secondes par copain oublié.'; $('#c-retirer').textContent = chez() ? 'Retirer ma fiche' : 'Me retirer du classement'; $('#c-entrer').hidden = oui; $('#c-retirer').hidden = !oui; $('#c-entrer').textContent = !connecte() ? 'Se connecter pour y entrer' : !pseudo() ? 'Choisir un pseudo dans Mon espace' : chez() ? 'Montrer ma clairière' : 'Entrer au classement'; }
+  function boutons() { const oui = (chez() ? visible : inscrit)(memo) && connecte(); $('#c-titre').textContent = chez() ? 'Les clairières' : 'Classement'; $('#c-regle').textContent = chez() ? 'Une fiche par joueur, pour voir comment vivent les autres. Ta fiche montre ton pseudo, ton cycliste, tes copains, tes années, tes pages, tes points, ta plus grosse prise et tes meilleures figures.' : 'Temps de course, plus 10 secondes par copain oublié.'; $('#c-retirer').textContent = chez() ? 'Retirer ma fiche' : 'Me retirer du classement'; const la = chez() ? oui : inscrit(memo); $('#c-entrer').hidden = !chez() || oui; $('#c-form').hidden = chez() || la; $('#c-retirer').hidden = !la; if (!chez() && !la) formulaire($('#c-form'), LISTE, memo, garder, dire, () => montrer(LISTE.find(p => p.id === id))); $('#c-entrer').textContent = !connecte() ? 'Se connecter pour y entrer' : !pseudo() ? 'Choisir un pseudo dans Mon espace' : 'Montrer ma clairière'; }
   async function montrer(p) {
-    const n = ++tour; id = p.id; boutons(); $('#c-routes').replaceChildren(...TOUT.map(q => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', q.id === p.id); b.textContent = q.nom; b.onclick = () => montrer(q); return b; }));
+    const n = ++tour; id = p.id; boutons(); $('#c-choix').replaceChildren(...[...CHAPITRES.map((c, i) => [`${i + 1}. ${c.nom}`, LISTE.filter(q => q.chapitre === i)]), ['Vivre au camp', [CLAIRIERE]]].filter(([, l]) => l.length).map(([t, l]) => { const g = document.createElement('optgroup'); g.label = t; g.append(...l.map(q => { const o = new Option(q.nom, q.id); o.selected = q.id === p.id; return o; })); return g; })); $('#c-choix').onchange = e => montrer(TOUT.find(q => q.id === e.target.value));
     $('#c-liste').replaceChildren(); dire('Un instant…'); let l; try { await base(); l = await (chez() ? LIFSync.listScores(FICHE, 50, 'p') : LIFSync.listScores(cle(p), 50)); } catch (e) { if (n === tour) dire(e.code === 'PERMISSION_DENIED' ? 'Le classement n’est pas encore ouvert.' : 'Le classement ne répond pas pour l’instant.'); return; } if (n !== tour) return;
-    const moi = (session() || {}).uid; if (p.id === 'clairiere') { dire(l.length ? '' : 'Aucune clairière pour l’instant. La tienne sera la première !'); $('#c-liste').replaceChildren(...fiches(l, moi)); return; } dire(l.length ? '' : 'Personne encore sur cette route. La première place est libre !');
-    $('#c-liste').replaceChildren(...l.map((x, i) => { const li = document.createElement('li'), im = new Image(), c = (k, t) => { const e = document.createElement('span'); e.className = k; e.textContent = t; return e; }; im.src = image(x.perso); im.alt = ''; if (x.uid === moi) li.className = 'moi'; li.append(c('place', i + 1), im, c('nom', x.pseudo), c('detail', `${x.c} copain${x.c > 1 ? 's' : ''}`), c('temps', temps(x.t))); return li; }));
+    const moi = p.id === 'clairiere' ? (session() || {}).uid : moiMeme(); if (p.id === 'clairiere') { dire(l.length ? '' : 'Aucune clairière pour l’instant. La tienne sera la première !'); $('#c-liste').replaceChildren(...fiches(l, moi)); return; } dire(l.length ? '' : 'Personne encore sur cette route. La première place est libre !');
+    $('#c-liste').replaceChildren(...l.map((x, i) => ligneDe(x, i + 1, moi)));
   }
   $('#c-entrer').onclick = async () => {
     if (!connecte() || !pseudo()) { location.href = '../espace/'; return; }
     if (chez()) { dire('On envoie ta fiche…'); try { memo.montrerClairiere = true; await montrerMaFiche(memo); garder(); await montrer(CLAIRIERE); } catch (e) { memo.montrerClairiere = false; garder(); boutons(); dire(e.code === 'PERMISSION_DENIED' ? 'Les clairières ne sont pas encore ouvertes.' : 'L’envoi n’a pas marché, réessaie dans un moment.'); } return; }
-    memo.classement = true; garder(); boutons(); dire('On envoie tes meilleurs temps…'); const s = memo.scores || {}; let n = 0;
-    try { for (const p of LISTE) if (s[cle(p)]) { await publier(cle(p), s[cle(p)]); n++; } await montrer(LISTE.find(p => p.id === id)); if (!n) dire('C’est fait : ton prochain temps s’affichera ici.'); } catch (e) { dire('L’envoi n’a pas marché. Tes temps partiront à la prochaine arrivée.'); }
   };
-  $('#c-retirer').onclick = async () => { if (chez()) { dire('On retire ta fiche…'); try { await LIFSync.deleteScores(await compte(), [FICHE]); memo.montrerClairiere = false; garder(); await montrer(CLAIRIERE); } catch (e) { dire('Impossible de la retirer pour l’instant, réessaie dans un moment.'); } return; } dire('On efface tes temps…'); try { const s = await compte(); await LIFSync.deleteScores(s, LISTE.map(cle)); memo.classement = false; garder(); boutons(); await montrer(LISTE.find(p => p.id === id)); } catch (e) { dire('Impossible de les effacer pour l’instant, réessaie dans un moment.'); } };
+  $('#c-retirer').onclick = async () => { if (chez()) { dire('On retire ta fiche…'); try { await LIFSync.deleteScores(await compte(), [FICHE]); memo.montrerClairiere = false; garder(); await montrer(CLAIRIERE); } catch (e) { dire('Impossible de la retirer pour l’instant, réessaie dans un moment.'); } return; } dire('On efface tes temps…'); try { await base(); if (connecte()) { const s = await compte(); await LIFSync.deleteScores(s, LISTE.map(cle)); } await quitterInvite(); memo.classement = false; garder(); boutons(); await montrer(LISTE.find(p => p.id === id)); } catch (e) { dire('Impossible de les effacer pour l’instant, réessaie dans un moment.'); } };
   $('#c-fermer').onclick = fermer; addEventListener('keydown', touche, true); montrer(TOUT.find(p => p.id === id)); $('#c-fermer').focus();
 }

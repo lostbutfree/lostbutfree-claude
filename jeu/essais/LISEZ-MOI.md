@@ -61,3 +61,10 @@
 - `bulles.js` : les infobulles. Un texte par sélecteur (`AIDES`), ou `data-aide` sur l'élément : « Nom|quoi et pourquoi|comment ». Survol après une demi-seconde, touche Tab, ou doigt maintenu. Ne pas remettre de `title` dans les pages : ils sont repris tout seuls.
 - L'accueil met la course et le camp à égalité : les courses libres ne dépendent de rien.
 - v1.7.1 (v2.4.26.1) : deux `@keyframes monte` se marchaient dessus, les fenêtres s'ouvraient en filant hors de l'écran. Un nom d'animation ou une classe générale (`.ligne`) ne doit servir qu'une fois.
+
+## v1.8 (v2.4.27) : seize courses en quatre chapitres, et un classement pour tous
+- `courses.js` : les chapitres (`CHAPITRES`, trois routes finies ouvrent le suivant) et douze courses. Les quatre anciennes n'ont pas changé (`robot.mjs` donne les mêmes chiffres). `?tout` dans l'adresse ouvre tout, pour essayer.
+- Nouveaux morceaux dans `parcours.js` : `nappe` (glace, feuilles, boue, brise, souffle, tapis, gravité, roulis), champignons, relais, canons, balanciers, boules, pierres. Ce qui bouge suit le chrono de la course (`ou` dans `physique.js`) : même course pour tous. Dessins dans `delires.js`.
+- `node jeu/essais/courses.mjs [id] [n]` : un robot prévoyant (`prevoyant.mjs`) doit finir chaque nouvelle course ; n : autant de parties avec des gestes en retard. À relancer après tout changement de route ou de physique.
+- Un nom suffit pour entrer au classement : identité anonyme Firebase, ligne marquée `inv`. Il faut le fournisseur « Anonyme » activé et les règles à jour (`source-lost-in-frames/firestore.rules`) ; sinon le temps reste dans le navigateur et repart plus tard.
+- `sauvegarde.js` : avec un compte, la partie entière est sauvegardée, chiffrée (boîte « jeu » de `compte/perso.js`).

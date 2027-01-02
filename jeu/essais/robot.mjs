@@ -1,5 +1,6 @@
 /* Un robot joue chaque parcours pour vérifier qu'il se termine. Usage : node jeu/essais/robot.mjs */
 import { LISTE, construire } from '../parcours.js';
+import { COURSES } from '../courses.js';
 import { aujourdhui } from '../jour.js';
 import { readFileSync } from 'node:fs';
 import { Velo } from '../physique.js';
@@ -18,7 +19,8 @@ for (const [nom, j, attendu] of [['équilibre', v => v.leve < .75, 'wheeling'], 
 { const p = construire('terrain'), R = p.bois[2], essai = (nom, j, attendu) => { const v = new Velo(p), E = new Ecole(p); let t = 0; while (!v.arrive && t < 200) { E.avancer(v, v.avancer(DT, j(v, p.zones[E.ou(v.x)].id)).slice()); t += DT; } console.log(`terrain ${nom} : ${v.arrive ? 'arrivé' : 'BLOQUÉ à ' + v.x.toFixed(0)}, ${v.chutes} chutes, réussi : ${E.su.join(', ')}`); if (!v.arrive || attendu.some(k => !E.su.includes(k))) rate++; };
   essai('pédale', v => ({ pedale: v.air === 0 }), ['rouler', 'boucle']);
   essai('complet', (v, z) => ({ pedale: v.air === 0 || z === 'salto' && v.air > .06 && v.tour < 4.9, cabre: z === 'roue' && v.leve < .75, saut: z === 'sauter' && p.objets.some(o => o.type === 'tronc' && o.x > v.x && o.x - v.x < 1.6) || p.bois.some(b => b === R ? v.x > b.x1 - .75 && v.x < b.x1 : v.x > b.x0 + 3.1 && v.x < b.x0 + 3.6) }), LECONS.map(l => l.id)); }
-for (const { id, duree } of LISTE) for (const [nom, j] of Object.entries(joueurs)) {
+// Les quatre premières routes ; celles de courses.js ont leur robot à elles (courses.mjs)
+for (const { id, duree } of LISTE.filter(p => !COURSES.some(q => q.id === p.id))) for (const [nom, j] of Object.entries(joueurs)) {
   const p = construire(id), v = new Velo(p), chutes = [], pris = new Set(), luc = new Set(); if (process.argv[2] && process.argv[2] !== id) continue; let t = 0, vmax = 0, air = 0, lent = 0;
   while (!v.arrive && t < 600) { const e = v.avancer(DT, j(v, p)).slice(); if (chutes.length > 25) break; t += DT; for (const q of e) if (q[0] === 'chute' || q[0] === 'lave') chutes.push(q[0][0] + Math.round(v.x) + '@' + v.vx.toFixed(0)); vmax = Math.max(vmax, v.vx); air = Math.max(air, v.air); if (Math.abs(v.vx) < 1) lent += DT;
     p.copains.forEach((c, i) => { if (Math.hypot(c.x - v.x, c.y - v.y - .2) < 1.15) pris.add(i); }); p.lucioles.forEach((c, i) => { if (!luc.has(i) && Math.hypot(c.x - v.x, c.y - v.y - .2) < 1) { luc.add(i); v.luciole(); } }); }
