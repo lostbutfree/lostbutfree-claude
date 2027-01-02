@@ -7,7 +7,7 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#12100e">
-<title>Avant la nuit · Lost but Free</title>
+<title>Lost in Game · Lost but Free</title>
 <meta name="description" content="Un petit jeu de vélo : rejoins le bivouac avant que la nuit tombe, et ramène les copains.">
 <link rel="icon" href="../images/lbf-favicon.ico" sizes="any">
 <link rel="stylesheet" href="jeu.css">
@@ -80,16 +80,22 @@
 <main id="menu" hidden>
   <a class="retour" href="../">← Lost but Free</a>
   <button type="button" class="rond b-son" aria-label="Couper ou remettre le son"></button>
-  <div class="titre"><h1>Avant la nuit</h1><p>Une clairière, une bande de copains, un hiver à passer.</p></div>
+  <div class="titre"><h1>Lost in Game</h1><p>Une clairière, une bande de copains, un hiver à passer.</p></div>
   <div id="m-accueil" class="volet">
     <button type="button" id="b-clairiere" class="entree"><b></b><span></span><small></small></button>
     <button type="button" id="b-voyage" class="entree"><b></b><span></span><small></small></button><button type="button" id="b-nouveau" class="lien" hidden>Recommencer le voyage à zéro</button>
     <button type="button" id="b-routes" class="entree"><b>Une course à vélo</b><span></span></button>
     <div class="rangee"><button type="button" id="b-qui"><img alt=""><span></span></button><button type="button" id="b-classements">Classements</button><button type="button" id="b-exploits">Exploits</button></div>
+    <button type="button" id="b-zero" class="lien" hidden>Recommencer à zéro</button>
   </div>
+  <div id="m-zero" class="volet" hidden><h2>Recommencer à zéro</h2>
+    <button type="button" id="z-clairiere" class="entree"><b>La clairière seulement</b><span>Jour 1, camp vide. Tes temps, tes exploits et ton album restent.</span></button>
+    <button type="button" id="z-tout" class="entree"><b>Tout, depuis le début</b><span>Clairière, voyages, recettes, poissons, temps, exploits et couleurs : tout s’efface, pour de bon.</span></button>
+    <label id="z-ligne" hidden><input type="checkbox" checked> Retirer aussi mes temps et ma fiche des classements</label>
+    <p id="z-etat" role="status"></p><button type="button" class="lien revenir">Revenir à l’accueil</button></div>
   <div id="m-routes" class="volet" hidden><h2>Une course à vélo</h2><div id="parcours"></div><button type="button" class="lien revenir">Revenir à l’accueil</button></div>
   <div id="m-qui" class="volet" hidden><h2>Qui pédale ?</h2><div id="persos" role="radiogroup" aria-label="Choisir son cycliste"></div><button type="button" class="lien" id="b-couleur">Changer la couleur du vélo</button><button type="button" class="lien revenir">Revenir à l’accueil</button></div>
-  <p class="pied">Made with ♥ by Tito <span class="pied-version" title="Version du site">(v2.4.23)</span></p>
+  <p class="pied">Made with ♥ by Tito <span class="pied-version" title="Version du site">(v2.4.24)</span></p>
 </main>
 
 <section id="pause" class="voile" hidden><div class="boite"><h2>Petite pause</h2><p class="rappel"></p>

@@ -1,9 +1,9 @@
-/* « Avant la nuit », le petit jeu de vélo de Lost but Free (prototype).
+/* « Lost in Game », le jeu de gestion et de vélo de Lost but Free (prototype).
    physique.js fait rouler, parcours.js dit où, decor.js et cycliste.js dessinent, sons.js chante. Ici : la partie. */
 import { T, Pate, BOIS, TEMPS, VENT } from './formes.js';
 import { LISTE, construire, routeDuJour, etape } from './parcours.js';
 import { aujourdhui } from './jour.js';
-import { Fantome, Trace, lire as lireFantome, garder as garderFantome } from './fantome.js';
+import { Fantome, Trace, lire as lireFantome, garder as garderFantome, effacer as effacerFantomes } from './fantome.js';
 import { COULEURS, verifier, teinte, ouvrir as exploits } from './exploits.js';
 import { Velo, PALIERS, DUREE_BOOST, EQUILIBRE } from './physique.js';
 import { Cycliste } from './cycliste.js';
@@ -11,7 +11,7 @@ import { Decor, DECALE } from './decor.js';
 import * as sons from './sons.js';
 import { developper } from './brut.js';
 import { PHOTOS, PERSOS, NOMS, image, copainDe } from './persos.js';
-import { temps, ouvrir as classement, publier, inscrit, connecte, visible, maFiche, montrerMaFiche } from './classement.js';
+import { temps, ouvrir as classement, publier, inscrit, connecte, visible, maFiche, montrerMaFiche, effacerEnLigne } from './classement.js';
 import { surveiller } from './maj.js';
 import * as V from './voyage.js';
 import { Camp } from './camp.js';
@@ -250,7 +250,7 @@ function portraits() {
 function dessinerMenu() {
   $('#persos').replaceChildren(...Object.keys(PERSOS).map(n => { const b = document.createElement('button'), i = new Image(); b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', n === memo.perso); b.setAttribute('aria-label', NOMS[n]); b.title = NOMS[n]; i.src = image(n); i.alt = ''; b.append(i); b.onclick = () => { memo.perso = n; garder(); perso.choisir(n); entourer(); qui(); sons.reveiller(); sons.jouer('luciole'); document.querySelectorAll('#persos button').forEach(x => x.setAttribute('aria-checked', x === b)); }; return b; }));
   qui(); { const n = LISTE.filter(p => memo.records[p.id]).length; $('#b-routes span').textContent = n ? `${n} route${n > 1 ? 's' : ''} sur ${LISTE.length} terminée${n > 1 ? 's' : ''}, et celle du jour` : `${LISTE.length} routes, et une nouvelle chaque jour`; }
-  const v = memo.voyage, q = memo.voyages, bv = $('#b-voyage'); bv.querySelector('b').textContent = v ? 'Continuer le voyage' : 'Partir en voyage'; bv.querySelector('span').textContent = v ? `Jour ${v.j + 1}, ${v.etape === 'soir' ? 'au camp' : 'au petit matin'} · ${v.bande.length} copain${v.bande.length > 1 ? 's' : ''} sur 9` : 'Six étapes, puis le dragon : ramène de quoi faire grandir ta clairière'; bv.querySelector('small').textContent = v ? '' : q && q.bande ? `Ton meilleur voyage : ${q.etoiles ? `${q.etoiles} étoiles, ` : ''}${q.bande} copains, ${temps(q.t * 1000)}` : ''; montre($('#b-nouveau'), !!v);
+  const v = memo.voyage, q = memo.voyages, bv = $('#b-voyage'); bv.querySelector('b').textContent = v ? 'Continuer le voyage' : 'Partir en voyage'; bv.querySelector('span').textContent = v ? `Jour ${v.j + 1}, ${v.etape === 'soir' ? 'au camp' : 'au petit matin'} · ${v.bande.length} copain${v.bande.length > 1 ? 's' : ''} sur 9` : 'Six étapes, puis le dragon : ramène de quoi faire grandir ta clairière'; bv.querySelector('small').textContent = v ? '' : q && q.bande ? `Ton meilleur voyage : ${q.etoiles ? `${q.etoiles} étoiles, ` : ''}${q.bande} copains, ${temps(q.t * 1000)}` : ''; montre($('#b-nouveau'), !!v); montre($('#b-zero'), !!(memo.clairiere || v || q || Object.keys(memo.records).length));
   const ca = memo.clairiere, bc = $('#b-clairiere'); bc.querySelector('b').textContent = ca ? 'Retour à la clairière' : 'La clairière'; bc.querySelector('span').textContent = ca ? ca.fini ? 'L’hiver est passé, viens voir le bilan' : `${ca.an > 1 ? `Année ${ca.an}, ` : ''}${G.SAISONS[G.saison(ca.jour)].replace(/^./, x => ca.an > 1 ? x : x.toUpperCase())}, jour ${ca.jour} sur ${G.FIN} · ${ca.bande.length} copain${ca.bande.length > 1 ? 's' : ''} · ${chapitre(ca).titre}` : 'Cultive, construis, fabrique, et garde la bande au chaud'; bc.querySelector('small').textContent = memo.annee ? `Ta meilleure année : ${memo.annee} points` : '';
   const jour = routeDuJour(aujourdhui()); for (const k of Object.keys(memo.records)) if (k.startsWith('jour-') && k !== jour.id) delete memo.records[k];
   $('#parcours').replaceChildren(...[...LISTE, jour].map(p => { const b = document.createElement('button'), r = memo.records[p.id]; b.type = 'button'; for (const [t, x] of [['b', p.nom], ['span', p.sous], ['small', r ? `${p.niveau} · ${'★'.repeat(r.e)}${'☆'.repeat(3 - r.e)} · ${temps(r.t * 1000)}` : p.niveau]]) { const e = document.createElement(t); e.textContent = x; b.append(e); } b.className = p.id.startsWith('jour-') ? 'jour' : ''; b.onclick = () => demarrer(p.id); return b; }));
@@ -267,6 +267,11 @@ $('#b-couleur').onclick = $('#b-exploits').onclick = () => exploits(memo, garder
 $('#b-classement').onclick = () => ouvrirClassement(parcours.id); $('#b-classements').onclick = () => { maFiche(memo); garder(); ouvrirClassement('clairiere'); };
 $('#b-voyage').onclick = partirEnVoyage; $('#b-clairiere').onclick = allerClairiere; $('#b-pecher').onclick = pecherLibre;
 // Recommencer le voyage efface celui en cours : on demande deux fois, par le même bouton
+/* Recommencer à zéro : la clairière seule, ou tout. Deux appuis, et rien ne s'efface ici si le serveur n'a pas répondu. */
+{ const D = {}, etats = t => { $('#z-etat').textContent = t; }, calmer = () => { for (const k of Object.keys(D)) { clearTimeout(D[k].t); D[k].b.textContent = D[k].avant; delete D[k]; } }, deux = (id, f) => { const e = $(id), b = e.querySelector('b'); e.onclick = () => { if (D[id]) { calmer(); f(); return; } calmer(); D[id] = { b, avant: b.textContent, t: setTimeout(calmer, 5000) }; b.textContent = 'Tu es sûr ? Appuie encore'; }; };
+  $('#b-zero').onclick = () => { calmer(); etats(''); montre($('#z-clairiere'), !!memo.clairiere); montre($('#z-ligne'), connecte() && (inscrit(memo) || visible(memo))); volet('m-zero'); };
+  deux('#z-clairiere', () => { memo.clairiere = null; memo.retours = null; garder(); menu(); });
+  deux('#z-tout', async () => { if (!$('#z-ligne').hidden && $('#z-ligne input').checked) { etats('On retire tes temps…'); try { await effacerEnLigne(); } catch (e) { etats('Les classements ne répondent pas, rien n’est effacé. Réessaie, ou décoche la case.'); return; } } effacerFantomes(); memo = { perso: 'tito', records: {}, muet: memo.muet }; garder(); location.reload(); }); }
 { const b = $('#b-nouveau'); let sur; b.onclick = () => { if (!sur) { b.textContent = 'Effacer ce voyage ? Appuie encore'; sur = setTimeout(() => { sur = 0; b.textContent = 'Recommencer le voyage à zéro'; }, 4000); return; } clearTimeout(sur); sur = 0; b.textContent = 'Recommencer le voyage à zéro'; memo.voyage = null; garder(); partirEnVoyage(); }; }
 surveiller(() => etat !== 'joue' && !(camp && camp.joue));
 

@@ -13,7 +13,7 @@ function berge() { const p = new Pate(), b = new T.SphereGeometry(1, 16, 8); p.p
 export const Recolte = {
   planterSources() {
     const X = this.X, E = this.h.decor().etang, t = [['#1a2620', '#445236'], ['#39452a', '#727a48']], m = this.formes || (this.formes = [sapin(alea(7), { h: 4.6, teintes: t[0] }), feuillu(alea(23), { h: 4.3, teintes: t[1] }), sapin(alea(91), { h: 4, teintes: t[0] }), rocher(alea(5)), rocher(alea(17)), berge()]);
-    const L = [['arbre', 0, X + 9.2, -8.4], ['arbre', 1, X - 12.3, -.4], ['arbre', 2, X - 13.3, 1.9], ['roche', 3, X + 9.6, 3.5], ['roche', 4, X - 12.2, 4.3]]; if (this.c.palier >= 1) L.push(['berge', 5, E.x - E.rx - .2, E.z + 2.4]);
+    const L = [['arbre', 0, X + 9.2, -8.4], ['arbre', 1, X - 12.3, -.4], ['arbre', 2, X - 13.3, 1.9], ['roche', 3, X + 9.6, 3.5], ['roche', 4, X - 12.2, 4.3]]; if (this.c.palier >= G.ARGILE) L.push(['berge', 5, E.x - E.rx - .2, E.z + 2.4]);
     this.sources = L.map(([s, i, x, z], k) => { const q = new T.Mesh(m[i], s === 'arbre' ? RAMURE : s === 'roche' ? MAT : ARGILE); q.castShadow = q.receiveShadow = true; this.poser(q, x, z, k * 1.7); this.g.add(q); return { id: `main-${k}`, s, m: q, x, z, pris: 0, coups: 0, attend: 0, choc: 0, a: k * 1.7 }; }); this.main = null; this.eclats = [];
   },
   reperesSources(plus, zone) {
