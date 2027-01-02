@@ -1,19 +1,26 @@
 /* Les deux petits jeux du camp, réduits à leurs règles : une seule touche, sans dessin (camp.js s'en charge). */
-/* aime : les appâts, ou : les coins, quand : ce qui le fait sortir */
+/* Ceux de la clairière qu'on retrouve aussi ailleurs */
+const PARTOUT = { ablette: ['foret'], gardon: ['foret'], truite: ['foret', 'col'], perche: ['foret', 'col'], tanche: ['foret'], anguille: ['foret', 'cote'], botte: ['foret', 'cote', 'col'], brochet: ['foret'] };
+export const EAUX = { clairiere: 'L’étang de la clairière', foret: 'Étangs de forêt', cote: 'Anses de la côte', col: 'Lacs du col' };
+/* aime : les appâts, ou : les coins, quand : ce qui le fait sortir, eaux : où il vit */
 export const POISSONS = [
   ['ablette', 'Ablette', 9, 17, .55, 22, 1, '#c3d0d4', 'ver graine', 'courant', ''], ['gardon', 'Gardon', 14, 32, .7, 24, 1, '#c9d2d6', 'graine ver', 'roseaux', ''], ['perche', 'Perche', 18, 42, .9, 20, 1, '#8fae4a', 'vif ver', 'courant', 'soir'], ['truite', 'Truite', 24, 58, 1.05, 16, 1, '#d9a07a', 'mouche', 'courant', 'pluie'],
   ['tanche', 'Tanche', 25, 55, .95, 11, 1, '#7c7a3c', 'miel graine', 'roseaux', 'soir'], ['anguille', 'Anguille', 40, 95, 1.15, 7, 2, '#4f4a38', 'ver', 'roseaux', 'soir pluie'], ['carpe', 'Carpe', 40, 88, 1.15, 10, 2, '#c08a3c', 'graine miel', 'large', ''], ['sandre', 'Sandre', 45, 92, 1.2, 6, 2, '#9aa07a', 'vif', 'large', 'soir pluie'],
-  ['brochet', 'Brochet', 55, 112, 1.3, 7, 2, '#6f8f4a', 'vif', 'roseaux', 'hiver'], ['silure', 'Silure', 95, 195, 1.45, 2, 3, '#4b4f4a', 'vif', 'large', 'soir'], ['vieille', 'La Vieille du lac', 130, 168, 1.45, 2, 4, '#e8b530', 'miel', 'large', ''], ['botte', 'Une vieille botte', 41, 43, .45, 4, 0, '#6b4a33', 'ver', 'roseaux', ''], ['coffre', 'Un coffret rouillé', 20, 30, .6, 3, 0, '#7a4a2c', 'ver vif', 'large', '']
-].map(([id, nom, min, max, force, chance, parts, teinte, aime, ou, quand]) => ({ id, nom, min, max, force, chance, parts, teinte, aime: aime.split(' '), ou, quand: quand.split(' ').filter(Boolean) }));
+  ['brochet', 'Brochet', 55, 112, 1.3, 7, 2, '#6f8f4a', 'vif', 'roseaux', 'hiver'], ['silure', 'Silure', 95, 195, 1.45, 2, 3, '#4b4f4a', 'vif', 'large', 'soir'], ['vieille', 'La Vieille du lac', 130, 168, 1.45, 2, 4, '#e8b530', 'miel', 'large', ''], ['botte', 'Une vieille botte', 41, 43, .45, 4, 0, '#6b4a33', 'ver', 'roseaux', ''], ['coffre', 'Un coffret rouillé', 20, 30, .6, 3, 0, '#7a4a2c', 'ver vif', 'large', ''],
+  // Ceux qu'on ne croise qu'en voyage
+  ['goujon', 'Goujon', 8, 16, .5, 22, 1, '#a89a72', 'ver', 'courant', '', 'foret'], ['ecrevisse', 'Écrevisse', 7, 14, .6, 14, 1, '#7a3f2c', 'vif ver', 'roseaux', 'soir', 'foret'], ['lotte', 'Lotte de rivière', 30, 70, 1.05, 7, 2, '#7d7048', 'vif', 'large', 'soir hiver', 'foret'],
+  ['mulet', 'Mulet', 30, 62, 1, 20, 1, '#8f9aa0', 'ver graine', 'courant', '', 'cote'], ['daurade', 'Daurade', 22, 55, 1, 14, 2, '#b9b29a', 'ver vif', 'large', '', 'cote'], ['bar', 'Bar', 36, 82, 1.2, 10, 2, '#a3acb0', 'vif', 'courant', 'soir', 'cote'], ['tourteau', 'Tourteau', 12, 24, .8, 9, 1, '#a5563a', 'vif', 'roseaux', '', 'cote'], ['maquereau', 'Maquereau', 24, 44, .95, 18, 1, '#4f7480', 'vif mouche', 'large', '', 'cote'],
+  ['vairon', 'Vairon', 5, 10, .45, 20, 1, '#8c8f5a', 'ver mouche', 'courant', '', 'col'], ['omble', 'Omble des lacs', 26, 62, 1.1, 14, 2, '#c4703f', 'mouche vif', 'large', 'hiver', 'col'], ['cristivomer', 'Grande truite grise', 50, 105, 1.35, 4, 3, '#7f8a88', 'vif', 'large', 'hiver', 'col']
+].map(([id, nom, min, max, force, chance, parts, teinte, aime, ou, quand, eau]) => ({ id, nom, min, max, force, chance, parts, teinte, aime: aime.split(' '), ou, quand: quand.split(' ').filter(Boolean), eaux: eau ? [eau] : ['clairiere', ...PARTOUT[id] || []] }));
 export const APPATS = { ver: { nom: 'Ver de terre', prend: {}, texte: 'Gratuit, un peu de tout' }, graine: { nom: 'Graines amorcées', prend: { graines: 1 }, texte: 'Pour les poissons tranquilles' }, vif: { nom: 'Petit poisson', prend: { frais: 1 }, texte: 'Pour les chasseurs' }, mouche: { nom: 'Mouche cousue', prend: { fibres: 1 }, texte: 'Pour la truite, surtout sous la pluie', palier: 1 }, miel: { nom: 'Pâte au miel', prend: { miel: 1 }, texte: 'Pour les vieilles gourmandes', palier: 1 } };
 export const COINS = { roseaux: 'Les roseaux', courant: 'Le courant', large: 'Le fond' };
 /* Le poids de chacun selon l'appât, l'endroit et le moment ; sans appât (le voyage), seulement la chance */
 export const poids = (p, { appat, coin, moment = [] } = {}) => p.chance * (appat ? (p.aime.includes(appat) ? 2.6 : .25) : 1) * (coin ? (p.ou === coin ? 2 : .55) : 1) * (p.quand.some(q => moment.includes(q)) ? 1.8 : 1);
-const tirer = (r, o) => { const l = POISSONS.map(p => [p, poids(p, o)]); let n = r() * l.reduce((s, x) => s + x[1], 0); return (l.find(x => (n -= x[1]) < 0) || l[0])[0]; };
+const tirer = (r, o) => { const l = POISSONS.filter(p => !o.eau || p.eaux.includes(o.eau)).map(p => [p, poids(p, o)]); let n = r() * l.reduce((s, x) => s + x[1], 0); return (l.find(x => (n -= x[1]) < 0) || l[0])[0]; };
 /* pret → (elan) → vol → attente (avec de fausses touches) → touche → combat → pris ou rate
    Dans la clairière (appat donné) : on arme le lancer, le poisson file d'un côté, il saute, il se fatigue. */
 export class Peche {
-  constructor({ canne = false, hasard = Math.random, appat = null, coin = null, moment = [], ponton = false } = {}) { this.canne = canne; this.r = hasard; this.o = { appat, coin, moment }; this.complet = !!appat; this.ponton = ponton; this.etat = 'pret'; this.t = 0; this.tenu = false; this.evt = []; this.plonge = 0; this.tension = this.fil = 0; this.elan = .5; this.penche = 0; this.cote = 0; this.forme = 100; this.saute = 0; }
+  constructor({ canne = false, hasard = Math.random, appat = null, coin = null, moment = [], ponton = false, eau = null } = {}) { this.canne = canne; this.r = hasard; this.o = { appat, coin, moment, eau }; this.complet = !!appat; this.ponton = ponton; this.etat = 'pret'; this.t = 0; this.tenu = false; this.evt = []; this.plonge = 0; this.tension = this.fil = 0; this.elan = .5; this.penche = 0; this.cote = 0; this.forme = 100; this.saute = 0; }
   va(etat) { this.etat = etat; this.t = 0; this.evt.push(etat); }
   lance() { this.attend = 2 + this.r() * 4; this.faux = this.r() < .6 ? .7 + this.r() * (this.attend - 1.5) : -9; this.va('vol'); }
   appui(oui) {
