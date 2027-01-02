@@ -267,5 +267,5 @@ export class Decor {
   /* t : le temps de la course. roulis : de combien l'image est penchée */
   bouger(t, x, dt, cam, roulis) { this.u.roulis.value = roulis; if (this.delires) { this.delires.bouger(t, x, dt); this.delires.suivre(cam); } }
   ombres(oui) { this.sol1.castShadow = oui; }
-  fermer() { this.lieux.fermer(); if (this.delires) this.delires.fermer(); if (this.fonds) this.fonds.dispose(); this.s.remove(this.g, ...this.jete); this.g.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry) o.geometry.dispose(); }); this.jete.forEach(o => { if (o.geometry && !o.isSprite) o.geometry.dispose(); if (o.material) o.material.dispose(); if (o.shadow && o.shadow.map) o.shadow.map.dispose(); }); }
+  fermer() { this.lieux.fermer(); if (this.delires) this.delires.fermer(); if (this.fonds) this.fonds.dispose(); this.s.remove(this.g, ...this.jete); this.g.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.skeleton) o.skeleton.dispose(); if (o.geometry) o.geometry.dispose(); }); this.jete.forEach(o => { if (o.geometry && !o.isSprite) o.geometry.dispose(); if (o.material) o.material.dispose(); if (o.shadow && o.shadow.map) o.shadow.map.dispose(); }); }
 }

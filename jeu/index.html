@@ -98,16 +98,19 @@
   <a class="retour" href="../">← Lost but Free</a>
   <button type="button" class="rond b-son" aria-label="Couper ou remettre le son"></button>
   <button type="button" class="rond" id="b-burger" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="univers"><span></span><span></span><span></span></button>
-  <div class="titre"><h1>Lost in Game</h1><p>Tiens un camp tout l’hiver, ou roule le plus vite possible. Ou les deux.</p></div>
+  <div class="titre"><h1>Lost in <em>Game</em></h1><p>Tiens un camp tout l’hiver, ou roule le plus vite possible. Ou les deux.</p></div>
   <div id="m-accueil" class="volet">
-    <h2>Vivre au camp</h2><div class="duo">
-    <button type="button" id="b-clairiere" class="entree"><b></b><span></span><small></small></button>
-    <button type="button" id="b-voyage" class="entree"><b></b><span></span><small></small></button><button type="button" id="b-nouveau" class="lien" hidden>Recommencer le voyage à zéro</button></div>
-    <h2>Juste rouler</h2><div class="duo">
-    <button type="button" id="b-routes" class="entree"><b>La course</b><span></span><small></small></button>
-    <button type="button" id="b-terrain" class="entree"><b>Le terrain d’essai</b><span></span></button></div>
-    <div class="rangee"><button type="button" id="b-qui"><img alt=""><span></span></button><button type="button" id="b-classements">Classements</button><button type="button" id="b-exploits">Exploits</button></div>
-    <button type="button" id="b-zero" class="lien" hidden>Recommencer à zéro</button>
+    <div class="portes">
+      <button type="button" id="b-clairiere" class="porte feu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 3 20h18zM12 4l-1.5-2M12 4l1.5-2M12 12l-4 8M12 12l4 8"/></svg><b></b><span></span></button>
+      <button type="button" id="b-routes" class="porte"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 13a4 4 0 1 0 .1 0zM18 13a4 4 0 1 0 .1 0zM6 17l4-8h6l2 8M10 9l3 8 3-8M8.500 9h3M16 9l-.8-2.500h2.300"/></svg><b>La course</b><span></span></button>
+    </div>
+    <div class="dock">
+      <button type="button" id="b-voyage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21c-2-2.500-3-4-3-5.500a3 3 0 0 1 6 0C8 17 7 18.500 5 21zM19 10c-2-2.500-3-4-3-5.500a3 3 0 0 1 6 0C22 6 21 7.500 19 10zM8 21h9a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h3"/></svg><b>Voyage</b><i></i></button>
+      <button type="button" id="b-terrain"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 20c7 0 9-4 10-12h9v12zM16 8v12M12 8V5"/></svg><b>Terrain</b><i></i></button>
+      <button type="button" id="b-classements"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 20V6h6v14M9 11H3v9h18v-6h-6"/></svg><b>Classement</b></button>
+      <button type="button" id="b-exploits"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500l2.300 4.700 5.200.7-3.800 3.600.9 5.200-4.600-2.500-4.600 2.500.9-5.200L4.500 7.900l5.200-.7zM7 21h10"/></svg><b>Exploits</b></button>
+      <button type="button" id="b-qui"><img alt=""><b></b></button>
+    </div>
   </div>
   <div id="m-zero" class="volet" hidden><h2>Recommencer à zéro</h2>
     <button type="button" id="z-clairiere" class="entree"><b>La clairière seulement</b><span>Jour 1, camp vide. Tes temps, tes exploits et ton album restent.</span></button>
@@ -115,14 +118,14 @@
     <label id="z-ligne" hidden><input type="checkbox" checked> Retirer aussi mes temps et ma fiche des classements</label>
     <p id="z-etat" role="status"></p><button type="button" class="lien revenir">Revenir à l’accueil</button></div>
   <div id="m-routes" class="volet" hidden><h2>La course</h2><p class="mot">Le même vélo pour tout le monde, et le meilleur temps gagne. Trois routes finies ouvrent le chapitre suivant. Les deux premiers sont réalistes. Après…</p><div id="parcours"></div><button type="button" class="lien" id="b-temps">Voir les meilleurs temps</button><button type="button" class="lien revenir">Revenir à l’accueil</button></div>
-  <div id="m-qui" class="volet" hidden><h2>Qui pédale ?</h2><div id="persos" role="radiogroup" aria-label="Choisir son cycliste"></div><button type="button" class="lien" id="b-couleur">Changer la couleur du vélo</button><button type="button" class="lien revenir">Revenir à l’accueil</button></div>
-  <p class="pied">Made with ♥ by Tito <span class="pied-version" title="Version du site">(v2.4.31)</span></p>
+  <div id="m-qui" class="volet" hidden><h2>Qui pédale ?</h2><div id="persos" role="radiogroup" aria-label="Choisir son cycliste"></div><button type="button" class="lien" id="b-couleur">Changer la couleur du vélo</button></div>
+  <p class="pied">Made with ♥ by Tito <span class="pied-version" title="Version du site">(v2.4.32)</span></p>
 </main>
 
 <nav id="univers" aria-label="Menu" hidden><div>
   <button type="button" data-vers="#b-clairiere">La clairière</button><button type="button" data-vers="#b-voyage">Partir en voyage</button><button type="button" data-vers="#b-routes">La course</button><button type="button" data-vers="#b-terrain">Le terrain d’essai</button>
   <p>Toi</p><button type="button" data-vers="#b-qui">Ton cycliste</button><button type="button" data-vers="#b-classements">Classements</button><button type="button" data-vers="#b-exploits">Exploits</button>
-  <p>Le jeu</p><button type="button" class="b-son-texte"></button><button type="button" id="u-grand">Plein écran</button><button type="button" id="u-installer" hidden>Installer le jeu</button>
+  <p>Le jeu</p><button type="button" class="b-son-texte"></button><button type="button" id="u-grand">Plein écran</button><button type="button" id="u-installer" hidden>Installer le jeu</button><button type="button" id="b-nouveau" hidden>Recommencer le voyage</button><button type="button" id="b-zero" hidden>Recommencer à zéro</button>
   <p class="marque"><img src="../images/lost_but_free-40.webp" alt="" width="30" height="30"> Lost but Free</p><ul><li>Bivouac88</li><li>Lost in Frames</li><li>Lost in Waves</li></ul><small>Les portes s’ouvriront plus tard.</small>
 </div></nav>
 
