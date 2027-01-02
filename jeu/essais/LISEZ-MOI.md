@@ -86,7 +86,10 @@
 - `presse(T, f)` : même lampe que les balanciers, vérifiée par `balanciers.mjs`.
 - Nouvelles routes : ajouter leur nom dans `firestore.rules` et dans `JEU` (`compte/sync_firebase.js`), sinon le temps reste dans le navigateur.
 
-## v2.1 (v2.4.30) : les modèles de Tito partout
+## v2.1 (v2.4.30 et v2.4.30.1) : les modèles de Tito partout
 - `sites.js` : les lieux au bord des routes réalistes (`LIEUX`, `ROUTES`). Ils sont choisis avant les arbres, qui leur laissent la place (`gene`), sans toucher au hasard du décor ni au tracé. Les routes du jour et les étapes du voyage en profitent, avec un ordre différent selon leur graine.
 - `habiller()` pose un modèle dans une scène déjà prête. Avec `remplace`, la forme calculée s'efface quand il arrive ; si le chargement rate, elle reste.
 - Clairière : `HABITS` (moulin, cabane au niveau 3, forge au niveau 2) et `MEUBLES` (selon le palier). Chapitres 3 à 5 : `TRESORS`, par nom de route d'abord, puis par genre.
+- Textures qui bavaient : les modèles dont l'image est en mille morceaux (`FIN` dans la fabrique `tresors.mjs`, hors du site) gardent leurs coutures et plus de triangles. Toujours regarder un nouveau modèle de près avant de le poser.
+- Clairière allégée : plus de bûches ni de tonneau devant chaque bâtiment, une seule guirlande, bâtiments écartés. Ne rien y ajouter sans enlever autre chose (Tito : « beaucoup trop chargée »).
+- `coulee()` : la lave descend avec le talus devant le chemin, elle ne déborde plus.

@@ -70,6 +70,8 @@ const TRESORS = {
   cyclone: { pas: 25, l: [['maison', 9, 14, .1, 7], ['bois', 3, 7, .08, 5], ['moulin', 13, 17, .1, 9], ['cible', 4, 8, .08, 4], ['piano', 8, 11, .1, 8], ['chalet', 9, 15, .12, 6], ['coffre', 3.6, 8, .1, 5]] },
   neant: { pas: 24, l: [['tour', 20, 17, .12], ['squelette', 11, 11, .08], ['boussole', 8, 10, .14, 4], ['immeuble', 17, 19, .04], ['medieval', 9, 9, .35, 2], ['rip', 6, 8, .06], ['maison', 12, 15, .1, 6], ['vaudou', 8, 11, .05]], ciel: [['nebuleuse', 34, .97, 34, 34]] },
 };
+/* Ceux qui volent avec un morceau de terre sous les pieds */
+const SOLIDES = ['chalet', 'maison', 'moulin', 'tour'];
 const ILES = ['chalet', 'bonsai', 'tour', 'moulin'];
 
 export class Delires {
@@ -149,10 +151,10 @@ export class Delires {
   /* Poser un trésor quand il est chargé, si la route est toujours là. Sans réseau, le décor reste comme il est. */
   tresor(nom, lueur, f) { tresor(nom, lueur).then(m => { if (this.clos) { m.material.dispose(); return; } this.mats.push(m.material); f(m); }).catch(() => {}); }
   tresors(genre) {
-    const G = TRESORS[genre]; if (!G) return; let g = 11; const r = () => (g = g * 16807 % 2147483647) / 2147483647, { debut, fin } = this.p; let i = 0;
+    const G = TRESORS[genre]; if (!G) return; let g = 11; const rr = () => r(), r = () => (g = g * 16807 % 2147483647) / 2147483647, { debut, fin } = this.p; let i = 0;
     for (let x = debut + 14; x < fin - 12; x += G.pas * (.8 + r() * .4), i++) {
       const [nom, t, d, l, h = 0, face = 0] = G.l[i % G.l.length], z = -d - r() * 3; let X = x; for (let k = 0; k < 8 && !this.D.libre(X, z); k++) X += 3; if (!this.D.libre(X, z)) continue; const a = (r() - .5) * .9, e = r() * 6.3;
-      this.tresor(nom, l, m => { m.scale.setScalar(t * (h ? 1 : .9 + e * .03)); m.position.set(X, (h ? this.D.liss(this.D.h2, X) : this.D.sol(X, z)) + h - .04 * t, z); m.rotation.set(face, a, h || genre !== 'debris' ? 0 : (e - 3) * .06); m.castShadow = m.receiveShadow = true; if (h) this.flotte.push([m, m.position.y, e, a]); this.g.add(m); });
+      this.tresor(nom, l, m => { m.scale.setScalar(t * (h ? 1 : .9 + e * .03)); m.position.set(X, (h ? this.D.liss(this.D.h2, X) : this.D.sol(X, z)) + h - .04 * t, z); m.rotation.set(face, a, h || genre !== 'debris' ? 0 : (e - 3) * .06); m.castShadow = m.receiveShadow = true; if (h) this.flotte.push([m, m.position.y, e, a]); if (h && SOLIDES.includes(nom)) { const R = nom === 'chalet' ? .5 : .36, q = new Pate(); q.joindre(roc(rr, '#6a5f54', .1), [0, 1, 0], [R, R * .5, R]).joindre(roc(rr, '#564c44', .05), [0, 2, 0], [R * .62, R * 1.1, R * .62]); const f = this.mesh(q, MAT, false); f.position.y = -.015; m.add(f); } this.g.add(m); });
     }
     for (const [nom, t, k, x, y] of G.ciel || []) this.tresor(nom, .55, m => { m.scale.setScalar(t); m.material.fog = false; m.renderOrder = -6; m.rotation.set(.25, 2.6, .3); this.g.add(m); this.cieux.push([m, k, x, y]); if (nom === 'terre' && this.planete) { this.planete.visible = false; } });
   }
