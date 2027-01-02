@@ -7,7 +7,7 @@ import { LISTE, construire } from '../parcours.js';
 import { paliers, medaille, manque } from '../medailles.js';
 const DT = 1 / 60; let rate = 0; const faux = t => { rate++; console.log('RATÉ :', t); };
 /* Les étoiles des courses : chaque palier plus dur que le précédent, jamais plus de lucioles ou de copains qu'il n'y en a */
-for (const { id } of [...LISTE, { id: 'jour-20270102' }]) { const p = construire(id), P = paliers(p); if (P.length !== 3 || !(P[0].t > P[1].t && P[1].t > P[2].t) || !['l', 'p', 'a'].every(k => P[0][k] <= P[1][k] && P[1][k] <= P[2][k]) || P[2].l > p.lucioles.length || P[2].a > p.copains.length) faux('étoiles de ' + id); P.forEach((x, i) => { if (medaille(x, P) !== i + 1 || manque(x, P[i]).length) faux(`étoile ${i + 1} de ${id}`); }); if (medaille({ ...P[2], t: p.duree + 1 }, P)) faux('une étoile après la nuit : ' + id); }
+for (const { id } of [...LISTE, { id: 'semaine-20261228' }]) { const p = construire(id), P = paliers(p); if (P.length !== 3 || !(P[0].t > P[1].t && P[1].t > P[2].t) || !['l', 'p', 'a'].every(k => P[0][k] <= P[1][k] && P[1][k] <= P[2][k]) || P[2].l > p.lucioles.length || P[2].a > p.copains.length) faux('étoiles de ' + id); P.forEach((x, i) => { if (medaille(x, P) !== i + 1 || manque(x, P[i]).length) faux(`étoile ${i + 1} de ${id}`); }); if (medaille({ ...P[2], t: p.duree + 1 }, P)) faux('une étoile après la nuit : ' + id); }
 /* Un joueur : adroit, ou qui appuie n'importe quand */
 function jouer(E, adroit) {
   let n = 0, tenu = false; while (!E.finie && n++ < 20000) { const e = E.etape, x = e.curseur;

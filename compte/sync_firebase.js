@@ -364,13 +364,15 @@ const deleteRecette = (s, id) => deleteDoc(s, 'recettes/' + s.uid + '-' + id);
 // ----- jeu de vélo : jeu/<route>-<édition>/scores/<uid> = {t, c, l, ch, perso, pseudo, at}, plus inv: true pour qui joue sans compte, ap: 't' (téléphone) ou 'o' (ordinateur) -----
 // Le meilleur temps de chacun, une ligne par route, lisible par tous, même sans compte. t : millisecondes, pénalités comprises.
 const JEU = ['foret-1', 'cote-1', 'col-1', 'volcan-1', 'pre-1', 'bles-1', 'orage-1', 'ravin-1', 'lac-1', 'champi-1', 'nuages-1', 'horloge-1', 'lune-1', 'cirque-1', 'envers-1', 'fin-1', 'champi-2', 'lune-2', 'cirque-2', 'envers-2', 'fin-2', 'forge-1', 'banquise-1', 'cyclone-1', 'neant-1', 'clairiere-1'];   // toutes les éditions, même anciennes : c'est aussi la liste à effacer avec le compte
+// La course de la semaine : une route par lundi, « semaine-AAAAMMJJ-1 », depuis la première. Toutes, pour pouvoir tout effacer.
+const semaines = () => { const l = []; for (let t = Date.UTC(2026, 11, 28); t <= Date.now(); t += 6048e5) l.push('semaine-' + new Date(t).toISOString().slice(0, 10).replace(/-/g, '') + '-1'); return l; };
 async function listScores(route, max, champ){
   const r = await call(docsBase() + '/jeu/' + route + ':runQuery?key=' + CONFIG.apiKey, {structuredQuery: {from: [{collectionId: 'scores'}],
     orderBy: [{field: {fieldPath: champ || 't'}, direction: champ ? 'DESCENDING' : 'ASCENDING'}], limit: max || 50}});
   return (r || []).map(x => x.document).filter(Boolean).map(d => Object.assign({uid: d.name.split('/').pop()}, fromFields(d)));
 }
 const setScore = (s, route, data) => setDoc(s, 'jeu/' + route + '/scores/' + s.uid, data);
-async function deleteScores(s, routes){ for (const r of routes || JEU) await deleteDoc(s, 'jeu/' + r + '/scores/' + s.uid); }
+async function deleteScores(s, routes){ const l = routes || [...JEU, ...semaines()]; for (let i = 0; i < l.length; i += 8) await Promise.all(l.slice(i, i + 8).map(r => deleteDoc(s, 'jeu/' + r + '/scores/' + s.uid))); }
 
 // ----- livre d'or : badge « membre » -----
 // Un mot signé avec un compte laisse une empreinte : livre_membres/<sha256(pseudo|texte)> = {uid, at}.
@@ -395,7 +397,7 @@ const API = {name: 'firebase', CONFIG, SyncError, signUp, signUpAnonyme, signIn,
   sendPasswordReset, confirmPasswordReset, changePassword, getDoc, setDoc, setCounted, deleteDoc, listDocs, deleteAccount, getKeyring, createKeyring, updateKeyring,
   getManifest, getPacks, commitPacks, pushVotes, pushFollows, getRating,
   pushSeen, scanGroup, communityTop, getQuotes, setQuote, setHeart, reportQuote, allQuotes, deletePublic,
-  listPrises, setPrise, deletePrise, deletePrises, listRecettes, setRecette, deleteRecette, listScores, setScore, deleteScores, listMembresLivre, setMembreLivre, deleteMine};
+  listPrises, setPrise, deletePrise, deletePrises, listRecettes, setRecette, deleteRecette, listScores, setScore, deleteScores, semaines, listMembresLivre, setMembreLivre, deleteMine};
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
 root.LIFSync = API;
 })(typeof window !== 'undefined' ? window : globalThis);

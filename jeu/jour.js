@@ -1,9 +1,13 @@
-/* La route du jour : la même pour tout le monde, tirée de la date. Plus dure le week-end.
-   On n'assemble que des morceaux déjà éprouvés ; essais/robot.mjs vérifie les 400 prochains jours. */
-export const aujourdhui = (d = new Date()) => 'jour-' + [d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate()].map(n => String(n).padStart(2, '0')).join('');
+/* La course de la semaine : la même pour tout le monde, du lundi au dimanche (heure universelle), tirée de la date du lundi.
+   On n'assemble que des morceaux déjà éprouvés ; essais/robot.mjs vérifie les 200 prochaines semaines. */
+const SEMAINE = 6048e5, LUNDI = 3456e5;      // le premier lundi après le 1er janvier 1970
+const numero = d => Math.floor((+d - LUNDI) / SEMAINE), lundi = k => new Date(LUNDI + k * SEMAINE);
+/* recul : 1 pour la semaine dernière */
+export const cetteSemaine = (d = new Date(), recul = 0) => 'semaine-' + lundi(numero(d) - recul).toISOString().slice(0, 10).replace(/-/g, '');
+export const hebdo = id => id.startsWith('semaine-');
 export function duJour(id, hasard) {
-  const E = /^etape-(foret|cote|col)-([0-5])-(\d{1,6})$/.exec(id), n = E ? +E[3] : +id.slice(5); if (!E && !/^jour-\d{8}$/.test(id)) return null; const d = new Date(E ? 0 : Date.UTC(n / 1e4 | 0, (n / 100 | 0) % 100 - 1, n % 100)), r = hasard(n * 7 + 5), s = d.getUTCDay(), dur = E ? .3 + .12 * E[2] : s === 0 || s === 6 ? 1 : .25 + .1 * s, e = (a, b) => a + r() * (b - a), choix = l => l[r() * l.length | 0];
-  const decor = E ? E[1] : ['foret', 'cote', 'col'][Math.floor(d / 864e5) % 3], faire = c => {
+  const E = /^etape-(foret|cote|col)-([0-5])-(\d{1,6})$/.exec(id), n = E ? +E[3] : +id.slice(8); if (!E && !/^semaine-\d{8}$/.test(id)) return null; const d = new Date(E ? 0 : Date.UTC(n / 1e4 | 0, (n / 100 | 0) % 100 - 1, n % 100)), r = hasard(n * 7 + 5), s = numero(d), dur = E ? .3 + .12 * E[2] : [.55, .75, .9, 1][s & 3], e = (a, b) => a + r() * (b - a), choix = l => l[r() * l.length | 0];
+  const decor = E ? E[1] : ['foret', 'cote', 'col'][s % 3], faire = c => {
     c.plat(20).rang(5, -3); let haut = 0, copains = 0, rangs = 1, avant = '';
     const M = {
       colline: () => { const H = e(3, 5 + dur * 4), L = H * 3.6 + 8; c.pente(L, H).plat(e(5, 8)); haut += H; },
@@ -20,6 +24,6 @@ export function duJour(id, hasard) {
   };
   /* Une étape du voyage (voyage.js) : le même chantier, avec son paysage et sa difficulté. Noms inventés. */
   if (E) { const N = { foret: ['Le bois des mousses', 'La sente aux fougères', 'Les taillis du cerf', 'Le chemin des charbonniers'], cote: ['La lande salée', 'Le sentier des goélands', 'Les dunes rousses', 'La pointe aux ajoncs'], col: ['Les éboulis gris', 'Le pas du bouquetin', 'La combe froide', 'La crête aux corneilles'] }[decor]; return { id, edition: 0, nom: N[n % 4], sous: 'Une étape du voyage', niveau: dur > .7 ? 'Costaud' : dur > .45 ? 'Moyen' : 'Facile', duree: 0, graine: n + 1, decor, faire }; }
-  const jour = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).replace(/ 1 /, ' 1er ');
-  return { id, edition: 0, nom: 'La route du jour', sous: `Celle du ${jour}. Demain, elle aura changé`, niveau: dur > .9 ? 'Costaud' : dur > .5 ? 'Moyen' : 'Facile', duree: 0, graine: n, decor, faire };
+  const date = (x, o) => x.toLocaleDateString('fr-FR', { day: 'numeric', timeZone: 'UTC', ...o }).replace(/^1( |$)/, '1er$1'), fin = new Date(+d + 6 * 864e5), M = { month: 'long' };
+  return { id, edition: 1, nom: 'La course de la semaine', sous: `Du ${date(d, d.getUTCMonth() === fin.getUTCMonth() ? {} : M)} au ${date(fin, M)}, la même pour tous. Lundi, on remet tout à zéro`, niveau: dur > .9 ? 'Costaud' : dur > .6 ? 'Moyen' : 'Facile', duree: 0, graine: n, decor, faire };
 }

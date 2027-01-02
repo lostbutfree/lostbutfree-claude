@@ -141,7 +141,7 @@ export const TERRAIN = { id: 'terrain', edition: 0, nom: 'Le terrain d’essai',
 const CLAIRIERE = { edition: 0, nom: 'La clairière', duree: 100, graine: 5, faire: c => c.plat(66) };
 export function construire(id) {
   const p = /^clairiere-\d$/.test(id) ? { ...CLAIRIERE, id, decor: id } : (id === 'terrain' ? TERRAIN : COURSE.find(q => q.id === id)) || duJour(id, hasard) || PARCOURS[0], c = new Chantier(), r = hasard(p.graine);
-  c.gouffre = p.gouffre || 'lave'; c.g = p.gravite || 1; p.faire(c); if (!p.duree) { let haut = 0; for (let i = 1; i < c.h.length; i++) haut += Math.max(0, c.h[i] - c.h[i - 1]); p.duree = Math.round((c.x + 6) / 7 + haut * .75); }   // route du jour : la nuit tombe selon la longueur et la grimpette
+  c.gouffre = p.gouffre || 'lave'; c.g = p.gravite || 1; p.faire(c); if (!p.duree) { let haut = 0; for (let i = 1; i < c.h.length; i++) haut += Math.max(0, c.h[i] - c.h[i - 1]); p.duree = Math.round((c.x + 6) / 7 + haut * .75); }   // course de la semaine : la nuit tombe selon la longueur et la grimpette
   const m = METEOS[p.ciel]; if (m) p.cond = { adherence: m.adherence || 1, frein: m.frein || 1, vent: m.vent || 0, kg: 0, effort: 1, reveil: 1, boosts: 0 };      // le temps qu'il fait, toujours le même sur cette route
   const fin = c.x + 6;            // la tente
   c.plat(70);
@@ -160,4 +160,4 @@ export function construire(id) {
     copains: c.copains.map(q => ({ x: q.x, y: sol(q.x) + q.haut })) };
 }
 const fiche = ({ id, edition, nom, sous, niveau, duree, decor, chapitre }) => ({ id, edition, nom, sous, niveau, duree, decor, chapitre });
-export const LISTE = COURSE.map(fiche), routeDuJour = id => fiche(duJour(id, hasard)), etape = routeDuJour;
+export const LISTE = COURSE.map(fiche), routeDeLaSemaine = id => fiche(duJour(id, hasard)), etape = routeDeLaSemaine;

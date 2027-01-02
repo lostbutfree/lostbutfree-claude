@@ -7,7 +7,7 @@ const VOILE = new T.MeshLambertMaterial({ color: '#cfe8ff', emissive: '#5f8fc0',
 export const effacer = () => { try { for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k.startsWith(CLE)) localStorage.removeItem(k); } } catch (e) { /* rien à effacer */ } };
 export const lire = route => { try { const f = JSON.parse(localStorage.getItem(CLE + route)); return f && f.p.length > 6 ? f : null; } catch (e) { return null; } };
 export function garder(route, t, perso, p) {
-  try { for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k.startsWith(CLE + 'jour-') && k !== CLE + route) localStorage.removeItem(k); } localStorage.setItem(CLE + route, JSON.stringify({ t, perso, p })); } catch (e) { /* plus de place : pas de fantôme */ }
+  try { for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k.startsWith(CLE + 'semaine-') && k !== CLE + route) localStorage.removeItem(k); } localStorage.setItem(CLE + route, JSON.stringify({ t, perso, p })); } catch (e) { /* plus de place : pas de fantôme */ }
 }
 export class Trace { constructor() { this.p = []; this.n = 0; } noter(v) { while (v.temps >= this.n * PAS) { this.p.push(Math.round(v.x * 100), Math.round(v.y * 100), Math.round(v.a * 100)); this.n++; } } }
 export class Fantome {
