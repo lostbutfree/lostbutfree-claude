@@ -52,6 +52,8 @@
 <link rel="modulepreload" href="camp.js">
 <link rel="modulepreload" href="peche.js">
 <link rel="modulepreload" href="epreuves.js">
+<link rel="modulepreload" href="fenetres.js">
+<link rel="modulepreload" href="medailles.js">
 <link rel="modulepreload" href="meteo.js">
 <link rel="modulepreload" href="figures.js">
 <link rel="modulepreload" href="elfes.js">
@@ -74,6 +76,7 @@
   <div id="terrain"><div id="lecons"></div><p id="lecon"><b></b><span></span></p></div>
   <div id="compteurs">
     <div id="chrono" role="timer" aria-label="Chrono"><b>0:00</b><small>,0</small></div>
+    <div id="cible" hidden></div>
     <div id="ecart"></div>
     <div id="points"></div>
     <div id="lucioles"><i></i><span>0</span><small></small></div>
@@ -119,7 +122,7 @@
     <p id="z-etat" role="status"></p><button type="button" class="lien revenir">Revenir à l’accueil</button></div>
   <div id="m-routes" class="volet" hidden><h2>La course</h2><p class="mot">Le même vélo pour tout le monde, et le meilleur temps gagne. Trois routes finies ouvrent le chapitre suivant. Les deux premiers sont réalistes. Après…</p><div id="parcours"></div><button type="button" class="lien" id="b-temps">Voir les meilleurs temps</button><button type="button" class="lien revenir">Revenir à l’accueil</button></div>
   <div id="m-qui" class="volet" hidden><h2 id="q-nom" role="status"></h2><h3>Ton cycliste</h3><div id="persos" role="radiogroup" aria-label="Choisir son cycliste"></div><h3>Ton vélo <small id="q-velo"></small></h3><div id="q-velos" class="pastilles" role="group" aria-label="Couleur du vélo"></div><h3>Ta lampe <small id="q-lampe"></small></h3><div id="q-lampes" class="pastilles" role="group" aria-label="Couleur de la lampe"></div><button type="button" class="revenir valider">C’est moi !</button></div>
-  <p class="pied">Made with ♥ by Tito <span class="pied-version" title="Version du site">(v2.4.33)</span></p>
+  <p class="pied">Made with ♥ by Tito <span class="pied-version" title="Version du site">(v2.4.34)</span></p>
 </main>
 
 <nav id="univers" aria-label="Menu" hidden><div>
@@ -129,11 +132,11 @@
   <p class="marque"><img src="../images/lost_but_free-40.webp" alt="" width="30" height="30"> Lost but Free</p><ul><li>Bivouac88</li><li>Lost in Frames</li><li>Lost in Waves</li></ul><small>Les portes s’ouvriront plus tard.</small>
 </div></nav>
 
-<section id="pause" class="voile" hidden><div class="boite"><h2>Petite pause</h2><p id="p-ou"></p>
+<section id="pause" class="voile" hidden><div class="boite"><h2>Petite pause</h2><p id="p-ou"></p><ul id="p-etoiles"></ul>
   <button type="button" class="grand" id="b-reprendre">Reprendre</button><button type="button" id="b-recommencer">Recommencer</button><button type="button" id="b-autre">Changer de route</button><button type="button" id="b-quitter">Retour à l’accueil</button>
   <div class="petits"><button type="button" class="b-son-texte"></button><button type="button" id="b-fantome"></button></div><details><summary>Revoir les commandes</summary><ul class="rappel"></ul></details></div></section>
 
-<section id="fin" class="voile bas" hidden><div class="boite" tabindex="-1"><h2></h2><ul id="etoiles"></ul><ul id="gagnes"></ul><button type="button" id="f-suivant" hidden></button><p id="chiffres"></p><p id="r-defi"></p><ol id="podium" class="tableau"></ol><p id="rang" role="status"></p><form id="f-form" class="inscrire" hidden><input type="text" maxlength="20" autocomplete="nickname" aria-label="Ton nom au classement" placeholder="Ton nom"><button type="submit">Garder mon temps</button><small>Visible de tous, sans compte. <a href="../espace/">Avec un compte gratuit</a>, ta partie te suit partout.</small></form>
+<section id="fin" class="voile bas" hidden><div class="boite" tabindex="-1"><h2></h2><p id="medaille" hidden></p><ul id="etoiles"></ul><ul id="gagnes"></ul><button type="button" id="f-suivant" hidden></button><p id="chiffres"></p><p id="r-defi"></p><ol id="podium" class="tableau"></ol><p id="rang" role="status"></p><form id="f-form" class="inscrire" hidden><input type="text" maxlength="20" autocomplete="nickname" aria-label="Ton nom au classement" placeholder="Ton nom"><button type="submit">Garder mon temps</button><small>Visible de tous, sans compte. <a href="../espace/">Avec un compte gratuit</a>, ta partie te suit partout.</small></form>
   <button type="button" class="grand" id="b-suite">Route suivante</button><button type="button" id="b-rejouer" data-aide="Repartir tout de suite, avec la touche R">Rejouer</button><button type="button" id="b-pecher">Pêcher au camp</button><button type="button" id="b-classement">Classement</button><button type="button" id="b-menu">Accueil</button></div></section>
 
 <section id="classement" class="voile" role="dialog" aria-modal="true" aria-labelledby="c-titre" hidden><div class="boite"><h2 id="c-titre">Classement</h2><label id="c-routes"><span>Route</span><select id="c-choix"></select></label>
@@ -168,6 +171,8 @@
   <div id="g-bas"><button type="button" id="g-bande"></button><button type="button" id="g-batir">Le camp</button><button type="button" id="g-velo">Partir à vélo</button><button type="button" id="g-soir">Finir la journée</button><button type="button" id="g-menu">Accueil</button></div>
   <div id="g-fiche" role="dialog" aria-labelledby="g-titre" hidden><button type="button" id="g-retour" hidden></button><div id="g-entete"><h2 id="g-titre"></h2><button type="button" id="g-fermer">Fermer</button></div><p id="g-note"></p><div id="g-liste"></div></div>
 </section>
+<section id="epreuve" class="voile" role="dialog" aria-modal="true" aria-labelledby="ep-titre" hidden><div class="boite pile" tabindex="-1"><div class="haut"><div><p id="ep-sur"></p><h2 id="ep-titre"></h2></div></div><div class="corps" id="ep-corps"></div><div class="pied-boite"><button type="button" class="grand" id="ep-ok"></button></div></div></section>
+<div id="decompte" role="status" hidden><b></b><small></small></div>
 <div id="nuit" role="status"></div>
 
 <div id="tourne" role="dialog" aria-label="Tourne ton téléphone" hidden><svg viewBox="0 0 24 24"><rect x="2.5" y="7" width="19" height="10" rx="2"/><path d="M5.5 11v2"/></svg><b>Tourne ton téléphone</b><p>Couché, tu vois venir la route, et toute la clairière tient sur l’écran.</p><button type="button" id="t-couche">Passer en grand</button><button type="button" id="t-debout">Rester debout</button></div>

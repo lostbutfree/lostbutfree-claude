@@ -166,9 +166,11 @@ export const duJour = (c, k) => !!DUJOUR[k] && !!DUJOUR[k](c), aPoint = (c, k) =
 export const peutCuisiner = (c, avec) => !c.fini && !c.repas && c.eau >= 1 && avec.length > 0 && avec.length < 4 && avec.every(k => INGREDIENTS[k] && aPoint(c, k));
 /* Un plat qui nourrit : jusqu'à un cinquième du repas du soir en moins à sortir de la réserve */
 export const FORCE = 15, rab = (c, juste = 3) => Math.ceil(appetit(c) * .22 * juste / 3);
+/* Ce que rapporte un plat selon les étoiles */
+export const repas = (c, P, j) => { const m = sait(c, 'marmite'); return { entrain: Math.round(P.entrain * j / 3) + +m, energie: 10 + j * 5 + P.entrain * 3 + (P.force ? FORCE * j / 3 : 0) + (m ? 10 : 0), nourrit: P.nourrit && j ? rab(c, j) : 0 }; };
 export const cuisiner = (c, avec, juste) => {
-  if (!peutCuisiner(c, avec)) return false; const P = plat(avec); let n = 0; for (const k of avec) { if (duJour(c, k)) { n += 2; continue; } const q = INGREDIENTS[k].n || 1; if (k === 'poisson' || FRAIS[k]) oter(c, k, q); else c[k] -= q; if (!['herbes', 'graines', 'sel'].includes(k)) n += q * (['farine', 'fromage', 'fumes'].includes(k) ? 2 : 1); } caler(c);
-  c.repas = true; c.eau--; if (juste > 1) c.servis++; c.servi = Math.min(appetit(c), n + (P.nourrit && juste ? rab(c, juste) : 0)); gagner(c, Math.round(P.entrain * juste / 3) + sait(c, 'marmite')); recuperer(c, 10 + juste * 5 + P.entrain * 3 + (P.force ? FORCE * juste / 3 : 0) + (sait(c, 'marmite') ? 10 : 0)); c.chaud = P.chaud && juste > 0; for (const b of c.bande) b.moral = Math.min(5, b.moral + (.05 + (P.moral ? .07 : 0)) * juste * (a(c, 'table') ? 2 : 1)); if (juste) combler(c, 'cuisine'); return true;
+  if (!peutCuisiner(c, avec)) return false; const P = plat(avec), R = repas(c, P, juste); let n = 0; for (const k of avec) { if (duJour(c, k)) { n += 2; continue; } const q = INGREDIENTS[k].n || 1; if (k === 'poisson' || FRAIS[k]) oter(c, k, q); else c[k] -= q; if (!['herbes', 'graines', 'sel'].includes(k)) n += q * (['farine', 'fromage', 'fumes'].includes(k) ? 2 : 1); } caler(c);
+  c.repas = true; c.eau--; if (juste > 1) c.servis++; c.servi = Math.min(appetit(c), n + R.nourrit); gagner(c, R.entrain); recuperer(c, R.energie); c.chaud = P.chaud && juste > 0; for (const b of c.bande) b.moral = Math.min(5, b.moral + (.05 + (P.moral ? .07 : 0)) * juste * (a(c, 'table') ? 2 : 1)); if (juste) combler(c, 'cuisine'); return true;
 };
 export const aFumer = c => Math.min([4, 12, 20][niv(c, 'fumoir')], c.frais), enConserve = (c, n) => Math.floor(n * [.5, .75, .9][niv(c, 'fumoir')]);
 export const fumer = c => geste(c, HEURE.fumer, aFumer(c) >= 2 && c.sec >= 1, () => { const n = aFumer(c); c.frais -= n; c.conserves += enConserve(c, n); c.sec--; });
@@ -180,7 +182,9 @@ export function chantier(c, b) { const n = niv(c, b), F = n ? (AMELIORATIONS[b] 
 export const ouvert = (c, X) => X.palier <= c.palier && (!X.apres || a(c, X.apres)) && (!X.outil || a(c, 'atelier'));
 export const peutFaire = (c, b) => { const X = chantier(c, b); return !!X && ouvert(c, X) && deQuoi(c, X.cout); };
 /* q : le soin, de 0 à 3 (1 quand on laisse faire la bande). Il reste, et compte dans le confort. */
-export const faire = (c, b, q = 1) => peutFaire(c, b) && geste(c, chantier(c, b).h, true, () => { const X = chantier(c, b); payer(c, X.cout); if (X.n > 1) c.niv[b] = X.n - 1; else (X.outil ? c.outils : X.amen ? c.amen : c.bat).push(b); if (!X.outil && !X.amen) c.qual[b] = X.n > 1 ? Math.max(c.qual[b] || 0, q) : q; if (q > 2) gagner(c, 1); if (c.projet === b) c.projet = null; });
+/* Ce que les étoiles ajoutent : un bâtiment soigné rend le camp plus confortable, un outil soigné donne de l'entrain */
+export const soin = (c, b, q) => BATIMENTS[b] ? { confort: Math.max(0, q - Math.max(1, c.qual[b] || 0)), entrain: +(q > 2) } : { confort: 0, entrain: Math.max(0, q - 1) };
+export const faire = (c, b, q = 1) => peutFaire(c, b) && geste(c, chantier(c, b).h, true, () => { const X = chantier(c, b), S = soin(c, b, q); payer(c, X.cout); if (X.n > 1) c.niv[b] = X.n - 1; else (X.outil ? c.outils : X.amen ? c.amen : c.bat).push(b); if (!X.outil && !X.amen) c.qual[b] = X.n > 1 ? Math.max(c.qual[b] || 0, q) : q; gagner(c, S.entrain); if (c.projet === b) c.projet = null; });
 /* Fabriquer : une heure par fournée, à la main ; la nuit, l'artisan suit la commande */
 export const connue = (c, k) => (RECETTES[k].palier || 0) <= c.palier && niv(c, RECETTES[k].lieu) >= (RECETTES[k].niveau || 1);
 export const lots = (c, k) => { const R = RECETTES[k]; return R.main ? 1 : Math.max(1, Math.min(R.lieu === 'moulin' || (R.lieu === 'atelier' || R.lieu === 'four') && niv(c, R.lieu) > 1 ? 2 : 1, ...Object.entries(R.prend).map(([m, n]) => avoir(c, m) / n | 0).filter(n => n < 2))); };

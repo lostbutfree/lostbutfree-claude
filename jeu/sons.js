@@ -32,6 +32,7 @@ export function jouer(nom, x = 0) {
   else if (nom === 'tonnerre') { choc(160, 2.6, .9); choc(420, .9, .35); }
   else if (nom === 'lancer') { const o = note(700, t, .3, .05, 'sine', false); o.frequency.exponentialRampToValueAtTime(240, t + .28); }
   else if (nom === 'touche') [0, .12].forEach(d => note(880, t + d, .2, .14, 'square', false));
+  else if (nom === 'compte') note(x ? 988 : 494, t, x ? .6 : .22, .16, 'triangle', !!x);
   else if (nom === 'maillet') { choc(900, .08, .6); note(x ? 620 : 210, t, .25, .12, 'triangle', false); }
   else if (nom === 'casse') { choc(4000, .07, .5); const o = note(500, t, .4, .08, 'triangle', false); o.frequency.exponentialRampToValueAtTime(140, t + .35); }
   else if (nom === 'miam') [0, 3, 7].forEach((n, i) => note(hz(7 + n), t + i * .1, .4, .1, 'triangle'));
