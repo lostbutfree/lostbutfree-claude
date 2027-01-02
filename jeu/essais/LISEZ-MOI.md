@@ -125,3 +125,13 @@ Demandes de Tito, captures à l'appui : le matin du voyage trop long, des exploi
 - Ton cycliste (`tenue()`, `#m-qui`) : la caméra s'approche, trois rangées de pastilles. `memo.lampe` : la couleur de la lampe, pour le plaisir, sans effet sur la vue de la route.
 - `alleger()` : sur un écran posé, l'image est toujours nette ; en course, on coupe les ombres avant la finesse, jamais sous 1. Le bord du feuillage est fondu (`alphaToCoverage`, `foret.js` et `formes.js`).
 - Chaque bouton d'un écran doit avoir un texte ou un nom : un `$('.classe')` ne touche que le premier, c'est ce qui laissait un bouton vide dans la pause.
+
+## v2.5 (v2.4.34) : départs, petits jeux et étoiles
+
+Demandes de Tito : ne plus perdre de temps au départ, comprendre chaque petit jeu avant de le jouer, voir ce qu'on vient de construire, savoir à quoi servent les étoiles, et une raison de rejouer les courses.
+
+- Décompte (`compter`, `decompter` dans `jeu.js`) : 3, 2, 1, vélo et chrono arrêtés, on peut déjà tenir Pédaler. Plus court quand on recommence, et au retour d'une pause. Pas au terrain d'essai. Avec `essai.robot`, il est sauté.
+- `fenetres.js` : `consigne()` avant chaque petit jeu, `resultat()` après. On n'en sort que par le bouton (ou Entrée), et pas pendant les 0,9 premières secondes : un appui de trop ne valide plus rien. La pêche ne s'explique qu'une fois (`memo.consignes`).
+- Étoiles d'un ouvrage : `soin()` (`gestion.js`). Bâtiment : 2 étoiles +1 confort, 3 étoiles +2 confort et +1 entrain. Outil et aménagement : +1 puis +2 entrain. Cuisine : `repas()`. Les fenêtres lisent ces fonctions, rien n'est recopié.
+- Outils : `frapper()` (`epreuves.js`), garder appuyé et lâcher à la bonne force. Un appui trop bref ne compte pas.
+- Étoiles des courses (`medailles.js`) : bronze avant la nuit, argent, or. Toutes les conditions dans la même course. Gardées dans `records[id].m` ; `e` est l'ancien compte, il ne sert plus. Une course finie avant la v2.5 garde le bronze. L'or est réglé à 15 à 25 % au-dessus du meilleur robot. Là où un robot qui vise les lucioles ne les a jamais toutes eues en une fois, l'or en demande moins. `courses.mjs` vérifie le temps de l'or, `jeux.mjs` la cohérence des paliers.

@@ -18,6 +18,17 @@ export const empiler = (n, r, o) => {
     appui(oui) { if (!oui || pause > 0 || chute >= 0 || l.length >= n) return 0; x0 = this.curseur; chute = 0; return 0; }, tombe: null, get note() { return l.reduce((a, p) => a + p.k, 0) / n; } };
 };
 
+/* Frapper : garder appuyé fait monter la force, lâcher fait tomber le marteau. La bonne force change à chaque coup. Un appui trop bref ne compte pas. */
+export const frapper = (n, r, o) => {
+  const l = [], demi = .08, CHUTE = .13, tirer = a => { let c; do c = .4 + r() * .48; while (Math.abs(c - a) < .16); return c; }; let t = 0, force = 0, tenu = false, tape = false, chute = -1, pause = .3, c = tirer(0);
+  return { ...o, dessin: 'force', total: n, poses: l, demi, get centre() { return c; }, get curseur() { return force; }, get chute() { return chute < 0 ? 0 : borne(chute / CHUTE); }, get zones() { return [[c - demi, c + demi]]; }, get clous() { return Array.from({ length: n }, (_, i) => l[i] && l[i].k); },
+    avancer(dt) {
+      if (chute >= 0) { chute += dt; if (chute >= CHUTE) { const x = force - c, e = Math.abs(x); l.push({ x, k: e < demi * .5 ? 1 : e < demi ? .75 : e < demi * 2 ? .35 : 0 }); this.tombe = l.at(-1); chute = -1; force = 0; pause = l.length < n ? .5 : .7; if (l.length < n) c = tirer(c); } }
+      else if (pause > 0) { pause -= dt; return pause <= 0 && l.length >= n; } else if (tenu) { if (!tape) { tape = true; t = 0; } t += dt; const u = t * (.8 + .07 * l.length) % 2; force = u < 1 ? u : 2 - u; } else if (tape) { tape = false; if (t < .14) force = 0; else chute = 0; } return false;
+    },
+    appui(oui) { tenu = oui; return 0; }, get tenu() { return tenu; }, tombe: null, get note() { return l.reduce((a, p) => a + p.k, 0) / n; } };
+};
+
 /* Une épreuve : ses étapes l'une après l'autre, et une note finale de 0 à 3 */
 export class Epreuve {
   constructor(etapes) { this.etapes = etapes; this.i = 0; this.notes = []; }
@@ -32,3 +43,5 @@ const PROFILS = { vif: [[0, .3], [.2, .74], [.62, .8], [.8, .5], [1, .42]], doux
 export const cuisine = ({ vif = false, large = false, avec = ['frais'] } = {}, r = Math.random) => new Epreuve([mijoter(PROFILS[vif ? 'vif' : 'doux'], avec, large ? .145 : .11, 14, r, { bouton: 'Souffler', aide: vif ? 'Feu vif ! Garde appuyé pour souffler, lâche pour calmer' : 'Feu doux. Garde appuyé pour souffler, lâche pour calmer', tenu: true })]);
 /* h : la taille du chantier, en heures */
 export const chantier = (h, r = Math.random) => new Epreuve([empiler(3 + Math.min(3, h), r, { bouton: 'Lâcher', aide: 'Lâche la pièce juste au-dessus du mur' })]);
+/* Un outil se façonne au marteau : autant de coups que de savoir-faire */
+export const outil = (h, r = Math.random) => new Epreuve([frapper(3 + Math.min(3, h), r, { bouton: 'Frapper', aide: 'Garde appuyé, lâche dans la zone claire' })]);
