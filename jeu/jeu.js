@@ -6,6 +6,7 @@ import { LISTE, construire, routeDeLaSemaine, etape } from './parcours.js';
 import { CHAPITRES, OUVRE } from './courses.js';
 import { cetteSemaine, hebdo } from './jour.js';
 import { Fantome, Trace, lire as lireFantome, garder as garderFantome, effacer as effacerFantomes } from './fantome.js';
+import { relever, annoncer } from './trophees.js';
 import { COULEURS, LAMPES, lampe, pastilles, verifier, teinte, ouvrir as exploits, recompense, prochain, annonce, aVoir } from './exploits.js';
 import { Velo, PALIERS, DUREE_BOOST, EQUILIBRE } from './physique.js';
 import { Cycliste } from './cycliste.js';
@@ -35,7 +36,7 @@ const $ = s => document.querySelector(s), montre = (e, oui) => { e.hidden = !oui
 const MOTS = { renard: 'Le Renard. J’ai un vélo, des collets, et pas de questions.', hibou: 'Le Hibou. Je dors mal, autant que ça serve : je prends le guet.', ours: 'L’Ours. Je porte ce que tu ne portes plus.', cerf: 'Le Cerf. Je connais ces bois. Enfin, je les connaissais.', grenouille: 'La Grenouille. Il y a des truites plus bas, j’ai vu les ronds.', raton: 'Le Raton. Je récupère, je répare, je ne vole pas.', herisson: 'Le Hérisson. Je roule derrière, et je parle peu.', loutre: 'La Loutre. Pose le camp près de l’eau, je fais le reste.', abeille: 'L’Abeille. J’ai perdu mes ruches, pas la main.', tito: 'Lost, but free !' };
 const CLE = (/^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lbf:') + 'jeu';
 let memo = { perso: 'tito', records: {}, muet: false }; try { Object.assign(memo, JSON.parse(localStorage.getItem(CLE) || '{}')); } catch (e) { /* stockage refusé : on joue quand même */ }
-const garder = () => { memo.quand = Date.now(); sauvegarde.noter(); try { localStorage.setItem(CLE, JSON.stringify(memo)); } catch (e) { /* idem */ } };
+const garder = () => { annoncer(relever(memo), () => etat !== 'joue' && etat !== 'pause' && !(camp && camp.joue)); memo.quand = Date.now(); sauvegarde.noter(); try { localStorage.setItem(CLE, JSON.stringify(memo)); } catch (e) { /* idem */ } };
 function saine() { if (!PERSOS[memo.perso]) memo.perso = 'tito'; if (!V.valide(memo.voyage)) memo.voyage = null; memo.clairiere = G.migrer(memo.clairiere); if (!G.valide(memo.clairiere) || !histoireValide(memo.clairiere.h)) memo.clairiere = null; if (!memo.records) memo.records = {};
   for (const p of LISTE) { const r = memo.records[p.id]; if (r && (r.v || 1) !== p.edition) memo.records[p.id] = { t: 1e5, e: r.e, v: p.edition }; } } saine();      // route redessinée : elle reste finie, mais l'ancien temps ne vaut plus
 
@@ -362,7 +363,7 @@ $('#b-voyage').onclick = partirEnVoyage; $('#b-clairiere').onclick = allerClairi
 { const D = {}, etats = t => { $('#z-etat').textContent = t; }, calmer = () => { for (const k of Object.keys(D)) { clearTimeout(D[k].t); D[k].b.textContent = D[k].avant; delete D[k]; } }, deux = (id, f) => { const e = $(id), b = e.querySelector('b'); e.onclick = () => { if (D[id]) { calmer(); f(); return; } calmer(); D[id] = { b, avant: b.textContent, t: setTimeout(calmer, 5000) }; b.textContent = 'Tu es sûr ? Appuie encore'; }; };
   $('#b-zero').onclick = () => { $('#univers').close(); calmer(); etats(''); montre($('#z-clairiere'), !!memo.clairiere); montre($('#z-ligne'), inscrit(memo) || connecte() && visible(memo)); volet('m-zero'); };
   deux('#z-clairiere', () => { memo.clairiere = null; memo.retours = null; memo.videe = Date.now(); garder(); menu(); });
-  deux('#z-tout', async () => { if (!$('#z-ligne').hidden && $('#z-ligne input').checked) { etats('On retire tes temps…'); try { await effacerEnLigne(); } catch (e) { etats('Les classements ne répondent pas, rien n’est effacé. Réessaie, ou décoche la case.'); return; } } effacerFantomes(); memo = { perso: 'tito', records: {}, muet: memo.muet, zero: Date.now(), ...(!$('#z-ligne').hidden && $('#z-ligne input').checked ? { classement: false } : memo.nom ? { nom: memo.nom, classement: memo.classement } : {}) }; garder(); sauvegarde.maintenant(); setTimeout(() => location.reload(), 900); }); }
+  deux('#z-tout', async () => { if (!$('#z-ligne').hidden && $('#z-ligne input').checked) { etats('On retire tes temps…'); try { await effacerEnLigne(); } catch (e) { etats('Les classements ne répondent pas, rien n’est effacé. Réessaie, ou décoche la case.'); return; } } effacerFantomes(); memo = { perso: 'tito', records: {}, muet: memo.muet, ...(memo.trophees ? { trophees: memo.trophees } : {}), zero: Date.now(), ...(!$('#z-ligne').hidden && $('#z-ligne input').checked ? { classement: false } : memo.nom ? { nom: memo.nom, classement: memo.classement } : {}) }; garder(); sauvegarde.maintenant(); setTimeout(() => location.reload(), 900); }); }
 { const b = $('#b-nouveau'); let sur; b.onclick = () => { if (!sur) { b.textContent = 'Effacer ce voyage ? Appuie encore'; sur = setTimeout(() => { sur = 0; b.textContent = 'Recommencer le voyage'; }, 4000); return; } clearTimeout(sur); sur = 0; b.textContent = 'Recommencer le voyage'; $('#univers').close(); memo.voyage = null; garder(); partirEnVoyage(); }; }
 bulles({ doigt: () => doigt });
 surveiller(() => etat !== 'joue' && !(camp && camp.joue));

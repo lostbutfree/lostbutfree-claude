@@ -150,3 +150,10 @@ Demandes de Tito : ne plus perdre de temps au départ, comprendre chaque petit j
 - `decor.js` : `clair` règle la lumière de chaque route ; `libre()` garde l'herbe loin des obstacles. `delires.js` : `nappe()` dessine boue, glace et feuilles avec un bord doux. `brut.js` : les falaises sont projetées sur trois axes, plus de texture étirée.
 - Téléphone couché : tout ce qui se lit en roulant va en haut au milieu ou en bas entre les boutons, jamais au-dessus du cycliste.
 - Capuches du hibou et de la grenouille : ouvertes sur les tempes (fabrique des personnages, dans les fichiers du projet).
+
+## Les récompenses (v2.4.36)
+
+- `trophees.js` : deux niveaux de 0 à 4 dans la partie (`memo.trophees`), camp et vélo, relevés à chaque enregistrement. Ils ne redescendent jamais (`fondre` garde le plus haut, et « recommencer à zéro » les laisse). Le reste vit dans `parure/` : contours, insignes, pseudos, titres, décors, et leurs conditions, toutes dans `parure/parure.js`.
+- Décoratif seulement, aucun avantage en jeu. Mon espace nomme le jeu sans y mener : aucun lien depuis Lost but Free.
+- Ce que chacun porte est public dans `parures/<uid>` (règles : `firestore.rules`, essai : `tests/parures.emulator.test.js`). Tant que la règle n'est pas publiée, chacun voit seulement sa propre parure, dans Mon espace.
+- L'insigne Discord attend la liaison des comptes. Les images viennent de Blender, hors du dépôt (`jeu-velo/contours/`).

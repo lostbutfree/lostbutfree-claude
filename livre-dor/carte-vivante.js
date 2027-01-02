@@ -204,10 +204,11 @@
   }
   function marquerMembres() {
     if (DEMO || !motsPublies.length) return Promise.resolve();
-    return chargerSync().then(function () { return LIFSync.listMembresLivre(); }).then(function (liste) {
+    return chargerSync().then(function () { return Promise.all([LIFSync.listMembresLivre(true), window.LBFParure ? LBFParure.publiques() : null]); }).then(function (r) {
+      var liste = r[0], parures = r[1] ? r[1].parUid : {};
       if (!liste.length) return;
-      var ens = {}; liste.forEach(function (h) { ens[h] = 1; });
-      return Promise.all(motsPublies.map(function (m) { return empreinte(m.qui, m.texte).then(function (h) { if (ens[h]) m.membre = true; }); }));
+      var ens = {}; liste.forEach(function (x) { ens[x[0]] = x[1]; });
+      return Promise.all(motsPublies.map(function (m) { return empreinte(m.qui, m.texte).then(function (h) { if (ens[h]) { m.membre = true; m.parure = parures[ens[h]]; } }); }));
     }).catch(function () {});
   }
   // Une ville = une clé de VILLES. Même nom à moins de 30 km d'une ville connue : on la rejoint.
@@ -1185,7 +1186,7 @@
       ? '<strong>' + echapper(VILLES[ville].nom) + '</strong><span>' + liste.length + ' messages</span>'
       : '<strong>' + echapper(VILLES[ville].nom) + '</strong><span>1 message</span>';
     var corps = liste.slice().reverse().map(function (m) {
-      return '<div class="msg' + (m.id === monPing ? ' mien' : '') + '"><span class="qui">' + echapper(m.qui) + (m.membre ? ' <small class="membre" title="Écrit avec un compte Lost but Free">· membre</small>' : '') + (m.id === monPing ? ' <small>(toi)</small>' : '') + '</span><span class="quand">' + symbole(saisonDuPing(m), 'mini') + echapper(m.quand) + '</span><p>' + echapper(m.texte) + '</p>' +
+      return '<div class="msg' + (m.id === monPing ? ' mien' : '') + '"><span class="qui">' + (m.parure ? LBFParure.nom(echapper(m.qui), m.parure.s) + ' ' + LBFParure.vitrine(m.parure.v, 20) : echapper(m.qui)) + (m.membre ? ' <small class="membre" title="Écrit avec un compte Lost but Free">· membre</small>' : '') + (m.id === monPing ? ' <small>(toi)</small>' : '') + '</span><span class="quand">' + symbole(saisonDuPing(m), 'mini') + echapper(m.quand) + '</span><p>' + echapper(m.texte) + '</p>' +
         (m.enLecture
           ? '<span class="lu attente">En attente de lecture par Tito (visible pour toi seul d\'ici là)</span></div>'
           : '<span class="lu" title="Tito a lu ce message avant de le publier">✓ lu par Tito</span></div>');

@@ -5,6 +5,10 @@ const neuve = m => !m.clairiere && !m.voyage && !m.voyages && !m.videe && !Objec
 const union = (a = {}, b = {}, mieux) => { const o = { ...b, ...a }; for (const k of Object.keys(b)) if (a[k] !== undefined) o[k] = mieux(a[k], b[k]); return o; };
 /* ici, la : deux parties. Rend celle qu'on garde */
 export function fondre(ici, la) {
+  const o = choisir(ici, la), a = ici.trophees, b = la && la.trophees; if (!a && !b) return o;      // les récompenses, elles, ne redescendent jamais, même après une remise à zéro
+  const t = { camp: Math.max(a && a.camp || 0, b && b.camp || 0), velo: Math.max(a && a.velo || 0, b && b.velo || 0) }; return JSON.stringify(o.trophees) === JSON.stringify(t) ? o : { ...o, trophees: t };
+}
+function choisir(ici, la) {
   if (!la) return ici; if ((ici.zero || 0) > (la.quand || 0)) return ici; if ((la.zero || 0) > (ici.quand || 0)) return la; if (neuve(ici)) return { ...la, muet: ici.muet }; if (neuve(la)) return ici;
   const [n, v] = (ici.quand || 0) >= (la.quand || 0) ? [ici, la] : [la, ici], grand = (a, b) => Math.max(+a || 0, +b || 0), o = { ...v, ...n, muet: ici.muet }; if (n.nom === '???' && v.nom) o.nom = v.nom;
   o.records = union(n.records, v.records, (a, b) => { const A = a.v || 1, B = b.v || 1; return { t: A === B ? Math.min(a.t, b.t) : A > B ? a.t : b.t, e: Math.max(a.e, b.e), ...(a.m === undefined && b.m === undefined ? {} : { m: Math.max(a.m || 0, b.m || 0) }), v: Math.max(A, B) }; }); o.scores = union(n.scores, v.scores, (a, b) => a.t <= b.t ? a : b); o.exploits = union(n.exploits, v.exploits, (a, b) => Math.min(a, b));

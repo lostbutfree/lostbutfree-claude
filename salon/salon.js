@@ -38,6 +38,8 @@
 
   var etat = { nom: 'Lost & Found', pret: null, pause: false, invitation: '' }, liste = [], minuterie = null, visible = false, brouillon = '', erreur = '', palette = '', tiroir = false, curseur = null;
 
+  var parures = {};   // pseudo → ce que son compte porte
+
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function lien(u) { return /^https:\/\//.test(u || '') ? esc(u) : '#'; }
   function session() { try { return JSON.parse(localStorage.getItem(LBFP + 'lif_session') || 'null'); } catch (e) { return null; } }
@@ -96,9 +98,12 @@
     var aidan = m.source === 'site' && m.nom === 'Aidan';
     var rond = aidan ? '<img class="salon-rond" src="' + ICI + 'images/aidan-112.webp" alt="" width="34" height="34">' : /^[a-z]+-[a-z]+$/.test(m.avatar || '') ? '<img class="salon-rond" src="' + ICI + 'images/avatars/' + m.avatar + '.png?v=2" alt="" width="34" height="34">'
       : '<span class="salon-rond" style="background:' + esc(m.couleur || '#d9a65a') + '">' + esc((m.nom || '?').charAt(0).toUpperCase()) + '</span>';
-    return '<div class="salon-m">' + rond + '<div>' +
+    // la parure du compte (contour, pseudo, insignes), pour les messages écrits depuis le site
+    var pa = !aidan && m.source === 'site' && window.LBFParure ? parures[LBFParure.normal(m.nom)] : null;
+    if (pa) rond = LBFParure.rond(rond, pa.c);
+    return '<div class="salon-m' + (pa && pa.c ? ' pare' : '') + '">' + rond + '<div>' +
       (m.reponseA ? '<p class="salon-rep">↪ en réponse à ' + esc(m.reponseA) + '</p>' : '') +
-      '<p class="salon-n"><b' + (m.tito ? ' class="tito"' : '') + '>' + esc(m.nom) + '</b>' + src + '<time datetime="' + esc(m.t) + '">' + heure(m.t) + '</time></p>' +
+      '<p class="salon-n"><b' + (m.tito ? ' class="tito"' : '') + '>' + (pa ? LBFParure.nom(esc(m.nom), pa.s) : esc(m.nom)) + '</b>' + (pa ? LBFParure.vitrine(pa.v, 20) : '') + src + '<time datetime="' + esc(m.t) + '">' + heure(m.t) + '</time></p>' +
       (m.texte ? '<p class="salon-t' + (queEmojis(texte) ? ' grand' : '') + '">' + esc(texte) + '</p>' : '') + photos(m) + (m.piece ? '<p class="salon-piece">Une pièce jointe, à voir dans Discord.</p>' : '') + reactions(m) + '</div></div>';
   }
 
@@ -242,16 +247,18 @@
     clearInterval(minuterie);
     if (visible && !document.hidden) minuterie = setInterval(function () { if (calme < 6 || ++tour % 3 === 0) charger(false); }, RAFRAICHIR);   // rien de neuf depuis 2 minutes : une lecture par minute suffit
   }
+  // lues quand le salon arrive à l'écran, pas avant : le haut de la page n'attend rien
+  function lireParures() { if (window.LBFParure) LBFParure.publiques().then(function (r) { parures = r.parNom; if (Object.keys(parures).length) dessiner(); }); }
   dessiner();
   if ('IntersectionObserver' in window) {
     var premier = true;
     new IntersectionObserver(function (e) {
       visible = e[0].isIntersecting;
-      if (visible && premier) { premier = false; charger(true); }
+      if (visible && premier) { premier = false; charger(true); lireParures(); }
       else if (visible) charger(false);
       tourner();
     }, { rootMargin: '300px' }).observe(boite);
-  } else { visible = true; charger(true); tourner(); }
+  } else { visible = true; charger(true); lireParures(); tourner(); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden && visible) charger(false); tourner(); });
   window.addEventListener('storage', function (e) { if (e.key === LBFP + 'pseudo' || e.key === LBFP + 'lif_session') dessiner(); });
 })();
