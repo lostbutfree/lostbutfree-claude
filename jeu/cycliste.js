@@ -1,9 +1,9 @@
 /* Le vélo chargé et celui qui pédale. L'origine est le centre de gravité du vélo dans physique.js. */
-import { T, Pate, ARGILE, PEAU } from './formes.js';
+import { T, Pate, ARGILE } from './formes.js';
 import { COULEURS } from './exploits.js';
 import { ROUE } from './physique.js';
-import { GENS, main, buste } from './elfes.js';
-const NOIR = '#1c1a19', ACIER = '#85898b', CUIR = '#4a3122', SAC = '#34373a', ORANGE = '#8a5226', TOILE = '#3a352f';
+import { Humain } from './humain.js';
+const NOIR = '#1c1a19', ACIER = '#85898b', CUIR = '#4a3122', SAC = '#34373a', ORANGE = '#8a5226';
 const FORMES = new Map(), garde = (k, f) => { if (!FORMES.has(k)) FORMES.set(k, f()); return FORMES.get(k); };      // tous les vélos partagent leurs formes
 const SEL = [-.2, .36], PED = [-.05, -.24], GUI = [.4, .47], MANIV = .15;
 const cyl = (r, l, s = 10) => new T.CylinderGeometry(r, r, l, s), bou = new T.SphereGeometry(1, 12, 9), boite = (x, y, z) => new T.CapsuleGeometry(1, .9, 3, 8).rotateZ(Math.PI / 2).scale(x / 2.9, y / 2, z / 2);
@@ -28,32 +28,23 @@ function cadre([, CADRE, ORANGE, RABAT]) {
   p.poser(boite(.18, .2, .3), ORANGE, [.53, .41, 0]).poser(boite(.19, .06, .31), RABAT, [.53, .5, 0]).barre([.1, -.08, .05], [.17, .1, .05], .036, '#5d6a6c').poser(bou, '#ffd9a0', [.56, .28, 0], [0, 0, 0], .045, .9);
   p.poser(new T.TorusGeometry(.1, .012, 5, 18), ACIER, [PED[0], PED[1], .05]); return p.fin();
 }
-const AXE = new T.Vector3(0, 1, 0), v1 = new T.Vector3();
-function tendre(m, a, b) { v1.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]); const L = v1.length(); m.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); m.scale.set(1, L, 1); m.quaternion.setFromUnitVectors(AXE, v1.normalize()); }
-function plier(a, b, l1, l2, sens) { const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.min(Math.hypot(dx, dy), (l1 + l2) * .999), k = Math.atan2(dy, dx), g = Math.acos(Math.max(-1, Math.min(1, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d)))) * sens; return [a[0] + Math.cos(k + g) * l1, a[1] + Math.sin(k + g) * l1, (a[2] + b[2]) / 2]; }
-
+/* Sur le vélo, à sa vraie taille. Le repère du corps : x à sa gauche, z vers l'avant du vélo */
+const COTE = new T.Vector3(1, 0, 0), GRAND = 1.16, ici = (x, y, z) => [-z / GRAND, y / GRAND, x / GRAND];
 const MOBILE = matchMedia('(pointer: coarse)').matches;
 export class Cycliste {
-  constructor(tetes, nom, couleur = 'kaki') {
-    this.g = new T.Group(); this.velo = new T.Group(); this.corps = new T.Group(); this.g.add(this.velo); this.velo.add(this.corps); this.tetes = tetes; this.file = []; this.trace = []; this.haut = 0; this.vhaut = 0; this.pas = 0; this.t = 0;
+  constructor(nom, couleur = 'kaki') {
+    this.g = new T.Group(); this.velo = new T.Group(); this.corps = new T.Group(); this.g.add(this.velo); this.velo.add(this.corps); this.file = []; this.trace = []; this.haut = 0; this.vhaut = 0; this.pas = 0; this.t = 0;
     const mesh = g => { const m = new T.Mesh(g, ARGILE); m.castShadow = true; return m; }; this.couleur = couleur;
     this.cadre = mesh(garde('c' + couleur, () => cadre(COULEURS[couleur]))); this.velo.add(this.cadre); const R = garde('roue', roue); this.roues = [mesh(R), mesh(R)]; this.velo.add(...this.roues);
     this.maniv = mesh(garde('maniv', () => new Pate().barre([0, 0, .07], [0, -MANIV, .09], .014, ACIER).barre([0, 0, -.07], [0, MANIV, -.09], .014, ACIER).fin())); this.maniv.position.set(...PED, 0); this.velo.add(this.maniv);
     this.choisir(nom);
   }
   repeindre(couleur) { if (couleur === this.couleur) return; this.couleur = couleur; this.cadre.geometry = garde('c' + couleur, () => cadre(COULEURS[couleur])); }
-  choisir(nom) {
-    this.nom = nom; this.corps.clear(); const { p: peau, v: habit, f, l } = GENS[nom] || GENS.tito, mesh = (k, faire, ombre = true) => { const m = new T.Mesh(garde(k, () => { const p = new Pate(); faire(p); return p.fin(); }), ARGILE); m.castShadow = ombre; this.corps.add(m); return m; };
-    const membre = (c, r, r2) => mesh(['m', c, r, r2].join(), p => p.poser(new T.LatheGeometry([[0, -.5], [r * .96, -.5], [r * 1.06, -.3], [r * 1.02, -.12], [(r + r2) / 2 * 1.04, .08], [r2 * 1.05, .28], [r2, .5], [0, .5]].map(q => new T.Vector2(...q)), 12), c)), bout = (c, e) => mesh(['b', c, e].join(), p => p.poser(bou, c, [0, 0, 0], [0, 0, 0], e), false);
-    this.torse = mesh('t' + nom, p => buste(p, habit, f, l));
-    this.jambes = [0, 1].map(() => ({ cuisse: membre(TOILE, .078, .09), tibia: membre(TOILE, .052, .07), genou: bout(TOILE, .072), pied: mesh('pied', p => p.poser(bou, CUIR, [0, 0, 0], [0, 0, 0], [.125, .05, .05]).barre([-.05, 0, 0], [-.07, .11, 0], .055, CUIR, .06, 8), false) }));
-    this.bras = [0, 1].map(() => ({ haut: membre(habit, .06, .052), bas: membre(habit, .044, .052), coude: bout(habit, .054), main: mesh('main' + peau, p => main(p, [0, -.01, 0], peau, [1, -.25, 0]), false) }));
-    this.tete = new T.Mesh(this.tetes[nom] || this.tetes.tito, PEAU); this.tete.castShadow = true; this.tete.scale.setScalar(.43); this.corps.add(this.tete);
-  }
+  choisir(nom) { if (this.h) { this.h.squelette.dispose(); this.corps.clear(); } this.nom = nom; this.h = new Humain(nom); this.h.g.rotation.y = Math.PI / 2; this.h.g.scale.setScalar(GRAND); this.corps.add(this.h.g); }
   /* Un copain de plus : il enfourche son vélo et suit dans la trace, à sa place dans la file. x : là où il attend */
   charger(nom, x = -1e9, part = null) {
     if (this.file.length >= (MOBILE ? 3 : 5)) { if (part) part(); return; }
-    const c = new Cycliste(this.tetes, nom, ['rouge', 'bleu', 'kaki', 'menthe', 'violet'][this.file.length]); c.g.visible = false; this.g.parent.add(c.g); this.file.push({ c, x, part, r: 0 });
+    const c = new Cycliste(nom, ['rouge', 'bleu', 'kaki', 'menthe', 'violet'][this.file.length]); c.g.visible = false; this.g.parent.add(c.g); this.file.push({ c, x, part, r: 0 });
   }
   vider() { this.file.forEach(q => q.c.g.removeFromParent()); this.file = []; this.trace = []; this.fait = 0; }
   /* La file roule là où le premier est passé, à distance égale */
@@ -72,11 +63,10 @@ export class Cycliste {
     const pedale = cmd.pedale && !v.arrive && !v.tombe; if (pedale) this.pas -= Math.min(15, 3.5 + Math.abs(v.vr[0]) * 1.1) * dt;
     const fond = v.air > .05 ? 1 : 0; const cible = (fond ? .16 : pedale && v.vx < 4 ? .1 : 0) - Math.min(.14, (v.enf[0] + v.enf[1]) * .5);
     this.vhaut += ((cible - this.haut) * 130 - this.vhaut * 15) * dt; this.haut += this.vhaut * dt;
-    const a = this.pas, hanche = [SEL[0] - .03, SEL[1] + .16 + this.haut], lean = (pedale ? .62 : .5) + (fond ? .18 : 0) - Math.max(-.25, Math.min(.35, v.a * .5)) * .5, ep = [hanche[0] + Math.sin(lean) * .46, hanche[1] + Math.cos(lean) * .46];
-    this.maniv.rotation.z = a; this.torse.position.set((hanche[0] + ep[0]) / 2, (hanche[1] + ep[1]) / 2, 0); this.torse.rotation.z = -lean;
-    this.jambes.forEach((j, k) => { const z = k ? -.1 : .1, q = a + (k ? Math.PI : 0), p = [PED[0] + Math.sin(q) * MANIV, PED[1] - Math.cos(q) * MANIV + .05, z], h = [...hanche, z * .9], g = plier(h, p, .44, .43, 1); g[2] = z * 1.25; tendre(j.cuisse, h, g); tendre(j.tibia, p, g); j.genou.position.set(...g); j.pied.position.set(p[0] + .04, p[1] - .01, z); });
-    this.bras.forEach((b, k) => { const z = k ? -.17 : .17, e = [ep[0], ep[1] - .04, z], m = [GUI[0], GUI[1] + .03, k ? -.24 : .24], c = plier(e, m, .27, .27, -1); c[2] = z * 1.35; tendre(b.haut, e, c); tendre(b.bas, m, c); b.coude.position.set(...c); b.main.position.set(...m); });
-    this.tete.position.set(ep[0] + .09, ep[1] + .2, 0); this.tete.rotation.set(0, 1.25, 0); this.tete.rotation.z = -v.a * .5;
+    const a = this.pas, lean = (pedale ? .68 : .56) + (fond ? .2 : 0) - Math.max(-.25, Math.min(.35, v.a * .5)) * .5, R = this.h.R, hx = SEL[0] - .03, hy = SEL[1] + .1 + this.haut, roulis = pedale ? Math.sin(a) * .03 : 0; this.maniv.rotation.z = a;
+    const pied = (k, z) => { const q = a + (k ? Math.PI : 0), s = Math.sin(q), c = Math.cos(q), pente = .22 + .2 * c; return { p: ici(PED[0] + s * MANIV - .1, PED[1] - c * MANIV + .1 + pente * .1, z), pente }; }, g = pied(0, .1), d = pied(1, -.1);
+    this.h.poser({ bassin: [roulis * .4, hy / GRAND + R.bassin.y - R.cuisse_g.y, hx / GRAND], penche: lean * .42, dos: lean * .36, torse: lean * .42, cou: -lean * .6, tete: [-v.a * .5, Math.sin(this.t * .37) * .12 + .1, 0], pg: d.p, pd: g.p, gg: [.12, .3, 1], gd: [-.12, .3, 1], g: ici(GUI[0] - .07, GUI[1] + .055, -.225), d: ici(GUI[0] - .07, GUI[1] + .055, .225), cg: [1, -.7, -.2], cd: [-1, -.7, -.2] });
+    for (const [s, q] of [['g', d], ['d', g]]) { this.h.Q[`pied_${s}`].setFromAxisAngle(COTE, q.pente); this.h.local(`pied_${s}`); }
     // En tombant, il roule hors du vélo
     if (v.tombe) { const t = v.tombe; const r = v.arriere; this.corps.position.set(r ? -t * .9 : t * 1.6, Math.max(r ? -.6 : -.35, t * (r ? 1.2 : 2.4) - 5 * t * t), .35 * t); this.corps.rotation.z = r ? Math.min(1.5, t * 3.2) : -t * 6.5; } else { this.corps.position.set(0, 0, 0); this.corps.rotation.z = 0; }
     if (this.file.length) this.suivre(v, cmd, dt, z);

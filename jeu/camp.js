@@ -12,7 +12,7 @@ const AIDAN = { arrivee: ['Le feu est bon. Assieds-toi.', 'Je t’attendais. Enf
 const pluriel = (n, m) => `${n} ${m}${n > 1 ? 's' : ''}`;
 
 export class Camp {
-  /* h : { scene, modeles, decor(), velo(), perso, memo, garder, dire, sons, partir(voyage), menu(), nuit(texte, suite) } */
+  /* h : { scene, decor(), velo(), perso, memo, garder, dire, sons, partir(voyage), menu(), nuit(texte, suite) } */
   constructor(h) {
     this.h = h; this.mode = null; this.g = new T.Group(); this.g.visible = false; h.scene.add(this.g);
     const p = new Pate(); p.barre([0, 0, 0], [1.7, 1.25, 0], .03, '#8a5a34', .012, 6).poser(new T.TorusGeometry(.06, .018, 6, 12), '#3a4046', [.3, .16, .05]); this.canne = new T.Mesh(p.fin(), ARGILE); this.canne.castShadow = true;
@@ -30,7 +30,7 @@ export class Camp {
   /* Une seule touche pour les deux petits jeux : espace, clic, doigt ou manette */
   appui(oui) { if (this.mode === 'peche') { if (oui && ['pris', 'rate'].includes(this.p.etat)) { if (this.p.t > .7) this.relancer(); } else this.p.appui(oui); } else if (this.mode === 'tente' && oui) this.taper(); else if (this.mode === 'epreuve') this.gesteEpreuve(oui); }
   asseoir(ou) { $('#brume').style.opacity = 0;      // celui qui pédalait descend du vélo
-    const { decor, perso, memo, modeles } = this.h, d = decor(); perso.corps.visible = false; if (this.moi) this.g.remove(this.moi.g); this.moi = assis(modeles, memo.perso); d.mienne = this.moi; this.g.add(this.moi.g); this.g.visible = true;
+    const { decor, perso, memo } = this.h, d = decor(); perso.corps.visible = false; if (this.moi) this.g.remove(this.moi.g); this.moi = assis(memo.perso); d.mienne = this.moi; this.g.add(this.moi.g); this.g.visible = true;
     const e = d.etang, [x, z, a] = ou === 'eau' ? [e.x - e.rx - .75, e.z + .5, 1.15] : [d.xfeu - 1.25, -.8, .75]; this.moi.g.position.set(x, d.sol(x, z) + .02, z); this.moi.g.rotation.y = a; this.canne.visible = this.fil.visible = this.bouchon.visible = ou === 'eau'; this.poisson.visible = false; this.ronds.forEach(r => { r.visible = false; }); this.ou = this.moi.g.position;
   }
   quitter() { this.mode = null; $('#j-cotes').hidden = true; $('#jeu-camp').classList.remove('alerte'); this.vue = null; this.g.visible = false; this.h.perso.corps.visible = true; for (const i of ['#soir', '#matin', '#jeu-camp']) $(i).hidden = true; }

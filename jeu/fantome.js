@@ -10,11 +10,11 @@ export function garder(route, t, perso, p) {
 }
 export class Trace { constructor() { this.p = []; this.n = 0; } noter(v) { while (v.temps >= this.n * PAS) { this.p.push(Math.round(v.x * 100), Math.round(v.y * 100), Math.round(v.a * 100)); this.n++; } } }
 export class Fantome {
-  constructor(scene, modeles) { this.s = scene; this.m = modeles; this.c = null; this.f = null; }
+  constructor(scene) { this.s = scene; this.c = null; this.f = null; }
   preparer(f) {
     this.f = f; if (!f) { if (this.c) this.c.g.visible = false; return; }
-    if (!this.c) { this.c = new Cycliste(this.m, f.perso); this.s.add(this.c.g); } else this.c.choisir(f.perso);
-    this.c.g.traverse(o => { if (o.isMesh) { o.material = VOILE; o.castShadow = false; } }); this.c.g.visible = true; this.d = 0;
+    if (!this.c) { this.c = new Cycliste(f.perso); this.s.add(this.c.g); } else this.c.choisir(f.perso);
+    this.c.g.traverse(o => { if (o.isMesh) { o.material = VOILE; o.castShadow = o.receiveShadow = false; } }); this.c.g.visible = true; this.d = 0;
     // Premier passage à chaque mètre : sert à donner l'écart
     this.metres = []; for (let i = 0; i < f.p.length; i += 3) { const x = f.p[i] / 100 | 0; while (this.metres.length <= x) this.metres.push(i / 3 * PAS); }
   }

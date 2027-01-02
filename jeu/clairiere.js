@@ -1,7 +1,7 @@
 /* La clairière en 3D : le potager, les cabanes, la bande au travail, et les étiquettes sur lesquelles on clique.
    Les règles sont dans gestion.js. */
 import { T, Pate, MAT, BOIS, PLANCHE, TEMPS } from './formes.js';
-import { assis } from './elfes.js';
+import { assis, manier, coup } from './elfes.js';
 import { NOMS } from './persos.js';
 import { icone } from './icones.js';
 import * as G from './gestion.js';
@@ -74,8 +74,10 @@ function parcelle(Q) {
   return p.fin();
 }
 
+/* Où s'assoir quand on se repose */
+const AUTOUR_DU_FEU = [[1.1, -1.7], [1.9, -2], [-2.1, -1.4], [-2.6, -.3], [-1.5, 1.3], [-.4, 1.7], [.8, 1.7], [1.9, 1.1]];
 export class Clairiere {
-  /* h : { scene, modeles, decor(), perso, memo, garder, sons, menu(), sortir(route), preparer(), nuit(texte, suite), camp, dire } */
+  /* h : { scene, decor(), perso, memo, garder, sons, menu(), sortir(route), preparer(), nuit(texte, suite), camp, dire } */
   constructor(h) {
     this.h = h; this.ouvert = false; this.ici = null; this.vise = null; this.g = new T.Group(); this.g.visible = false; h.scene.add(this.g); this.etiquettes = []; this.v = new T.Vector3(); this.rayon = new T.Raycaster(); this.boite = new T.Box3(); const fermer = () => { this.fermerFiche(); this.lireLaPage(); };
     $('#g-menu').onclick = () => h.menu(); $('#g-soir').onclick = () => this.coucher(); $('#g-bande').onclick = () => this.equipe(); $('#g-batir').onclick = () => this.camp(); $('#g-velo').onclick = () => this.velo(); $('#g-stock').onclick = () => this.registre(); $('#g-projet').onclick = () => this.c.projet && this.lieu(this.c.projet); $('#g-entrain').onclick = () => this.entrain(); $('#g-entrain').prepend(icone('entrain')); $('#g-elan').onclick = () => this.elan(); $('#g-energie').onclick = () => this.energie(); $('#g-energie').prepend(icone('energie')); $('#g-envie').onclick = () => this.suivreEnvie(); $('#g-quetes').onclick = () => this.carnet(); $('#g-fermer').onclick = fermer;
@@ -90,7 +92,7 @@ export class Clairiere {
   get c() { return this.h.memo.clairiere; }
   ouvrir(mot) {
     this.ouvert = true; this.g.visible = true; const d = this.h.decor(); this.X = d.xfeu; this.h.perso.corps.visible = false; d.monter(4); d.tente.visible = !G.a(this.c, 'cabane'); this.parc = []; this.bat = {}; this.gens = []; this.g.clear(); this.fermerFiche();
-    this.moi = assis(this.h.modeles, this.h.memo.perso); this.poser(this.moi.g, this.X - 1.3, -.8, .7); this.g.add(this.moi.g); this.places = {}; for (let i = 0; i < G.PARCELLES; i++) { const x = this.X - 12 + (i % 4) * 2.1, z = i < 4 ? -4.1 : -2; this.places[i] = [x, z]; }
+    this.moi = assis(this.h.memo.perso); this.poser(this.moi.g, this.X - 1.3, -.8, .7); this.g.add(this.moi.g); this.places = {}; for (let i = 0; i < G.PARCELLES; i++) { const x = this.X - 12 + (i % 4) * 2.1, z = i < 4 ? -4.1 : -2; this.places[i] = [x, z]; }
     this.LIEUX = { cabane: [this.X + 3.4, -5.4], dortoir: [this.X - 3.6, -7.2], reserve: [this.X - 8.2, -7.4], serre: [this.X - 11.8, -7.6], puits: [this.X - 3.9, -3.2], fumoir: [this.X + .3, -6.4], bucher: [this.X + 6, -3.5], atelier: [this.X + 4.7, 1.8], palissade: [this.X - 8.9, -5.3], ruche: [this.X - 10.6, 2.5], poulailler: [this.X - 7, 2.5], bergerie: [this.X - 2.9, 3], four: [this.X + 1.4, 2.2], forge: [this.X + 7, 3.7], moulin: [this.X - 6, -10], foyer: [this.X, 0], bancs: [this.X + .1, -3.5], table: [this.X - 1.7, -5], cuisine: [this.X + 2.3, -2.9], lanternes: [this.X - .1, -2.2], ponton: [d.etang.x - 4.4, -5.6], abri: [this.X - 14.6, -3], hamac: [this.X + 8.3, .9], bain: [this.X - .4, 4.5], guitare: [this.X + 1.7, -2], fanion: [this.X - 1.2, -8.7] };
     this.vue = { x: this.X - 1.5, y: d.sol(this.X, 0) + 1.75, h: 5.5, d: Math.max(1.36, 24.5 / (.573 * this.h.loin() * innerWidth / innerHeight)) }; $('#gestion').hidden = false; this.planterSources(); this.place = [this.X - 5.6, 3.9]; this.mesh(etal(), MAT, ...this.place, .25); this.dessiner(); if (this.c.fini) this.bilan(); else { if (mot) this.mot(mot); const neuve = this.c.jour === 1 && this.c.an === 1 && this.c.heures === G.HEURES[0] && this.c.h.lire === -1; if (!neuve && this.retourVoyage()) return; if (this.c.jour === 1 && this.c.an === 1 && this.c.heures === G.HEURES[0] && this.c.h.lire === -1) this.accueil(); else this.lireLaPage(); }
   }
@@ -105,8 +107,8 @@ export class Clairiere {
   dessiner() {
     const c = this.c; this.histoire(); this.h.garder(); this.parc.forEach(m => { this.g.remove(m); m.geometry.dispose(); }); this.parc = c.parcelles.map((q, i) => this.mesh(parcelle(q), MAT, ...this.places[i]));
     for (const b of [...c.bat, ...c.amen]) { const n = G.niv(c, b), v = this.bat[b]; if (v && v.n === n) continue; if (v) { this.g.remove(v.m); v.m.geometry.dispose(); } const p = new Pate(); MODELES[b](p); if (b !== 'palissade') parure(p, n); this.bat[b] = { n, m: this.mesh(p.fin(), this.matiere(b), ...this.LIEUX[b], b === 'cabane' ? -.3 : 0) }; } this.h.decor().tente.visible = !G.a(c, 'cabane'); this.piquets();
-    this.gens.forEach(q => this.g.remove(q.g)); const n = {}, X = this.X, ou = { potager: i => [X - 4.9 + (i % 2) * .7, -4.3 + i * .8, -1], bois: i => [X - 11.6 + i * .9, -6.3, .2], peche: i => [X + 7.6, -5.2 + i * 1.1, 1.4], cueillette: i => [X - 8.6 + i * 1.5, .15 + (i % 2) * .5, .3], cuisine: i => [X + 1.3 + i * .8, -5, -.5], guet: i => [X - 12.6 + i * .9, -.3, -.9], repos: i => [X + 1.1 + i * .8, -1.7 - i * .3, -.6], artisan: i => [X + 3.1 - i * .8, 1.5, .6] };
-    this.gens = c.bande.map(b => { const q = assis(this.h.modeles, b.n, b.m === 'repos' ? 'sol' : 'debout', { potager: 'beche', bois: 'hache', guet: 'baton', cueillette: 'panier', cuisine: 'panier', peche: 'baton' }[b.m]), i = n[b.m] = (n[b.m] || 0) + 1; const [x, z, a] = ou[b.m](i - 1); this.poser(q.g, x, z, a); this.g.add(q.g); return { ...q, b, k: i }; });
+    this.gens.forEach(q => this.g.remove(q.g)); const n = {}, X = this.X, ou = { potager: i => [X - 4.9 + (i % 2) * .7, -4.3 + i * .8, -1], bois: i => [X - 11.6 + i * .9, -6.3, .2], peche: i => [X + 7.6, -5.2 + i * 1.1, 1.4], cueillette: i => [X - 8.6 + i * 1.5, .15 + (i % 2) * .5, .3], cuisine: i => [X + 1.3 + i * .8, -5, -.5], guet: i => [X - 12.6 + i * .9, -.3, -.9], repos: i => { const [x, z] = AUTOUR_DU_FEU[i % AUTOUR_DU_FEU.length]; return [X + x, z, Math.atan2(-x, -z)]; }, artisan: i => [X + 3.1 - i * .8, 1.5, .6] };
+    this.gens = c.bande.map(b => { const q = assis(b.n, b.m === 'repos' ? 'sol' : 'debout', { potager: 'beche', bois: 'hache', guet: 'baton', cueillette: 'panier', cuisine: 'panier', peche: 'baton' }[b.m]), i = n[b.m] = (n[b.m] || 0) + 1; const [x, z, a] = ou[b.m](i - 1); this.poser(q.g, x, z, a); this.g.add(q.g); return { ...q, b, k: i }; });
     const N = G.registre(c), S = G.saison(c.jour), jours = n => n >= 10 ? '10+ jours' : n < 1 ? 'trop peu' : s(Math.floor(n), 'jour'), R = (i, v, manque) => { const e = $('#g-' + i); e.textContent = v; e.parentElement.classList.toggle('manque', !!manque); };
     R('frais', G.vivres(c), N.vivres < 1); R('bois', c.sec + c.vert, N.bois < 1); R('pierre', c.pierre); R('sous', c.sous); R('eau', c.eau, !c.eau); R('graines', c.graines, !c.graines); $('#g-frais-j').textContent = jours(N.vivres); $('#g-bois-j').textContent = jours(N.bois); this.projet();
     $('#g-jour').textContent = `${phrase(G.SAISONS[S]).slice(0, -1)}, jour ${(Math.min(G.FIN, c.jour) - 1) % G.LONGUEUR + 1} sur ${G.LONGUEUR}${c.an > 1 ? ` · année ${c.an}` : ''}`; $('#g-ciel').textContent = `${phrase(CIEL[c.temps]).slice(0, -1)}, demain ${c.demain === c.temps ? 'pareil' : CIEL[c.demain]}`; $('#g-alerte').hidden = !c.menace || c.fini || c.bande.some(b => b.m === 'guet');
@@ -205,7 +207,7 @@ export class Clairiere {
     const suite = el('button', 'Continuer : une année de plus, un hiver plus dur', 'grand'); suite.type = 'button'; suite.onclick = () => { G.continuer(c); this.h.garder(); this.h.preparer(); this.ouvrir(); }; let sur = false; const b = el('button', 'Nouvelle clairière'); b.type = 'button'; b.onclick = () => { if (!sur) { sur = true; b.textContent = 'Quitter cette clairière pour de bon ? Appuie encore'; return; } m.clairiere = G.nouvelle(); this.h.garder(); this.h.preparer(); this.ouvrir(); }; $('#g-liste').className = ''; $('#g-liste').replaceChildren(suite, b); $('#g-fiche').hidden = false; $('#etiquettes').replaceChildren(); this.etiquettes = []; $('#g-soir').disabled = true; $('#g-velo').disabled = true;
   }
   avancer(cam) {
-    this.cam = cam; if (!this.ouvert) return; const t = TEMPS.value, dt = Math.max(0, Math.min(.1, t - (this.tDer ?? t))); this.tDer = t; this.travailler(dt); for (const q of [...this.gens, { ...this.moi, k: 0, b: { m: 'repos' } }]) { const u = t * 2 + q.k * 2 + q.g.position.x; q.t.rotation.y = Math.sin(u * .22) * .35; q.t.position.y = q.y + Math.sin(u * .8) * .004; if (q.b.m === 'bois' || q.b.m === 'potager') q.g.rotation.x = Math.max(0, Math.sin(u * 1.4)) * .22; }
+    this.cam = cam; if (!this.ouvert) return; const t = TEMPS.value, dt = Math.max(0, Math.min(.1, t - (this.tDer ?? t))); this.tDer = t; this.travailler(dt); for (const q of [...this.gens, { ...this.moi, k: 0, b: { m: 'repos' } }]) { const u = t * 2 + q.k * 2 + q.g.position.x; q.t.rotation.y = Math.sin(u * .22) * .35; if (q.b.m === 'bois' || q.b.m === 'potager') manier(q, coup(u * .17)); }
     const d = this.h.decor(); for (const e of this.etiquettes) { this.v.set(e.x, d.sol(e.x, e.z) + e.h, e.z).project(cam); const m = (e.l || (e.l = e.b.offsetWidth)) / 2 + 8; e.px = Math.max(m, Math.min(innerWidth - m, (this.v.x + 1) / 2 * innerWidth)); e.py = (1 - this.v.y) / 2 * innerHeight; e.b.style.transform = `translate(${e.px.toFixed(1)}px, ${e.py.toFixed(1)}px) translate(-50%, -50%)`; }
   }
 }

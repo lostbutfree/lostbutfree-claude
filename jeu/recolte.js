@@ -2,7 +2,7 @@
    d'énergie : qui veut farmer dort, mange et boit bien. Le bois ramené est vert, il doit sécher : l'hiver se prépare quand même. */
 import { T, Pate, ARGILE, MAT } from './formes.js';
 import { sapin, feuillu, RAMURE } from './foret.js';
-import { assis } from './elfes.js';
+import { assis, manier } from './elfes.js';
 import { icone } from './icones.js';
 import * as G from './gestion.js';
 const $ = s => document.querySelector(s), CADENCE = .36, PRESSE = .13, PLEIN = 9, REPOUSSE = 9;
@@ -24,7 +24,7 @@ export const Recolte = {
   commencer(id) {
     const q = this.sources.find(q => q.id === id); if (!q || q.attend || this.c.fini) return; if (this.c.energie < G.effort(this.c, SOURCES[q.s].k)) { this.epuise(); return; } if (this.main && this.main.q !== q) this.arreter(); const n = performance.now();
     if (!this.main) {
-      this.moi.g.visible = false; const o = assis(this.h.modeles, this.h.memo.perso, 'debout', SOURCES[q.s].outil), cote = q.x > this.X ? -1 : 1; this.poser(o.g, q.x + cote * (q.s === 'arbre' ? .62 : 1.05), q.z + .28, 0); o.g.rotation.y = cote > 0 ? -1.35 : 1.35; this.g.add(o.g); this.main = { q, o, t: CADENCE, der: 0, n: 0, av: { ...this.c } };
+      this.moi.g.visible = false; const o = assis(this.h.memo.perso, 'debout', SOURCES[q.s].outil), cote = q.x > this.X ? -1 : 1; this.poser(o.g, q.x + cote * (q.s === 'arbre' ? .62 : 1.05), q.z + .28, 0); o.g.rotation.y = cote > 0 ? -1.35 : 1.35; this.g.add(o.g); this.main = { q, o, t: CADENCE, der: 0, n: 0, av: { ...this.c } };
     }
     clearTimeout(this.pause); this.main.tenu = true; if (n - this.main.der > PRESSE * 1000) this.frapper();
   },
@@ -40,7 +40,7 @@ export const Recolte = {
   /* +1, à l'endroit du coup, avec le total de la série */
   gain(q, k, n) { const b = document.createElement('div'), d = this.h.decor(); b.className = 'gain-main'; b.append(icone(k), `+1`); if (n > 1) { const i = document.createElement('small'); i.textContent = `${n} d’affilée`; b.append(i); } this.v.set(q.x, d.sol(q.x, q.z) + (q.s === 'arbre' ? 1.9 : 1.2), q.z).project(this.cam); b.style.left = `${(this.v.x + 1) / 2 * innerWidth}px`; b.style.top = `${(1 - this.v.y) / 2 * innerHeight}px`; if (this.dernierGain) this.dernierGain.remove(); this.dernierGain = b; document.body.append(b); setTimeout(() => b.remove(), 900); },
   travailler(dt) {
-    const M = this.main; if (M) { M.t -= dt; if (M.tenu && M.t <= 0) this.frapper(); if (this.main) { this.main.coup = Math.max(0, (this.main.coup || 0) - dt * 4.5); this.main.o.g.rotation.x = .05 + Math.sin(this.main.coup * Math.PI) * .32; } }
+    const M = this.main; if (M) { M.t -= dt; if (M.tenu && M.t <= 0) this.frapper(); if (this.main) { this.main.coup = Math.max(0, (this.main.coup || 0) - dt * 4.5); { const c = this.main.coup; manier(this.main.o, c > 0 ? Math.min(1, c * 1.5) : Math.max(0, .3 - (CADENCE - this.main.t) * .6)); } } }
     for (const q of this.sources || []) { q.choc = Math.max(0, q.choc - dt * 4); if (q.attend) { const a = q.attend; q.attend = Math.max(0, a - dt); const t = REPOUSSE - q.attend; if (q.s === 'arbre' && t < 1.1) { q.m.rotation.set(0, q.a, 0); q.m.rotateOnWorldAxis(Z, -1.5 * Math.min(1, t) ** 2); q.m.scale.setScalar(1); } else { q.m.rotation.set(0, q.a, 0); q.m.scale.setScalar(Math.max(.001, t < 2 ? .001 : ((t - 2) / (REPOUSSE - 2)) ** .6)); } } else { q.m.rotation.set(0, q.a, 0); q.m.rotateOnWorldAxis(Z, Math.sin(q.choc * 9) * q.choc * (q.s === 'arbre' ? .022 : .03)); q.m.scale.setScalar(q.s === 'arbre' ? 1 : 1 - q.pris / PLEIN * .45); } }
     this.eclats = (this.eclats || []).filter(o => { o.t -= dt; o.v[1] -= 9 * dt; o.e.position.x += o.v[0] * dt; o.e.position.y += o.v[1] * dt; o.e.position.z += o.v[2] * dt; o.e.rotation.x += dt * 9; if (o.t > 0) return true; this.g.remove(o.e); o.e.material.dispose(); return false; });
   }

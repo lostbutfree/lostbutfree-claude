@@ -44,8 +44,8 @@ function feu() {
 const BRUIT_GLSL = 'float ha(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);} float br(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(ha(i),ha(i+vec2(1,0)),f.x),mix(ha(i+vec2(0,1)),ha(i+vec2(1,1)),f.x),f.y);}';
 
 export class Decor {
-  constructor(scene, parcours, modeles) {
-    this.p = parcours; this.s = scene; this.g = new T.Group(); scene.add(this.g); this.d = DECORS[parcours.decor]; this.r = parcours.hasard; this.modeles = modeles; this.jete = [];
+  constructor(scene, parcours) {
+    this.p = parcours; this.s = scene; this.g = new T.Group(); scene.add(this.g); this.d = DECORS[parcours.decor]; this.r = parcours.hasard; this.jete = [];
     this.temps = {}; this.eclair = 0; GEL.value = this.d.neige ? 1 : 0;
     // Hauteurs adoucies : loin du chemin, le relief oublie les petites bosses
     const { h } = parcours, N = h.length, doux = l => { const s = new Float64Array(N + 1), o = new Float32Array(N); for (let i = 0; i < N; i++) s[i + 1] = s[i] + h[i]; for (let i = 0; i < N; i++) { const a = Math.max(0, i - l), b = Math.min(N, i + l + 1); o[i] = (s[b] - s[a]) / (b - a); } return o; };
@@ -208,7 +208,7 @@ export class Decor {
   /* n : sardines plantées sur 4. Sans tente montée, la toile reste par terre. */
   monter(n) { const k = .12 + .22 * n; this.tente.scale.y = 1.75 * k; this.tente.position.y = this.tente0 - 1.15 * (1 - k); }
   asseoir(copains) {          // ceux qu'on a ramenés s'installent autour du feu
-    this.assis = copains.slice(0, this.places.length).map((n, i) => { const [x, z, a] = this.places[i], { g, t, y } = assis(this.modeles, n, z < -2 && i < 5 ? 'banc' : 'sol'); g.position.set(x, this.sol(x, z) + (z < -2 && i < 5 ? .3 : .02), z); g.rotation.y = a; g.scale.setScalar(.01); this.g.add(g); return { g, t, y, d: i * .28 }; }); this.depuis = 0;
+    this.assis = copains.slice(0, this.places.length).map((n, i) => { const [x, z, a] = this.places[i], { g, t, y } = assis(n, z < -2 && i < 5 ? 'banc' : 'sol'); g.position.set(x, this.sol(x, z) + (z < -2 && i < 5 ? .3 : .02), z); g.rotation.y = a; g.scale.setScalar(.01); this.g.add(g); return { g, t, y, d: i * .28 }; }); this.depuis = 0;
   }
   particules() {
     // Ce qui flotte dans l'air : feuilles, pollen ou neige, toujours autour de la caméra
@@ -238,9 +238,9 @@ export class Decor {
     this.monts.forEach(({ o }, i) => { o.position.y = cam.position.y * (.93 + i * .03) - (this.d.mer ? 0 : 7) + (this.d.mer ? this.mini * .0 : 0); if (this.d.mer) o.position.y = this.mer.position.y + 1; });
     this.air.material.uniforms.cam.value.copy(cam.position); const t = TEMPS.value, f = Math.max(.25, this.nuit); this.flamme.intensity = (16 + 26 * f) * (.85 + .1 * Math.sin(t * 11) + .07 * Math.sin(t * 23)); 
     animer(this.aidan, t, Math.max(0, 1 - Math.abs(x - this.xfeu + 6) / 5)); if (this.mienne) this.mienne.t.rotation.z = Math.sin(t * 1.6) * .05;
-    if (this.assis) { this.depuis += dt; for (const q of this.assis) { const e = Math.max(0, Math.min(1, (this.depuis - q.d) * 2.6)), k = e; q.g.scale.setScalar(Math.max(.01, k)); q.t.rotation.z = Math.sin(t * .9 + q.d * 9) * .04; q.t.rotation.y = Math.sin(t * .4 + q.d * 7) * .25; q.t.position.y = q.y + Math.sin(t * 1.5 + q.d * 7) * .005; } }
+    if (this.assis) { this.depuis += dt; for (const q of this.assis) { const e = Math.max(0, Math.min(1, (this.depuis - q.d) * 2.6)), k = e; q.g.scale.setScalar(Math.max(.01, k)); q.t.rotation.z = Math.sin(t * .9 + q.d * 9) * .04; q.t.rotation.y = Math.sin(t * .4 + q.d * 7) * .25; } }
     const P = this.pris.array; let bouge = false; for (let i = 0; i < P.length; i++) if (P[i] > 0 && P[i] < 1) { P[i] = Math.min(1, P[i] + dt * 3); bouge = true; } if (bouge) this.pris.needsUpdate = true;
   }
   ombres(oui) { this.sol1.castShadow = oui; }
-  fermer() { this.s.remove(this.g, ...this.jete); const partage = new Set(Object.values(this.modeles)); this.g.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry && !partage.has(o.geometry)) o.geometry.dispose(); }); this.jete.forEach(o => { if (o.geometry && !partage.has(o.geometry) && !o.isSprite) o.geometry.dispose(); if (o.material) o.material.dispose(); if (o.shadow && o.shadow.map) o.shadow.map.dispose(); }); }
+  fermer() { this.s.remove(this.g, ...this.jete); this.g.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry) o.geometry.dispose(); }); this.jete.forEach(o => { if (o.geometry && !o.isSprite) o.geometry.dispose(); if (o.material) o.material.dispose(); if (o.shadow && o.shadow.map) o.shadow.map.dispose(); }); }
 }
