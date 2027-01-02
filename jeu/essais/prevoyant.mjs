@@ -1,7 +1,7 @@
 /* Un robot qui regarde deux secondes devant lui : il essaie quelques gestes sur une copie du vélo et garde le meilleur.
    S'il passe, la route est faisable. `hesite` ajoute du retard et des fautes, pour approcher un joueur qui la connaît déjà. */
 import { Velo } from '../physique.js';
-const copie = v => { const c = Object.create(Velo.prototype); Object.assign(c, v); for (const k of ['enf', 'vr', 'rot', 'sur']) c[k] = v[k].slice(); c.evt = []; if (v.boucle) c.boucle = { ...v.boucle }; return c; };
+const copie = v => { const c = Object.create(Velo.prototype); Object.assign(c, v); for (const k of ['enf', 'vr', 'rot', 'sur']) c[k] = v[k].slice(); c.evt = []; if (v.boucle) c.boucle = { ...v.boucle }; if (v.front) c.front = { ...v.front }; return c; };
 const PLANS = []; for (const p of [1, 0]) for (const s of [-1, 0, .2, .45, .75]) PLANS.push({ p, s, f: 0, b: 0 }); PLANS.push({ p: 0, s: -1, f: 1, b: 0 }, { p: 1, s: -1, f: 0, b: 1 }, { p: 1, s: .2, f: 0, b: 1 });
 /* bord : attendre le bord du prochain trou pour sauter */
 for (const b of [0, 1]) PLANS.push({ p: 1, s: -1, f: 0, b, bord: true }); PLANS.push({ p: 1, s: -1, f: 0, b: 2, bord: true });

@@ -79,3 +79,9 @@
 - Chutes : `tomber` dans `cycliste.js`, pour l'œil seulement (gestes dans `GESTES`). La durée et l'endroit où l'on repart viennent toujours de `physique.js`.
 - Circuits géants (chapitre 4, édition 2) : `fusee`, `anneau`, `geant` et `monte` dans `parcours.js`. La vitesse de la fusée est calculée pour le looping ou le saut qui suit ; au-delà de 4,5 m de rayon, l'anneau freine beaucoup moins. Le relais de champignons vise maintenant le chapeau suivant, d'où `champi` en édition 2.
 - v1.9.1 (v2.4.28.1) : un balancier sur deux était impossible à lire, et plus on ralentissait, pire c'était. Il s'attarde maintenant en haut, et sa lampe (`leve` dans `physique.js`) est verte quand on a le temps de passer. `node jeu/essais/balanciers.mjs` vérifie les fenêtres (au moins une seconde à toute allure) et que la lampe ne ment jamais, de 6 à 14 m/s à 4 m du balancier.
+
+## v2.0 (v2.4.29) : chapitre 5, le cauchemar
+- Quatre courses (`forge`, `banquise`, `cyclone`, `neant`), sans roulis : Tito trouve que « Le monde à l'envers » suffit.
+- `fuite(genre, k, f)` : un front part 9 m derrière et avance à k m/s, jamais à plus de 12,5 m. Il attend pendant les loopings. Toujours un `point()` juste avant, et pas de relais de champignons dedans (ils imposent une allure plus lente que lui).
+- `presse(T, f)` : même lampe que les balanciers, vérifiée par `balanciers.mjs`.
+- Nouvelles routes : ajouter leur nom dans `firestore.rules` et dans `JEU` (`compte/sync_firebase.js`), sinon le temps reste dans le navigateur.
