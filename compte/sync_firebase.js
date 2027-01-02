@@ -374,14 +374,29 @@ async function listScores(route, max, champ){
 const setScore = (s, route, data) => setDoc(s, 'jeu/' + route + '/scores/' + s.uid, data);
 async function deleteScores(s, routes){ const l = routes || [...JEU, ...semaines()]; for (let i = 0; i < l.length; i += 8) await Promise.all(l.slice(i, i + 8).map(r => deleteDoc(s, 'jeu/' + r + '/scores/' + s.uid))); }
 
+// ----- récompenses : parures/<uid> = {p: pseudo, c: contour, s: style du pseudo, t: titre, v: insignes montrés, at} -----
+// Ce que chacun choisit de porter, lisible par tous (parure/parure.js). Le détail de ce qu'on a gagné reste chiffré dans Mon espace.
+async function listParures(max){
+  const r = await call(docsBase() + ':runQuery?key=' + CONFIG.apiKey, {structuredQuery: {from: [{collectionId: 'parures'}],
+    orderBy: [{field: {fieldPath: 'at'}, direction: 'DESCENDING'}], limit: max || 500}});
+  return (r || []).map(x => x.document).filter(Boolean).map(d => Object.assign({uid: d.name.split('/').pop()}, fromFields(d)));
+}
+const setParure = (s, data) => data ? setDoc(s, 'parures/' + s.uid, Object.assign({}, data, {at: Date.now()})) : deleteDoc(s, 'parures/' + s.uid);
+// a-t-on déjà partagé quelque chose ? (insignes)
+async function aPartage(s, coll){
+  const r = await call(docsBase() + ':runQuery', {structuredQuery: {from: [{collectionId: coll}], limit: 1,
+    where: {fieldFilter: {field: {fieldPath: 'uid'}, op: 'EQUAL', value: {stringValue: s.uid}}}}}, s.idToken);
+  return (r || []).some(x => x.document);
+}
+
 // ----- livre d'or : badge « membre » -----
 // Un mot signé avec un compte laisse une empreinte : livre_membres/<sha256(pseudo|texte)> = {uid, at}.
 // Le mot lui-même reste dans le classeur (modéré par Tito) ; l'empreinte dit seulement « écrit par un membre ».
-async function listMembresLivre(){
+async function listMembresLivre(avecUid){
   const out = []; let page = '';
   do{
-    const r = await call(docsBase() + '/livre_membres?pageSize=300&mask.fieldPaths=at&key=' + CONFIG.apiKey + (page ? '&pageToken=' + encodeURIComponent(page) : ''), undefined, null, 'GET');
-    for (const d of (r.documents || [])) out.push(d.name.split('/').pop());
+    const r = await call(docsBase() + '/livre_membres?pageSize=300&mask.fieldPaths=' + (avecUid ? 'uid' : 'at') + '&key=' + CONFIG.apiKey + (page ? '&pageToken=' + encodeURIComponent(page) : ''), undefined, null, 'GET');
+    for (const d of (r.documents || [])) { const h = d.name.split('/').pop(); out.push(avecUid ? [h, fromFields(d).uid] : h); }
     page = r.nextPageToken || '';
   }while(page);
   return out;
@@ -397,7 +412,7 @@ const API = {name: 'firebase', CONFIG, SyncError, signUp, signUpAnonyme, signIn,
   sendPasswordReset, confirmPasswordReset, changePassword, getDoc, setDoc, setCounted, deleteDoc, listDocs, deleteAccount, getKeyring, createKeyring, updateKeyring,
   getManifest, getPacks, commitPacks, pushVotes, pushFollows, getRating,
   pushSeen, scanGroup, communityTop, getQuotes, setQuote, setHeart, reportQuote, allQuotes, deletePublic,
-  listPrises, setPrise, deletePrise, deletePrises, listRecettes, setRecette, deleteRecette, listScores, setScore, deleteScores, semaines, listMembresLivre, setMembreLivre, deleteMine};
+  listPrises, setPrise, deletePrise, deletePrises, listRecettes, setRecette, deleteRecette, listScores, setScore, deleteScores, semaines, listMembresLivre, setMembreLivre, deleteMine, listParures, setParure, aPartage};
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
 root.LIFSync = API;
 })(typeof window !== 'undefined' ? window : globalThis);

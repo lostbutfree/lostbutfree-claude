@@ -465,3 +465,11 @@ html[data-ton]:not([data-ton="lbf"]) { --clair: var(--t-papier); --doux: var(--t
 }
 @media (max-aspect-ratio: 1/1) { body.doigts:has(#defi.trois:not([hidden])):has(#hud:not([hidden])):not(.ecole) #bulle { top: calc(env(safe-area-inset-top) + 224px); } }
 @media (max-width: 400px) { #tete { gap: 6px; } #nom-jeu { font-size: 14.5px; gap: 6px; } #coin { gap: 5px; } #tete #coin > * { width: 40px; min-width: 40px; height: 40px; min-height: 40px; } }
+
+/* Un contour d'avatar vient d'être gagné (trophees.js) */
+#trophee { position: fixed; z-index: 60; top: calc(10px + env(safe-area-inset-top, 0px)); left: 50%; display: flex; align-items: center; gap: 14px; width: max-content; max-width: calc(100vw - 24px); padding: 8px 20px 8px 10px; border: 1px solid #7a5f30; border-radius: 10px; background: linear-gradient(90deg, #4b3a1d, #211b15); color: var(--clair); box-shadow: 0 12px 34px #000a; visibility: hidden; opacity: 0; transform: translate(-50%, -130%); transition: transform .5s ease, opacity .4s ease, visibility 0s .5s; }
+#trophee.la { visibility: visible; opacity: 1; transform: translate(-50%, 0); transition: transform .5s ease, opacity .4s ease; } #trophee img { width: 72px; height: 72px; flex: none; } #trophee small, #trophee b { display: block; } #trophee small { font-size: 13px; opacity: .8; } #trophee b { font-size: 18px; line-height: 1.25; } #trophee a { display: inline-block; padding: 4px 0; font-size: 14px; color: var(--ambre); }
+
+@media (prefers-reduced-motion: reduce) { #trophee { transition: none; } }
+.tableau .parure { margin: 0 10px; } .tableau .parure > img:first-child { width: 24px; height: 24px; }
+.tableau:has(.parure) { padding-top: 6px; } .tableau li:has(.parure) { min-height: 46px; }

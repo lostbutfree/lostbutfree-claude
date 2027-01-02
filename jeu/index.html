@@ -18,6 +18,7 @@
 <meta name="apple-mobile-web-app-title" content="Lost in Games">
 <script src="../theme.js"></script>
 <link rel="stylesheet" href="../themes.css">
+<link rel="stylesheet" href="../parure/parure.css">
 <link rel="stylesheet" href="jeu.css">
 <link rel="modulepreload" href="../assistant-bivouac88/lib/three-0.160.0.module.min.js">
 <link rel="modulepreload" href="jeu.js">
@@ -43,6 +44,7 @@
 <link rel="modulepreload" href="sauvegarde.js">
 <link rel="modulepreload" href="fantome.js">
 <link rel="modulepreload" href="exploits.js">
+<link rel="modulepreload" href="trophees.js">
 <link rel="modulepreload" href="voyage.js">
 <link rel="modulepreload" href="humain.js">
 <link rel="modulepreload" href="recolte.js">
@@ -122,12 +124,12 @@
   </div>
   <div id="m-zero" class="volet" hidden><h2>Recommencer à zéro</h2>
     <button type="button" id="z-clairiere" class="entree"><b>La clairière seulement</b><span>Jour 1, camp vide. Tes temps, tes exploits et ton album restent.</span></button>
-    <button type="button" id="z-tout" class="entree"><b>Tout, depuis le début</b><span>Clairière, voyages, recettes, poissons, temps, exploits et couleurs : tout s’efface, pour de bon.</span></button>
+    <button type="button" id="z-tout" class="entree"><b>Tout, depuis le début</b><span>Clairière, voyages, recettes, poissons, temps, exploits et couleurs : tout s’efface, pour de bon. Seuls tes contours d’avatar restent.</span></button>
     <label id="z-ligne" hidden><input type="checkbox" checked> Retirer aussi mes temps et ma fiche des classements</label>
     <p id="z-etat" role="status"></p><button type="button" class="lien revenir">Revenir à l’accueil</button></div>
   <div id="m-routes" class="volet" hidden><h2>La course</h2><p class="mot">Le même vélo pour tout le monde, et le meilleur temps gagne. Chaque temps part tout seul au classement. Trois routes finies ouvrent le chapitre suivant.</p><div id="parcours"></div><button type="button" class="lien" id="b-temps">Voir les meilleurs temps</button><button type="button" class="lien revenir">Revenir à l’accueil</button></div>
   <div id="m-qui" class="volet" hidden><h2 id="q-nom" role="status"></h2><h3>Ton cycliste</h3><div id="persos" role="radiogroup" aria-label="Choisir son cycliste"></div><h3>Ton vélo <small id="q-velo"></small></h3><div id="q-velos" class="pastilles" role="group" aria-label="Couleur du vélo"></div><h3>Ta lampe <small id="q-lampe"></small></h3><div id="q-lampes" class="pastilles" role="group" aria-label="Couleur de la lampe"></div><button type="button" class="revenir valider">C’est moi !</button></div>
-  <footer class="pied"><nav class="pied-liens" aria-label="Pied de page"><a href="https://www.leetchi.com/fr/c/bivouac88-4670104" target="_blank" rel="noopener">Soutenir</a><a href="../suivre/">Être prévenu</a><a href="../vie-privee/">Vie privée</a></nav><span>Made with ♥ by Tito <span class="pied-version" title="Version du site">(v2.4.35)</span></span></footer>
+  <footer class="pied"><nav class="pied-liens" aria-label="Pied de page"><a href="https://www.leetchi.com/fr/c/bivouac88-4670104" target="_blank" rel="noopener">Soutenir</a><a href="../suivre/">Être prévenu</a><a href="../vie-privee/">Vie privée</a></nav><span>Made with ♥ by Tito <span class="pied-version" title="Version du site">(v2.4.36)</span></span></footer>
 </main>
 
 <dialog id="univers" class="menu-lbf" aria-label="Menu">
@@ -148,6 +150,7 @@
   <ol id="c-liste" class="tableau"></ol><p id="c-etat" role="status"></p></div><div id="c-cote"><p class="petit" id="c-regle">Temps de course, plus 10 secondes par copain oublié.</p>
   <form id="c-form" class="inscrire" hidden><input type="text" maxlength="20" autocomplete="nickname" aria-label="Ton nom au classement" placeholder="Ton nom"><button type="submit">Mettre mon nom</button><small>Visible de tous, sans compte. <a href="../espace/">Avec un compte gratuit</a>, ta partie te suit partout.</small></form><button type="button" class="grand" id="c-entrer">Entrer au classement</button><button type="button" class="lien" id="c-retirer">Me retirer du classement</button></div></div></section>
 
+<div id="trophee" role="status"></div>
 <section id="exploits" class="voile" role="dialog" aria-modal="true" aria-labelledby="e-titre" hidden><div class="boite"><div class="haut"><div><h2 id="e-titre">Exploits</h2><p id="e-compte"></p></div><button type="button" id="e-fermer">Fermer</button></div><div class="corps">
   <div id="e-garage"><div id="e-velo"></div><div><h3 id="e-nom"></h3><p id="e-comment" role="status"></p><button type="button" class="grand" id="e-faire"></button></div></div>
   <div id="e-couleurs" role="group" aria-label="Couleurs de vélo"></div><div id="e-liste"></div></div></div></section>

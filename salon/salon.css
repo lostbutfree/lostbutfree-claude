@@ -68,3 +68,6 @@ button.salon-re:hover { border-color: var(--accent, #e58e26); }
 .salon-compte { color: var(--discret, #9c907b); font-variant-numeric: tabular-nums; }
 @media (max-width: 520px) { .salon-ecrire textarea { font-size: 16px; } /* sous 16px, l’iPhone zoome */ .salon-fil { height: 340px; padding: 14px 12px; } .salon-tiroir { right: 12px; width: min(276px, calc(100% - 24px)); max-height: 186px; } .salon-bas .salon-info { min-height: 3em; } .salon-bas, .salon-tete { padding-left: 12px; padding-right: 12px; } }
 @media (max-width: 370px) { .salon-bas .salon-info { min-height: 4.5em; } }
+
+.salon-m.pare { gap: 20px; padding-left: 9px; }
+.salon-m .parure { align-self: flex-start; margin-top: 8px; }

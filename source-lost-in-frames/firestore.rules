@@ -196,6 +196,19 @@ service cloud.firestore {
         && request.resource.data.pseudo is string && request.resource.data.pseudo.size() >= 1 && request.resource.data.pseudo.size() <= 30
         && request.resource.data.at is int;
     }
+    // récompenses : ce que chacun choisit de porter (contour, style du pseudo, titre, trois insignes). Décoratif, lisible par tous.
+    match /parures/{uid} {
+      allow read: if true;
+      allow delete: if verified() && request.auth.uid == uid;
+      allow create, update: if verified() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['p', 'c', 's', 't', 'v', 'at']) && request.resource.data.keys().hasAll(['p', 'at'])
+        && request.resource.data.p is string && request.resource.data.p.size() >= 1 && request.resource.data.p.size() <= 30
+        && request.resource.data.get('c', '').matches('((camp|velo|deux)-(bronze|argent|or|legende)|gardien)?')
+        && request.resource.data.get('s', '').matches('(bronze|argent|or|braise|comete|aurore)?')
+        && request.resource.data.get('t', '').matches('[a-z-]{0,20}')
+        && request.resource.data.get('v', '').matches('([a-z]{4,8}(,[a-z]{4,8}){0,2})?')
+        && request.resource.data.at is int;
+    }
     // livre d'or : empreinte (sha-256 du pseudo et du mot) d'un mot signé avec un compte, pour le badge « membre »
     match /livre_membres/{h} {
       allow read: if true;

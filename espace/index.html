@@ -85,6 +85,23 @@
   .avatars .rien-qu-a-toi button { flex: none; width: 78px; }
   .couleurs { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0 -4px; }
   .couleurs span { display: block; width: 34px; height: 34px; border-radius: 50%; }
+  /* Mes récompenses (parure/parure.js) : le contour déborde de l'avatar, on lui laisse sa place */
+  #mon-rond .parure { width: 116px; } .moi.pare #mon-rond { margin-top: -74px; margin-bottom: 46px; }
+  .moi.fond .moi-decor { height: clamp(140px, 34vw, 250px); background: linear-gradient(transparent 50%, var(--plat)), var(--fond) center / cover; }
+  .moi.pare .crayon { z-index: 2; right: -34px; bottom: -34px; }
+  .moi-titre { margin: 2px 0 0; font-style: italic; color: var(--or); font-size: 17px; } .moi-vitrine { margin: 12px 0 0; } .moi-vitrine .parure-vitrine { gap: 10px; }
+  .recompenses > summary { display: flex; align-items: center; gap: 12px; min-height: 48px; cursor: pointer; list-style: none; color: var(--papier); font-size: 20px; font-weight: 600; } .recompenses > summary::-webkit-details-marker { display: none; }
+  .recompenses > summary small { margin-left: auto; font-size: 15px; font-weight: 400; color: var(--discret); } .recompenses > summary::after { content: ''; width: 8px; height: 8px; margin: 0 4px 4px 0; border: solid var(--or); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); } .recompenses[open] > summary::after { transform: rotate(-135deg); margin-bottom: -4px; }
+  .carte.recompenses { padding-block: 12px; margin-top: 18px; } .recompenses h3 { margin: 26px 0 2px; font-size: 17px; font-weight: 600; color: var(--papier); } .recompenses h3 + p { margin: 0 0 10px; font-size: 14px; color: var(--discret); }
+  .r-dit { position: sticky; z-index: 3; bottom: 8px; margin: 16px 0 6px; padding: 10px 14px; border: 1px solid var(--trait-actif); border-radius: 6px; background: var(--carte); font-size: 15px; color: var(--doux); } .r-dit:empty { display: none; } .r-dit b { color: var(--papier); }
+  .r-grille { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; } .r-grille.large { grid-template-columns: repeat(3, 1fr); } .r-grille.noms { grid-template-columns: repeat(3, 1fr); }
+  .r-grille button { position: relative; min-width: 0; min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; padding: 6px 4px 8px; border: 1px solid var(--trait); border-radius: 8px; background: var(--creux); color: var(--doux); font: inherit; font-size: 13px; line-height: 1.25; cursor: pointer; } .r-grille button:hover { border-color: var(--or); }
+  .r-grille button > img { width: min(100%, 92px); height: auto; aspect-ratio: 1; } .r-grille.large button > img { width: 100%; max-width: none; aspect-ratio: 5 / 2; object-fit: cover; border-radius: 4px; } .r-grille.noms button { justify-content: center; font-size: 17px; }
+  .r-grille button.clos { color: var(--discret); border-style: dashed; } .r-grille button.clos > img { filter: grayscale(.85) brightness(.75); opacity: .5; } .r-grille button.clos .ps { opacity: .55; }
+  .r-grille button[aria-pressed=true] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); } .r-grille button[aria-pressed=true]::after { content: '✓'; position: absolute; right: 4px; top: 4px; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: #1a120a; font: 700 12px/20px system-ui, sans-serif; text-align: center; }
+  .r-grille.contours button:last-child { grid-column: 1 / -1; flex-direction: row; justify-content: center; gap: 14px; } .r-grille.contours button:last-child > img { width: 72px; } .r-grille.contours button:last-child small { font-size: 15px; }
+  .recompenses select { width: 100%; min-height: 48px; padding: 10px 12px; border: 1px solid var(--trait-actif); border-radius: 6px; background: var(--creux); color: var(--papier); font: inherit; font-size: 17px; }
+  @media (min-width: 620px) { .r-grille.contours { grid-template-columns: repeat(4, 1fr); } .r-grille.insignes { grid-template-columns: repeat(8, 1fr); } .r-grille.noms { grid-template-columns: repeat(6, 1fr); } }
   @media (prefers-reduced-motion: reduce) { .avatars button, .couleurs button { transition: none; } }
 
   /* Mes affaires */
@@ -109,6 +126,7 @@
 </style>
 <link rel="stylesheet" href="../boutons.css">
 <link rel="stylesheet" href="../themes.css">
+<link rel="stylesheet" href="../parure/parure.css">
 </head>
 <body class="ambiance charte-jour">
 <header>
@@ -120,7 +138,7 @@
   <h1 class="titre-page">Mon espace</h1>
   <p class="intro" id="intro">Lost but Free, c’est d’abord mon carnet de route à vélo. Le compte est un petit plus : un coin à toi pour garder tes films, tes radios, tes recettes, tes spots et tes prises, chiffrés, que personne d’autre ne peut lire. Il n’est jamais obligatoire : tout le site reste ouvert sans compte.</p>
   <div id="vue"></div>
-  <footer class="pied"><nav class="pied-liens" aria-label="Pied de page"><a href="https://www.leetchi.com/fr/c/bivouac88-4670104" target="_blank" rel="noopener">Soutenir</a><a href="../suivre/">Être prévenu</a><a href="../vie-privee/">Vie privée</a></nav>Made with ♥ by Tito <span class="pied-version" title="Version du site">(v2.4.35)</span></footer>
+  <footer class="pied"><nav class="pied-liens" aria-label="Pied de page"><a href="https://www.leetchi.com/fr/c/bivouac88-4670104" target="_blank" rel="noopener">Soutenir</a><a href="../suivre/">Être prévenu</a><a href="../vie-privee/">Vie privée</a></nav>Made with ♥ by Tito <span class="pied-version" title="Version du site">(v2.4.36)</span></footer>
 </main>
 
 <!-- La page s’affiche avec ce que l’appareil sait déjà (voir « tout de suite », plus bas) ;
@@ -130,6 +148,7 @@
 <script defer src="../compte/sync_firebase.js"></script>
 <script defer src="../compte/account.js"></script>
 <script defer src="../compte/perso.js"></script>
+<script src="../parure/parure.js"></script>
 <script>
 var LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lbf:';
 (function () {
@@ -218,13 +237,16 @@ var LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lb
     $('#re').onclick = function () { var b = this; agir(b, async function () { await A.resendVerify(); msg('E-mail renvoyé.', true); }); };
     $('#annule').onclick = function () { agir(this, async function () { await A.lock(); afficher(); }); };
   }
+  function memoire(k, v) { try { if (arguments.length < 2) return JSON.parse(localStorage.getItem(LBFP + k) || 'null'); localStorage.setItem(LBFP + k, JSON.stringify(v)); } catch (e) { return null; } }
+  var RECOMPENSES = ['parure', 'gagne', 'parure_envoyee', 'gains_vus', 'repliques_vues'];
   function vueConnecte(st) {
+    var P = window.LBFParure, porte = memoire('parure') || {}, gagne = memoire('gagne') || {};
     var ini = (st.email || '?').charAt(0).toUpperCase();
     var moiNom = localStorage.getItem(LBFP + 'pseudo') || '';
     document.getElementById('intro').hidden = true;
     vue.innerHTML = '<section class="carte panneau moi"><div class="moi-decor"></div><div class="moi-corps">' +
       '<button type="button" id="mon-rond" aria-label="Changer mon avatar et mon pseudo" aria-controls="atelier"></button>' +
-      '<p class="moi-nom" id="moi-nom"></p><p class="moi-mail">' + esc(st.email) + '</p>' +
+      '<p class="moi-nom" id="moi-nom"></p><p class="moi-titre" id="moi-titre" hidden></p><p class="moi-mail">' + esc(st.email) + '</p><p class="moi-vitrine" id="moi-vitrine" hidden></p>' +
       '<button class="btn fantome" type="button" id="modifier" aria-controls="atelier" aria-expanded="false">Modifier mon profil</button>' +
       '<div class="atelier" id="atelier" hidden>' +
       '<label for="pseudo">Mon pseudo</label><div class="champ-btn"><input id="pseudo" type="text" maxlength="30" autocomplete="nickname" value="' + esc(moiNom) + '"><button class="btn" id="garder-pseudo">Garder</button></div>' +
@@ -233,6 +255,7 @@ var LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lb
       '<p class="choix" id="l-couleur">Sa couleur</p><div class="couleurs" id="couleurs" role="group" aria-labelledby="l-couleur"></div>' +
       '<p class="msg" id="msg-avatar" role="status"></p><button class="lien" id="sans-avatar" hidden>Enlever mon avatar</button></div>' +
       '</div></section>' +
+      '<details class="carte panneau recompenses" id="recompenses"><summary>Mes récompenses <small id="r-compte"></small></summary><div id="r-corps"></div></details>' +
       '<h2 class="orne">Mes affaires</h2><div class="apps">' +
       AFFAIRES.map(function (x) { return '<a class="app panneau" href="../' + x[0] + '"><img src="../' + x[1] + '" alt=""><i>' + x[4] + '</i><b>' + x[2] + '</b><small>' + x[3] + '</small></a>'; }).join('') + '</div>' +
       '<p id="mes-chiffres" hidden><a class="btn" href="../chiffres/">Mes coulisses</a></p>' +
@@ -249,7 +272,7 @@ var LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lb
       '<p>Tout est effacé, en ligne et sur cet appareil : tes spots, tes prises et leurs photos, ton pseudo, ta clé, puis le compte lui-même. Si tu utilises Lost in Frames avec ce compte, ses données en ligne partent aussi. On ne peut pas revenir en arrière.</p>' +
       '<label for="pz">Ta phrase secrète, pour confirmer</label><input id="pz" type="password" autocomplete="current-password">' +
       '<button class="btn danger" id="supprimer">Tout supprimer</button><p class="msg" id="msg-suppr"></p></div></details></section>';
-    function montrerNom() { $('#moi-nom').textContent = localStorage.getItem(LBFP + 'pseudo') || 'Bienvenue !'; }
+    function montrerNom() { $('#moi-nom').innerHTML = P.nom(esc(localStorage.getItem(LBFP + 'pseudo') || 'Bienvenue !'), porte.style); }
     function atelier(oui) {
       $('#atelier').hidden = !oui;
       $('#modifier').setAttribute('aria-expanded', oui);
@@ -278,12 +301,12 @@ var LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lb
         var jetonSalon = null; try { jetonSalon = (await A.freshSession()).idToken; } catch (e) {}
         await A.deleteEverything($('#pz').value);
         if (jetonSalon) try { await fetch('https://lbf-salon-test.lostbutfree.workers.dev/effacer-moi', {method: 'POST', credentials: 'omit', headers: {Authorization: 'Bearer ' + jetonSalon}}); } catch (e) {}
-        ['pseudo', 'avatar', 'tito', 'salon_reactions', 'spots_cache', 'carnet_cache', 'profil_cache', 'spots_a_envoyer', 'carnet_a_envoyer', 'profil_a_envoyer', 'pieces_a_envoyer'].map(function (k) { return LBFP + k; }).forEach(function (k) { localStorage.removeItem(k); });
+        RECOMPENSES.concat('gains', 'pseudo', 'avatar', 'tito', 'salon_reactions', 'spots_cache', 'carnet_cache', 'profil_cache', 'spots_a_envoyer', 'carnet_a_envoyer', 'profil_a_envoyer', 'pieces_a_envoyer').map(function (k) { return LBFP + k; }).forEach(function (k) { localStorage.removeItem(k); });
         try { indexedDB.deleteDatabase(TEST ? 'lbf-compte-test' : 'lbf-compte'); } catch (e) {}
         afficher('Ton compte et tout ce qu\u2019il contenait sont supprimés.');
       })().catch(function (e) { b.disabled = false; message('msg-suppr', e.message || String(e)); });
     };
-    $('#sortir').onclick = function () { agir(this, async function () { await A.lock(); ['pseudo', 'avatar', 'tito', 'salon_reactions'].forEach(function (k) { localStorage.removeItem(LBFP + k); }); afficher(); }); };
+    $('#sortir').onclick = function () { agir(this, async function () { await A.lock(); RECOMPENSES.concat('pseudo', 'avatar', 'tito', 'salon_reactions').forEach(function (k) { localStorage.removeItem(LBFP + k); }); afficher(); }); };
     // pseudo : gardé chiffré dans l'espace perso (boîte « profil »), recopié sur l'appareil pour le livre d'or
     var champ = $('#pseudo'), profilP = module.then(function () { var b = LBFPerso.boite('profil'); b.ecouter(function () { lu(b); }); return b.pret.then(function () { return b; }); });
     profilP.then(lu);
@@ -302,7 +325,7 @@ var LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lb
       $('#avatars').innerHTML = Object.keys(DESSINS).map(function (d) { return (d === 'tito' ? '<div class="rien-qu-a-toi">' : '') + '<button type="button" data-d="' + d + '" aria-pressed="' + !!(moi && moi.d === d) + '" aria-label="' + DESSINS[d] + '" title="' + DESSINS[d] + '"><img src="../images/avatars/' + d + '-' + teinte + '.png?v=2" alt="" width="192" height="192" loading="lazy"></button>' + (d === 'tito' ? '<span>Rien que pour toi, Tito</span></div>' : ''); }).join('');
       $('#couleurs').innerHTML = Object.keys(TEINTES).map(function (c) { return '<button type="button" data-c="' + c + '" aria-pressed="' + (teinte === c) + '" aria-label="' + TEINTES[c][1] + '" title="' + TEINTES[c][1] + '"><span style="background:' + TEINTES[c][0] + '"></span></button>'; }).join('');
       $('#sans-avatar').hidden = !moi;
-      $('#mon-rond').innerHTML = (moi ? '<img class="rond" src="../images/avatars/' + moi.d + '-' + moi.c + '.png?v=2" alt="">' : '<span class="rond">' + esc(ini) + '</span>') +
+      $('#mon-rond').innerHTML = P.rond(moi ? '<img class="rond" src="../images/avatars/' + moi.d + '-' + moi.c + '.png?v=2" alt="">' : '<span class="rond">' + esc(ini) + '</span>', porte.contour, true) +
         '<span class="crayon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"/></svg></span>';
       vue.querySelectorAll('#avatars button').forEach(function (b) { b.onclick = function () { choisirAvatar(b.dataset.d + '-' + teinte, '#avatars [data-d=' + b.dataset.d + ']'); }; });
       vue.querySelectorAll('#couleurs button').forEach(function (b) { b.onclick = function () {
@@ -318,6 +341,66 @@ var LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lb
     }
     $('#sans-avatar').onclick = function () { choisirAvatar(''); };
     montrerAvatars();
+
+    /* ---------- Mes récompenses ---------- */
+    function gains() { return P.gains(gagne); }
+    function total() { var g = gains(), n = 0; Object.keys(P.CONTOURS).forEach(function (k) { if (P.CONTOURS[k].ok(g)) n++; }); return n + g.n; }
+    function dit(t, b) { $('#r-dit').innerHTML = (b ? '<b>' + esc(b) + '</b> : ' : '') + esc(t); }
+    function montrerParure() {       // la carte de voyageur
+      var c = $('.moi'), f = P.FONDS[porte.fond], t = P.TITRES[porte.titre], v = P.vitrine(porte.vitrine, 46);
+      c.classList.toggle('pare', !!P.CONTOURS[porte.contour]); c.classList.toggle('fond', !!f); if (f) c.style.setProperty('--fond', 'url("' + P.ICI + 'parure/fonds/' + porte.fond + '.webp")');
+      $('#moi-titre').hidden = !t; $('#moi-titre').textContent = t ? t.nom : ''; $('#moi-vitrine').hidden = !v; $('#moi-vitrine').innerHTML = v; montrerNom(); montrerAvatars();
+    }
+    function montrerRecompenses() {
+      var g = gains(), n = total(), neuf = n - (memoire('gains_vus') || 0), corps = $('#r-corps');
+      $('#r-compte').textContent = neuf > 0 && !$('#recompenses').open ? neuf + (neuf > 1 ? ' nouvelles' : ' nouvelle') : n + ' sur ' + (Object.keys(P.CONTOURS).length + Object.keys(P.INSIGNES).length);
+      var image = function (d, k) { return '<img src="' + P.ICI + 'parure/' + d + '/' + k + '.webp" alt="" loading="lazy">'; };
+      var cases = function (quoi, L, cls, ids, dessin) { return '<div class="r-grille ' + cls + '">' + ids.map(function (k) { var ok = L[k].ok(g); return '<button type="button" data-q="' + quoi + '" data-k="' + k + '" class="' + (ok ? '' : 'clos') + '" aria-pressed="' + (porte[quoi] === k) + '" aria-label="' + esc(L[k].nom + (ok ? '' : ', à gagner : ' + L[k].comment)) + '">' + dessin(k) + '</button>'; }).join('') + '</div>'; };
+      var C = Object.keys(P.CONTOURS), vit = String(porte.vitrine || '').split(',');
+      corps.innerHTML = '<p class="aide" style="margin:0">Juste pour le plaisir des yeux : elles ne donnent aucun avantage. Touche ce que tu veux porter, et ce qui est grisé pour savoir comment le gagner.</p>' +
+        '<h3>Insignes</h3><p>Ils se gagnent en participant. Choisis-en trois à montrer.</p><div class="r-grille insignes">' + Object.keys(P.INSIGNES).map(function (k) { var ok = !!g.ins[k]; return '<button type="button" data-q="vitrine" data-k="' + k + '" class="' + (ok ? '' : 'clos') + '" aria-pressed="' + (vit.indexOf(k) >= 0) + '" aria-label="' + esc(P.INSIGNES[k][0]) + '">' + image('insignes', k) + '</button>'; }).join('') + '</div>' +
+        '<h3>Contours d\u2019avatar</h3><p>Ils se gagnent dans Lost in Games, le petit jeu de bivouac et de vélo. Le dernier, en réunissant les huit insignes.</p>' +
+        cases('contour', P.CONTOURS, 'contours', C, function (k) { var c = P.CONTOURS[k]; return image('contours', k + '-p') + (c.famille ? P.NOMS[c.niveau] + '<small>' + P.FAMILLES[c.famille].nom + '</small>' : '<small>' + c.nom + '</small>'); }) +
+        '<h3>Style du pseudo</h3><p>Dans le salon, le livre d\u2019or et le classement.</p>' + cases('style', P.STYLES, 'noms', Object.keys(P.STYLES), function (k) { return P.nom(P.STYLES[k].nom, k); }) +
+        '<h3><label for="r-titre" style="margin:0;font:inherit;color:inherit">Titre</label></h3><p>Sous ton pseudo, ici.</p><select id="r-titre"><option value="">Aucun</option>' + Object.keys(P.TITRES).filter(function (k) { return P.TITRES[k].ok(g); }).map(function (k) { return '<option value="' + k + '"' + (porte.titre === k ? ' selected' : '') + '>' + esc(P.TITRES[k].nom) + '</option>'; }).join('') + '</select>' +
+        '<h3>Décor de Mon espace</h3><p>Rien que pour toi.</p>' + cases('fond', P.FONDS, 'large', Object.keys(P.FONDS), function (k) { return image('fonds', k) + P.FONDS[k].nom; }) + '<p class="r-dit" id="r-dit" role="status"></p>';
+      corps.querySelectorAll('button').forEach(function (b) { b.onclick = function () { toucher(b.dataset.q, b.dataset.k); }; });
+      $('#r-titre').onchange = function () { porte.titre = this.value; porter(); };
+    }
+    function toucher(q, k) {
+      var g = gains(), I = q === 'vitrine' && P.INSIGNES[k], x = I ? {nom: I[0], comment: I[1] + (I[2] ? ' (bientôt)' : ''), ok: function () { return !!g.ins[k]; }} : P.CHOIX[q][k];
+      if (!x.ok(g)) { dit(x.comment + '.', x.nom); return; }
+      if (I) { var l = String(porte.vitrine || '').split(',').filter(Boolean), i = l.indexOf(k); if (i >= 0) l.splice(i, 1); else { l.push(k); if (l.length > 3) l.shift(); } porte.vitrine = l.join(','); }
+      else porte[q] = porte[q] === k ? '' : k;
+      porter(); dit((I ? porte.vitrine.split(',').indexOf(k) >= 0 : porte[q] === k) ? 'C\u2019est noté.' : 'Enlevé.', x.nom);
+    }
+    function porter() {
+      var f = document.activeElement, q = f && f.dataset ? [f.dataset.q, f.dataset.k, f.id] : []; memoire('parure', porte); garderProfil('parure', porte); montrerParure(); montrerRecompenses();
+      var b = q[2] ? $('#' + q[2]) : q[0] && vue.querySelector('[data-q="' + q[0] + '"][data-k="' + q[1] + '"]'); if (b) b.focus({preventScroll: true}); clearTimeout(publier.t); publier.t = setTimeout(publier, 1200);
+    }
+    // La copie que les autres voient : le strict nécessaire, et seulement si on porte quelque chose et qu'on a un pseudo
+    async function publier() {
+      var p = (localStorage.getItem(LBFP + 'pseudo') || '').trim().slice(0, 30), d = p && (porte.contour || porte.style || porte.titre || porte.vitrine) ? {p: p, c: porte.contour || '', s: porte.style || '', t: porte.titre || '', v: porte.vitrine || ''} : null, avant = memoire('parure_envoyee');
+      if (JSON.stringify(d) === JSON.stringify(avant)) return;
+      try { await module; await S.setParure(await A.freshSession(), d); memoire('parure_envoyee', d); P.oublier(); } catch (e) { /* hors ligne, ou règles pas encore publiées : repart à la prochaine visite */ }
+    }
+    function ajouter(x) { var n = P.reunir(gagne, x); if (JSON.stringify(n) === JSON.stringify(P.reunir(gagne, {}))) return false; gagne = n; memoire('gagne', gagne); montrerRecompenses(); return true; }
+    montrerParure(); montrerRecompenses();
+    $('#recompenses').ontoggle = function () { if (this.open) memoire('gains_vus', total()); montrerRecompenses(); };
+    // Ce qu'on a déjà gagné : dans le profil, sur cet appareil, puis auprès du serveur pour ce qui manque
+    profilP.then(async function (b) {
+      if (!b.ok || !$('#recompenses')) return; var s = await A.freshSession(), en = {}, x = b.items().filter(function (q) { return q.id === 'gains'; })[0]; if (x) en = x.v || {};
+      var ici = memoire('gains') || {}, jeu = memoire('jeu') || {}; ajouter(en); ajouter({compte: Date.now()}); if (ici.uid === s.uid) ajouter(ici); ajouter(jeu.trophees || {});
+      var essayer = async function (k, f) { if (!gagne[k]) try { if (await f()) { var o = {}; o[k] = Date.now(); ajouter(o); } } catch (e) { /* la prochaine fois */ } };
+      await Promise.all([
+        essayer('livre', function () { return S.aPartage(s, 'livre_membres'); }), essayer('peche', function () { return S.aPartage(s, 'prises'); }), essayer('recette', function () { return S.aPartage(s, 'recettes'); }),
+        essayer('lettre', async function () { var r = navigator.serviceWorker && await navigator.serviceWorker.getRegistration('../'); return !!(r && r.pushManager && await r.pushManager.getSubscription()); }),
+        essayer('replique', async function () { if (Date.now() - (memoire('repliques_vues') || 0) < 864e5) return false; var l = await S.scanGroup(s, 'quotes', 3000); memoire('repliques_vues', Date.now()); return l.some(function (q) { return q.uid === s.uid; }); }),
+        (async function () { var g = LBFPerso.boite('jeu'); await g.pret; var p = g.ok && g.items().filter(function (q) { return q.id === 'partie'; })[0]; if (p && p.partie) ajouter(p.partie.trophees || {}); })().catch(function () {})
+      ]);
+      if (JSON.stringify(P.reunir(gagne, {})) !== JSON.stringify(P.reunir(en, {}))) garderProfil('gains', gagne);
+      if (b.ok) publier();
+    }).catch(function () {});
     if (!TEST) (async function () {
       await module;
       var t = (await A.freshSession()).idToken;
@@ -332,13 +415,15 @@ var LBFP = /^\/lostbutfree-claude\//.test(location.pathname) ? 'lbf-test:' : 'lb
       if (p && p.v) { localStorage.setItem(LBFP + 'pseudo', p.v); if (document.activeElement !== champ) champ.value = p.v; if ($('#moi-nom')) { montrerNom(); atelier(!$('#atelier').hidden); } }
       var a = profil.items().filter(function (x) { return x.id === 'avatar'; })[0];
       if (a) { if (a.v) localStorage.setItem(LBFP + 'avatar', a.v); else localStorage.removeItem(LBFP + 'avatar'); montrerAvatars(); }
+      var r = profil.items().filter(function (x) { return x.id === 'parure'; })[0];
+      if (r && r.v && JSON.stringify(r.v) !== JSON.stringify(porte)) { porte = r.v; memoire('parure', porte); montrerParure(); montrerRecompenses(); }
     }
     $('#garder-pseudo').onclick = function () {
       var v = champ.value.trim().replace(/\s+/g, ' '), m = $('#msg-pseudo');
       if (v && v.length < 2) { m.className = 'msg err'; m.textContent = 'Au moins 2 caractères.'; return; }
       if (v) localStorage.setItem(LBFP + 'pseudo', v); else localStorage.removeItem(LBFP + 'pseudo');
       garderProfil('pseudo', v);
-      m.className = 'msg ok'; m.textContent = v ? 'C\u2019est noté.' : 'Pseudo effacé.'; montrerNom();
+      m.className = 'msg ok'; m.textContent = v ? 'C\u2019est noté.' : 'Pseudo effacé.'; montrerNom(); publier();
     };
   }
   function vueReset() {

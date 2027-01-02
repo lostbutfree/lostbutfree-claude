@@ -1,0 +1,17 @@
+/* Les récompenses : contours d'avatar, pseudos, insignes (parure/parure.js) */
+.parure { position: relative; display: grid; place-items: center; width: max-content; flex: none; isolation: isolate; }
+.parure > .parure-cadre { position: absolute; inset: -47.5%; width: 195%; height: 195%; max-width: none; border: 0; border-radius: 0; box-shadow: none; pointer-events: none; }
+.parure > :first-child:not(.parure-rais), .parure > .parure-rais + * { border-color: transparent; box-shadow: none; }
+.parure.camp-legende { --h: #ff8a24; --h2: #ffd36a; } .parure.velo-legende { --h: #2b86ff; --h2: #9fe6ff; } .parure.deux-legende { --h: #b545ff; --h2: #ff9fe0; }
+.parure.legende > .parure-cadre { filter: drop-shadow(0 0 3px var(--h)); }
+.parure.grande.legende > .parure-cadre { filter: drop-shadow(0 0 6px var(--h)) drop-shadow(0 0 14px color-mix(in srgb, var(--h) 60%, transparent)); }
+.parure-rais { position: absolute; z-index: -1; inset: -62%; background: repeating-conic-gradient(color-mix(in srgb, var(--h) 60%, transparent) 0 5deg, transparent 11deg 24deg, color-mix(in srgb, var(--h2) 45%, transparent) 29deg 31deg, transparent 37deg 45deg); -webkit-mask: radial-gradient(closest-side, transparent 42%, #000 58%, transparent 97%); mask: radial-gradient(closest-side, transparent 42%, #000 58%, transparent 97%); animation: parure-tour 36s linear infinite, parure-souffle 3s ease-in-out infinite; }
+.deux-legende .parure-rais { background: repeating-conic-gradient(#28e0ff88 0 6deg, transparent 13deg 30deg, #c93dffaa 36deg 42deg, transparent 50deg 60deg, #ffae3d99 66deg 70deg, transparent 78deg 90deg); }
+.parure > i { position: absolute; width: 2.5%; height: 2.5%; border-radius: 50%; background: var(--h2); box-shadow: 0 0 5px var(--h); opacity: 0; pointer-events: none; animation: parure-vole 3s linear infinite; }
+@keyframes parure-tour { to { rotate: 360deg; } } @keyframes parure-souffle { 50% { opacity: .5; } } @keyframes parure-vole { 0% { opacity: 0; transform: none; } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-900%) scale(.3); } }
+.parure-vitrine { display: inline-flex; align-items: center; gap: 3px; vertical-align: middle; } .parure-vitrine img { display: block; }
+.ps { -webkit-background-clip: text; background-clip: text; color: transparent; background-image: linear-gradient(100deg, var(--p1), var(--p2), var(--p1)); font-weight: 700; }
+.ps-bronze { --p1: #e8b489; --p2: #b8713f; } .ps-argent { --p1: #ffffff; --p2: #9fb0bf; } .ps-or { --p1: #fff0b0; --p2: #e89d1e; } .ps-braise { background-image: linear-gradient(100deg, #ffd75e, #ff6a1f, #ff4a3a, #ffb13d); } .ps-comete { background-image: linear-gradient(100deg, #8fe9ff, #4a98ff, #b7f3ff); } .ps-aurore { background-image: linear-gradient(100deg, #46e6ff, #8f8bff, #e056ff, #ff6fb0, #ffc24a); }
+[data-theme="light"] .ps-bronze { --p1: #9a5526; --p2: #7a3d16; } [data-theme="light"] .ps-argent { --p1: #5d6b78; --p2: #3d4954; } [data-theme="light"] .ps-or { --p1: #94610a; --p2: #75480a; } [data-theme="light"] .ps-braise { background-image: linear-gradient(100deg, #a84a08, #c02a12); } [data-theme="light"] .ps-comete { background-image: linear-gradient(100deg, #0b5fc4, #14488f); } [data-theme="light"] .ps-aurore { background-image: linear-gradient(100deg, #0b6fa8, #6a35c9, #b01f7a); }
+@media (forced-colors: active) { .ps { color: CanvasText; background: none; } }
+@media (prefers-reduced-motion: reduce) { .parure-rais, .parure > i { animation: none; } }
