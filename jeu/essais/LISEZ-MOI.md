@@ -40,9 +40,12 @@
 - Parties d'avant (v3) : `migrer` les monte d'un palier, elles ne perdent rien.
 
 
-## v1.6.1 : polir l'existant (v2.4.24.1)
+## v1.6.1 : polir l'existant (v2.4.25)
 
-- `humain.js`, `alleger` : hors portraits et joueur au camp, un corps est simplifié (points réunis par cases de 18 mm). Les cheveux vus de loin ne font plus d'ombre.
+- `humain.js`, `alleger` : hors joueur, un corps est simplifié (points réunis par cases de 14 mm, 6 mm au visage et aux mains, chaque vêtement à part). Les cheveux vus de loin ne font plus d'ombre.
+- Chargement : `gens.bin` est préchargé, les images partent en même temps, et les portraits sont des fichiers (`gens/portraits/`). Si un personnage change, il faut les refaire : l'ancien code de prise de vue est rangé hors du site, avec la fabrique des personnages.
 - `clairiere.js`, `dessiner` : seules les parcelles changées sont refaites, et la bande n'est replacée que si elle a changé.
-- Hiver : essai à 12, 14 et 16 % de froid en plus par an au lieu de 20 %, refusé par `clairiere.mjs` (plus aucun risque à la longue). Inchangé.
+- `clairiere.js`, `cadrer` : debout sur un téléphone, la vue est plus proche et se glisse au doigt.
+- Progression : le Refuge demande 8 améliorations au lieu de 10. Avec les robots soigneux, il est atteint par 57 à 88 % en trois ans, contre 25 à 61 % avant.
+- Essais refusés : hiver à 12, 14 ou 16 % de froid en plus par an au lieu de 20 % (plus aucun risque à la longue) ; faim plus forte (la bande s'effondre au deuxième hiver). À la place, Aidan conseille de vendre le surplus.
 - `index.html` : le zoom de la page n'est plus bloqué (accessibilité).

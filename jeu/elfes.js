@@ -36,7 +36,7 @@ export function manier(q, k) {
 }
 /* Le rythme : on lève sans se presser, ça tombe d'un coup */
 export const coup = t => { const s = t - Math.floor(t), d = x => x * x * (3 - 2 * x); return s < .62 ? 1 - d(s / .62) : s < .76 ? ((s - .62) / .14) ** 2 : 1; };
-function elfe(n, debout) { const h = new Humain(n), p = POSES[debout ? 'debout' : 'sol'](h.R); h.poser(p); return { g: h.g, h, p, phase: debout ? 0 : 2, debout }; }
+function elfe(n, debout) { const h = new Humain(n, true), p = POSES[debout ? 'debout' : 'sol'](h.R); h.poser(p); return { g: h.g, h, p, phase: debout ? 0 : 2, debout }; }
 export const niamh = () => elfe('niamh', true), aidan = () => elfe('aidan', false);
 /* salut : 1 quand elle fait signe */
 export function animer(e, t, salut = 0) {

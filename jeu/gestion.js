@@ -193,7 +193,7 @@ function artisan(c, F, B, W) {
   return fait;
 }
 /* Le camp monte d'un palier dès que tout y est, et ne redescend jamais */
-export const besoins = c => { const P = PALIERS[c.palier + 1]; return P ? [...P.bat.map(b => ({ texte: `Construire : ${BATIMENTS[b].nom.toLowerCase()}`, n: +a(c, b), but: 1, b })), { texte: 'Copains dans la bande', n: Math.min(P.bande, c.bande.length), but: P.bande }, ...(P.plus ? [{ texte: 'Améliorations faites', n: Math.min(P.plus, ameliorees(c)), but: P.plus }] : [])] : []; };
+export const besoins = c => { const P = PALIERS[c.palier + 1]; return P ? [...P.bat.map(b => ({ texte: `Construire : ${BATIMENTS[b].nom.toLowerCase()}`, n: +a(c, b), but: 1, b })), { texte: P.bande > 1 ? 'Copains dans la bande' : 'Un premier copain', n: Math.min(P.bande, c.bande.length), but: P.bande }, ...(P.plus ? [{ texte: 'Améliorations faites', n: Math.min(P.plus, ameliorees(c)), but: P.plus }] : [])] : []; };
 export function monter(c) { const l = besoins(c); if (!l.length || l.some(b => b.n < b.but)) return null; const P = PALIERS[++c.palier]; for (const [k, n] of Object.entries(P.don)) c[k] += n; for (const b of c.bande) if (b.attend && metierOuvert(c, DONS[b.n])) { b.m = DONS[b.n]; b.xp = 0; delete b.attend; } return P; }
 /* Un métier s'ouvre avec le camp. En attendant, un copain donne un coup de main à la pêche, puis rejoint tout seul son métier de cœur si on ne lui a rien demandé d'autre. */
 export const metierOuvert = (c, m) => admis(c, METIERS[m]) && (m !== 'artisan' || a(c, 'atelier')), routeOuverte = (c, r) => admis(c, SORTIES[r]);
