@@ -72,3 +72,9 @@
 ## v1.8.1 (v2.4.27.1) : des objets de la bibliothèque de Tito
 - `objets.js` lit `objets.bin` avant le premier écran : banc, lanterne, balance, nénuphar, arbre d'automne (route du ravin, drapeau `parasols`). Ils sont allégés, repeints aux couleurs du jeu, et passent par les mêmes matières que le reste.
 - Le fichier sort de la fabrique privée `/mnt/project-files/jeu-velo/objets/fabriquer.mjs` (taille, nombre de triangles et teintes par objet dans `LISTE`). Les `.glb` d'origine restent là-bas, jamais dans le dépôt : beaucoup de licences gratuites interdisent de redonner les fichiers tels quels.
+
+## v1.9 (v2.4.28) : la bibliothèque 3D, les saltos en série, les chutes et les circuits géants
+- `tresors.js` charge à la demande les modèles de `tresors/` (un `.bin` et un `.webp` chacun), posés par `delires.js` (`TRESORS`, `ILES`). Fabrique privée : `/mnt/project-files/jeu-velo/objets/tresors.py`, puis `tresors.mjs`. Les originaux ne vont jamais dans le dépôt.
+- Saltos : tenir la touche fait tourner de plus en plus vite, la lâcher finit le tour et redresse. Un salto compte s'il roule encore une demi-seconde après. `node jeu/essais/figures.mjs` mesure la marge de 1 à 4 tours, et vérifie qu'aucun vélo ne traverse un looping.
+- Chutes : `tomber` dans `cycliste.js`, pour l'œil seulement (gestes dans `GESTES`). La durée et l'endroit où l'on repart viennent toujours de `physique.js`.
+- Circuits géants (chapitre 4, édition 2) : `fusee`, `anneau`, `geant` et `monte` dans `parcours.js`. La vitesse de la fusée est calculée pour le looping ou le saut qui suit ; au-delà de 4,5 m de rayon, l'anneau freine beaucoup moins. Le relais de champignons vise maintenant le chapeau suivant, d'où `champi` en édition 2.

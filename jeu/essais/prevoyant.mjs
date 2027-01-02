@@ -6,7 +6,7 @@ const PLANS = []; for (const p of [1, 0]) for (const s of [-1, 0, .2, .45, .75])
 /* bord : attendre le bord du prochain trou pour sauter */
 for (const b of [0, 1]) PLANS.push({ p: 1, s: -1, f: 0, b, bord: true }); PLANS.push({ p: 1, s: -1, f: 0, b: 2, bord: true });
 const auBord = v => v.p.gouffres.some(g => g.x0 > v.x && g.x0 - v.x < v.vx * .07 + .5);
-const geste = (P, t, v) => ({ pedale: !!P.p, frein: !!P.f, saut: P.bord ? auBord(v) : P.s >= 0 && t >= P.s && t < P.s + .035, boost: P.b === 1 && t < .035 || P.b === 2 && v.p.gouffres.some(g => g.x0 - v.x < 9 && g.x0 > v.x) });
+const geste = (P, t, v) => v.boucle ? { pedale: true } : ({ pedale: !!P.p, frein: !!P.f, saut: P.bord ? auBord(v) : P.s >= 0 && t >= P.s && t < P.s + .035, boost: P.b === 1 && t < .035 || P.b === 2 && v.p.gouffres.some(g => g.x0 - v.x < 9 && g.x0 > v.x) });
 export function prevoyant({ hesite = 0, alea = Math.random } = {}) {
   let plan = PLANS[0], t = 9, N = 0, lent = 0, ose = 0;
   return v => {

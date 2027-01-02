@@ -7,7 +7,7 @@ const union = (a = {}, b = {}, mieux) => { const o = { ...b, ...a }; for (const 
 export function fondre(ici, la) {
   if (!la) return ici; if ((ici.zero || 0) > (la.quand || 0)) return ici; if ((la.zero || 0) > (ici.quand || 0)) return la; if (neuve(ici)) return { ...la, muet: ici.muet }; if (neuve(la)) return ici;
   const [n, v] = (ici.quand || 0) >= (la.quand || 0) ? [ici, la] : [la, ici], grand = (a, b) => Math.max(+a || 0, +b || 0), o = { ...v, ...n, muet: ici.muet };
-  o.records = union(n.records, v.records, (a, b) => ({ t: Math.min(a.t, b.t), e: Math.max(a.e, b.e) })); o.scores = union(n.scores, v.scores, (a, b) => a.t <= b.t ? a : b); o.exploits = union(n.exploits, v.exploits, (a, b) => Math.min(a, b));
+  o.records = union(n.records, v.records, (a, b) => { const A = a.v || 1, B = b.v || 1; return { t: A === B ? Math.min(a.t, b.t) : A > B ? a.t : b.t, e: Math.max(a.e, b.e), v: Math.max(A, B) }; }); o.scores = union(n.scores, v.scores, (a, b) => a.t <= b.t ? a : b); o.exploits = union(n.exploits, v.exploits, (a, b) => Math.min(a, b));
   for (const k of ['figures', 'poissons']) if (n[k] || v[k]) o[k] = union(n[k], v[k], grand); for (const k of ['ecole', 'livre']) if (Array.isArray(n[k]) || Array.isArray(v[k])) o[k] = [...new Set([...(n[k] || []), ...(v[k] || [])])]; for (const k of ['annee', 'defis']) if (n[k] || v[k]) o[k] = grand(n[k], v[k]);
   return o;
 }
