@@ -17,7 +17,7 @@ export const Recolte = {
     this.sources = L.map(([s, i, x, z], k) => { const q = new T.Mesh(m[i], s === 'arbre' ? RAMURE : s === 'roche' ? MAT : ARGILE); q.castShadow = q.receiveShadow = true; this.poser(q, x, z, k * 1.7); this.g.add(q); return { id: `main-${k}`, s, m: q, x, z, pris: 0, coups: 0, attend: 0, choc: 0, a: k * 1.7 }; }); this.main = null; this.eclats = [];
   },
   reperesSources(plus, zone) {
-    const neuf = this.c.jour < 4 && this.c.an === 1, vus = new Set(); for (const q of this.sources) { const S = SOURCES[q.s], dit = neuf && !vus.has(q.s) ? `${S.nom} : garde le clic` : ''; vus.add(q.s); zone(q.id, q.x, q.z, q.s === 'arbre' ? .75 : 1, .7, 0, q.s === 'arbre' ? 3.6 : .9); plus(q.id, S.nom, [q.x, q.z], q.s === 'arbre' ? 2.3 : 1.25, dit ? { dit } : { k: 'decor' }); }
+    for (const q of this.sources) { const S = SOURCES[q.s], dit = 'garde le clic pour récolter'; zone(q.id, q.x, q.z, q.s === 'arbre' ? .75 : 1, .7, 0, q.s === 'arbre' ? 3.6 : .9); plus(q.id, S.nom, [q.x, q.z], q.s === 'arbre' ? 2.3 : 1.25, { dit, k: 'decor' }); }
   },
   /* Montrer où se trouve une matière */
   montrerSource(k) { const q = this.sources.find(q => SOURCES[q.s].k === k); if (!q) return; this.fermerFiche(); this.survoler(q.id); this.mot(k === 'pierre' ? 'Garde le clic sur un rocher. Il y en a toujours d’autres dessous.' : k === 'argile' ? 'Garde le clic sur la berge, au bord de l’étang.' : 'Garde le clic sur un arbre. Tant que tu as de l’énergie, la forêt est grande.'); },
