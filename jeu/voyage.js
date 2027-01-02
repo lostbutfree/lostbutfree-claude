@@ -31,7 +31,7 @@ export const ELANS = {
 };
 /* gris et brume : ce qu'on voit. adherence, frein et vent : ce que le vélo sent. */
 export const METEOS = {
-  soleil: { nom: 'Grand soleil', texte: 'Rien à signaler, roule !' },
+  soleil: { nom: 'Grand soleil', texte: 'Rien à signaler, roule !' },
   pluie: { nom: 'Pluie', texte: 'Ça glisse : les freins mordent moins', gris: .6, brume: .3, gouttes: 1, adherence: .8, frein: .5 },
   vent: { nom: 'Vent de face', texte: 'Des rafales te retiennent, surtout à découvert', gris: .12, souffle: 1, vent: 1.15 },
   brouillard: { nom: 'Brouillard', texte: 'On voit les obstacles au dernier moment', gris: .55, brume: 1 },
