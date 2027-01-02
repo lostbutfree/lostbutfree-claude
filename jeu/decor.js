@@ -48,6 +48,8 @@ function feu() {
 
 const BRUIT_GLSL = 'float ha(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);} float br(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(ha(i),ha(i+vec2(1,0)),f.x),mix(ha(i+vec2(0,1)),ha(i+vec2(1,1)),f.x),f.y);}';
 
+/* Le tour du feu : les troncs (x, z d'un bout à l'autre, grosseur), puis les sièges (tronc et place dessus, ou par terre en x, z), dans l'ordre où ils se remplissent */
+const TRONCS = [[-3.05, -1.95, -.95, -2.75, .2], [-.6, -3.1, .95, -3.1, .2], [1.2, -2.6, 2.1, -1.55, .19]], PLACES = [[1, .25], [2, .25], [1, .75], [0, .83], [2, .77], [0, .5], ['sol', 1.2, 1.15], [0, .17], ['sol', -1.15, .75]];
 export class Decor {
   constructor(scene, parcours) {
     this.p = parcours; this.s = scene; this.g = new T.Group(); scene.add(this.g); this.d = DECORS[parcours.decor]; this.r = parcours.hasard; this.jete = [];
@@ -211,14 +213,17 @@ export class Decor {
     const x = this.p.fin + 6.3, pose = (g, X, z, t, a = 0, h = 0, mat = ARGILE) => { const m = new T.Mesh(g, mat); m.position.set(X, this.sol(X, z) + h, z); m.scale.setScalar(t); m.rotation.y = a; m.castShadow = true; this.g.add(m); return m; };
     this.tente = pose(tente(), x + 3.1, -3.4, 1.75, -.35, 1.15, TOILE); this.tente0 = this.tente.position.y; this.feu = feu(); this.feu.position.set(x, this.sol(x, -.55), -.55); this.g.add(this.feu);
     const p = new Pate(); for (let i = 0; i < 9; i++) { const a = i / 9 * 6.28; p.poser(new T.IcosahedronGeometry(1, 1), '#55524e', [x + Math.cos(a) * .56, this.sol(x, -.55) + .05, -.55 + Math.sin(a) * .5], [a, a, 0], [.14, .1, .12]); }
-    p.barre([x - 2.6, this.sol(x - 2, -2.4) + .2, -2.3], [x - .9, this.sol(x - 1, -2.4) + .2, -2.75], .2, '#4d4036').barre([x + .9, this.sol(x + 1, -.6) + .16, -2.4], [x + 1.7, this.sol(x + 1.6, -.6) + .16, -1.5], .17, '#4d4036'); const m = new T.Mesh(p.fin(), PLANCHE); m.castShadow = m.receiveShadow = true; this.g.add(m);
+    const troncs = TRONCS.map(([X, z, X2, z2, r]) => [[x + X, this.sol(x + X, z) + r, z], [x + X2, this.sol(x + X2, z2) + r, z2], r]); for (const [a, b, r] of troncs) p.barre(a, b, r, '#4d4036');
+    const m = new T.Mesh(p.fin(), PLANCHE); m.castShadow = m.receiveShadow = true; this.g.add(m);
     if (!this.d.neige && !this.d.feu) { const a = new T.Mesh(feuillu(this.r, { h: 7.5, teintes: this.d.t2 || ['#4a4a2a', '#837c4a'], tordu: .55 }), RAMURE); a.position.set(x + 7.4, this.sol(x + 7.4, -6.5) - .15, -6.5); a.rotation.y = 2.4; a.castShadow = true; this.g.add(a); }      // le grand arbre qui veille sur le bivouac
     for (const [X, z, h] of [[x - 3.4, -1.9, 0], [x + 4.2, -1.5, 0]]) pose(lanterne(), X, z, 1, -.3, h - .04);
     this.aidan = aidan(); this.aidan.g.position.set(x + 2.35, this.sol(x + 2.35, -.35), -.35); this.aidan.g.rotation.y = -.8; this.g.add(this.aidan.g);
     // Les affaires du bivouac : la clairière, elle, a les siennes
-    this.affaires = new T.Group(); this.g.add(this.affaires); for (const [n, X, z, t, a] of [['coffre', x - 1.35, 1.95, 1, .3], ['bois', x + 3.3, 1.95, .75, .6], ['rochers', x - 6, -4.6, 2, 2.2]]) habiller(this.affaires, n, t, { x: X, y: this.sol(X, z) - .02, z, a, c: n === 'rochers' ? '#a09a8e' : undefined });
+    this.affaires = new T.Group(); this.g.add(this.affaires); for (const [n, X, z, t, a] of [['coffre', x - 1.9, 2.45, 1, .3], ['bois', x + 3.3, 1.95, .75, .6], ['rochers', x - 6, -4.6, 2, 2.2]]) habiller(this.affaires, n, t, { x: X, y: this.sol(X, z) - .02, z, a, c: n === 'rochers' ? '#a09a8e' : undefined });
     if (this.etang) this.bord(pose);
-    this.flamme = new T.PointLight('#ff9a3c', 0, 17, 1.3); this.flamme.position.set(x, this.sol(x, -.5) + 1.1, .5); this.s.add(this.flamme); this.jete.push(this.flamme); this.places = [[-1.9, -2.2, .5], [-1.15, -2.45, .3], [1.0, -2.3, -.35], [1.75, -1.35, -.9], [-.1, -3.1, 0], [-2.7, -1.5, .8], [-3.25, -2.5, .6], [-1, -3.5, .2], [.8, -3.5, -.1]].map(([a, z, r]) => [x + a, z, r]); this.xfeu = x;
+    this.flamme = new T.PointLight('#ff9a3c', 0, 17, 1.3); this.flamme.position.set(x, this.sol(x, -.5) + 1.1, .5); this.s.add(this.flamme); this.jete.push(this.flamme); this.xfeu = x;
+    // Chacun a son siège : sur un tronc (sa hauteur vient du tronc), ou par terre de l'autre côté du feu. Personne en l'air, personne caché.
+    this.places = PLACES.map(([n, k, z]) => { let X, y, Z, a; if (n === 'sol') { X = x + k; Z = z; y = this.sol(X, Z) + .02; } else { const [p, q, r] = troncs[n]; X = p[0] + (q[0] - p[0]) * k; Z = p[2] + (q[2] - p[2]) * k + .05; y = p[1] + (q[1] - p[1]) * k + r - .1; } a = Math.atan2(x - X, -.55 - Z) * (n === 'sol' ? .9 : .65); return { x: X, y, z: Z, a, pose: n === 'sol' ? 'sol' : 'banc' }; });
   }
   /* Au bord de l'eau : la surface, des roseaux, des nénuphars, et une lanterne pour pêcher le soir */
   bord(pose) {
@@ -231,7 +236,7 @@ export class Decor {
   /* n : sardines plantées sur 4. Sans tente montée, la toile reste par terre. */
   monter(n) { const k = .12 + .22 * n; this.tente.scale.y = 1.75 * k; this.tente.position.y = this.tente0 - 1.15 * (1 - k); }
   asseoir(copains) {          // ceux qu'on a ramenés s'installent autour du feu
-    this.assis = copains.slice(0, this.places.length).map((n, i) => { const [x, z, a] = this.places[i], { g, t, y } = assis(n, z < -2 && i < 5 ? 'banc' : 'sol'); g.position.set(x, this.sol(x, z) + (z < -2 && i < 5 ? .3 : .02), z); g.rotation.y = a; g.scale.setScalar(.01); this.g.add(g); return { g, t, y, d: i * .28 }; }); this.depuis = 0;
+    this.assis = copains.slice(0, this.places.length).map((n, i) => { const { x, y: h, z, a, pose } = this.places[i], { g, t, y } = assis(n, pose); g.position.set(x, h, z); g.rotation.y = a; g.scale.setScalar(.01); this.g.add(g); return { g, t, y, d: i * .28 }; }); this.depuis = 0;
   }
   particules() {
     // Ce qui flotte dans l'air : feuilles, pollen ou neige, toujours autour de la caméra
