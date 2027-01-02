@@ -1,4 +1,4 @@
-/* « Lost in Game » installé, et hors ligne. Le jeu a son propre gardien, à part de celui du site :
+/* « Lost in Games » installé, et hors ligne. Le jeu a son propre gardien, à part de celui du site :
    le réseau d'abord, toujours, et la dernière copie reçue quand il manque. Rien d'extérieur au site n'est gardé. */
 const COFFRE = 'lost-in-game|' + new URL(self.registration.scope).pathname;
 self.addEventListener('install', () => self.skipWaiting());

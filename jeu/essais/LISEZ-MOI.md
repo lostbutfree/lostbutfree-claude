@@ -1,4 +1,4 @@
-# Lost in Game : essais et modèles
+# Lost in Games : essais et modèles
 
 - `node jeu/essais/robot.mjs` : deux robots jouent chaque parcours (un débutant qui ne lâche jamais la pédale, un habitué qui saute). À relancer après tout changement de `physique.js` ou `parcours.js` : personne ne doit rester bloqué.
 - `elfes.js` : Niamh, Aidan et la bande (`GENS` : peau, cheveux, barbe, veste, coiffe). Plus aucun modèle à télécharger depuis la v0.9 ; les portraits sont photographiés au chargement par `portraits()` dans `jeu.js`. Les anciens avatars (`copains.bin`) sont dans l’historique, avant la v2.4.17.
@@ -142,3 +142,11 @@ Demandes de Tito : ne plus perdre de temps au départ, comprendre chaque petit j
 - La dédicace (`feter`, `dedicace` dans `jeu.js`) : le premier de la semaine finie, seulement s'ils étaient au moins `ASSEZ` (3, dans `classement.js`). Dans le jeu seulement, rien ailleurs sur le site.
 - Les temps partent tout seuls (demande de Tito) : `entrer()` inscrit à la première arrivée, avec le pseudo du compte ou « ??? ». `memo.classement === false` (« Me retirer ») arrête tout. `memo.envoyes` retient ce qui est en ligne ; le reste repart à l'arrivée suivante ou en ouvrant les courses.
 - Sur localhost ou avec `?essai`, rien ne part dans le vrai classement (`BANC`), sauf avec `LIF_FIREBASE_EMULATOR`.
+
+### Le grand tour (même version)
+
+- Nom : « Lost in Games ». L'en-tête `#tete` (logo, onglets, son, compte, réglages, menu) et le bas de page sont ceux de Lost but Free ; au téléphone debout, les onglets passent en barre du bas. `theme.js` et `themes.css` sont partagés : `<html data-nuit>` dit qu'une page n'existe que la nuit, les réglages n'y montrent que les cinq palettes sombres.
+- Couleurs : plus aucun or écrit en dur dans `jeu.css`, tout passe par les variables du haut du fichier, que les thèmes changent. En ajouter une là, jamais un code couleur dans une règle.
+- `decor.js` : `clair` règle la lumière de chaque route ; `libre()` garde l'herbe loin des obstacles. `delires.js` : `nappe()` dessine boue, glace et feuilles avec un bord doux. `brut.js` : les falaises sont projetées sur trois axes, plus de texture étirée.
+- Téléphone couché : tout ce qui se lit en roulant va en haut au milieu ou en bas entre les boutons, jamais au-dessus du cycliste.
+- Capuches du hibou et de la grenouille : ouvertes sur les tempes (fabrique des personnages, dans les fichiers du projet).

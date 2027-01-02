@@ -51,7 +51,7 @@ export async function podium(cle, ligne, memo) {
 }
 /* Le petit formulaire « ton nom », à l'arrivée et dans le classement. fini : ce qu'on fait quand c'est envoyé */
 export function formulaire(f, LISTE, memo, garder, dire, fini) {
-  const nom = f.querySelector('input'), bt = f.querySelector('button'), la = connecte() && !!pseudo(); nom.hidden = la; nom.required = !la; if (!nom.value) nom.value = memo.nom || nomPropre(pseudo()); if (nom.value === INCONNU) nom.value = ''; bt.textContent = la ? `Revenir avec ${pseudo()}` : !inscrit(memo) ? 'Revenir au classement' : dePassage(memo) ? 'Mettre mon nom' : 'Changer de nom'; bt.disabled = false; f.querySelector('a').hidden = connecte();
+  const nom = f.querySelector('input'), bt = f.querySelector('button'), la = connecte() && !!pseudo(); nom.hidden = la; nom.required = !la; if (!nom.value) nom.value = memo.nom || nomPropre(pseudo()); if (nom.value === INCONNU) nom.value = ''; bt.textContent = la ? `Revenir avec ${pseudo()}` : memo.classement === false ? 'Revenir au classement' : !inscrit(memo) ? 'Garder ce nom' : dePassage(memo) ? 'Mettre mon nom' : 'Changer de nom'; bt.disabled = false; f.querySelector('a').hidden = connecte();
   f.onsubmit = async e => { e.preventDefault(); if (!la) { const n = nomPropre(nom.value); if (n.length < 2) { dire('Écris un nom d’au moins deux lettres.'); nom.focus(); return; } memo.nom = n; nom.value = n; } memo.classement = true; garder(); bt.disabled = true; dire('On s’en occupe…'); try { await publierTout(LISTE, memo); dire(''); await fini(); } catch (x) { dire(REFUS(x)); } bt.disabled = false; };
 }
 
