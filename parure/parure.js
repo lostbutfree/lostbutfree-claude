@@ -12,7 +12,7 @@
   // comment : ce qu'il faut faire ; titre : ce qu'on peut écrire sous son pseudo une fois gagné
   var FAMILLES = {
     camp: { nom: 'Le camp', comment: ['', 'Passer un premier hiver à la clairière', 'Faire grandir le camp jusqu’au Hameau', 'Faire grandir le camp jusqu’au Refuge', 'Finir les six chapitres du carnet, au Refuge'], titre: ['', 'Premier hiver', 'Esprit du hameau', 'Cœur du refuge', 'Légende de la clairière'] },
-    velo: { nom: 'Le vélo', comment: ['', 'Finir 4 courses', 'Finir 12 courses', 'Finir les 20 courses', 'L’étoile d’or sur les 20 courses'], titre: ['', 'Mollets d’argile', 'Mollets d’acier', 'Dompte-dragon', 'Légende de la route'] },
+    velo: { nom: 'Le vélo', comment: ['', 'Finir 4 courses', 'Finir 12 courses', 'Finir les 25 courses', 'L’étoile d’or sur les 25 courses'], titre: ['', 'Mollets d’argile', 'Mollets d’acier', 'Dompte-dragon', 'Légende de la route'] },
     deux: { nom: 'Les deux', comment: ['', 'Le bronze du camp et celui du vélo', 'L’argent du camp et celui du vélo', 'L’or du camp et celui du vélo', 'Le Legend du camp et celui du vélo'], titre: ['', 'Tente et guidon', 'Partout chez soi', 'Increvable', 'Légende des deux mondes'] }
   };
   var INSIGNES = {

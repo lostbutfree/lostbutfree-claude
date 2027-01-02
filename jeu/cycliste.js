@@ -2,6 +2,7 @@
 import { T, Pate, ARGILE } from './formes.js';
 import { COULEURS } from './exploits.js';
 import { ROUE } from './physique.js';
+import { FOUS } from './velos.js';
 import { Humain } from './humain.js';
 const NOIR = '#1c1a19', ACIER = '#85898b', CUIR = '#4a3122', SAC = '#34373a', ORANGE = '#8a5226';
 const FORMES = new Map(), garde = (k, f) => { if (!FORMES.has(k)) FORMES.set(k, f()); return FORMES.get(k); };      // tous les vélos partagent leurs formes
@@ -13,6 +14,8 @@ function roue() {
   for (let i = 0; i < 7; i++) { const a = i * Math.PI / 7, x = Math.cos(a) * (r - .08), y = Math.sin(a) * (r - .08); p.barre([-x, -y, 0], [x, y, 0], .006, ACIER, .006, 4); }
   p.poser(bou, ORANGE, [r * .55, 0, .012], [0, 0, 0], [.035, .02, .012]); return p.fin();
 }
+/* Un vélo fou a son propre cadre et ses propres roues (velos.js) */
+const leCadre = c => garde('c' + c, () => FOUS[c] ? FOUS[c].cadre().fin() : cadre(COULEURS[c])), laRoue = c => FOUS[c] ? garde('r' + c, () => FOUS[c].roue().fin()) : garde('roue', roue);
 function cadre([, CADRE, ORANGE, RABAT]) {
   const p = new Pate(), [ax, ay] = ROUE.ar, [vx, vy] = ROUE.av, t = .027;
   for (const [a, b] of [[SEL, PED], [[-.17, .27], [.34, .31]], [PED, [.37, .2]]]) p.barre([...a, 0], [...b, 0], t, CADRE);
@@ -44,12 +47,12 @@ export class Cycliste {
   constructor(nom, couleur = 'kaki') {
     this.g = new T.Group(); this.velo = new T.Group(); this.corps = new T.Group(); this.g.add(this.velo); this.velo.add(this.corps); this.file = []; this.trace = []; this.haut = 0; this.vhaut = 0; this.pas = 0; this.t = 0;
     const mesh = g => { const m = new T.Mesh(g, ARGILE); m.castShadow = true; return m; }; this.couleur = couleur;
-    this.cadre = mesh(garde('c' + couleur, () => cadre(COULEURS[couleur]))); this.velo.add(this.cadre); const R = garde('roue', roue); this.roues = [mesh(R), mesh(R)]; this.velo.add(...this.roues);
+    this.cadre = mesh(leCadre(couleur)); this.velo.add(this.cadre); const R = laRoue(couleur); this.roues = [mesh(R), mesh(R)]; this.velo.add(...this.roues);
     this.maniv = mesh(garde('maniv', () => new Pate().barre([0, 0, .07], [0, -MANIV, .09], .014, ACIER).barre([0, 0, -.07], [0, MANIV, -.09], .014, ACIER).fin())); this.maniv.position.set(...PED, 0); this.velo.add(this.maniv);
     this.choisir(nom);
   }
   eclairer(c) { if (!this.feu) { this.feu = new T.Mesh(garde('feu', () => new T.SphereGeometry(.062, 12, 9)), new T.MeshBasicMaterial({ toneMapped: false })); this.feu.position.set(.575, .28, 0); this.velo.add(this.feu); } this.feu.material.color.set(c); }
-  repeindre(couleur) { if (couleur === this.couleur) return; this.couleur = couleur; this.cadre.geometry = garde('c' + couleur, () => cadre(COULEURS[couleur])); }
+  repeindre(couleur) { if (couleur === this.couleur) return; this.couleur = couleur; this.cadre.geometry = leCadre(couleur); this.roues.forEach(r => { r.geometry = laRoue(couleur); }); }
   choisir(nom) { if (this.h) { this.h.squelette.dispose(); this.corps.clear(); } this.nom = nom; this.h = new Humain(nom); this.h.g.rotation.y = Math.PI / 2; this.h.g.scale.setScalar(GRAND); this.corps.add(this.h.g); }
   /* Un copain de plus : il enfourche son vélo et suit dans la trace, à sa place dans la file. x : là où il attend */
   charger(nom, x = -1e9, part = null) {

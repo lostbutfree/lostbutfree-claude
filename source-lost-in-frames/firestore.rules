@@ -171,7 +171,7 @@ service cloud.firestore {
       allow delete: if (invite() || verified()) && request.auth.uid == uid;
       allow create, update: if request.auth != null && request.auth.uid == uid
         && (request.resource.data.get('inv', false) == true ? invite() && request.resource.data.pseudo.size() <= 20 : verified())
-        && (route.matches('(foret|pre|cote|bles|orage|ravin|col|lac|volcan|champi|nuages|horloge|lune|cirque|envers|fin|forge|banquise|cyclone|neant)-[1-9]') || semaine(route))
+        && (route.matches('(foret|pre|cote|bles|orage|ravin|col|lac|volcan|champi|nuages|horloge|lune|cirque|envers|fin|forge|banquise|cyclone|neant|marais|canyon|mine|gouter|trounoir)-[1-9]') || semaine(route))
         && request.resource.data.keys().hasOnly(['t', 'c', 'l', 'ch', 'perso', 'pseudo', 'at', 'inv', 'ap'])
         && request.resource.data.get('ap', 'o') in ['t', 'o']      // fait au téléphone ou sur ordinateur
         && request.resource.data.t is int && request.resource.data.t >= 35000 && request.resource.data.t <= 3600000

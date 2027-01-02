@@ -9,8 +9,8 @@ export function fondre(ici, la) {
   const t = { camp: Math.max(a && a.camp || 0, b && b.camp || 0), velo: Math.max(a && a.velo || 0, b && b.velo || 0) }; return JSON.stringify(o.trophees) === JSON.stringify(t) ? o : { ...o, trophees: t };
 }
 function choisir(ici, la) {
-  if (!la) return ici; if ((ici.zero || 0) > (la.quand || 0)) return ici; if ((la.zero || 0) > (ici.quand || 0)) return la; if (neuve(ici)) return { ...la, muet: ici.muet }; if (neuve(la)) return ici;
-  const [n, v] = (ici.quand || 0) >= (la.quand || 0) ? [ici, la] : [la, ici], grand = (a, b) => Math.max(+a || 0, +b || 0), o = { ...v, ...n, muet: ici.muet }; if (n.nom === '???' && v.nom) o.nom = v.nom;
+  if (!la) return ici; if ((ici.zero || 0) > (la.quand || 0)) return ici; if ((la.zero || 0) > (ici.quand || 0)) return la; if (neuve(ici)) return { ...la, muet: ici.muet, musique: ici.musique }; if (neuve(la)) return ici;
+  const [n, v] = (ici.quand || 0) >= (la.quand || 0) ? [ici, la] : [la, ici], grand = (a, b) => Math.max(+a || 0, +b || 0), o = { ...v, ...n, muet: ici.muet, musique: ici.musique }; if (n.nom === '???' && v.nom) o.nom = v.nom;
   o.records = union(n.records, v.records, (a, b) => { const A = a.v || 1, B = b.v || 1; return { t: A === B ? Math.min(a.t, b.t) : A > B ? a.t : b.t, e: Math.max(a.e, b.e), ...(a.m === undefined && b.m === undefined ? {} : { m: Math.max(a.m || 0, b.m || 0) }), v: Math.max(A, B) }; }); o.scores = union(n.scores, v.scores, (a, b) => a.t <= b.t ? a : b); o.exploits = union(n.exploits, v.exploits, (a, b) => Math.min(a, b));
   for (const k of ['figures', 'poissons']) if (n[k] || v[k]) o[k] = union(n[k], v[k], grand); for (const k of ['ecole', 'livre']) if (Array.isArray(n[k]) || Array.isArray(v[k])) o[k] = [...new Set([...(n[k] || []), ...(v[k] || [])])]; for (const k of ['annee', 'defis']) if (n[k] || v[k]) o[k] = grand(n[k], v[k]);
   return o;

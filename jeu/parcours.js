@@ -130,18 +130,25 @@ const PARCOURS = [
 const COURSE = CHAPITRES.flatMap((ch, i) => ch.routes.map(id => ({ ...[...PARCOURS, ...COURSES].find(p => p.id === id), chapitre: i })));
 
 /* Pas une route non plus : le terrain d'essai. Pas de chrono, pas de classement, rien à gagner : on y apprend les touches et les figures. */
-export const TERRAIN = { id: 'terrain', edition: 0, nom: 'Le terrain d’essai', sous: 'Des rampes, des bosses, un looping : apprends les touches, rate autant que tu veux', niveau: 'Pour apprendre', duree: 1e5, graine: 19, decor: 'foret',
+export const TERRAIN = { id: 'terrain', edition: 0, nom: 'Le terrain d’essai', sous: 'Des rampes, des bosses, un looping : apprends les touches, rate autant que tu veux', niveau: 'Pour apprendre', duree: 1e5, graine: 19, decor: 'terrain', gouffre: 'eau', clement: true,
   faire: c => c.plat(6).zone('rouler').plat(34)
     .zone('sauter').plat(12).tronc(.17).plat(11).tronc(.17).plat(11).tronc(.19).plat(8)
     .zone('roue').plat(78)
     .zone('tremplin').plat(12).planches(c => c.trace(3.6, t => 1.3 * t * t * (1.6 - .6 * t)).plat(3).pente(5.5, -1.3)).plat(15).planches(c => c.trace(3.8, t => 1.6 * t * t * (1.6 - .6 * t)).plat(3.4).pente(6.5, -1.6)).plat(16)
     .zone('salto').plat(8).pente(30, -9).plat(3).planches(c => c.trace(7.5, t => 3.5 * t * t * (1.5 - .5 * t)).trace(.4, t => -2 * t)).pente(34, -10).plat(20)
-    .zone('boucle').plat(6).pente(22, -6).plat(3).boucle(2.6).plat(30) };
+    .zone('boucle').plat(6).pente(22, -6).plat(3).boucle(2.6).plat(30)
+    /* Le bike park, derrière les bases : six modules qui n'ont plus rien de raisonnable, et un défi dans chacun (DEFIS, ecole.js) */
+    .zone('double').plat(10).monte(34, 16).plat(8).pente(36, -16).plat(4).geant(18, 11, 4.6, 0, 9, 10).plat(26)
+    .zone('chapeaux').plat(12).champi(8).plat(17).champi(10).plat(22).relais(3, 8.2, 6.2).plat(24)
+    .zone('canon').plat(10).canon(14, 13).plat(14).canon(20, 18).plat(26)
+    .zone('triple').plat(8).geant(25, 14, 7, 0, 16, 16).plat(30)
+    .zone('anneaux').plat(12).tapis(12).boucle(3.2).plat(6).anneau(7).anneau(11).plat(26)
+    .zone('folie').plat(8).monte(44, 26, 15).plat(8).pente(76, -44).geant(37, 20, 10, -2, 28, 22).plat(44) };
 /* Pas une route : le terrain plat où la bande s'installe (clairiere.js). Son décor change avec la saison. */
 const CLAIRIERE = { edition: 0, nom: 'La clairière', duree: 100, graine: 5, faire: c => c.plat(66) };
 export function construire(id) {
   const p = /^clairiere-\d$/.test(id) ? { ...CLAIRIERE, id, decor: id } : (id === 'terrain' ? TERRAIN : COURSE.find(q => q.id === id)) || duJour(id, hasard) || PARCOURS[0], c = new Chantier(), r = hasard(p.graine);
-  c.gouffre = p.gouffre || 'lave'; c.g = p.gravite || 1; p.faire(c); if (!p.duree) { let haut = 0; for (let i = 1; i < c.h.length; i++) haut += Math.max(0, c.h[i] - c.h[i - 1]); p.duree = Math.round((c.x + 6) / 7 + haut * .75); }   // course de la semaine : la nuit tombe selon la longueur et la grimpette
+  c.gouffre = p.gouffre || 'lave'; c.g = p.gravite || 1; p.faire(c); if (!p.duree) { let haut = 0; for (let i = 1; i < c.h.length; i++) haut += Math.max(0, c.h[i] - c.h[i - 1]); p.duree = Math.round(((c.x + 6) / 7 + haut * .75) * (p.melange ? 1.18 : 1)); }   // course de la semaine : la nuit tombe selon la longueur et la grimpette
   const m = METEOS[p.ciel]; if (m) p.cond = { adherence: m.adherence || 1, frein: m.frein || 1, vent: m.vent || 0, kg: 0, effort: 1, reveil: 1, boosts: 0 };      // le temps qu'il fait, toujours le même sur cette route
   const fin = c.x + 6;            // la tente
   c.plat(70);
